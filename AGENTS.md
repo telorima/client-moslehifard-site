@@ -83,14 +83,29 @@ All four pass, or the change is not done.
   now a flourish over a finished page, and a long one costs the very thing it used to buy.
   Restoring the original feel is one edit to that block.
 - **~~The site ships zero image files.~~ ~~QUALIFIED IN PROMPT 10 — the generated art is the
-  FALLBACK.~~ REVERSED IN PROMPT 14 — a record with no photograph shows NO photograph.**
-  Prompt 10 made the drawing the fallback for a record with no picture; prompt 14 removed
-  that fallback for records entirely. An empty image column renders an empty slot.
-  **The consequence, stated plainly: until photographs are uploaded, the projects, design
-  and media grids and detail pages are largely empty of imagery** — 76 projects, 9 design
-  works and 14 media entries have none today. The generated art survives in exactly two
-  places, both deliberate: the five index columns (prompt 13's decision, chrome rather than
-  records) and the studio's portraits. See "Galleries and required fields (prompt 14)".
+  FALLBACK.~~ ~~REVERSED IN PROMPT 14 — a record with no photograph shows NO photograph.~~
+  AMENDED IN PROMPT 15 — it ships ONE image file, and an empty slot shows it.**
+  `public/placeholder.webp`, 1080 × 675, reached through `PLACEHOLDER_IMAGE_PATH` in
+  `common/constants/uploads.ts`. Every image slot on the public site that has no uploaded
+  photograph renders it; no visitor sees an empty frame.
+
+  **BE PRECISE ABOUT WHAT CAME BACK.** Prompt 10 made a per-record generated DRAWING the
+  fallback; prompt 14 removed it; prompt 15 restored a fallback PICTURE and NOT the
+  drawings. `drawingSet`, `kindFor` and the seed arithmetic remain uncalled for records, so
+  the difference is visible on the page: every empty slot on the site shows the SAME bitmap,
+  which reads as "not uploaded yet", where a per-record drawing read as "the studio chose
+  this picture". `common/lib/art/` keeps exactly two callers — the five index columns
+  (prompt 13's decision, chrome rather than records) and the studio's TWENTY-TWO team
+  portraits. **The founders left that list in prompt 15**: a founder has a real image field
+  and a real uploader, so an empty one means pending; the twenty-two names have no image
+  field anywhere in the schema, so a placeholder there would be permanent.
+
+  The consequence prompt 14 stated plainly is therefore lifted: the grids are no longer
+  empty of imagery, they are full of one repeated placeholder until photographs are
+  uploaded. `GalleryBand` is the one slot deliberately left alone — a gallery with no
+  photographs is an ABSENT SECTION, not an empty slot. See "Placeholder pictures, touch
+  chrome and RTL cards (prompt 15)" and "Galleries and required fields (prompt 14)".
+
 - **The art layer is PURE — confirmed, not assumed.** _(The assumption with the most leverage
   in the migration.)_ `rng`, `palette` and `draw` touch no `document`, `window`, `Date` or
   `Math.random`; the only matches for "window" in the legacy source are the word in prose
@@ -1882,11 +1897,32 @@ fallback everywhere:
 
 Not auto-filled from the filename either — a filename describes a camera's numbering scheme.
 
-### ~~A record with no image keeps its generated drawing~~ REVERSED IN PROMPT 14
+### ~~A record with no image keeps its generated drawing~~ ~~REVERSED IN PROMPT 14~~ HALF-RESTORED IN PROMPT 15
 
-**A record with no image now shows no image.** The argument this section made is preserved
-below, because it is what to weigh if the decision is ever taken back — and its prediction
-about what an empty grid looks like is exactly the cost prompt 14 accepted:
+**A record with no image shows the shipped placeholder — a picture, but not ITS picture.**
+The decision has now been taken both ways and the state it settled in is the middle one, so
+the three positions are worth naming in order:
+
+| Prompt | An empty image column renders | Derived from the record?                         |
+| ------ | ----------------------------- | ------------------------------------------------ |
+| 10     | a generated drawing           | YES — seeded from the slug, steered by its types |
+| 14     | nothing                       | —                                                |
+| 15     | `public/placeholder.webp`     | NO — one shipped file, the same on every card    |
+
+The argument below is what prompt 10 made and prompt 15 accepted again. **Its prediction is
+the reason for the reversal**: prompt 14 shipped, and the projects grid measured 77 cards, 2
+photographs and 75 empty frames — precisely the "grey rectangles" failure the paragraph
+warns about. What prompt 15 did NOT accept is the second half of the argument, that the
+fallback should be ART: a drawing asserts the studio chose a picture for this building,
+which is a claim the record does not make. One repeated bitmap says "not uploaded yet",
+which is the truth, and it costs no generator call at all.
+
+**THE ONE PLACE TO REVERSE IT AGAIN, in either direction, is unchanged**: `CardPlate`'s
+`!image` branch plus `DetailPlates`' empty branch, both in `common/components/collection/`.
+Everything else in prompt 15's image work — the studio band, the founders, the contact band
+and site-plan, the related-project thumbnail — is a per-slot ternary in its own screen.
+
+The preserved argument:
 
 > `CardPlate` owns that choice for all three grids and `DetailPlates` owns it per slot. `null`
 > is the NORMAL case, not a gap: 76 projects, 9 design works and 14 media entries have no
@@ -1902,10 +1938,11 @@ about what an empty grid looks like is exactly the cost prompt 14 accepted:
 > **A media entry with no cover of its own still seeds from the PROJECT**, so a press cutting
 > carries the building's picture — the rule `legacy/js/ui/panel.js:263` established.
 
-**THE ONE PLACE TO REVERSE IT BACK is `CardPlate`'s `!image` branch, plus `DetailPlates`'
-early return.** Two branches, both in `common/components/collection/`.
+~~**THE ONE PLACE TO REVERSE IT BACK is `CardPlate`'s `!image` branch, plus `DetailPlates`'
+early return.**~~ Still true, and stated above — `DetailPlates` no longer has an early
+return, it has an empty branch rendering ONE plate.
 
-What SURVIVES this reversal, unchanged: **a photograph with no alt text for the rendered
+What SURVIVES both reversals, unchanged: **a photograph with no alt text for the rendered
 locale still counts as NO image** (`toLocaleImage` answers `null`). The write schemas make
 that state unreachable through the application, so reaching it needs a row edited elsewhere —
 and the honest answer is now an empty slot rather than a published image no screen reader can
@@ -2379,7 +2416,15 @@ Components. Two copies of this would be two places to fix the focus return.
   and focus is moved in and returned but not TRAPPED. A `dialog` role without a focus trap
   promises something the component does not do.
 
-### The column artwork appears with no interaction
+### ~~The column artwork appears with no interaction~~ REVERSED IN PROMPT 15
+
+**The rule below was deleted, and its premise was false.** `motion/shell.ts` binds
+`pointerover` / `pointerout` and `focusin` / `focusout` on `#cols` UNCONDITIONALLY, with no
+`(hover: hover)` guard, so a tap DOES fire `pointerover` and a touch device was never
+missing the reveal. What the rule actually did was pin the artwork on permanently below
+900px — a background image behind the five columns, and nothing left for an interaction to
+reveal. See "Placeholder pictures, touch chrome and RTL cards (prompt 15)" for what was
+measured on a real touch context. What follows is the reasoning as it was written:
 
 `shell.css:137` rests `.col__art` at `opacity: 0` and raises it to `0.62` only under
 `.col.is-hover` / `.col.is-focus`, both of which come from `pointerover` / `focusin`
@@ -3087,6 +3132,260 @@ gate commands pass.
   in the state right after an upload, Save is disabled while `mode: 'onChange'` has surfaced
   an error only for the field that changed. It is not reachable in the Persian-title case
   above, because clearing a field touches it.
+
+## Placeholder pictures, touch chrome and RTL cards (prompt 15)
+
+Four changes, four commits. A shipped bitmap fills every empty image slot on the public
+site; the five front-page columns stop showing their artwork at rest on small screens; the
+studio's numbered rail stops occupying the viewport on phones and tablets; and two ported
+`text-align: left` rules get logical overrides so Persian cards and row tables align right.
+
+```
+  public/placeholder.webp                                the file — 1080 × 675, now tracked
+  src/common/constants/uploads.ts                        PLACEHOLDER_IMAGE_PATH
+  src/common/components/collection/CardPlate.tsx         the `!image` branch — reversal #1
+  src/common/components/collection/DetailPlates.tsx      the empty branch — ONE plate
+  src/modules/studio/components/StudioScreen.tsx         the band, and the founders' plates
+  src/modules/contact/components/ContactScreen.tsx       the band, and the site-plan slot
+  src/modules/media/components/{MediaCard,MediaDetail}.tsx  the relate thumb + `<Lat auto>`
+  src/common/components/layout/Lat.tsx                   the `auto` mode
+  src/common/styles/route.css                            EVERY css change in this prompt
+  src/common/components/collection/__tests__/plates.test.tsx   two assertions inverted
+  src/common/components/layout/__tests__/lat.test.tsx     new — pins the cascade fact
+```
+
+**`shell.css`, `panel.css` and `i18n.css` were not edited.** Every rule here is in
+`route.css`, which `src/app/[locale]/layout.tsx:43-48` imports after `panel.css` and before
+`i18n.css`, so each override wins at equal specificity on source order alone. No
+`!important`, no `[dir="rtl"]` selector, no inline `<style>`, and nothing new under
+`common/lib/art/`.
+
+### 4.1 — one shipped bitmap behind every empty slot
+
+`PLACEHOLDER_IMAGE_PATH` is a single exported constant beside `mediaUrl`, because the string
+otherwise appears in seven files and a rename would 404 silently behind a frame that already
+looks empty. It is a same-origin static file, so `next/image` optimises it with no
+`remotePatterns` entry.
+
+**It is DECORATIVE and takes `alt=""` at every call site.** It describes no record, and
+"placeholder" announced 76 times down a projects grid is noise to listen through. The rule
+that a REAL photograph is never undescribed — `toLocaleImage` answering `null` for a path
+with no alt text in the rendered locale — is untouched, and each call site's other branch
+still carries the record's own sentence.
+
+**1080 × 675 is 8:5, and every frame on this site is 4:3.** Nothing's `aspect-ratio` was
+changed to suit it: `fill` + `object-fit: cover` crops it top and bottom exactly as an
+uploaded photograph of the same shape is cropped. Measured at 1440px, a placeholder card and
+a photographed card are 309 × 285 with a 309 × 232 frame — identical to the pixel.
+
+Seven slots took it; two deliberately did not:
+
+| Slot                                   | Before               | After                         |
+| -------------------------------------- | -------------------- | ----------------------------- |
+| `CardPlate` — all three grids          | empty frame          | placeholder in the same frame |
+| `DetailPlates` — empty head            | nothing at all       | ONE plate at `data-count="1"` |
+| `StudioScreen` — hero band             | empty `.band__art`   | placeholder                   |
+| `StudioScreen` — founders' plates      | `portrait()` drawing | placeholder                   |
+| `ContactScreen` — editorial band       | empty                | placeholder                   |
+| `ContactScreen` — site plan (`.cmap`)  | empty                | placeholder                   |
+| `MediaDetail` — related-project thumb  | empty `.relate__f`   | placeholder                   |
+| **`GalleryBand`**                      | renders nothing      | **unchanged**                 |
+| **`ColumnShell`** — the five columns   | `draw()` SVG         | **unchanged**                 |
+| **`StudioScreen`** — 22 team portraits | `portrait()`         | **unchanged**                 |
+
+`GalleryBand` is not a slot: a gallery with zero photographs is an ABSENT SECTION, and
+filling it would put a heading and a fake picture on every detail page on the site. The five
+index columns and the twenty-two team portraits keep their generated art for the reasons
+prompt 13 and prompt 14 recorded — chrome rather than records, and a column with nowhere to
+put a photograph.
+
+**One incidental correction, stated rather than smuggled.** `DetailPlates` handed the first
+plate `COVER_SIZES` (`… 60vw`) whatever the count, but `route.css` collapses a
+`data-count="1"` head to a single full-width column — so a record with exactly ONE
+photograph was served an image hinted at half the box it renders in. A derived `SOLO_SIZES`
+of `92vw` now covers both one-plate heads, the placeholder's and a photograph's. Pre-existing,
+found while writing the empty branch, fixed in the same file.
+
+**Owed, not fixed here.** `StudioSeeds.founders` — the founder portrait SEEDS — is computed,
+exported through the module barrel and unit-tested with nothing rendering from it, now that
+the founders' drawing is gone. It is index-aligned infrastructure a reversal would want
+back, and `team` beside it is still very much in use, so it was kept and documented in
+`modules/studio/lib/seeds.ts` rather than deleted in a prompt scoped to the screen.
+
+### 4.2 — the front-page columns hide their artwork at rest again
+
+Prompt 12 added, under `@media (hover: none), (max-width: 900px)`, `.col__art { opacity:
+0.62 }` and `.col__caption { opacity: 1 }`. **Its stated premise was false**: `shell.ts`
+binds `pointerover`/`pointerout` on `#cols` unconditionally at `:539-540` and
+`focusin`/`focusout` at `:575-576`, with no `(hover: hover)` guard anywhere. A tap fires
+`pointerover`. What the rule did was show the artwork permanently on every phone, tablet and
+narrow laptop window, and leave an interaction with nothing to reveal.
+
+Both halves were deleted and no touch handler was added. `shell.css:145-146` governs at
+every width again: `.col__art` rests at `opacity: 0`, rising to `0.62` under `.col.is-hover`
+or `.col.is-focus`. The caption's `@media (max-width: 860px) { display: block }` override
+SURVIVES — `display` and `opacity` are independent, so keeping it returns the caption to the
+hover reveal in the stacked layout instead of hiding it outright as `shell.css:320` would.
+
+### 4.3 — below 900px the whole route scrolls, not just its main column
+
+The studio's eight numbered steps held the top of the viewport permanently on a phone. Not a
+`position` bug: `shell.css:26-33` makes `.stage` `position: fixed; inset: 0` with
+`grid-template-rows: var(--head-h) 1fr var(--foot-h)`, and `.route__main` owned the only
+scroller — so the rail was a grid row of a NON-scrolling box while the content moved
+underneath it.
+
+The fix moves the scroller up rather than unpinning the rail: below 900px `.route` takes
+`overflow-y: auto` + `overscroll-behavior: contain` and `.route__main` goes back to
+`overflow: visible`. One scroll region for the whole route, and the rail becomes an ordinary
+block that scrolls away with the page.
+
+**THE CONSEQUENCE IS CROSS-ROUTE AND IT IS REAL.** `.route` is the shared two-pane layout,
+so this changes scrolling below 900px on `/projects`, `/design`, `/media` and `/contact` as
+well as `/studio`. On `/projects` that means `RailDrawer`'s `.railbar` — the filter row —
+now scrolls away with the grid instead of holding its place; the drawer itself is
+`position: fixed` and is unaffected. Two comments that asserted the old behaviour
+(`RailDrawer.tsx` and the `.railbar` rule in `route.css`) were corrected rather than left to
+mislead.
+
+Nothing in JavaScript was bound to `.route__main` as a scroll host, re-confirmed by grep
+before relying on it: there is no scrollspy on the studio rail (the anchors are plain
+`href="#s-…"` links and the legacy scrollspy was dropped in the port), and `useSmoothScroll`
+in `SiteMotion.tsx:144` is exported with no consumer anywhere in `src/`.
+
+### 4.4 — `.card` and `.row` align to the start, not the left
+
+`panel.css:144` (`.card`) and `panel.css:437` (`.row`) both say `text-align: left` and
+`i18n.css` never mirrored either, so on `/fa` every card's title, year, meta and note — and
+every cell of the row tables, the awards list on `/fa/studio` being the visible one — aligned
+left inside a right-to-left column. Two rules in `route.css` fix it:
+
+```css
+.card {
+  text-align: start;
+}
+.row {
+  text-align: start;
+}
+```
+
+**The sweep behind this is complete.** `grep -n "text-align" src/common/styles/*.css` returns
+eight hits: these two, `.spec__v` and `.row__k` (`right`, already mirrored at
+`i18n.css:115-116`), `.jump__b` and `.relate` (already `start` — the project's own answer to
+this question, and the reason the fix is `start` rather than an override), and
+`chrome.css:42` (`center`, direction-neutral).
+
+**A second instance of the same complaint, on the media outlet.** `MediaCard` and
+`MediaDetail` wrapped `entry.outlet` in `<Lat>`, whose ported rule is `html.is-fa .lat {
+direction: ltr }` — correct for a phone number, wrong for a column that holds "ArchDaily" in
+some records and «مجله معمار» in others. `Lat` gained an `auto` mode that renders
+`<span dir="auto">` with NO `.lat` class, used for the outlet in those four places only.
+
+**The class must go with the attribute, and that is the whole subtlety.** `dir="auto"` works
+through a UA rule; `html.is-fa .lat { direction: ltr }` is an AUTHOR rule and beats it, so
+`<span class="lat" dir="auto">` would render left-to-right and the attribute would do
+nothing. Nothing is lost by dropping the class: both modes end at `unicode-bidi: isolate`,
+so the line-boundary scramble `Lat` exists to prevent is still prevented. `lat.test.tsx`
+pins exactly this, because a change adding the attribute while keeping the class would look
+correct in a diff and pass every gate. Every other `<Lat>` call — the phone, both emails, the
+social handles, the coordinates — is always Latin and stays on the ported rule.
+
+The dashboard is untouched: its document is `dir="ltr"` by decision and its Persian table
+cells already carry `dir="rtl" lang="fa"` individually.
+
+### The five decisions
+
+- **(i) An empty detail head renders ONE placeholder plate**, at `data-count="1"`. Taken as
+  recommended. It gives the page a picture at its head instead of opening at a title, and it
+  avoids the failure `DetailPlates`' own header names — three identical bitmaps in a
+  `2fr 1fr` grid reads as a broken page, not a finished one. `route.css:456-458` already
+  describes that geometry as the full-width `3 / 2` box, so no rule was added for it.
+- **(ii) A tap DOES reveal the artwork, and the reveal is cut short by the navigation the
+  same tap starts. ACCEPTED, as recommended, and MEASURED rather than inferred** — see below.
+- **(iii) The caption's `opacity: 1` override went with the artwork rule; its
+  `display: block` at 860px stayed.** Taken as recommended. That returns the caption to the
+  same hover-revealed state it has on a wide screen instead of pinning it on, while leaving
+  it reachable in the stacked layout.
+- **(iv) The founders' plates took the placeholder; the twenty-two team portraits kept
+  `portrait()`.** Taken as recommended, and the line between them is whether the SCHEMA has
+  somewhere to put a photograph. A founder has an image field and an uploader, so an empty
+  one is pending and the placeholder says so; `studio.team` is twenty-two names in a
+  `string[]` column, so a placeholder there would be permanent and unfillable.
+  `FOUNDER_RATIO` went with the founders' drawing and its value is recorded beside
+  `TEAM_RATIO` rather than left as dead code.
+- **(v) `text-align: start`, unscoped, not `[dir="rtl"] … { text-align: right }`.** Taken as
+  recommended. It is what `panel.css:539` and `:698` already do, it is what both stylesheet
+  headers instruct, and it is a no-op in English.
+
+**No user-visible copy changed** — no dictionary string, no record text. The one new string
+in the DOM is `alt=""`, which is the absence of one.
+
+### Verified in a browser, and what could not be
+
+`npm run typecheck && npm run lint && npm run build && npm run test` all pass — 50 test
+files, 564 tests. The rest was driven with `playwright-core` against the cached Chromium in
+`~/.cache/ms-playwright`, installed in a scratch directory so **no dependency was added to
+this project**.
+
+- **The placeholder, per slot.** `/en/projects`: 77 `<img class="card__photo">`, 2 real and
+  75 placeholder, every placeholder `alt=""`. `/en/design` 1 + 8, `/en/media` 1 + 14,
+  `/fa/media` 1 + 14. A project with no photographs opens at
+  `<div class="detail__plates" data-count="1">` holding one placeholder; one with five opens
+  at `data-count="3"` with two more in the band. A media entry whose related project has no
+  cover shows the placeholder in `.relate__f`. The founders' two `.person__plate`s are
+  placeholders and the 22 team portraits are still `<svg>`.
+- **Grid rhythm.** A photographed card and a placeholder card both measure 309 × 285 with a
+  309 × 232 frame at 1440px. Nothing reflows when a photograph arrives.
+- **The columns, at 375, 768, 1024 and 1440 in both locales.** At rest `.col__art` computes
+  `opacity: 0` at EVERY width — the always-on artwork is gone. Keyboard focus (5 Tabs from
+  the top, or focusing `.col__hit`) gives `col is-focus is-hover` and `opacity: 0.60`, rising
+  to 0.62. A mouse at 1024 and 1440 gives `col is-hover`.
+- **(ii), the real observation.** In a `hasTouch: true, isMobile: true` context at 375px,
+  `page.touchscreen.tap()` on a column: `is-focus` is added within 30ms and the artwork rises
+  through `0.054` at +30ms to `0.277` at +100ms — then the shell's own open animation takes
+  over (`is-active` at +200ms) and drives it back to 0 as the section expands, landing on
+  `/en/projects` by +1200ms. **So the reveal fires on touch and is visible for roughly
+  150–200ms before the navigation the same tap started overtakes it.** It never reaches 0.62.
+  This is exactly the "too brief to see before navigation" case, and it is accepted rather
+  than fixed: making the first tap reveal and the second navigate changes what a tap on the
+  front page MEANS, which is a navigation-semantics decision this change had no mandate to
+  make. **The one-line reversal, if the studio wants the old behaviour back, is the deleted
+  `@media` block, whose text is quoted in full in `route.css` where it used to sit.**
+- **The scroller, at 375 and 768 in both locales, on all five routes.** `.route` computes
+  `overflow-y: auto`, `.route__main` `visible`, and exactly ONE element on the page is a
+  scroller — no double scrollbar. Scrolling `.route` to 1500px moves the rail's
+  `getBoundingClientRect().top` from `84` to `-1416`: it scrolls away with the page. At 1440px
+  the arrangement is unchanged (`.route` visible, `.route__main` auto). The filter drawer on
+  `/en/projects` opens on the bar button, closes on Escape, and stays on the page.
+- **RTL.** `/fa/projects`: `.card` computes `text-align: start` with `direction: rtl` and the
+  title is flush to the card's RIGHT edge (0px gap); `/en` is flush left. `/fa/studio`: the
+  awards `.row` is `start`/`rtl`, and `.row__k` still computes `text-align: left` — the
+  opposite edge, as `i18n.css:116` intends. `/fa` columns are `row-reverse` at 1440 and 900
+  and `column` at 800, as `i18n.css:104` and `:128-130` intend.
+- **The outlet.** On `/fa/media`, "ArchDaily", "Dezeen" and "Divisare" compute
+  `direction: ltr; unicode-bidi: isolate`; «مجله معمار» and «جایزه معمار» compute
+  `direction: rtl; unicode-bidi: isolate` — same class, same container. On `/fa/contact` the
+  phone, both emails and the handles still carry `.lat` with forced `ltr`.
+- **Horizontal overflow.** 10 pages × 4 widths × 2 locales = 80 combinations, checking the
+  document and `.route`, `.route__main`, `.sheet`, `.grid` and `.stage`. **Zero.**
+
+**What could NOT be verified, and why:**
+
+- **Three placeholder branches are unreachable with the seeded database.** The studio hero
+  band, the contact editorial band and the contact site-plan slot all have real uploads in
+  this database, so their `: (` half never rendered. They are the same ternary shape as the
+  four that were exercised, use the same `sizes` constants and the same `object-fit: cover`
+  rules, and they typecheck and build — but they were confirmed by reading, not by seeing.
+  Clearing an image through the dashboard would have exercised them at the cost of editing
+  the studio's real content, which is not this change's to edit.
+- **No physical touch device.** The touch observations above are Chromium's
+  `hasTouch`/`isMobile` emulation driving a real `touchstart`/`touchend` pair through the CDP
+  touchscreen API — which is what fires `pointerover` — not a finger on glass. The event
+  sequence is the real one; how a given phone's browser paces it is unconfirmed.
+- **The duplicate-key React warning on `/contact`** (`ContactScreen.tsx` keys socials on
+  `social.handle`, and the seeded row repeats `@kavanstudio` and `kavan-studio`) is still
+  there, still pre-existing, still out of scope. Noted because it is still the only console
+  output on the public site.
 
 ## Deviations from the architecture playbook
 
