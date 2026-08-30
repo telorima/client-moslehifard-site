@@ -607,6 +607,32 @@ a.detail__back { text-decoration: none; }
 .cmap__photo { object-fit: cover; }
 
 /* --------------------------------------------------------------------------
+   TWO PORTED RULES THAT USE A PHYSICAL EDGE (prompt 15)
+   --------------------------------------------------------------------------
+   `panel.css:144` (`.card`) and `panel.css:437` (`.row`) both say `text-align: left`, and
+   `i18n.css` never mirrored either — so on `/fa` every card's title, year, meta and note,
+   and every cell of the row tables (the awards list on `/fa/studio` is the visible one),
+   aligned to the LEFT inside a right-to-left column. That is the whole of the reported
+   bug; the sweep behind it is complete, and the other six `text-align` declarations in
+   `common/styles/` are each already correct: `.spec__v` and `.row__k` are `right` and ARE
+   mirrored at `i18n.css:115-116`, `.jump__b` and `.relate` already use `start`, and
+   `chrome.css:42` is `center`, which has no direction.
+
+   `start`, NOT AN `[dir="rtl"]` OVERRIDE. It is what `panel.css:539` and `:698` already
+   do — the project's own answer to this exact question — and it is what both stylesheet
+   headers instruct: direction-sensitive rules use logical properties, because RTL is a
+   first-class mode rather than a variant. In English it is a no-op.
+
+   HERE RATHER THAN IN `panel.css`, which is a byte-identical port and may not be edited,
+   and NOT in `i18n.css`, which may not be edited either and whose own header (lines 4-10)
+   says only its trailing language-switch block was ever written. These are at EQUAL
+   specificity to the two rules they replace and this file is imported AFTER `panel.css`
+   (`src/app/[locale]/layout.tsx:43-48`), so they win on source order alone. No
+   `!important`, no `[dir="rtl"]` selector, no edit to either port. */
+.card { text-align: start; }
+.row { text-align: start; }
+
+/* --------------------------------------------------------------------------
    No JavaScript
    -------------------------------------------------------------------------- */
 

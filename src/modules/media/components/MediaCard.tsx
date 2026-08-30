@@ -8,16 +8,20 @@
  * This card used to draw a picture seeded from the RELATED project's slug and steered by
  * that project's types, so a press cutting about Qeytarieh 08 carried the same picture the
  * project itself did. Prompt 14 removed the generated fallback for records, so an entry
- * shows its own uploaded cover or an empty frame.
+ * shows its own uploaded cover — or, since prompt 15, the shipped placeholder. Which one
+ * is `CardPlate`'s decision and is the same on all three grids.
  *
  * `projectTypes` therefore has no consumer here and is gone with it. The RULE it served is
- * not lost, only its implementation: an entry with no cover of its own now shows nothing
- * rather than borrowing the building's drawing, and an editor who wants the building's
- * photograph on a cutting uploads it. That is a real change and is recorded in AGENTS.md.
+ * genuinely lost, not relocated: an entry with no cover of its own no longer borrows the
+ * building's picture, and an editor who wants the building on a cutting uploads it. The
+ * placeholder does not bring it back — it is one shipped bitmap, not this project's
+ * photograph. Recorded in AGENTS.md.
  *
- * `outlet` is bidi-isolated with `<Lat>`: it is Latin in some records and Persian in
- * others (`legacy/data/works.fa.js:283` keeps "ArchDaily"), and an un-isolated Latin run
- * inside Persian scrambles at a line boundary.
+ * ─── `outlet` IS `<Lat auto>`, NOT `<Lat>` (prompt 15) ────────────────────────────
+ * It is Latin in some records and Persian in others (`legacy/data/works.fa.js:283` keeps
+ * "ArchDaily"), and plain `<Lat>` FORCES `direction: ltr` — so a Persian outlet on a
+ * Persian card was rendered left-to-right. `auto` reads the direction from the text and
+ * keeps the isolation that stops a Latin run scrambling at a line boundary. See `Lat`.
  */
 import Link from 'next/link';
 import { CardPlate } from '@/common/components/collection';
@@ -40,15 +44,15 @@ export function MediaCard({ entry, dictionary }: MediaCardProps) {
       href={localeHref(locale, `/media/${entry.slug}`)}
       data-cursor={t('ui.view')}
     >
-      {/* The entry's own cover, or an empty frame — since prompt 14 there is no drawing to
-          fall back to. */}
+      {/* The entry's own cover, or the shipped placeholder. There is still no DRAWING to
+          fall back to — prompt 14 removed that and prompt 15 did not bring it back. */}
       <CardPlate image={entry.cover} />
       <span className="card__body">
         <span className="card__title">{entry.title}</span>
         <span className="card__year">{num(entry.year)}</span>
       </span>
       <span className="card__meta">
-        <Lat>{entry.outlet}</Lat>
+        <Lat auto>{entry.outlet}</Lat>
         {` — ${term('kind', entry.type)}`}
       </span>
       <span className="card__note">{entry.blurb}</span>

@@ -14,8 +14,11 @@
  * when the building leaves the site — so tolerating a miss is the read side of that
  * decision, not a defensive habit.
  *
- * `outlet` is bidi-isolated in all three places it appears. It is Latin in some records
- * and Persian in others, and the isolation is a no-op in English.
+ * `outlet` is bidi-isolated in all three places it appears, and since prompt 15 it uses
+ * `<Lat auto>` rather than plain `<Lat>`. It is Latin in some records and Persian in
+ * others, so its direction is read from the text rather than forced left-to-right; the
+ * isolation is unchanged and is still a no-op in English. See `Lat`'s header for why the
+ * attribute alone would not have been enough.
  *
  * `author` is empty for the five award records. `SpecRow` and the quote footer both drop
  * out on an empty value rather than printing a blank byline.
@@ -75,7 +78,7 @@ export function MediaDetail({ entry, project, dictionary }: MediaDetailProps) {
           <BackLink href={localeHref(locale, '/media')} label={t('ui.allMedia')} />
 
           <p className="detail__eyebrow">
-            <Lat>{entry.outlet}</Lat>
+            <Lat auto>{entry.outlet}</Lat>
             {` · ${term('kind', entry.type)} · ${num(entry.year)}`}
           </p>
           <h1 className="detail__title">{entry.title}</h1>
@@ -85,7 +88,7 @@ export function MediaDetail({ entry, project, dictionary }: MediaDetailProps) {
             {entry.author && (
               <footer className="quote__a">
                 {`${entry.author}, `}
-                <Lat>{entry.outlet}</Lat>
+                <Lat auto>{entry.outlet}</Lat>
               </footer>
             )}
           </blockquote>
@@ -94,7 +97,7 @@ export function MediaDetail({ entry, project, dictionary }: MediaDetailProps) {
 
           <div className="detail__cols">
             <div className="spec">
-              <SpecRow label={t('spec.outlet')} value={<Lat>{entry.outlet}</Lat>} />
+              <SpecRow label={t('spec.outlet')} value={<Lat auto>{entry.outlet}</Lat>} />
               <SpecRow label={t('spec.year')} value={num(entry.year)} />
               <SpecRow label={t('filter.kind')} value={term('kind', entry.type)} />
               <SpecRow label={t('spec.author')} value={entry.author} />
