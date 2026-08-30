@@ -23,9 +23,13 @@
  * ─── THE DRAWINGS ARE GONE, AND SO IS THE BORROWED SEED (prompt 14) ──────────────
  * Both pictures on this page used to be generated: the plates at the head and the
  * related-project thumbnail, each seeded from the PROJECT's slug so a cutting carried the
- * building. Prompt 14 removed the generated fallback for records, so both now show a real
- * photograph or nothing — the entry's own for the head, the project's own for the
- * thumbnail. An entry with no pictures starts at its eyebrow.
+ * building. Prompt 14 removed the generated fallback for records, so both show a real
+ * photograph when there is one — the entry's own for the head, the project's own for the
+ * thumbnail.
+ *
+ * ~~An entry with no pictures starts at its eyebrow.~~ CHANGED IN PROMPT 15: both slots
+ * fall back to the shipped placeholder instead of to nothing. That is one plate at the head
+ * (`DetailPlates`' own decision, not this file's) and one thumbnail beside the link.
  */
 import Link from 'next/link';
 import {
@@ -37,7 +41,7 @@ import {
 } from '@/common/components/collection';
 import Image from 'next/image';
 import { Lat } from '@/common/components/layout';
-import { mediaUrl } from '@/common/constants/uploads';
+import { PLACEHOLDER_IMAGE_PATH, mediaUrl } from '@/common/constants/uploads';
 import type { Dictionary } from '@/common/i18n';
 import { localeHref } from '@/common/i18n/navigation';
 import type { Media } from '@/common/schemas/media';
@@ -116,17 +120,34 @@ export function MediaDetail({ entry, project, dictionary }: MediaDetailProps) {
                     data-cursor={t('ui.view')}
                   >
                     {/*
-                      THE PROJECT'S OWN PHOTOGRAPH, OR AN EMPTY FRAME. This was a drawing
+                      THE PROJECT'S OWN PHOTOGRAPH, OR THE PLACEHOLDER. This was a drawing
                       seeded from the project's slug until prompt 14 — the same rule the
-                      cards followed, applied to a second slot outside `DetailPlates`. The
-                      frame is kept for the same reason `CardPlate` keeps its own: it holds
-                      the link's proportions, and dropping it would collapse the row.
+                      cards followed, applied to a second slot outside `DetailPlates` — and
+                      an empty frame from then until prompt 15. The frame is kept for the
+                      same reason `CardPlate` keeps its own: it holds the link's
+                      proportions, and dropping it would collapse the row.
+
+                      A thumbnail beside a link is exactly where an empty box reads worst:
+                      the row looked like a broken image rather than like a project without
+                      photographs. Both branches are the same element with the same `sizes`.
                     */}
                     <span className="relate__f">
-                      {project.cover && (
+                      {project.cover ? (
                         <Image
                           src={mediaUrl(project.cover.path)}
                           alt={project.cover.alt}
+                          fill
+                          sizes={RELATE_SIZES}
+                          className="relate__photo"
+                        />
+                      ) : (
+                        <Image
+                          src={PLACEHOLDER_IMAGE_PATH}
+                          /*
+                            Decorative — and the link is already named by `.relate__t`
+                            beside it, so this picture has nothing left to describe.
+                          */
+                          alt=""
                           fill
                           sizes={RELATE_SIZES}
                           className="relate__photo"

@@ -16,9 +16,11 @@
  *
  * Prompt 14 gave the record a cover and a gallery, so the alternative is now a real
  * photograph and both slots take one — the cover on the band, the gallery's first image on
- * the plan. With neither uploaded the boxes are empty. THERE IS STILL NO EMBEDDED MAP and
- * that half of the decision is unchanged and unrelated: no third-party script, no consent
- * question, no tile bill. The coordinates are still the caption.
+ * the plan. With neither uploaded the boxes were EMPTY, which put two grey rectangles on
+ * the page a visitor most often arrives at from a "where are you" question; prompt 15 fills
+ * both with the shipped placeholder. THERE IS STILL NO EMBEDDED MAP and that half of the
+ * decision is unchanged and unrelated: no third-party script, no consent question, no tile
+ * bill. The coordinates are still the caption, and `.cmap__note` sits over either state.
  *
  * ─── LATIN RUNS ARE ISOLATED ──────────────────────────────────────────────────────
  * Phone, both email addresses, every social handle and the coordinate pair go through
@@ -36,7 +38,7 @@
 import Image from 'next/image';
 import { GalleryBand } from '@/common/components/collection';
 import { Lat } from '@/common/components/layout';
-import { mediaUrl } from '@/common/constants/uploads';
+import { PLACEHOLDER_IMAGE_PATH, mediaUrl } from '@/common/constants/uploads';
 import type { Dictionary } from '@/common/i18n';
 import type { Contact } from '@/common/schemas/contact';
 import { ContactForm } from './ContactForm';
@@ -76,18 +78,29 @@ export function ContactScreen({ contact, dictionary }: ContactScreenProps) {
       <div className="route__main">
         <div className="sheet">
           {/*
-            THE BAND HOLDS THE RECORD'S COVER NOW, OR NOTHING (prompt 14).
+            THE BAND HOLDS THE RECORD'S COVER, OR THE PLACEHOLDER (prompts 14 and 15).
             It used to draw `elevation` at the fixed seed `kavan-dezashib-street` — seeded
             from a CONSTANT, so it depicted no particular street and nothing an editor saved
-            could change it. The cover column this table gained is the honest occupant.
-            Empty, the band keeps its ratio, ground and hairline from `panel.css`.
+            could change it. The cover column this table gained is the honest occupant, and
+            with none uploaded the slot takes the shipped placeholder rather than the empty
+            frame prompt 14 left. Either way the band keeps its ratio, ground and hairline
+            from `panel.css` — the two branches differ only in `src` and `alt`.
           */}
           <section className="band band--tall">
             <div className="band__art">
-              {contact.cover && (
+              {contact.cover ? (
                 <Image
                   src={mediaUrl(contact.cover.path)}
                   alt={contact.cover.alt}
+                  fill
+                  sizes={BAND_SIZES}
+                  className="band__photo"
+                />
+              ) : (
+                <Image
+                  src={PLACEHOLDER_IMAGE_PATH}
+                  /* Decorative: it depicts no street. See `PLACEHOLDER_IMAGE_PATH`. */
+                  alt=""
                   fill
                   sizes={BAND_SIZES}
                   className="band__photo"
@@ -182,12 +195,29 @@ export function ContactScreen({ contact, dictionary }: ContactScreenProps) {
               a PLAN; over a photograph it would assert that the studio is at the centre of
               whatever was photographed, which nothing in the record says. The coordinates
               stay — they were always the caption, and they are the fact the pin stood for.
+
+              With no gallery uploaded the slot shows the placeholder (prompt 15). That is
+              the same reasoning one step further: a picture asserting nothing is the right
+              thing under a caption that asserts the address.
             */}
             <div className="cmap">
-              {planImage && (
+              {planImage ? (
                 <Image
                   src={mediaUrl(planImage.path)}
                   alt={planImage.alt}
+                  fill
+                  sizes={PLAN_SIZES}
+                  className="cmap__photo"
+                />
+              ) : (
+                <Image
+                  src={PLACEHOLDER_IMAGE_PATH}
+                  /*
+                    Decorative, and here doubly so: the pin went with the drawing in prompt
+                    14, so this slot asserts nothing about where the studio is. The
+                    coordinates in `.cmap__note` below are the fact, and they are text.
+                  */
+                  alt=""
                   fill
                   sizes={PLAN_SIZES}
                   className="cmap__photo"

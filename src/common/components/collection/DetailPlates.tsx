@@ -1,7 +1,7 @@
 // src/common/components/collection/DetailPlates.tsx
 /**
- * The plates at the head of a detail page — up to three of the record's photographs, and
- * nothing at all when it has none.
+ * The plates at the head of a detail page — up to three of the record's photographs, or
+ * ONE placeholder when it has none.
  *
  * PROMOTED IN PROMPT 5 out of `modules/projects/components/ProjectDetail.tsx`; ported from
  * `legacy/js/ui/panel.js:94`, which every one of the three detail views called.
@@ -27,14 +27,29 @@
  * ═══ AS MANY PLATES AS THERE ARE PHOTOGRAPHS, UP TO THREE (decision 5.3) ══════════
  * `.detail__plates` is a `2fr 1fr` grid whose first child spans both rows, which is exactly
  * three boxes. With fewer photographs the head renders fewer boxes and `data-count` picks
- * the geometry for one and for two (`route.css`); with none it renders nothing and the page
- * simply starts at its title.
+ * the geometry for one and for two (`route.css`).
  *
- * The alternative — keeping three boxes and leaving the empty ones empty — is the "grey
- * rectangles" failure `CardPlate`'s header warns about, arriving through a different door:
- * three empty boxes at the top of every one of 76 project pages. An empty CARD frame is
- * different and is kept, because there the frame holds a grid's rhythm; here there is no
- * rhythm to hold, only a hole.
+ * ═══ WITH NONE: ~~NOTHING~~ ONE PLACEHOLDER PLATE (prompt 15, open decision i) ═════
+ * Until prompt 15 this returned `null` and a record with no photographs opened straight at
+ * its title. It renders ONE plate holding the shipped placeholder instead, at
+ * `data-count={1}` — so the head is the full-width `3 / 2` box `route.css:456-458` already
+ * describes, and the page has a picture where every other detail page has one.
+ *
+ * THE COUNT IS THE WHOLE DECISION, and this header is why it is ONE rather than three.
+ * Keeping all three boxes and filling each with the same bitmap is the "grey rectangles"
+ * failure `CardPlate`'s header warns about wearing a costume: three IDENTICAL pictures in a
+ * `2fr 1fr` grid at the top of every one of 76 project pages reads as a broken page, not a
+ * finished one. One plate reads as a page whose photography has not been uploaded, which is
+ * the truth. The paragraph this replaces made the same argument against three EMPTY boxes;
+ * it is preserved because it is the reasoning, not the conclusion, that generalized:
+ *
+ *   "The alternative — keeping three boxes and leaving the empty ones empty — is the 'grey
+ *   rectangles' failure `CardPlate`'s header warns about, arriving through a different
+ *   door: three empty boxes at the top of every one of 76 project pages."
+ *
+ * The card's call and this one now AGREE where they used to differ, and for one reason:
+ * both slots have a picture in every state. What is still different is the COUNT — a card
+ * has one frame either way, and a head that would hold three holds one.
  *
  * ═══ THE FOURTH PHOTOGRAPH ONWARD ═════════════════════════════════════════════════
  * `GalleryBand` renders them, below the specs. Until prompt 14 they were TRUNCATED here and
@@ -44,7 +59,7 @@
  * photograph twice or drop one between them.
  */
 import Image from 'next/image';
-import { mediaUrl } from '@/common/constants/uploads';
+import { PLACEHOLDER_IMAGE_PATH, mediaUrl } from '@/common/constants/uploads';
 import type { LocaleImage } from '@/common/schemas/image';
 
 /**
@@ -68,18 +83,51 @@ export const HEAD_PLATE_COUNT = 3;
 const COVER_SIZES = '(max-width: 900px) 92vw, 60vw';
 const SIDE_SIZES = '(max-width: 900px) 92vw, 30vw';
 
+/**
+ * A ONE-PLATE HEAD IS THE FULL CONTENT WIDTH AT EVERY WIDTH, so it gets its own string.
+ *
+ * `route.css:456` collapses `.detail__plates[data-count="1"]` to `grid-template-columns:
+ * 1fr` — there is no `2fr 1fr` split to take two thirds of — so the single plate is the
+ * whole ~92vw content region above 900px as well as below it. `COVER_SIZES`' 60vw term is
+ * the first of THREE plates and under-hints this case by half, which serves a soft image
+ * into the largest frame on the page.
+ *
+ * Used by both one-plate heads, the placeholder's and a record's single photograph, because
+ * the geometry is the same fact in both — the string follows `data-count`, not the source.
+ */
+const SOLO_SIZES = '92vw';
+
 export interface DetailPlatesProps {
   /**
    * The record's photographs for this locale, cover first, then the gallery in its stored
    * order. Empty for a record with none, which is the normal case today — and then this
-   * component renders nothing at all.
+   * component renders one placeholder plate.
    */
   images?: readonly LocaleImage[];
 }
 
 export function DetailPlates({ images = [] }: DetailPlatesProps) {
   const plates = images.slice(0, HEAD_PLATE_COUNT);
-  if (plates.length === 0) return null;
+
+  if (plates.length === 0) {
+    return (
+      // ONE plate, not three — see the header. `data-count="1"` is the same attribute the
+      // photographed one-image case writes, so the empty head takes the same geometry
+      // rather than needing a rule of its own.
+      <div className="detail__plates" data-count={1}>
+        <figure className="detail__plate">
+          <Image
+            src={PLACEHOLDER_IMAGE_PATH}
+            /* Decorative: it describes no record. See `PLACEHOLDER_IMAGE_PATH`. */
+            alt=""
+            fill
+            sizes={SOLO_SIZES}
+            className="detail__photo"
+          />
+        </figure>
+      </div>
+    );
+  }
 
   return (
     /*
@@ -100,7 +148,11 @@ export function DetailPlates({ images = [] }: DetailPlatesProps) {
             src={mediaUrl(image.path)}
             alt={image.alt}
             fill
-            sizes={i === 0 ? COVER_SIZES : SIDE_SIZES}
+            /*
+              The one-plate head takes `SOLO_SIZES` whatever is in it — `data-count="1"`
+              is a full-width box, and this is the only place that fact reaches the image.
+            */
+            sizes={plates.length === 1 ? SOLO_SIZES : i === 0 ? COVER_SIZES : SIDE_SIZES}
             className="detail__photo"
           />
         </figure>

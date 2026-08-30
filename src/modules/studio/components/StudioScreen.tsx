@@ -22,22 +22,32 @@
  * the database verbatim. The NUMBERS are shaped at render by `num()`, because the columns
  * store Latin digits on purpose (AGENTS.md).
  *
- * ─── THE HERO BAND IS A PHOTOGRAPH NOW; THE PORTRAITS ARE STILL DRAWN ────────────
+ * ─── THE HERO BAND IS A PHOTOGRAPH, OR THE PLACEHOLDER (prompt 15) ───────────────
  * Prompt 14 removed the generated fallback for RECORD images, and the band was one: an
  * `elevation` at a fixed seed, a picture of no particular building. It takes the first
- * image of this page's new gallery instead, and shows an empty frame when there is none.
+ * image of this page's gallery instead — and where prompt 14 left an EMPTY frame behind
+ * that, prompt 15 puts the shipped placeholder. The `.band__cap` caption and the `::after`
+ * scrim sit over either state and are untouched by the change.
  *
- * THE PORTRAITS ARE DELIBERATELY EXEMPT, and this is the one place that rule is bounded.
- * `studio.team` is twenty-two NAMES — a `string[]` column with nowhere to put a photograph
- * — so removing `portrait()` there would leave twenty-two permanently empty boxes that no
- * editor could ever fill, which is not "an absent picture" but a broken section. The two
- * founders keep theirs for consistency with the twenty-two beside them; a founder who has
- * a real portrait uploaded already shows it. Recorded in AGENTS.md.
+ * ─── THE FOUNDERS TOOK THE PLACEHOLDER; THE TWENTY-TWO KEEP `portrait()` ─────────
+ * The two slots part company in prompt 15 (open decision iv), and the line between them is
+ * WHETHER THE SCHEMA HAS SOMEWHERE TO PUT A PHOTOGRAPH:
+ *
+ *  - A FOUNDER HAS a real `image` field and a real uploader in the dashboard, so an empty
+ *    one means "not uploaded yet". The placeholder says that; a generated portrait says the
+ *    studio chose a drawing of this person, which is a claim the record does not make.
+ *  - `studio.team` IS TWENTY-TWO NAMES — a `string[]` column with nowhere to put a
+ *    photograph — so a placeholder there would be PERMANENT rather than pending, and no
+ *    editor could ever replace it. `portrait()` stays, and this is the one place that rule
+ *    is bounded. Recorded in AGENTS.md.
+ *
+ * So `common/lib/art/` keeps a caller here, and it is the team's grid. `FOUNDER_RATIO` went
+ * with the founders' drawing; `TEAM_RATIO` is still what the twenty-two are drawn at.
  */
 import Image from 'next/image';
 import { GalleryBand } from '@/common/components/collection';
 import { portrait } from '@/common/lib/art';
-import { mediaUrl } from '@/common/constants/uploads';
+import { PLACEHOLDER_IMAGE_PATH, mediaUrl } from '@/common/constants/uploads';
 import type { Dictionary } from '@/common/i18n';
 import type { MessageKey } from '@/common/i18n';
 import type { Studio } from '@/common/schemas/studio';
@@ -57,8 +67,13 @@ const SECTIONS: ReadonlyArray<{ id: string; key: MessageKey }> = [
   { id: 'previously', key: 'studio.previously' },
 ];
 
-/** The two portrait ratios — `legacy/js/ui/panel.js:396` and `:432`. */
-const FOUNDER_RATIO = 0.82;
+/**
+ * The team portrait's ratio — `legacy/js/ui/panel.js:432`.
+ *
+ * `FOUNDER_RATIO` (0.82, from `:396`) stood beside it until prompt 15 swapped the founders'
+ * fallback from a drawing to the placeholder bitmap. Nothing draws a founder any more, so
+ * the constant had no reader; the number is recorded here rather than left as dead code.
+ */
 const TEAM_RATIO = 1.12;
 
 /**
@@ -67,6 +82,16 @@ const TEAM_RATIO = 1.12;
  * breakpoint: `panel.css:772` changes the RATIO below 860px, never the width.
  */
 const BAND_SIZES = '92vw';
+
+/**
+ * DERIVED FROM `.duo`, NOT GUESSED, and hoisted because both founder branches need it.
+ *
+ * `panel.css` gives `.duo` `repeat(auto-fit, minmax(17rem, 1fr))` over the two founders,
+ * inside a content region of ~92vw. It holds two columns — so ~46vw each — until that
+ * region drops below 2 × 17rem, at which point `auto-fit` collapses to one full-width
+ * column. 34rem is that threshold.
+ */
+const FOUNDER_SIZES = '(max-width: 34rem) 92vw, 46vw';
 
 export interface StudioScreenProps {
   studio: Studio;
@@ -98,23 +123,34 @@ export function StudioScreen({ studio, seeds, dictionary }: StudioScreenProps) {
       <div className="route__main">
         <div className="sheet">
           {/*
-            THE BAND HOLDS A PHOTOGRAPH NOW, OR NOTHING (prompt 14).
+            THE BAND HOLDS A PHOTOGRAPH, OR THE PLACEHOLDER (prompts 14 and 15).
             It used to draw `elevation` at the fixed seed `kavan-studio-house` — a picture
             of no particular building, seeded from a CONSTANT rather than from this record,
             so nothing an editor saved could ever change it. Prompt 14 gave this page a real
-            gallery, which makes its first image the honest occupant of this slot. With no
-            gallery the band is an empty frame: it keeps its ratio, its ground and its
-            hairline from `panel.css`, so the page's rhythm survives an empty one.
+            gallery, which makes its first image the honest occupant of this slot, and left
+            an EMPTY frame behind it. Prompt 15 fills that frame with the shipped
+            placeholder: the band is the first thing on the page, and it was a grey box.
 
-            `.band__cap` and the `::after` scrim are untouched and sit over either state —
-            the caption is what keeps the studio's name legible over a photograph.
+            Both branches are the same element with the same `sizes`, so nothing about the
+            band's ratio, ground or hairline depends on which one renders. `.band__cap` and
+            the `::after` scrim are untouched and sit over either — the caption is what
+            keeps the studio's name legible over a photograph.
           */}
           <section className="band" id="s-practice">
             <div className="band__art">
-              {bandImage && (
+              {bandImage ? (
                 <Image
                   src={mediaUrl(bandImage.path)}
                   alt={bandImage.alt}
+                  fill
+                  sizes={BAND_SIZES}
+                  className="band__photo"
+                />
+              ) : (
+                <Image
+                  src={PLACEHOLDER_IMAGE_PATH}
+                  /* Decorative: it depicts no building. See `PLACEHOLDER_IMAGE_PATH`. */
+                  alt=""
                   fill
                   sizes={BAND_SIZES}
                   className="band__photo"
@@ -156,10 +192,16 @@ export function StudioScreen({ studio, seeds, dictionary }: StudioScreenProps) {
                   for the same reason: the English founders array is the authority on which
                   picture a founder has, and only the sentence describing it is per-locale.
 
-                  A founder with no photograph, or with one nobody described in this
-                  language, keeps the GENERATED portrait. Requiring both halves before
-                  rendering the photograph is what stops an undescribed image reaching a
-                  page that has, until now, had nothing visual to get wrong.
+                  BOTH HALVES ARE STILL REQUIRED before the photograph renders. A path with
+                  no sentence in this language falls to the placeholder rather than reaching
+                  the page undescribed — the same answer `toLocaleImage` gives everywhere
+                  else, and the reason the test for it is worth keeping.
+
+                  ~~A founder with no photograph keeps the GENERATED portrait.~~ CHANGED IN
+                  PROMPT 15: they take the placeholder, because a founder HAS an image field
+                  and an uploader, so an empty one means "not uploaded yet" and the drawing
+                  claimed otherwise. The twenty-two below have no such field and keep
+                  `portrait()`. See this file's header.
                 */}
                 {seeds.founderImages[i] && founder.imageAlt.trim() ? (
                   <span className="person__plate">
@@ -167,24 +209,21 @@ export function StudioScreen({ studio, seeds, dictionary }: StudioScreenProps) {
                       src={mediaUrl(seeds.founderImages[i] ?? '')}
                       alt={founder.imageAlt}
                       fill
-                      /*
-                        Derived from `.duo` in `panel.css`: `repeat(auto-fit, minmax(17rem,
-                        1fr))` over the two founders, inside a content region of ~92vw. It
-                        holds two columns — so ~46vw each — until the region drops below
-                        2 × 17rem, at which point `auto-fit` collapses to one full-width
-                        column. 34rem is that threshold.
-                      */
-                      sizes="(max-width: 34rem) 92vw, 46vw"
+                      sizes={FOUNDER_SIZES}
                       className="person__photo"
                     />
                   </span>
                 ) : (
-                  <span
-                    className="person__plate"
-                    dangerouslySetInnerHTML={{
-                      __html: portrait(seeds.founders[i] ?? seedOf(founder.name), FOUNDER_RATIO),
-                    }}
-                  />
+                  <span className="person__plate">
+                    <Image
+                      src={PLACEHOLDER_IMAGE_PATH}
+                      /* Decorative: it is a picture of nobody. See `PLACEHOLDER_IMAGE_PATH`. */
+                      alt=""
+                      fill
+                      sizes={FOUNDER_SIZES}
+                      className="person__photo"
+                    />
+                  </span>
                 )}
                 <p className="person__name">{founder.name}</p>
                 <p className="person__role">{founder.role}</p>

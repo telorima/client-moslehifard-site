@@ -21,8 +21,14 @@
  * the path across on save (`modules/dashboard/schemas/studio-form.ts`). What the localized
  * record supplies is the ALT TEXT, which is the half that genuinely differs per language.
  *
- * A founder with no photograph carries `null` here and the page draws `portrait()` from the
- * seed beside it, exactly as it always did.
+ * ─── AND SINCE PROMPT 15, `founders` HAS NO RENDERER ──────────────────────────────
+ * A founder with no photograph carries `null` in `founderImages`, and the page used to draw
+ * `portrait()` from the seed beside it. It shows the shipped placeholder instead now
+ * (`StudioScreen`'s header says why), so `founders` — the founder SEEDS — is computed,
+ * exported and tested with nothing rendering from it. It is kept rather than deleted
+ * because it is index-aligned infrastructure a reversal would need back, and because
+ * `team` beside it is still very much in use; but it is dead weight today and is recorded
+ * as such in AGENTS.md rather than left to be discovered.
  */
 import type { Studio } from '@/common/schemas/studio';
 

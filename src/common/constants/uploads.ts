@@ -93,6 +93,46 @@ export function mediaUrl(storedPath: string): string {
 }
 
 /**
+ * THE PICTURE AN EMPTY IMAGE SLOT SHOWS.
+ *
+ * One shipped bitmap in `public/`, 1080 × 675, used wherever a record or a page has no
+ * uploaded photograph. It lives beside `mediaUrl` because this file already owns the one
+ * question "where does a picture's URL come from"; the answer simply has two branches now.
+ *
+ * ═══ WHAT THIS IS AND IS NOT (prompt 15) ══════════════════════════════════════════
+ * It is a PARTIAL reversal of prompt 14's "a record with no photograph shows no
+ * photograph". The per-record generated DRAWINGS do not come back: `drawingSet`, `kindFor`
+ * and the seed arithmetic stay uncalled for records, and `common/lib/art/` keeps exactly
+ * the two callers it had. What comes back is a fallback PICTURE for an empty slot, and it
+ * is one shipped file rather than art derived from the record — so every empty slot on the
+ * site shows the same image, which is the honest reading of "not uploaded yet".
+ *
+ * ═══ WHY A CONSTANT AND NOT THE STRING ════════════════════════════════════════════
+ * Seven call sites across `common/components/collection/`, `modules/studio`,
+ * `modules/contact` and `modules/media`. A literal repeated seven times is seven places to
+ * miss when the file is renamed, and nothing would fail — `next/image` would 404 quietly
+ * behind a frame that already looks empty.
+ *
+ * ═══ IT IS DECORATIVE, SO IT TAKES `alt=""` ═══════════════════════════════════════
+ * At every call site. It describes no record and says nothing a reader needs; announcing
+ * "placeholder" 76 times down a projects grid is noise, and inventing a sentence for it
+ * would be describing a picture of nothing. The rule that a REAL photograph is never
+ * undescribed (`common/schemas/image.ts`, `toLocaleImage`) is untouched and applies to the
+ * other branch of every one of those call sites.
+ *
+ * ═══ SAME-ORIGIN, SO THE OPTIMIZER NEEDS NO CONFIGURATION ═════════════════════════
+ * A static file under `public/`, so `next/image` optimises it with no `remotePatterns`
+ * entry — `mediaRemotePatterns()` in `next.config.ts` only gates fetching from elsewhere.
+ *
+ * ═══ 1080 × 675 IS 8:5, AND EVERY FRAME ON THIS SITE IS 4:3 ═══════════════════════
+ * `.card__frame` (`panel.css:155`), `.gband__f` (`route.css`) and `.detail__plate`
+ * (`panel.css:281`) are all `aspect-ratio: 4 / 3`, and every call site renders this with
+ * `fill` + `object-fit: cover`, so it is cropped top and bottom exactly as an uploaded
+ * photograph of the same shape would be. No frame's ratio was changed to suit it.
+ */
+export const PLACEHOLDER_IMAGE_PATH = '/placeholder.webp';
+
+/**
  * The shape a stored path may take, and the ONLY shape `/api/uploads` generates:
  * `YYYY/MM/<32 hex characters>.<extension>`.
  *

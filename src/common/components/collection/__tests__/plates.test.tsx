@@ -1,5 +1,5 @@
 /**
- * A RECORD WITH NO PHOTOGRAPH SHOWS NO PHOTOGRAPH — and nothing else either.
+ * A RECORD WITH NO PHOTOGRAPH SHOWS THE SHIPPED PLACEHOLDER — and never a drawing.
  *
  * ═══ THIS FILE REPLACES `drawing-identity.test.ts` ════════════════════════════════
  * That test lived in `modules/projects/components/__tests__/` and pinned the seed contract
@@ -18,21 +18,35 @@
  * own unit tests. The five index columns still draw, through `draw()` and the constants in
  * `site.ts` — a different call path, and prompt 13's decision, not this one's.)
  *
- * ═══ WHAT IS PINNED HERE ══════════════════════════════════════════════════════════
- * The two halves that were argued over, so that reversing either is a failing test rather
- * than a silent change:
+ * ═══ WHAT PROMPT 15 CHANGED UNDERNEATH IT, AND WHAT IT DID NOT ════════════════════
+ * The two assertions this file opened with have INVERTED, and the claim in its first line
+ * with them. Prompt 15 gave an empty slot a fallback PICTURE again — one shipped bitmap,
+ * `PLACEHOLDER_IMAGE_PATH`. What it did NOT do is bring back the per-record generated
+ * drawings, which is exactly the distinction the `<svg>` assertions below still pin: an
+ * empty card holds one `<img>` and no `<svg>`, and if `drawingSet` ever returns to this
+ * path those assertions fail. The sentence prompt 14's version made — "and nothing else
+ * either" — is the half that stopped being true.
  *
- *  - An empty CARD keeps its frame. The frame holds the grid's proportions, so dropping it
- *    would reflow all 76 cards the first time somebody uploaded one photograph.
- *  - An empty DETAIL HEAD renders NOTHING. Three empty boxes at the top of every project
- *    page is the "grey rectangles" failure `CardPlate`'s header warns about, arriving by a
- *    different door — and it is the opposite call from the card's, deliberately.
+ * ═══ WHAT IS PINNED HERE ══════════════════════════════════════════════════════════
+ * The four things that were argued over, so that reversing any of them is a failing test
+ * rather than a silent change:
+ *
+ *  - An empty CARD keeps its frame, and now holds the placeholder inside it. The frame
+ *    holds the grid's proportions; the picture inside makes a placeholder card and a
+ *    photographed card identical to the layout.
+ *  - An empty DETAIL HEAD renders ONE plate, not three. Three copies of one bitmap in a
+ *    `2fr 1fr` grid is the "grey rectangles" failure `CardPlate`'s header warns about
+ *    arriving by a different door; one plate reads as a page awaiting its photography.
+ *  - The placeholder is DECORATIVE — `alt=""` at every call site. A real photograph's alt
+ *    text is still never empty, and that assertion is unchanged below.
+ *  - NEITHER slot renders an `<svg>`. The drawings did not come back.
  */
 import { describe, expect, it } from 'vitest';
 import { render } from '@testing-library/react';
 import { CardPlate } from '../CardPlate';
 import { DetailPlates, HEAD_PLATE_COUNT } from '../DetailPlates';
 import { GalleryBand } from '../GalleryBand';
+import { PLACEHOLDER_IMAGE_PATH } from '@/common/constants/uploads';
 import type { LocaleImage } from '@/common/schemas/image';
 
 /** Stored paths are `YYYY/MM/<32 hex>.<ext>`; these are shaped like the real thing. */
@@ -42,16 +56,26 @@ const image = (n: number): LocaleImage => ({
 });
 
 describe('CardPlate', () => {
-  it('renders the frame and NOTHING inside it when there is no photograph', () => {
+  it('renders the frame with the placeholder inside it when there is no photograph', () => {
     const { container } = render(<CardPlate image={null} />);
     const frame = container.querySelector('.card__frame');
 
     // The frame survives — it is what holds the card's 4:3 box and the reveal's clip-path,
     // so the grid's rhythm is identical with and without a picture.
     expect(frame).not.toBeNull();
-    // And it is empty: no `<img>`, and no generated `<svg>` either. The second half is the
-    // reversal — before prompt 14 this frame always held a drawing.
-    expect(frame?.querySelector('img')).toBeNull();
+
+    // Exactly ONE picture in it, and it is the placeholder. This assertion is the inverse
+    // of the one prompt 14 wrote ("no `<img>`"); prompt 15 put a fallback picture back.
+    const images = frame?.querySelectorAll('img') ?? [];
+    expect(images).toHaveLength(1);
+    expect(images[0]?.getAttribute('src')).toContain(encodeURIComponent(PLACEHOLDER_IMAGE_PATH));
+
+    // DECORATIVE, so the alt text is empty — not "placeholder", not a dictionary string.
+    // It describes no record, and 76 of them down a grid is noise to listen through.
+    expect(images[0]?.getAttribute('alt')).toBe('');
+
+    // And still NO generated `<svg>`. This half did not invert and is the point of the
+    // distinction: prompt 15 restored a fallback PICTURE, not the per-record DRAWINGS.
     expect(frame?.querySelector('svg')).toBeNull();
   });
 
@@ -67,12 +91,23 @@ describe('CardPlate', () => {
 });
 
 describe('DetailPlates', () => {
-  it('renders NOTHING AT ALL for a record with no photographs', () => {
-    // The opposite call from the card's, and deliberately: there is no grid rhythm to hold
-    // at the head of a page, only a hole. The page starts at its title instead.
+  it('renders ONE placeholder plate for a record with no photographs', () => {
+    // Inverted in prompt 15: this used to assert the component rendered nothing at all and
+    // the page opened at its title. ONE is the whole decision — three copies of the same
+    // bitmap in a `2fr 1fr` grid reads as a broken page, not a finished one.
     const { container } = render(<DetailPlates images={[]} />);
-    expect(container.querySelector('.detail__plates')).toBeNull();
-    expect(container.firstChild).toBeNull();
+    const plates = container.querySelectorAll('.detail__plate');
+
+    expect(plates).toHaveLength(1);
+    // `data-count="1"` is what `route.css:456-458` keys the full-width `3 / 2` geometry
+    // off. Without it the `2fr 1fr` grid leaves a hole where the other two plates were.
+    expect(container.querySelector('.detail__plates')?.getAttribute('data-count')).toBe('1');
+
+    const img = plates[0]?.querySelector('img');
+    expect(img?.getAttribute('src')).toContain(encodeURIComponent(PLACEHOLDER_IMAGE_PATH));
+    // Decorative here too, and no drawing came back with it.
+    expect(img?.getAttribute('alt')).toBe('');
+    expect(container.querySelector('svg')).toBeNull();
   });
 
   it('renders as many plates as there are photographs, up to three', () => {

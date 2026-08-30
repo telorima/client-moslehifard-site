@@ -1,15 +1,16 @@
 // src/common/components/collection/CardPlate.tsx
 /**
- * The picture on a card: the record's uploaded photograph, or an empty frame.
+ * The picture on a card: the record's uploaded photograph, or the shipped placeholder.
  *
  * PROMOTED HERE ON ARRIVAL, not after the second consumer, because all three grids —
  * projects, design and media — needed it in the same commit and the rule is a property of
  * the whole site rather than of one section. Same line `CardReveal` and `DetailPlates` sit
  * on: the BEHAVIOUR is shared, so the component is.
  *
- * ═══ ~~THE FALLBACK IS THE FEATURE~~ REVERSED IN PROMPT 14 ════════════════════════
- * This header used to argue the opposite, at length, and the argument is kept because it
- * is the thing to weigh if anyone reverses this back:
+ * ═══ ~~THE FALLBACK IS THE FEATURE~~ ~~REVERSED IN PROMPT 14~~ ════════════════════
+ * ═══ THE FALLBACK IS BACK IN PROMPT 15 — AS A BITMAP, NOT AS ART ══════════════════
+ * This header has argued both sides. The original argument is kept verbatim because it is
+ * the one that won again:
  *
  *   "76 projects, 9 design works and 14 media entries have no photograph today and most of
  *   them never will. `image === null` is therefore the NORMAL case, not a gap: it renders
@@ -18,17 +19,25 @@
  *   the cards are grey rectangles reads as broken, and the generated art exists precisely
  *   so that a page with no photography still looks finished."
  *
- * A RECORD WITH NO PHOTOGRAPH NOW SHOWS NO PHOTOGRAPH. The decision was overturned
- * deliberately, and the cost is exactly what the paragraph above predicts and is stated in
- * AGENTS.md rather than discovered: until photographs are uploaded, the projects, design
- * and media grids are largely empty of imagery. That is the studio's call to make about
- * its own archive, and it is one branch — this one — to reverse.
+ * Prompt 14 overturned it and the site became exactly what that paragraph predicted:
+ * 77 project cards, 2 photographs, 75 empty frames. Prompt 15 restores a picture to the
+ * empty slot — and BE PRECISE ABOUT WHAT DID AND DID NOT COME BACK:
  *
- * ═══ THE FRAME STAYS, AND THAT IS THE WHOLE OF THE EMPTY CASE ═════════════════════
- * `.card__frame` keeps its aspect ratio, its hairline border and its `--s-1` ground, so an
- * empty card reads as an absent picture rather than a broken one and the grid's rhythm is
- * unchanged — nothing reflows when a photograph arrives or leaves. Collapsing the frame
- * instead would reflow all 76 cards the first time one was uploaded.
+ *  - What came back: a fallback PICTURE. One shipped bitmap, `PLACEHOLDER_IMAGE_PATH`,
+ *    the same file in every empty slot on the site.
+ *  - What did NOT: the per-record generated DRAWINGS. `drawingSet`, `kindFor` and the seed
+ *    arithmetic are still uncalled for records; `common/lib/art/` still has exactly the two
+ *    callers prompt 14 left it (the five index columns and the studio's team portraits).
+ *
+ * The difference is the whole point rather than an implementation detail. A drawing derived
+ * from the record asserts that the studio chose a picture for this building; one shipped
+ * bitmap repeated across the grid says "not uploaded yet", which is what is true.
+ *
+ * ═══ THE FRAME STAYS, AND NOW IT ALWAYS HAS SOMETHING IN IT ═══════════════════════
+ * `.card__frame` keeps its aspect ratio, its hairline border and its `--s-1` ground in both
+ * branches, so the grid's rhythm is unchanged — nothing reflows when a photograph arrives
+ * or leaves, because a placeholder card and a photographed card are identical to the
+ * layout: same element, same `fill`, same `sizes`, same `card__photo` class.
  *
  * It also keeps its `clip-path`, so `CardReveal`'s wipe still plays over it: the reveal is
  * a property of the frame, not of what is inside, which is why the frame element is
@@ -48,7 +57,7 @@
  * force one — the frame's size comes from its own `aspect-ratio` either way.
  */
 import Image from 'next/image';
-import { mediaUrl } from '@/common/constants/uploads';
+import { PLACEHOLDER_IMAGE_PATH, mediaUrl } from '@/common/constants/uploads';
 import type { LocaleImage } from '@/common/schemas/image';
 
 /**
@@ -72,9 +81,30 @@ export interface CardPlateProps {
 
 export function CardPlate({ image }: CardPlateProps) {
   if (!image) {
-    // Empty, and deliberately not `null`: the frame is what holds the card's proportions,
-    // so removing it would reflow the grid rather than leave a gap in it.
-    return <span className="card__frame" />;
+    return (
+      /*
+        THE SAME FRAME, holding the same shape of child. Deliberately not `null` and
+        deliberately not an empty `<span>`: the frame holds the card's proportions, and
+        what is inside it must measure the same in both branches or a grid of mostly-empty
+        cards would shift the first time somebody uploaded one photograph.
+      */
+      <span className="card__frame">
+        <Image
+          src={PLACEHOLDER_IMAGE_PATH}
+          /*
+            DECORATIVE, so the alt text is empty — see `PLACEHOLDER_IMAGE_PATH`. It
+            describes no record, and "placeholder" announced 76 times down a projects grid
+            is noise a screen reader user has to listen through. This is NOT a weakening of
+            the contract below: that rule is about a REAL photograph, and this branch is
+            the one where there is none.
+          */
+          alt=""
+          fill
+          sizes={CARD_IMAGE_SIZES}
+          className="card__photo"
+        />
+      </span>
+    );
   }
 
   return (
