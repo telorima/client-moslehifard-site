@@ -94,58 +94,67 @@ types and should run first on a clean checkout, or after touching routing.
 The app builds to a standalone Node server (`output: 'standalone'`) and ships as a
 multi-stage Docker image (`Dockerfile`, `.dockerignore`).
 
-**There are two stateful things now, not one.** The database is Turso, reached over the
-network. Uploaded images are FILES, on local disk under `UPLOAD_DIR`, served by the app —
-which is why `compose.yaml` mounts a named `uploads` volume at `/data/uploads`.
+**There are two stateful things, and both live outside the image.** The database is a
+libSQL **file on the host**, bind mounted at `/data/db` — not a Turso instance, and nothing
+in `compose.yaml` reaches a database over the network. Uploaded images are also files, on
+the named `uploads` volume at `/data/uploads`.
 
-> **Deploy without that volume and every uploaded photograph is destroyed.** A container's
+> **Deploy without those two mounts and the studio's archive is destroyed.** A container's
 > writable layer is discarded when the container is replaced, which is what a redeploy does.
-> The database keeps its paths, the pages fall back to their generated drawings, and nothing
-> anywhere reports an error. Do not remove the volume as tidying.
+> The site comes back looking like a fresh install and nothing anywhere reports an error.
+> Do not remove them as tidying.
 
-The mount point is created in the `Dockerfile` owned by the non-root `appuser` the container
-runs as, because Docker seeds a new named volume from the image's directory — ownership
-included. Leaving that to Docker's default gives a root-owned volume and the FIRST upload
-fails, in production only, with nothing useful in `docker logs`.
+`compose.yaml` runs a one-off `migrate` service to completion before `web` starts. It
+applies the committed migrations in `drizzle/` and hands `/data/db` to uid 1001, the
+non-root user the web image runs as — a bind mount keeps the _host's_ ownership, unlike a
+named volume, so without that `chown` the first dashboard save fails with `SQLITE_READONLY`.
 
-1. **Back up first.** The database is the one copy of the studio's content:
+### First run
+
+1. **Put the database where compose expects it.** `data/kavan.db` is the studio's live
+   content under compose; `data/` is gitignored apart from its `.gitkeep`.
    ```bash
-   turso db shell <database-name> ".dump" > backup-$(date +%F).sql
+   mkdir -p data && cp kavan.db data/kavan.db
    ```
-2. **Build the image**, passing the public build-time vars (inlined into the client bundle —
-   see the box at the top of `Dockerfile`):
-   ```bash
-   docker build \
-     --build-arg NEXT_PUBLIC_SITE_URL=https://your-domain \
-     --build-arg NEXT_PUBLIC_MEDIA_URL= \
-     -t kavan-studio .
-   ```
-3. **Run migrations** against the production database (safe to re-run — already-applied
-   migrations are recorded and skipped):
-   ```bash
-   TURSO_DATABASE_URL=... TURSO_AUTH_TOKEN=... npm run db:migrate
-   ```
-4. **Start the container**, supplying the server-only variables at runtime (never baked into
-   the image — see `compose.yaml`):
+   Starting fresh instead? Skip this — `migrate` creates and migrates an empty database,
+   and the build falls back to `scripts/ci-fixture.ts` for its prerender (see below).
+2. **Build and start.**
 
    ```bash
-   docker run -p 3000:3000 \
-     -e TURSO_DATABASE_URL=... \
-     -e TURSO_AUTH_TOKEN=... \
-     -e ADMIN_PASSWORD=... \
-     -e SESSION_SECRET=... \
-     kavan-studio
+   docker compose build && docker compose up -d
    ```
 
-   Or `docker compose up` — see `compose.yaml`, which wires the same four variables from
-   `.env.local` and sets `UPLOAD_DIR` to the volume's mount point itself.
+   No `TURSO_DATABASE_URL` in your shell, no `.env` file, no network access to a database.
+   The build copies `data/kavan.db` out of the build context into a throwaway
+   `/tmp/build.db` and prerenders the studio's real pages from it, because
+   `cacheComponents: true` requires every `generateStaticParams` to return at least one
+   result — a build against an empty database fails outright. With no `data/kavan.db`
+   present it falls back to `scripts/ci-fixture.ts`, the same one row per table CI uses.
 
-   Running with `docker run` instead of compose means mounting the volume by hand:
-   `-v kavan_uploads:/data/uploads -e UPLOAD_DIR=/data/uploads`.
+   Editing the database changes the build context, so the next `docker compose build`
+   regenerates the prerendered pages. That is intended; day-to-day dashboard edits do not
+   need a rebuild, because Server Actions revalidate by cache tag.
 
-5. **Back up the images too.** The database backup in step 1 does not contain them — they
-   are files. `docker run --rm -v kavan_uploads:/data -v "$PWD:/backup" alpine tar czf
-/backup/uploads-$(date +%F).tar.gz -C /data .`
+### Routine operations
+
+- **Back up the database** — it is one file, and `cp` is the whole procedure:
+  ```bash
+  sudo cp data/kavan.db backup-$(date +%F).db
+  ```
+  `sudo`, because `migrate` chowned it to uid 1001. Reading it with `sqlite3 data/kavan.db`
+  needs no `sudo`; writing to it from the host does.
+- **Back up the images too.** They are not in the database backup:
+  ```bash
+  docker run --rm -v pargar-studio_uploads:/data -v "$PWD:/backup" \
+    alpine tar czf /backup/uploads-$(date +%F).tar.gz -C /data .
+  ```
+- **Migrations** run automatically on every `docker compose up`. Drizzle records each one in
+  `__drizzle_migrations`, so a re-run is a no-op; that is what makes it safe to do every
+  time rather than remembering to.
+- **Public env vars are inlined at build time.** `NEXT_PUBLIC_SITE_URL` is set to
+  `http://localhost:3000` in `compose.yaml`'s build args. Change it there for a real domain
+  and rebuild — setting it on a running container does nothing. See the box at the top of
+  `Dockerfile`.
 
 ### Reclaiming orphaned images
 

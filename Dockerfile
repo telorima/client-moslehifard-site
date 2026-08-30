@@ -25,13 +25,20 @@
 # ║ and copied files straight back out, so a secret ARG is a published secret).         ║
 # ╚══════════════════════════════════════════════════════════════════════════════════╝
 #
-# THE DATABASE NEEDS NO VOLUME — it is Turso, reached over the network. UPLOADED IMAGES DO.
-# Prompt 10 writes them to `UPLOAD_DIR` on local disk, and a container's writable layer is
-# destroyed on every redeploy, so `compose.yaml` mounts a named volume at `/data/uploads`.
-# The mount point is created below, owned by the non-root user this image runs as, because
-# Docker seeds a new named volume from the image's directory — ownership included. Without
-# that the volume arrives root-owned and the very FIRST upload fails in production and
-# nowhere else.
+# THERE ARE NOW TWO STATEFUL THINGS AND BOTH LIVE OUTSIDE THE IMAGE.
+#
+# The DATABASE is a libSQL file on the host, bind mounted at `/data/db` — it is no longer a
+# Turso instance reached over the network, and nothing in this image or in `compose.yaml`
+# talks to one. UPLOADED IMAGES are files under `UPLOAD_DIR`, on the named `uploads` volume
+# at `/data/uploads`. A container's writable layer is destroyed on every redeploy, which is
+# what makes both of those mounts load-bearing rather than conveniences.
+#
+# Both mount points are created below, owned by the non-root user this image runs as.
+# For the named volume that ownership is what Docker seeds the new volume FROM, so without
+# it the volume arrives root-owned and the very FIRST upload fails in production and
+# nowhere else. For the bind mount the HOST's ownership wins instead, which is why the
+# one-off `migrate` service in `compose.yaml` chowns `/data/db` to the same uid before the
+# web container ever starts.
 
 FROM node:24-alpine AS base
 WORKDIR /app
@@ -55,17 +62,39 @@ ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
 ENV NEXT_PUBLIC_MEDIA_URL=$NEXT_PUBLIC_MEDIA_URL
 ENV NEXT_TELEMETRY_DISABLED=1
 
-# The server-env schema (`common/config/server-env.ts`) throws at import time if any of
-# these are missing, and the build imports it transitively through the dashboard's session
-# module. Dummy values that satisfy the SHAPE (a real secret is never baked into an image
-# layer) are enough — nothing at build time actually authenticates or opens a connection to
-# a database that has to exist yet; `npm run build`'s prerender pass talks to whatever
-# TURSO_DATABASE_URL names, which is why a real, reachable database URL is required here,
-# not just a shape-satisfying placeholder.
-ARG TURSO_DATABASE_URL
-ARG TURSO_AUTH_TOKEN=""
-ENV TURSO_DATABASE_URL=$TURSO_DATABASE_URL
-ENV TURSO_AUTH_TOKEN=$TURSO_AUTH_TOKEN
+# ── The build's database ──────────────────────────────────────────────────────────
+#
+# THE DATABASE IS NO LONGER EXTERNAL. It is a libSQL file that lives on the host, bind
+# mounted into the running container at `/data/db` by `compose.yaml`. That mount does not
+# exist during `docker build` — Docker mounts no compose volumes into a build — so the
+# build cannot read the database it will later serve. It still needs one, for two reasons:
+#
+#  1. The server-env schema (`common/config/server-env.ts`) throws at import time if
+#     TURSO_DATABASE_URL is missing, and the build imports it transitively.
+#  2. Harder: `cacheComponents: true` (next.config.ts) requires EVERY
+#     `generateStaticParams` to return at least one result. The project, design-work and
+#     media detail routes derive theirs from the database, so a build against an EMPTY
+#     database fails outright — not "zero static pages", a build error. This is the same
+#     constraint `.github/workflows/ci.yml` and `scripts/ci-fixture.ts` exist to satisfy.
+#
+# So the build makes its own throwaway copy at `/tmp/build.db`, and prefers the REAL data:
+#
+#  • `data/kavan.db` present in the context → copied and migrated. The pages prerendered
+#    into this image then show the studio's actual content, which is the point. BuildKit
+#    folds the mounted file into this layer's cache key, so editing the database rebuilds
+#    the prerenders and touching nothing does not.
+#  • Absent (a clean checkout, or CI) → `scripts/ci-fixture.ts` writes one minimal row per
+#    table, purely so the build has something to generate. Those three fixture slugs are
+#    then baked into the image's prerendered listings until the first cache revalidation,
+#    which is exactly why the real database is preferred whenever it exists.
+#
+# The copy is deliberate: a `--mount=type=bind` is read-only and libSQL opens a `file:` URL
+# read-write, so mounting it directly at the build's own URL would fail on the first query.
+# Nothing is written back — the build never mutates the studio's database.
+ENV TURSO_DATABASE_URL="file:/tmp/build.db"
+# Shape-satisfying placeholders. Nothing at build time authenticates against them, and a
+# real secret must never be baked into a layer (`docker history` reads build args and
+# copied files straight back out). No `ARG` here means none of them CAN be, by accident.
 ENV ADMIN_PASSWORD="build-time-placeholder"
 ENV SESSION_SECRET="build-time-placeholder-at-least-32-characters"
 # Also required by the schema at import time, also not a secret, and also never read during
@@ -73,7 +102,15 @@ ENV SESSION_SECRET="build-time-placeholder-at-least-32-characters"
 # `compose.yaml`, which sets it to the volume's mount point.
 ENV UPLOAD_DIR="/data/uploads"
 
-RUN npm run build
+RUN --mount=type=bind,source=data,target=/mnt/seed \
+    if [ -f /mnt/seed/kavan.db ]; then \
+      echo "build database: copy of data/kavan.db"; \
+      cp /mnt/seed/kavan.db /tmp/build.db && npm run db:migrate; \
+    else \
+      echo "build database: no data/kavan.db in context, falling back to the CI fixture"; \
+      npx tsx --conditions=react-server scripts/ci-fixture.ts; \
+    fi \
+    && npm run build
 
 # ── Runner ────────────────────────────────────────────────────────────────────────
 FROM node:24-alpine AS runner
@@ -102,7 +139,7 @@ RUN addgroup --system --gid 1001 nodejs \
 # container — which runs as uid 1001 by design — gets EACCES on the first upload. That
 # failure appears only in production, only on the first write, and produces no useful line
 # in `docker logs` (a production Next server logs no per-request access log).
-RUN mkdir -p /data/uploads && chown -R appuser:nodejs /data
+RUN mkdir -p /data/uploads /data/db && chown -R appuser:nodejs /data
 
 COPY --from=builder --chown=appuser:nodejs /app/public ./public
 COPY --from=builder --chown=appuser:nodejs /app/.next/standalone ./

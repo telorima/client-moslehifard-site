@@ -28,6 +28,12 @@ yarn-error.log*
 # local env files — .env.example IS committed; it is the configuration contract
 .env*.local
 
+# The container's database directory. `data/kavan.db` is the studio's live content when
+# running under compose — real data, never committed. `data/.gitkeep` IS committed, because
+# the Dockerfile bind mounts `data/` during the build and a missing directory fails it.
+/data/*
+!/data/.gitkeep
+
 # databases (prompt 2 seeds a local SQLite file here)
 *.db
 

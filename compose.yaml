@@ -1,26 +1,35 @@
-# Local full-stack composition against a real Turso database over the network.
+# Local full-stack composition. THE DATABASE IS INSIDE THIS COMPOSITION, NOT OUTSIDE IT.
 #
-# THIS PROJECT HAS NO SEPARATE BACKEND SERVICE. Unlike the architecture skill's generic
-# template — which composes a `web` container against a local `api` container — this app's
-# only database dependency is Turso, reached directly over the network from both the build
-# (static generation needs real rows) and the running container. There is therefore no
-# "browser-facing URL vs. container-internal URL" split to encode here: the
-# `TURSO_DATABASE_URL` is the same value everywhere.
+# There is still no separate backend service — the app talks to its database in-process —
+# but that database is now a libSQL FILE on this host, bind mounted at `/data/db`, rather
+# than a Turso instance reached over the network. Nothing here needs `TURSO_DATABASE_URL`
+# from your shell any more, and `docker compose build` needs no network access to a
+# database at all. (The variable keeps its name because it is the name the app's schema,
+# `drizzle.config.ts` and the libSQL driver already use; only its VALUE changed, from a
+# `libsql://…` URL to a `file:` path.)
 #
 # ╔══════════════════════════════════════════════════════════════════════════════════╗
-# ║ IT DOES HAVE A VOLUME NOW, AND REMOVING IT DESTROYS THE STUDIO'S PHOTOGRAPHS.      ║
+# ║ TWO MOUNTS, AND REMOVING EITHER DESTROYS THE STUDIO'S WORK.                       ║
 # ║                                                                                   ║
-# ║ Prompt 10 gave the dashboard an upload field. Uploaded images are files on local   ║
-# ║ disk under `UPLOAD_DIR`, served by the app itself — they are not in Turso and not   ║
-# ║ in object storage. A container's writable layer is DESTROYED when the container is ║
-# ║ replaced, which is what every redeploy does. So without the `uploads` volume        ║
-# ║ below, `docker compose down && up` silently deletes every photograph the studio     ║
-# ║ ever uploaded, the database keeps pointing at paths that no longer exist, and the   ║
-# ║ public pages fall back to their generated drawings as though nothing had happened.  ║
+# ║ `./data`  — the DATABASE. Every project, design work, media entry and taxonomy     ║
+# ║             term the studio has, in one file: `./data/kavan.db`.                   ║
+# ║ `uploads` — the PHOTOGRAPHS. Prompt 10's upload field writes image FILES under      ║
+# ║             `UPLOAD_DIR`; they are not in the database and not in object storage.   ║
 # ║                                                                                   ║
-# ║ This is the reason the earlier comment saying "no local file needs a volume" was    ║
-# ║ true and is not any more. Do not remove it as tidying.                              ║
+# ║ A container's writable layer is DESTROYED when the container is replaced, which is  ║
+# ║ what every redeploy does. Without these two mounts, `docker compose down && up`     ║
+# ║ silently deletes the studio's entire archive and the site comes back looking like   ║
+# ║ a fresh install, with no error at any point. Do not remove them as tidying.         ║
 # ╚══════════════════════════════════════════════════════════════════════════════════╝
+#
+# WHY `./data` IS A BIND MOUNT AND `uploads` IS A NAMED VOLUME. The database is the one
+# file worth backing up by hand, inspecting with `sqlite3`, and copying between machines,
+# and a path in the repo folder makes all three a plain `cp`. The uploads are many files
+# nobody opens directly, so letting Docker manage them is the lighter option.
+#
+# ORDERING. `migrate` runs to completion before `web` starts, every single time. It applies
+# the committed migrations in `drizzle/` (a re-run is a no-op — that is the point) and
+# hands `/data/db` to the uid the web image runs as. See its comments below.
 
 services:
   web:
@@ -28,31 +37,56 @@ services:
       context: .
       dockerfile: Dockerfile
       args:
-        # BUILD TIME — inlined into the client bundle. Static generation ALSO reads the
-        # database during the build (`generateStaticParams` for every project, design work
-        # and media detail page), so TURSO_DATABASE_URL/TURSO_AUTH_TOKEN must be reachable
-        # from wherever `docker compose build` runs, not only from inside this network.
+        # BUILD TIME — inlined into the client bundle, and ONLY these two.
+        #
+        # THERE IS DELIBERATELY NO `TURSO_DATABASE_URL` ARG ANY MORE, and re-adding one is
+        # a mistake in two different ways. It was `${TURSO_DATABASE_URL}`, which never
+        # worked: compose interpolates `${...}` from your shell and from a file named
+        # `.env`, NEVER from the `env_file:` below — that is applied to the running
+        # container, long after build args are resolved. With no `.env` in this directory
+        # it resolved to an empty string and the build died inside the server-env schema.
+        # Hardcoding `file:./kavan.db` instead does not fix it either: `.dockerignore`
+        # excludes `*.db`, so inside the builder that path names a file that does not
+        # exist, libSQL creates an empty one, and the build dies further in on
+        # `no such table: media`. The build supplies its own database now — it copies
+        # `data/kavan.db` out of the context. See the Dockerfile's builder stage.
+        # NEXT_PUBLIC_SITE_URL: http://localhost:3000
+        # NEXT_PUBLIC_MEDIA_URL: ${NEXT_PUBLIC_MEDIA_URL:-}
         NEXT_PUBLIC_SITE_URL: http://localhost:3000
-        NEXT_PUBLIC_MEDIA_URL: ${NEXT_PUBLIC_MEDIA_URL:-}
-        TURSO_DATABASE_URL: ${TURSO_DATABASE_URL}
-        TURSO_AUTH_TOKEN: ${TURSO_AUTH_TOKEN:-}
+        NEXT_PUBLIC_MEDIA_URL: http://77.90.51.54:11754
 
     restart: unless-stopped
 
+    container_name: kavan_studio
     # Published port. Behind a shared reverse proxy, replace `ports:` with
     # `expose: ['3000']` and attach that proxy's external network instead.
-    ports: ['3000:3000']
+    # ports: ['3000:3000']
+    ports: ['11754:3000']
 
     # RUNTIME, server-only values. Never committed; see .env.example. Reads the same
     # .env.local a `npm run dev` checkout already has.
     env_file: [.env.local]
 
+    # `migrate` must finish successfully first, on every start. A web container that boots
+    # against an unmigrated database serves 500s from its first query, and a bare
+    # `depends_on` would only wait for that container to START, not to finish its work.
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
     environment:
       NODE_ENV: production
-      # SET HERE, NOT IN `.env.local`, AND DELIBERATELY SO. `environment:` outranks
-      # `env_file:` in compose, so this wins over whatever absolute path a developer's
+      # BOTH SET HERE, NOT IN `.env.local`, AND DELIBERATELY SO. `environment:` outranks
+      # `env_file:` in compose, so these win over whatever absolute paths a developer's
       # `.env.local` names for their own machine — which is exactly what should happen:
-      # inside the container the only correct value is the volume's mount point.
+      # inside the container the only correct values are the mount points.
+      #
+      # `file:` AND AN ABSOLUTE PATH. The relative `file:./kavan.db` that `npm run dev`
+      # uses resolves against the process working directory, which here is `/app` — a
+      # writable image layer. The app would come up on an empty database it had silently
+      # created itself, accept edits, and lose all of them at the next redeploy without
+      # logging anything.
+      TURSO_DATABASE_URL: file:/data/db/kavan.db
       UPLOAD_DIR: /data/uploads
 
     # The uploaded images. See the box at the top of this file for what happens without it.
@@ -63,6 +97,9 @@ services:
     # mount. That ordering is the whole reason the `mkdir` is in the Dockerfile rather
     # than left to Docker's default.
     volumes:
+      # The database. Bind mount, so `./data/kavan.db` on this host IS the studio's
+      # database — back it up with `cp`, read it with `sqlite3`, move it by copying it.
+      - ./data:/data/db
       - uploads:/data/uploads
 
     # PID 1 reaper: without it, signals never reach Node, so `docker stop` waits out its
@@ -72,10 +109,79 @@ services:
     # Cheap and belongs on every service: blocks setuid escalation inside the container.
     security_opt: ['no-new-privileges:true']
 
-    networks: [app]
+    # networks:
+    #   - proxy
 
-networks:
-  app:
+  # ── The migrator ─────────────────────────────────────────────────────────────────
+  #
+  # A ONE-OFF that runs to completion and exits; `web` waits for it. It does two jobs.
+  #
+  # 1. APPLIES THE COMMITTED MIGRATIONS in `drizzle/` to `./data/kavan.db`, through the
+  #    project's own `npm run db:migrate` — the same command a developer runs, reusing
+  #    `scripts/migrate.ts` and therefore `src/common/services/db.ts`, so "exactly one file
+  #    in this codebase opens a database connection" stays true for the deploy path too.
+  #    Drizzle records each migration in `__drizzle_migrations`, so a re-run is a no-op and
+  #    running this on every single `up` is safe by design rather than by luck.
+  #
+  # 2. FIXES OWNERSHIP OF THE BIND MOUNT, which nothing else can. A NAMED volume is seeded
+  #    from the image — that is why `uploads` arrives owned by `appuser` and the Dockerfile
+  #    bothers to `mkdir` it. A BIND mount is not seeded at all: `./data` keeps this host's
+  #    ownership (uid 1000 here), and the web container runs as uid 1001, so without the
+  #    `chown` below the very first dashboard save fails with SQLITE_READONLY on a
+  #    directory the app cannot write. Doing it here means no `sudo` is ever needed on the
+  #    host, and it is idempotent.
+  #
+  # It builds the `builder` stage of the same Dockerfile — the one that still has
+  # `node_modules`, `tsx`, `scripts/` and `drizzle/`. The runtime image deliberately has
+  # none of those (that is what `output: 'standalone'` buys), so it cannot migrate itself.
+  # BuildKit shares every layer with `web`'s build, so this costs cache lookups, not a
+  # second compile.
+  #
+  # It runs as ROOT, unlike `web`, because `chown` requires it. It is a short-lived admin
+  # container that binds no port and joins no proxy network — the tradeoff is the narrow
+  # one it looks like.
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: builder
+      args:
+        NEXT_PUBLIC_SITE_URL: http://localhost:3000
+        NEXT_PUBLIC_MEDIA_URL: ${NEXT_PUBLIC_MEDIA_URL:-}
+
+    container_name: kavan_studio_migrate
+
+    # Supplies ADMIN_PASSWORD and SESSION_SECRET, which the server-env schema demands at
+    # import time even here: `scripts/migrate.ts` imports `db.ts`, which imports the whole
+    # schema. It reads neither.
+    env_file: [.env.local]
+
+    environment:
+      # The same absolute `file:` URL `web` uses, for the same reason, overriding whatever
+      # `.env.local` says. Migrating the developer's own `./kavan.db` instead of the
+      # container's would be a silent no-op against the wrong database.
+      TURSO_DATABASE_URL: file:/data/db/kavan.db
+      UPLOAD_DIR: /data/uploads
+
+    volumes:
+      - ./data:/data/db
+
+    # `1001:1001` is `appuser:nodejs` from the Dockerfile's runner stage. Hardcoded as
+    # numbers because those names do not exist in the builder image doing the chowning.
+    command:
+      - sh
+      - -c
+      - npm run db:migrate && chown -R 1001:1001 /data/db
+
+    # Never restart a completed one-off. Without this, compose's default would loop it.
+    restart: 'no'
+
+    init: true
+    security_opt: ['no-new-privileges:true']
+
+# networks:
+#   proxy : 
+#     external: true
 
 volumes:
   # Named, not a bind mount: it survives `down`/`up` and image replacement, and it is not

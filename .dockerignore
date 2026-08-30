@@ -18,10 +18,17 @@ compose.yaml
 
 *.log
 
-# The local dev database file. Production reaches Turso over the network; a stray local
-# file would never be used but would still bloat the build context.
+# Database files. The one at the repo root is the `npm run dev` database and has no
+# business in an image. `data/kavan.db` is the exception and must stay in the context: the
+# builder stage bind mounts it to prerender the studio's real pages (see the Dockerfile).
+# It reaches no layer of the runtime image — the runner copies only `public/` and `.next/`.
+#
+# The `-wal`/`-shm` sidecars stay excluded on purpose. This database runs in `delete`
+# journal mode, so the single `.db` file is already a complete snapshot; letting a
+# transient sidecar into the context would only bust the build cache at random.
 *.db
 *.db-*
+!data/kavan.db
 
 # Real env files are EXCLUDED and the example is kept. Secrets belong in the
 # orchestrator's environment, never baked into an image layer — `docker history` reads a
