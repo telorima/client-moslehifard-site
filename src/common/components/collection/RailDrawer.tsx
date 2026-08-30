@@ -37,8 +37,10 @@
  * "Clear all" both rails render conditionally.
  *
  * NO SCROLL LOCK. `base.css:41` already gives `body { overflow: hidden }` — the shell
- * never scrolls, `.route__main` does — so there is nothing to lock and adding one would
- * fight the layout.
+ * never scrolls, the route does — so there is nothing to lock and adding one would fight
+ * the layout. (WHICH element scrolls changed in prompt 15 and this is still true: below
+ * 900px it is `.route` rather than `.route__main`. The drawer is `position: fixed` and
+ * belongs to neither.)
  */
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 
@@ -105,10 +107,15 @@ export function RailDrawer({
         {children}
       </div>
 
-      {/* At 900px and under, the rail collapses to this row. It is a normal grid row of
-          `.route`, above `.route__main` — the element that actually scrolls — so it holds
-          its place at the top of the content region while the grid moves under it, with
-          nothing overlapping the first row of cards. */}
+      {/* At 900px and under, the rail collapses to this row: a normal grid row of `.route`,
+          above `.route__main`, with nothing overlapping the first row of cards.
+
+          IT NO LONGER HOLDS ITS PLACE AT THE TOP, and that is prompt 15's doing rather
+          than a regression. `.route` is the scroller below 900px now (`route.css`, the
+          `@media (max-width: 900px)` block near the top), so this bar scrolls away with
+          the grid — the same change that stops the studio page's numbered rail occupying
+          the viewport. The DRAWER is unaffected: it is `position: fixed`, so it still
+          covers the content region wherever the page has been scrolled to. */}
       <div className="railbar">
         <p className="fcount" id={countId}>
           {countLabel}

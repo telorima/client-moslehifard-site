@@ -50,6 +50,8 @@
   background: var(--rule);
 }
 
+/* ABOVE 900px THIS IS THE PAGE'S SCROLLER. Below it, `.route` is — see the next block,
+   which is the whole of prompt 15's third change. */
 .route__main {
   position: relative;
   min-height: 0;
@@ -58,11 +60,48 @@
 }
 
 /* The rail stacks above the content on narrow screens, matching `RAIL_STACKED` in
-   `legacy/js/ui/panel.js:70`. */
+   `legacy/js/ui/panel.js:70`.
+
+   ─── AND SINCE PROMPT 15 THE SCROLLER MOVES UP WITH IT ────────────────────────────
+   THE BUG: the whole site is a fixed viewport shell — `shell.css:26-33` makes `.stage`
+   `position: fixed; inset: 0` with `grid-template-rows: var(--head-h) 1fr var(--foot-h)`
+   — and `.route` is the middle row. With `.route__main` owning the only scroller, the
+   rail was a grid row of a NON-SCROLLING box, so it held the top of the viewport
+   permanently while the content moved underneath it. On `/studio` at 375px that is eight
+   numbered steps occupying the screen above every section of the page.
+
+   THE FIX IS TO MOVE THE SCROLLER, not to unpin the rail. One scroll region for the whole
+   route below 900px: `.route` scrolls, `.route__main` goes back to `overflow: visible`,
+   and the rail becomes an ordinary block that scrolls out of view with the page — which is
+   what was asked for, and it is also why there is no second scrollbar.
+
+   `overscroll-behavior: contain` moves with it so a flick at the end of the route still
+   does not chain to whatever is behind the fixed stage.
+
+   ─── THE CONSEQUENCE IS CROSS-ROUTE, AND IT IS REAL ───────────────────────────────
+   `.route` is the SHARED two-pane layout, so this changes scrolling below 900px on
+   `/projects`, `/design`, `/media` and `/contact` as well as on `/studio` — every page
+   that renders a `.route`, not only the one that reported it. On `/projects` that means
+   `RailDrawer`'s `.railbar` — the filter row — scrolls away with the grid instead of
+   holding the top of the content region. The drawer itself is `position: fixed`
+   (`:236` onward) and is unaffected: it still opens, closes and traps Escape.
+
+   Nothing in JavaScript is bound to `.route__main` as a scroll host. Verified rather than
+   assumed: there is no scrollspy on the studio rail (`StudioScreen.tsx:15-17` records that
+   the anchors are plain `href="#s-…"` links and the legacy scrollspy was dropped), and
+   `useSmoothScroll` in `SiteMotion.tsx:144` is exported with no consumer anywhere in
+   `src/`. Both re-checked with a grep for this change. */
 @media (max-width: 900px) {
   .route {
     grid-template-columns: 1fr;
     gap: var(--sp-4);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  /* The route above is the scroller now; a nested one here would be a second scrollbar
+     and would put the rail back to holding its place at the top. */
+  .route__main {
+    overflow: visible;
   }
   .route__rail {
     overflow: visible;
@@ -143,10 +182,15 @@ details > .fgroup__body { grid-template-rows: 1fr; }
 
   .route__rail--drawer { padding-bottom: var(--sp-3); }
 
-  /* THE BAR IS A ROW OF `.route`, NOT A STICKY BOX INSIDE `.route__main`. `.route` is a
-     grid inside a fixed-height stage and `.route__main` is the element that scrolls, so
-     an ordinary first row already holds its place while the grid moves under it — with
-     nothing overlapping, so the first card is never hidden behind it on first paint. */
+  /* THE BAR IS A ROW OF `.route`, NOT A STICKY BOX AND NOT A FIXED ONE. It was written
+     when `.route__main` was the scroller at this width, so an ordinary first row held its
+     place while the grid moved under it. PROMPT 15 MOVED THE SCROLLER UP TO `.route`, so
+     the bar now scrolls away with the grid instead — the same change that stops the studio
+     rail occupying the viewport, and it reaches every route that renders a rail.
+
+     Nothing here needed editing for that and nothing was: the bar is still an ordinary
+     row, still overlaps nothing, and the first card is still never hidden behind it on
+     first paint. The DRAWER is `position: fixed` and is unaffected either way. */
   .railbar {
     display: flex;
     align-items: baseline;
