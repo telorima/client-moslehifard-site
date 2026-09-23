@@ -15,7 +15,7 @@ import { notFound } from 'next/navigation';
 import { getIntl } from '@/common/i18n';
 import { isLocale } from '@/common/i18n/routing';
 import { localeAlternates } from '@/common/i18n/navigation';
-import { localeValues } from '@/common/schemas/locale';
+import { localeSlugParams } from '@/common/utils/static-params';
 import { getMediaEntry, listMedia } from '@/common/services/media-service';
 import { getProject } from '@/common/services/project-service';
 import { MediaDetail } from '@/modules/media';
@@ -24,7 +24,7 @@ type PageProps = { params: Promise<{ locale: string; slug: string }> };
 
 export async function generateStaticParams() {
   const entries = await listMedia('en');
-  return localeValues.flatMap(locale => entries.map(entry => ({ locale, slug: entry.slug })));
+  return localeSlugParams(entries.map(entry => entry.slug));
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {

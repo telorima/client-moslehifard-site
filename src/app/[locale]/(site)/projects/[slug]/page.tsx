@@ -13,7 +13,7 @@ import { notFound } from 'next/navigation';
 import { getIntl } from '@/common/i18n';
 import { isLocale } from '@/common/i18n/routing';
 import { localeAlternates } from '@/common/i18n/navigation';
-import { localeValues } from '@/common/schemas/locale';
+import { localeSlugParams } from '@/common/utils/static-params';
 import { getProject, listProjects } from '@/common/services/project-service';
 import { ProjectDetail } from '@/modules/projects';
 
@@ -23,7 +23,7 @@ export async function generateStaticParams() {
   // The slug list is locale-independent — routes are English in both languages — so this
   // reads one locale and crosses it with both prefixes.
   const projects = await listProjects('en');
-  return localeValues.flatMap(locale => projects.map(project => ({ locale, slug: project.slug })));
+  return localeSlugParams(projects.map(project => project.slug));
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
