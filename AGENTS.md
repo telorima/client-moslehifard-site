@@ -1169,6 +1169,14 @@ build runs, not only from the running container — both are therefore `ARG`s in
 stage, unlike a typical REST-backed app where only `NEXT_PUBLIC_*` values need to be. This is
 the same constraint that shaped the CI fixture below.
 
+**Superseded for EMPTY tables (bulk import, 2026-09-18).** The studio cleared `projects`,
+`design_works` and `media` to bulk-import its real archive, and the build then failed on the
+empty tables. The three detail routes now build their params through `localeSlugParams`
+(`src/common/utils/static-params.ts`), which answers an empty collection with one
+`__empty__` placeholder per locale. That slug can never match a row, so the page's own
+`notFound()` runs for it, and `dynamicParams` still renders real slugs on demand. The
+database must still be REACHABLE at build time. It no longer has to be non-empty.
+
 **Verified locally with a substitution, not against real Turso — recorded rather than
 glossed over.** This environment has no Turso credentials, so the container verification used
 a local `file:` database (the seeded dev `kavan.db`) passed through a bind-mounted volume as
@@ -1796,10 +1804,13 @@ page or a log.
 request and a corrupt one to a data request). **Nothing stands in front of either handler**,
 so each one answers the question the interception layer cannot:
 
-| Route                      | Auth                                                                               | Why                                                                                                                                                                                                                  |
-| -------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /api/uploads`        | `readSession()` as its FIRST statement, 401 **before it reads a byte of the body** | It writes files to a disk. `project-actions.ts` makes this argument for Server Actions; it applies here with more force. An anonymous caller must not be able to make this process allocate, parse or store anything |
-| `GET /api/media/[...path]` | **None, deliberately**                                                             | It serves the photograph on a public project page; gating it would 401 every card on `/en/projects` for every visitor. Its authorization is over the FILE NAMESPACE instead, and that is total                       |
+| Route                      | Auth                                                                               | Why                                                                                                                                                                                                                                |
+| -------------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/uploads`        | `readSession()` as its FIRST statement, 401 **before it reads a byte of the body** | It writes files to a disk. `project-actions.ts` makes this argument for Server Actions; it applies here with more force. An anonymous caller must not be able to make this process allocate, parse or store anything               |
+| `GET /api/media/[...path]` | **None, deliberately**                                                             | It serves the photograph on a public project page; gating it would 401 every card on `/en/projects` for every visitor. Its authorization is over the FILE NAMESPACE instead, and that is total                                     |
+| `POST /api/session`        | Password check + the login rate limiter, as `loginAction`                          | The bulk importer's sign-in (`scripts/bulk-import/`); sets the same signed cookie                                                                                                                                                  |
+| `GET /api/taxonomy`        | `readSession()` first                                                              | Lets the importer resolve a spec sheet's "Type: Residential" against the live terms                                                                                                                                                |
+| `GET/POST /api/projects`   | `readSession()` first, before the body is read                                     | The importer's create path. Same `projectSubmissionSchema` + `checkTaxonomy` as `createProjectAction`; 409 on an existing slug; purges with `revalidateTag(tag, { expire: 0 })` because `updateTag` throws outside a Server Action |
 
 **`/api/uploads` validates in four steps, each refusing before the next costs anything:**
 
@@ -2932,10 +2943,12 @@ succeed, and find five of them on no page at all.
 - **`HEAD_PLATE_COUNT` is exported and shared.** The head takes the first three, the band
   takes `images.slice(HEAD_PLATE_COUNT)`. Two copies of that number is one page rendering its
   third photograph twice.
-- **No lightbox, no carousel, no client JavaScript.** A carousel hides photographs behind an
-  interaction on a page whose purpose is showing them; a lightbox is a focus trap, a keyboard
-  protocol and a history entry to get right for a bigger version of an image the browser can
-  already open. Embla is not warranted and was not added.
+- **No carousel. A lightbox since prompt 16.** A carousel hides photographs behind an
+  interaction on a page whose purpose is showing them; Embla is not warranted and was not
+  added. This bullet originally also ruled out a lightbox, as too much protocol for a bigger
+  image the browser can already open. The site's owner asked for one in prompt 16, so every
+  plate here is now a `LightboxTrigger`. See "The lightbox, the tab switch and the
+  dashboard's sideways scroll (prompt 16)".
 - **Its geometry is in `route.css`**, not `panel.css`, which stays a byte-identical port.
   `repeat(auto-fill, minmax(18rem, 1fr))`, one column below 700px, and `sizes` derived from
   exactly those two numbers with the arithmetic written into the component header the way
@@ -3387,6 +3400,265 @@ this project**.
   there, still pre-existing, still out of scope. Noted because it is still the only console
   output on the public site.
 
+## The lightbox, the tab switch and the dashboard's sideways scroll (prompt 16)
+
+Four changes requested together by the site's owner. No prompt file drove them; the
+decisions are recorded here instead.
+
+### 16.1 — the language switch is a `ds/TabSwitch`
+
+`LanguageSwitch` was two bare words and a slash, coloured by the ported `.lang` rules. It is
+now `ds/TabSwitch` + `TabSwitchItem asChild` around the same next-intl `<Link>`s: a hairline
+track with the current locale FILLED (`bg-a-1 text-s-0`). Style lives in
+`variants/tab-switch.ts`, per the architecture. Hrefs, `hrefLang`, `lang` and
+`aria-current="true"` are unchanged.
+
+- **Not an ARIA tablist.** Each segment NAVIGATES; there are no tab panels and no roving focus,
+  so it is a named `group` with `aria-current`, as before.
+- **The colour is on a wrapping `<span>`, not on the link.** The ported `base.css` has an
+  UNLAYERED `a { color: inherit }`, and an unlayered declaration beats every Tailwind
+  utility (utilities are in `@layer utilities`), whatever the specificity. The span paints;
+  the link inherits the colour through that same rule. **Any future Tailwind-styled `<a>` on
+  the public site hits this wall.**
+- **The switch no longer carries `.lang`.** The four ported `.lang*` rules in `i18n.css` are
+  unlayered too (their `gap` would beat the track's utilities), and they stay byte-identical
+  and match nothing. The written `.masthead .lang { margin-inline-start: auto }` block is
+  emptied and says why; the same logical margin is `ms-auto`, passed by `Masthead`. The
+  prompt-4 rule `.lang__b[aria-current]` in `route.css` is deleted.
+
+### 16.2 — every real photograph opens in a lightbox, with previous and next
+
+`common/components/lightbox/`: `LightboxGroup` (mounted ONCE per surface, in the site layout
+and the dashboard `(shell)` layout) and `LightboxTrigger` (a button around a
+server-rendered `next/image`). Triggers REGISTER with the group, and the group orders the set by
+DOCUMENT ORDER when one opens. So a detail page's head plates and its `GalleryBand` are one set
+without the page building a slide list, and "next" is always the next picture down the page.
+
+- **Wrapped:** `DetailPlates`, `GalleryBand`, the studio band and founders, the contact cover
+  and site-plan photo, and the dashboard's stored upload preview (the cover and every gallery
+  row on a form are one set).
+- **NOT wrapped, on purpose:** placeholders (a bigger "not uploaded yet" is not a picture, and
+  it would sit in the set between real photographs), and every picture that is already a LINK
+  (grid cards, the five index columns, the related-project thumbnail). The click there
+  navigates, and it keeps doing so.
+- **The slide is the original upload** (`mediaUrl(path)`), not the frame-sized `next/image`
+  variant.
+- **Re-skin by custom property only** (`variants/lightbox.ts`): the library reads every
+  colour and its z-index through `var(--yarl__…)`, so they point at tokens. **`--z-lightbox:
+90` is new and sits BELOW `--z-cursor`.** `base.css` hides the native pointer while the
+  custom cursor is live, so an overlay above the cursor leaves no pointer at all.
+- **Escape:** the library closes on Escape and stops propagation at the React root, so
+  `SectionEscape`'s `window` handler does not also navigate back. One press closes the photo,
+  a second leaves the section.
+- **Two CSS consequences in `route.css`:** `.detail__plate > img` and `.person__plate > img`
+  became DESCENDANT selectors (a real photograph is now inside the button), and
+  `.band::after { pointer-events: none }` (the caption scrim covered the whole band and
+  swallowed the click).
+- Labels come from a new `lightbox` catalog group plus `ui.close` and `ui.photographs`. The
+  "{index} of {total}" template is assembled in the layout, because the catalogs may not
+  contain `{`/`}`.
+
+**The plugins, after two rounds of requests.** The owner first asked for the thumbnail strip,
+zoom and "all the features that library has", then cut the toolbar back to **zoom in, zoom
+out, fullscreen and close**. Current state, `LightboxGroup`:
+
+- **Loaded:** Zoom, Thumbnails (no toggle), Captions (no toggle), Counter, Fullscreen. Removed
+  after the second request: Download, Share, Slideshow, and the thumbnail and caption
+  toggles. `Inline` and `Video` were never loaded: one replaces the modal with an in-page
+  carousel, the other renders video slides, and there are none.
+- **One picture:** no strip and no counter (no strip of one, no "1 of 1").
+- **Toolbar order is the plugin array REVERSED.** Each plugin puts its button in front of
+  the ones already there, so the array lists Zoom last.
+- **Zoom:** `scrollToZoom: true` (the default `false` makes the wheel do nothing) and
+  `maxZoomPixelRatio: 2` over the largest copy.
+- **The counter sits under the toolbar (`--yarl__counter_top: 3.5rem`).** In its default
+  corner it covered Zoom in at 360 and 390px. Its separator is `lightbox.of` ("1 از 6"): a
+  slash between numbers is mirrored on the Persian site.
+- **Captions are the photo's `alt`.** Many live alts are just "1" or "۱", and the caption
+  shows exactly that.
+- Fullscreen hides itself where the browser has no Fullscreen API, including jsdom, so the
+  unit tests expect `Zoom in | Zoom out | Close`.
+
+**THE CRASH ON A FAST SWIPE, AND WHY THE SLIDES ARE NEVER THE ORIGINAL (`slides.ts`).** The
+first version handed every slide the original upload. Three live uploads are 9449 × 7087
+(67 MP, ~270 MB each decoded), and the carousel keeps the current slide plus two on each side
+decoded. A fast swipe asked a phone for over a gigabyte of bitmaps, and the browser killed
+the tab. No JavaScript error is thrown, so nothing is logged. Headless Chrome on the server
+never reproduced it, through keys, drags, touch flicks, pinches and wheel swipes; the file
+sizes are the evidence. Now:
+
+- **Every slide is `next/image` optimizer URLs**, built by `buildSlide` when the lightbox
+  OPENS. There is a `srcSet` at 640/1080/1920/3840 (all in the default `deviceSizes`) with
+  each entry's width and height, from the ratio of the page copy's `naturalWidth` and
+  `naturalHeight`. A picture not yet loaded gets a single 1920 copy.
+- Measured live: a slide opens at 1080w, and zooming in loads the 3840w copy. The lightbox
+  fetched **zero** originals across 80 fast flicks.
+- **Thumbnails** are the optimizer's 192w copy (2× the 96 × 64 frame).
+- The option objects are module constants, so a layout re-render hands the open lightbox
+  the same objects.
+
+### 16.3 — no cursor label on the front-page columns
+
+`ColumnShell`'s `.col__hit` links lost `data-cursor={t('ui.open')}`. The ring still magnetises
+and grows; it just says nothing. `ui.open` is removed from both catalogs, since this was its
+only render. The grid cards' `ui.view` label is untouched.
+
+### 16.4 — the dashboard no longer scrolls sideways on a phone
+
+**Measured, not guessed:** at 360px, `/dashboard/projects` was 727px wide, and design and
+media were ~690px. The cause was the `sr-only` "Actions" header each list screen puts in its
+last column. `sr-only` is `position: absolute`, and `ui/table`'s `overflow-x-auto` wrapper is
+not positioned, so the span's containing block was OUTSIDE the scroller. It escaped the clip
+and sat at its static position at the far end of the unscrolled table. The fix is
+`relative` on the `<table>` in `variants/table.ts` (not in the regenerable `ui/`). A
+positioned table contains its absolutely positioned descendants inside the scroller.
+
+`MessageDetailScreen` also got `wrap-anywhere` on every visitor-typed string (subject, name,
+email, body). One pasted URL was one unbreakable line.
+
+Every other dashboard route measured clean at 360px before the fix: overview, index cards,
+all three create forms, all three edit forms, studio, contact and the messages list.
+
+### 16.5 — no skeleton on the way into a list
+
+**Measured on the Docker build:** home → `/projects`, and detail → back to the list, painted
+`projects/loading.tsx`'s skeleton for ~300ms. The three list routes read `searchParams`, so
+they are DYNAMIC, and a default (`auto`) `<Link>` prefetch of a dynamic route stops at the
+nearest `loading.tsx`. The click then shows the skeleton while the server renders the rest.
+Detail pages never showed it: they are prerendered for every slug.
+
+**Fix: `prefetch` (full) on the two links that lead INTO a list,** `ColumnShell`'s
+`.col__hit` and `BackLink`. The rendered list is in the router cache before the click. After
+the fix, all 18 measured navigations (three lists × in, to an item, back × two locales)
+showed no skeleton. The `loading.tsx` files stay: Cache Components needs the boundary, and a
+cold click before the prefetch lands still uses it.
+
+**Not changed:** the filter links. They also navigate to a dynamic URL, but a filter click
+keeps the current list on screen until the new one arrives (React transition), so there is
+no skeleton to remove. Measured: 8 filter clicks across the three lists and both locales,
+no skeleton. Full-prefetching every option would render a list on the server for
+each one in view. **If the owner asks for instant filters,** the next step is filtering on
+the client from `useSearchParams`, which makes the lists static.
+
+### 16.6 — ten photographs, then "See more photos"
+
+`GalleryBand` shows `GALLERY_INITIAL_COUNT` (10). Past that, `GalleryReveal` (client) holds
+the rest behind a `.gband__more-btn`. The extra figures are **not mounted until the press, not
+hidden**: a hidden figure would still download and would still join the lightbox set. They
+are server-rendered and travel in the RSC payload. On the press they mount in the same grid,
+register with the lightbox in page order, and focus moves to the first new photograph. All
+five callers (projects, design, media, studio, contact) pass `moreLabel={t('ui.morePhotos')}`.
+
+- **The button is a `route.css` class, not `ds/Button`.** `base.css`'s UNLAYERED `button`
+  reset beats every Tailwind utility, which is the same wall 16.1 hit with `a`.
+- **No live record has more than 5 gallery photographs**, so the button does not appear on
+  the live site today. Verified on a local production build against a COPY of the dev
+  database, with one project's gallery set to 19 (the copy was deleted afterwards). Result:
+  exactly 10 band figures and no more `<img>` even after scrolling to the bottom; 17 after the
+  press; focus on #11; the 11th band photograph opens as "14 of 20"; no sideways scroll at
+  390px in Persian.
+
+### Verified
+
+- `npm run typecheck`, `npm run lint` and `npm run test` pass (52 files, 580 tests, including
+  the new `ds/TabSwitch`, lightbox and "See more photos" suites). `npm run build` passes and every route
+  prerenders.
+- **Re-measured after the fix:** all 15 dashboard routes (overview, index cards, the three
+  lists with their create and edit forms, studio, contact, messages) have `scrollWidth ===
+viewport` at 360px and 390px. The message detail page was not measured; there were no
+  messages to open.
+- **Lightbox, in a browser, on a project detail page (5 photographs):** opens on the clicked
+  plate ("2 of 5"), the arrow keys step through the set (ArrowRight goes BACK on the Persian
+  site, as it should in RTL), one Escape closes it and stays on the page, and the dialog and
+  its buttons are labelled in Persian on `/fa`. No page errors.
+
+**If `next build` hangs at "Creating an optimized production build", or `--webpack` dies
+with `Bus error`:** a native `.node` binary in `node_modules` is truncated. It happened here
+after the host's disk filled mid-install. `lightningcss` (Tailwind's CSS pass; under
+Turbopack its worker dies silently and the build waits forever) and `@libsql` (the database
+driver) were both cut short. `npm install` does NOT repair it: the version has not changed, so
+npm never re-checks the file. `rm -rf node_modules && npm ci` does.
+
+## Design and Media back, a grey palette, the real logo (2026-09-19)
+
+Four changes requested together by the site's owner.
+
+- **Design and Media are live again**, on the site and in the dashboard. The twelve
+  `HIDDEN FOR NOW` stubs were replaced by their commented originals (which already carried
+  the `localeSlugParams` fix), and the `NAV`, `DASHBOARD_AREAS` and sitemap entries were
+  uncommented. The front page has five columns: Projects, Design, Media, About, Contact.
+  **Studio stays hidden** (its `/dashboard/studio` stub and its commented `NAV` entry), because
+  About replaced it.
+- **Black, white and one grey.** Only the tokens in `globals.css` changed. The surface ramp
+  and the text ramp are neutral now, not warm. `--a-1` is `#c4c6bc` (platinum) and `--a-2`
+  is `#8e9288` (pewter), from the grey on the studio's business card
+  (`public/assets/mansoure FINAL-0*.png`). Every step's contrast is equal to or better than
+  before. It is written beside each token. `--danger` is unchanged. The four
+  `rgba(12, 11, 10, …)` scrims in the ported `shell.css`/`panel.css` were left alone: they
+  are byte-identical ports, and the difference from neutral black cannot be seen.
+- **"Moslehi" is "Moslehi Fard"** (Persian "مصلحی فرد") in both catalogs, `BRAND.short` and the
+  dashboard title. The project descriptions in the DATABASE still say "Mansoureh Moslehi".
+  That is content, edited through the dashboard or the importer, not here.
+- **The masthead shows `public/assets/Moslehi LOGO-3.png` as the file is.** There is no
+  mask and no accent colour. It is the only logo asset drawn light-on-dark; the other logo
+  files are black on transparent. `.wordmark__logo` crops the file's transparent margin
+  with CSS. `public/brand/moslehi-mark.png` is no longer referenced.
+- **Projects, design works and media are ordered by `year` DESC, then `sort_order`.** The
+  change is in each repository's `list()`, so the public lists, the sitemap and the dashboard
+  all share it. Before, the order was `sort_order` alone, which was import order, and 2026 work
+  sat below 2016 work. Dragging in the dashboard still orders projects WITHIN a year:
+  `planReorder` renumbers by position in this list. A drag across years is overruled by the
+  year. `project-repository.test.ts` pins the order.
+
+### The dashboard in English and Persian (2026-09-19)
+
+This reverses prompt 6's "the interface language is English". The owner asked for Persian with
+a switch. Everything is in `modules/dashboard/i18n/`.
+
+- **The language is a COOKIE (`dashboard_locale`), not a URL segment.** The site refuses a
+  cookie because its links are shared and crawled. The dashboard is private and has one user,
+  and a segment would split it into `/en/dashboard` and `/fa/dashboard`. The switch
+  (`DashboardLanguageSwitch`, the same `ds/TabSwitch` as the masthead) is a native form
+  posting `setDashboardLocaleAction`. It sits in the shell header and on the sign-in page.
+  The action checks no session, on purpose: it writes a preference on the caller's own browser.
+- **The catalog is keyed by its ENGLISH (`i18n/fa.ts`), not by path.** Much of what the
+  dashboard shows is English written by code it only displays: Zod messages, Server Action
+  refusals, `mapError` defaults. Keying by that English translates them where they are
+  shown (`ResultRegion`, `FormMessage`), with no schema or action edited. It also keeps
+  admin strings out of the public client bundle. Messages carrying a value use `FA_PATTERNS`.
+  **`__tests__/fa-coverage.test.ts` is the completeness check:** it scans every `tr('…')`
+  literal, the data-driven labels and the schema messages. Add a string, add its Persian.
+- **Server Components** call `getDashboardIntl()` (cookie, memoised per request) and pass
+  `intl` down. **Client Components** call `useDashboardIntl()`. `DashboardIntlProvider` is
+  mounted by the `(shell)` layout and the sign-in page.
+- **`<html>` stays `lang="en" dir="ltr"` on the server.** A request read in the dashboard's
+  ROOT layout has no Suspense boundary above it under Cache Components. The provider's wrapper
+  carries the right `lang`/`dir` for first paint and mirrors them, plus
+  `data-dashboard-locale`, onto `<html>`, so portalled dialogs follow. `globals.css` keys the
+  Persian font (Vazirmatn, loaded by the dashboard layout with `preload: false`), zero tracking
+  and the nudged type scale on that attribute.
+- **`ds/UiText` is new.** It is an identity-by-default translator for the words the design
+  system writes itself: `Label`'s "(required)", `FormMessage`, `ErrorState`. The public site
+  mounts no provider, so it is unchanged.
+- **Lists show the Persian title first** on a Persian screen, and taxonomy values by their
+  Persian label (`termLabel`, `axisOptions(…, intl)`). Dates are Solar Hijri, in Tehran time
+  (`intl.dateTime`), which replaced `lib/format-date.ts`. Latin-only inputs (slug, year,
+  email, coordinates, a term's value) are `dir="ltr"`.
+- **Digits written inside a message stay Latin** (`qeytarieh-08-residence`, `35.8112`): they
+  are examples of what to type, and those inputs accept Latin digits only. Only numbers
+  passed as `vars` are shaped into Persian digits.
+- **Two error boundaries.** `dashboard/(shell)/error.tsx` is inside the provider and speaks
+  the chosen language through `useUiText`. It stays off the module barrel, which re-exports
+  `server-only` code. `(dashboard)/error.tsx` still catches the shell layout and the sign-in
+  page, in English.
+- **Not translated:** `StudioForm`, whose route is still hidden, and the "Loading" status in
+  `(dashboard)/loading.tsx`. That file is a static Suspense fallback, so it cannot read the
+  cookie; it says both words.
+- Verified in a browser on a COPY of the live database: sign-in, overview, projects list,
+  taxonomy, the edit form, Persian validation messages, the delete dialog, messages and index
+  cards, switching back to English, and 390px in Persian. `lang`/`dir` were correct at each
+  step, with no page errors and no sideways scroll.
+
 ## Deviations from the architecture playbook
 
 Each is deliberate. Re-enable conditions are stated so the next agent does not "fix" them.
@@ -3451,12 +3723,20 @@ Each is deliberate. Re-enable conditions are stated so the next agent does not "
 - No new dependency for something `common/` or the design system already does; check
   first, and say what you checked. Prompt 10 added image uploads with none: the byte sniff,
   the dimension read, the drop zone and the progress bar are all platform APIs.
-  **Prompt 11 is the one deliberate exception on record** — `@dnd-kit/*`, added at the request
+  **Prompt 16 is the second: `yet-another-react-lightbox`**, added at the explicit request of
+  the site's owner. What was checked: nothing in `common/` or the design system opens an
+  image larger, `ds/Dialog` is a form dialog with no slide model, swipe or arrow-key protocol,
+  and the platform's only "bigger image" is opening the file in a new tab. It is reached from
+  exactly one folder, `common/components/lightbox/`. See "The lightbox, the tab switch and
+  the dashboard's sideways scroll (prompt 16)".
+
+  **Prompt 11 is the first deliberate exception on record** — `@dnd-kit/*`, added at the request
   of the person who uses the tool, after checking that what `common/` and the design system
   provided was the arrow control it replaces and that the platform has no keyboard-capable drag
   primitive at all. See "Drag-and-drop reordering (prompt 11)" for what was checked and against
   which installed versions. The rule is not repealed: the next dependency needs the same
   argument made in the same detail.
+
 - **Never add a key to a stored JSON object without making the read schema tolerate its
   ABSENCE.** Every row already in the database predates it, `jsonArray` degrades an
   item-schema failure to `[]` on purpose, and the result is a section of a page silently
