@@ -20,6 +20,7 @@ import {
   type FieldValues,
 } from 'react-hook-form';
 import { Label } from '@/common/components/ds/Label';
+import { useUiText } from '@/common/components/ds/UiText';
 import {
   fieldDescriptionVariants,
   fieldMessageVariants,
@@ -112,7 +113,10 @@ function FormDescription({ className, ...props }: React.ComponentProps<'p'>) {
 
 function FormMessage({ className, ...props }: React.ComponentProps<'p'>) {
   const { error, formMessageId } = useFormField();
-  const body = error ? String(error.message ?? '') : props.children;
+  // A schema's message is English wherever the schema runs; `useUiText` is identity unless
+  // a surface (the dashboard) mounts a translator for it.
+  const text = useUiText();
+  const body = error ? text(String(error.message ?? '')) : props.children;
   // Render NOTHING, not an empty box that reserves height — otherwise every
   // form shifts by a line the first time a message appears.
   if (!body) return null;
