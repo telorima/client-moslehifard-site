@@ -8,7 +8,7 @@
  * See `./project-repository` for the reasoning this file follows.
  */
 import 'server-only';
-import { eq } from 'drizzle-orm';
+import { asc, desc, eq } from 'drizzle-orm';
 import { db } from './db';
 import { designWorks } from './schema';
 import {
@@ -39,8 +39,17 @@ function toRow<T extends DesignWorkCreate | DesignWorkUpdate>(input: T) {
   return out;
 }
 
+/**
+ * Newest year first (2026, then 2025, then older), and within a year the dashboard's
+ * drag order. Every list reads this, public and dashboard alike, so both show the same
+ * order, and `planReorder` renumbers `sortOrder` by position in it. A drag within a year
+ * sticks; a drag across years is overruled by the year.
+ */
 export async function list(): Promise<DesignWorkRow[]> {
-  const rows = await db.select().from(designWorks).orderBy(designWorks.sortOrder);
+  const rows = await db
+    .select()
+    .from(designWorks)
+    .orderBy(desc(designWorks.year), asc(designWorks.sortOrder));
   return rows.map(row => designWorkRowSchema.parse(row));
 }
 

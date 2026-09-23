@@ -24,7 +24,7 @@
  * JSON encoding and the dashboard's end up disagreeing.
  */
 import 'server-only';
-import { eq } from 'drizzle-orm';
+import { asc, desc, eq } from 'drizzle-orm';
 import { db } from './db';
 import { projects } from './schema';
 import {
@@ -60,8 +60,17 @@ function toRow<T extends ProjectCreate | ProjectUpdate>(input: T) {
   return out;
 }
 
+/**
+ * Newest year first (2026, then 2025, then older), and within a year the dashboard's
+ * drag order. Every list reads this, public and dashboard alike, so both show the same
+ * order, and `planReorder` renumbers `sortOrder` by position in it. A drag within a year
+ * sticks; a drag across years is overruled by the year.
+ */
 export async function list(): Promise<ProjectRow[]> {
-  const rows = await db.select().from(projects).orderBy(projects.sortOrder);
+  const rows = await db
+    .select()
+    .from(projects)
+    .orderBy(desc(projects.year), asc(projects.sortOrder));
   return rows.map(row => projectRowSchema.parse(row));
 }
 
