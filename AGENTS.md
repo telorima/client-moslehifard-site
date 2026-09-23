@@ -51,13 +51,21 @@ All four pass, or the change is not done.
 - **Tokens are declared twice in `src/app/globals.css`**: `@theme` for what dashboard
   utilities must reach, raw `:root` custom properties for the ported shell CSS, which
   references them by name. That file says which token is which and why some are suffixed.
-- **~~Zero webfont bytes.~~ REVERSED IN PROMPT 8 — one webfont, Persian only.** English is
-  unchanged and still requests nothing: the geometric system stack in `--f-sans` is kept
-  exactly as-is, so an English document downloads no font file, has no FOIT and no CLS.
-  Persian now loads **Vazirmatn** through `next/font/google`, because `i18n.css` had named
-  it first in the Persian stack since the port with nothing ever loading it — so Persian
-  rendered in Vazirmatn only for a reader who happened to have it installed and fell
-  through to Tahoma for everyone else. See "The Persian webfont" under prompt 8.
+- **~~Zero webfont bytes.~~ ~~REVERSED IN PROMPT 8 — one webfont, Persian only.~~ REVERSED
+  AGAIN IN PROMPT 17 — two webfonts, and English loads one.** English loads ONE self-hosted
+  face, **Futura Bk BT** (the owner's licensed Book file, `public/fonts/FuturaBkBT.woff2`),
+  through `next/font/local`, `display: swap`, **preloaded**, on both locales: it is the
+  whole English design and the Latin face inside Persian pages. Persian loads **B Nazanin**
+  (`public/fonts/BNazanin.woff2`), still `preload: false`, on the Persian document only.
+  Measured on a production build: `/en` requests exactly one font file (Futura, 19KB) and no
+  Persian file; `/fa` requests both. See "Type, themes and the scrollbar (prompt 17)".
+  ~~English is unchanged and still requests nothing: the geometric system stack in
+  `--f-sans` is kept exactly as-is, so an English document downloads no font file, has no
+  FOIT and no CLS.~~ Persian loaded **Vazirmatn** through `next/font/google` from prompt 8,
+  because `i18n.css` had named it first in the Persian stack since the port with nothing
+  ever loading it — so Persian rendered in Vazirmatn only for a reader who happened to have
+  it installed and fell through to Tahoma for everyone else. See "The Persian webfont"
+  under prompt 8. (It was replaced by Morabba on 2026-09-19 and by B Nazanin in prompt 17.)
 - **Content services use `cacheLife('max')`** — no expiry timer. _(Open decision, resolved
   in prompt 2.)_ This is studio content: it changes when an editor saves and at no other
   moment, and every dashboard write purges its tags explicitly. A shorter profile would
@@ -1468,6 +1476,12 @@ The public site is already showing it" with no console error, wrote the row, and
 tag so `/en/projects/<slug>` reflected it immediately.
 
 ### The Persian webfont, and what it costs
+
+> **The face has changed twice since; the loading rules below have not.** Vazirmatn became
+> Morabba (`next/font/local`, 2026-09-19) and then **B Nazanin** (prompt 17), both
+> self-hosted from `public/fonts/` through `common/styles/fonts.ts`. `preload: false`, the
+> variable on the Persian `<html>` only, and the fallback stack behind it all still hold. See
+> "Type, themes and the scrollbar (prompt 17)".
 
 `Vazirmatn` via `next/font/google` in `src/app/[locale]/layout.tsx`, `subsets: ['arabic',
 'latin']`, `display: 'swap'`, exposed as the CSS variable `--f-vazirmatn` and referenced
@@ -3635,8 +3649,10 @@ a switch. Everything is in `modules/dashboard/i18n/`.
   ROOT layout has no Suspense boundary above it under Cache Components. The provider's wrapper
   carries the right `lang`/`dir` for first paint and mirrors them, plus
   `data-dashboard-locale`, onto `<html>`, so portalled dialogs follow. `globals.css` keys the
-  Persian font (Vazirmatn, loaded by the dashboard layout with `preload: false`), zero tracking
-  and the nudged type scale on that attribute.
+  Persian font on that attribute, with zero tracking and the nudged type scale. _(Corrected in
+  prompt 17: this line said Vazirmatn, which was already stale — the font was Morabba from the
+  same day. It is now **B Nazanin**, loaded by the dashboard layout with `preload: false`,
+  with Futura Bk BT behind it for Latin runs.)_
 - **`ds/UiText` is new.** It is an identity-by-default translator for the words the design
   system writes itself: `Label`'s "(required)", `FormMessage`, `ErrorState`. The public site
   mounts no provider, so it is unchanged.
@@ -3658,6 +3674,225 @@ a switch. Everything is in `modules/dashboard/i18n/`.
   taxonomy, the edit form, Persian validation messages, the delete dialog, messages and index
   cards, switching back to English, and 390px in Persian. `lang`/`dir` were correct at each
   step, with no page errors and no sideways scroll.
+
+## Type, themes and the scrollbar (prompt 17)
+
+The site's owner wants it to read like pargar.studio: same type, same shapes, same spacing,
+with every piece of this site's own content and layout kept. This is the first of three
+prompts (17, 18, 19), and it changes only what the whole site shares: the English face, the
+Persian face, a light and a dark theme, and the scrollbar. **No layout changed.** Tracking,
+sizes and the fluid scale are untouched; only the FAMILY changed.
+
+### 17.1 — English is Futura Bk BT
+
+pargar.studio sets `'Futura Bk BT'` (Book) on `html` and `body`. The owner supplied the
+licensed file. It arrived as `Futura Bk BT Book.woff2` and was renamed, not converted, to
+`public/fonts/FuturaBkBT.woff2`. Nothing was downloaded from pargar.studio or a font site.
+
+- **`common/styles/fonts.ts` exports `futura`**: `localFont`, weight 400, `display: 'swap'`,
+  `variable: '--f-futura'`, and **`preload: true`**. That is right for this face and wrong for
+  Persian: Futura is the primary face of every English page AND the Latin face inside Persian
+  ones, so the preload the shared layout emits is never wasted. Next sends it as an HTTP
+  `Link: rel=preload` header on both locales.
+- **`futura.variable` is on `<html>` in BOTH locales**, and in the dashboard's root layout.
+- **`--font-sans` (`@theme`) and `--f-sans` (`:root`) lead with `var(--f-futura, 'Futura Bk BT')`**,
+  with the old geometric system stack kept behind it as the fallback.
+- **So do `--font-serif` and `--f-serif`.** This goes further than the prompt's 4.1.4, and it
+  follows from its goal and its verification step, which both require English BODY text to
+  render in Futura. `panel.css` sets the reading copy (descriptions, bios, blurbs, the
+  timeline; nine rules) in `--f-serif`. Before this change, `/en/projects/<slug>` body text
+  measured as Noto Serif on the test machine. pargar.studio uses one face everywhere, and the
+  Persian stacks already pointed both tokens at one face. The token keeps its name because
+  `panel.css` reads it by name. Italic text (`panel.css:448`) is synthesized: there is no
+  Futura italic file.
+- Measured with `CSS.getPlatformFontsForNode` on a production build: every English node
+  checked renders in `Futura Bk BT` (web font), prose included.
+
+### 17.2 — Persian is B Nazanin
+
+Morabba (which had replaced Vazirmatn on 2026-09-19) is gone. The nine `Morabba-*.woff2`
+files are deleted, and `grep -rni morabba src public` returns nothing. The owner supplied
+`B-Nazanin.woff2`, renamed to `public/fonts/BNazanin.woff2`.
+
+- **`bNazanin`**: the loading options Morabba had (`display: 'swap'`, **`preload: false`**,
+  one variable, `--f-bnazanin`), and one addition, below. The variable is still on the
+  Persian `<html>` only, so `/en` makes no B Nazanin request (measured: zero).
+- **REGULAR ONLY. The prompt expected a Bold file too, and none was supplied.** Nothing on the
+  public site asks for bold, and `base.css` sets `font-synthesis-weight: none` there, so
+  nothing renders differently. Add the file as a second `src` entry at weight 700 if one
+  arrives.
+- **What the file covers**, read with `fc-query`: the Arabic block plus پ چ ژ گ ک ی, Persian
+  and Arabic-Indic digits, ZWNJ, Latin digits and basic punctuation. **It has no Latin
+  letters.**
+- **THE PERSIAN STACK HAS FUTURA SECOND, which the prompt's literal stack (4.2.3) did not.**
+  In `i18n.css` and `globals.css` the order is now B Nazanin (the variable, then the bare
+  `'B Nazanin'`), then `var(--f-futura, 'Futura Bk BT')`, then `'IRANSansX'` onward. Without
+  Futura there, a Latin run on a Persian page would never reach it, and the goal says it
+  should.
+- **`adjustFontFallback: false` on `bNazanin`**, for the same reason. By default next/font
+  folds a size-adjusted local **Arial** into the variable (`'bNazanin', 'bNazanin Fallback'`).
+  Arial has Latin letters, so every Latin run would stop there, one step before Futura. The
+  cost is that Persian swaps from an unadjusted fallback: a small reflow on a 20KB file.
+  Measured on `/fa/projects/adib-apartment`: `۱۰۴ m²` renders as Futura ×2 + B Nazanin ×4.
+- **The Persian size nudge was NOT retuned** (see decision ii below).
+
+### 17.3 — A light theme and a dark theme
+
+**THE MECHANISM.** The theme is an attribute on `<html>`, `data-theme="light" | "dark"`. CSS
+keys ONLY on `html[data-theme='light']`; dark stays the `:root` default. **There is no
+`prefers-color-scheme` query in any stylesheet.** The OS preference is turned into a concrete
+attribute by a script, and that is what keeps the dashboard dark: its root layout never runs
+the script, so its `<html>` never matches the light block, whatever the OS says. Measured
+with a light OS and `theme=light` stored: `/dashboard/login` had no `data-theme`, a
+`#0a0a0a` body, `color-scheme: dark`, and Futura.
+
+**THE SCRIPT.** `THEME_SCRIPT` in `common/lib/theme/theme-script.ts` runs inline in `<head>`
+(`app/[locale]/layout.tsx`). It reads `localStorage["theme"]` inside `try/catch`, because
+private windows throw. Without a stored value it falls back to
+`matchMedia('(prefers-color-scheme: light)')`, then sets `document.documentElement.dataset.theme`.
+
+- The key and the media query are module constants shared with the switch. `resolveTheme` is
+  the same rule as a function, and `__tests__/theme-script.test.ts` evaluates the STRING
+  against the function's cases so the two cannot drift.
+- **`suppressHydrationWarning` is on `<html>` and nowhere else.** `data-theme` is the one
+  attribute the server cannot know.
+- **No cookie, no `headers()`.** Under Cache Components, either would turn every prerendered
+  page dynamic. The build's prerender manifest is IDENTICAL, route for route, to the build
+  from before this prompt.
+- **No CSP is configured** (`next.config.ts` and `src/proxy.ts` have no
+  `content-security`/`script-src`/`nonce`), so the inline script needs no nonce. **If a CSP is
+  ever added, this script needs a nonce or a hash, or the theme silently stops applying.**
+- **No flash, measured.** Headless Chromium on Slow 4G was screencast with a light choice
+  stored on a dark OS, and the other two combinations. Every page frame was the right
+  canvas colour. The only other frame was `about:blank` before the response arrived, which
+  Chrome itself paints dark on a dark OS.
+
+**THE SWITCH.** `layout/ThemeSwitch.tsx`, the one new client leaf, sits in the masthead
+before `LanguageSwitch`. `ThemeSwitch` takes `ms-auto`, the language switch `ms-2`, so the
+language switch stays outermost in both directions.
+
+- It is **`ds/TabSwitch`, extended rather than forked**: `TabSwitchItem` has a new
+  `announce="pressed"` mode. Items are real `<button>`s with `aria-pressed` true/false, and
+  none carries `aria-current`, because a theme is not a page. The default mode is unchanged
+  for the two language switches.
+- It READS the attribute through `useSyncExternalStore` with a `null` server snapshot, so the
+  server HTML has no segment filled and the right one fills on hydration. The PAGE is the
+  right theme from the first frame; only the switch's fill waits.
+- A press sets the attribute and `localStorage`. **The OS preference is followed live only
+  until the visitor chooses**, and ignored after. A `storage` listener applies a choice made
+  in another tab.
+- A `useLayoutEffect` re-applies the theme if the attribute is missing at mount, because
+  React's dev Strict Mode remount resets `<html>` attributes. It does nothing in production.
+- **Its padding is in `route.css`** (`.theme-switch button`). `base.css`'s unlayered
+  `button { padding: 0; font: inherit }` beats `px-2.5 leading-none`, the same wall 16.1 and
+  16.6 hit. The colour needs nothing: `TabSwitch` paints the wrapping span.
+- Labels: `ui.theme`, `ui.themeLight`, `ui.themeDark` (fa: پوسته، روشن، تیره).
+
+**THE TOKENS** are in one `html[data-theme='light']` block in `globals.css`, redefining BOTH
+names of every colour token. Ratios are on the light `--s-0`, `#f7f7f5`:
+
+| token                    | light                                     | ratio                   | note                                             |
+| ------------------------ | ----------------------------------------- | ----------------------- | ------------------------------------------------ |
+| `--s-0 … --s-4`          | `#f7f7f5 #f0f0ed #e8e8e4 #e0e0db #d6d6d0` | —                       | as proposed                                      |
+| `--t-hi / md / lo / xlo` | `#111111 #3d3d3d #555555 #666666`         | 17.6 / 10.1 / 6.9 / 5.3 | as proposed; all AA                              |
+| `--a-1`                  | **`#262922`**                             | 13.8                    | NOT the proposed `#4f5249`; see decision iii     |
+| `--a-2`                  | **`#4a4e44`**                             | 7.9                     | NOT the proposed `#6d7167`                       |
+| `--rule / -md / -hi`     | `rgba(10,10,10, .09 / .16 / .34)`         | —                       | as proposed                                      |
+| `--danger`               | **`#9a4225`**                             | 6.2 (4.5 on `--s-4`)    | the dark `#d97757` is 2.9:1 here, so it fails AA |
+| `--danger-quiet`         | `#f6e4dc`                                 | —                       | a pale clay under the light danger               |
+| `--row-hover`            | `rgba(10,10,10,.03)`                      | —                       | NEW token; see below                             |
+
+**DARK BY DECLARATION, NOT BY TOKEN. Each place, and what was done:**
+
+- **The viewport:** `colorScheme: 'light dark'`, and `themeColor` in the two-entry media form
+  (`#0a0a0a` / `#f7f7f5`). It is the one sanctioned colour literal outside `globals.css`, and
+  a comment says each value must equal `--s-0`. **The meta follows the OS, not the switch.**
+  A visitor who picks Light on a dark OS gets dark browser chrome on mobile.
+- **`color-scheme`**: `dark` on `html` as before, and `light` inside the light block.
+- **The logo:** LOGO-3 is a white "M" on a black tile. `Moslehi LOGO-2.png` is the same mark
+  and the same 313px tile in dark ink, with the "M" knocked out to transparent. LOGO.png and
+  LOGO-1 are the wordmark with "osleh", a different crop. Both tiles are rendered, and
+  `route.css` shows one per theme; there is no JavaScript swap. **LOGO-2 has its own crop:**
+  its tile is at (72, 80) in 454 × 495, where LOGO-3's is at (39, 65) in 457 × 468.
+- **The scrims:** `panel.css:186`, `:577` and `shell.css:166` darken a photograph, which looks
+  the same in both themes, so they are left alone. The row hover (`panel.css:440`) is
+  invisible on paper, so it is restated in `route.css` under the light theme through the new
+  `--row-hover` token, whose dark value is that literal. `panel.css` is not edited.
+- **THE BAND CAPTION — found by eye, not in the prompt's list.** `.band__k` / `.band__v` sit
+  on the `:577` scrim coloured `--a-1` / `--t-hi`, which in the light theme is dark text on
+  a dark scrim (`/contact`, `/studio`). Two new tokens, `--t-on-image` and `--a-on-image`,
+  hold the dark theme's values and are deliberately NOT redefined for light. `route.css`
+  points the caption at them under the light theme.
+- **The cursor** is unchanged: `mix-blend-mode: difference` inverts it on paper, and it was
+  checked by eye in the lightbox. **The lightbox** is unchanged: every colour is a `var(--…)`,
+  and it opens with a paper backdrop.
+- **Literals the colour grep still finds, and why each stays:** the `chrome.css` cursor
+  (`#fff`, blended); `shadow-black/60` and `/40` in `variants/dialog.ts` and `_shared.ts`
+  (a shadow is dark in both themes, and neither is on a public page); a comment in
+  `variants/table.ts` (the dashboard, dark only); and the viewport values above.
+
+### 17.4 — A hairline scrollbar everywhere
+
+`base.css`'s `.scroll-host` hairline (3px) matched nothing, because no element carries the
+class. Every real scroller showed the browser default: `.route__main` above 900px, `.route`
+below it, `.route__rail`, the document and the dashboard's panes. `globals.css`, which both
+root layouts import, now styles `::-webkit-scrollbar` globally: 3px, a transparent track, a
+`--rule-md` thumb turning `--rule-hi` on hover, radius 0. `.scroll-host` stays in `base.css`
+(it is a port), with a comment in `globals.css` saying the global rule supersedes it.
+
+- **THE CHROMIUM TRAP.** Chromium 121+ ignores every `::-webkit-scrollbar` rule on an element
+  that has `scrollbar-width` or `scrollbar-color`, and its `thin` is about 11px. So the
+  standard properties are ONLY inside `@supports not selector(::-webkit-scrollbar)`, which
+  means Firefox, where `thin` is the thinnest bar there is. Setting them unguarded would
+  give Chrome back the fat bar.
+- There is no auto-hide and no scrollbar library (pargar uses mCustomScrollbar).
+- Measured: Chromium 3px on `.route__main` at 1440 and on `.route` at 375, with computed
+  `scrollbar-width: auto`, which proves the guard holds. Firefox 156 at 1440: `thin` (6px),
+  hairline colour. **Playwright hides scrollbars by default** (`--hide-scrollbars` in
+  Chromium; the same in its Firefox), so any scrollbar measurement there reads 0 until that
+  default is removed.
+
+### The decisions
+
+- **(i) Two segments, Light and Dark.** Recommended, chosen. The brief names two modes, and
+  the OS is still honoured until the visitor chooses.
+- **(ii) The Persian size nudge is left as it was, OPEN FOR THE OWNER.** B Nazanin is a naskh
+  face and sets visibly smaller and lighter than Morabba at the same tokens. Compared by
+  screenshot on `/fa` and `/fa/projects/adib-apartment`: the prose and titles read
+  comfortably, and the spec keys (`--t-xlo`) and spec values are at the small edge. If the
+  owner wants parity, the lever is the four `--fs-*` overrides in `i18n.css` and their
+  `--text-fs-*` twins in `globals.css`.
+- **(iii) The accent stays grey, with the business card's sage cast, and does not invert to
+  near-black, as recommended. But not at the proposed value.** `#4f5249` (7.4:1) failed the
+  rule the dark ramp records: an active state reads by lightness, beyond `--t-md`. The filter
+  option goes rest `--t-lo` → hover `--t-md` → active `--a-1`. At 7.4:1 against `--t-md`'s
+  10.1:1, the active option would have been fainter than its own hover and barely darker
+  than rest. `--a-1` is `#262922` (L* 16 against `--t-md`'s 26, mirroring 80 against 67 in
+  the dark theme), and `--a-2` is `#4a4e44`, between `--t-md` and `--t-lo` as in the dark
+  theme. "Black, white and one grey" still holds in both themes.
+- **Assumptions confirmed:** licensed files supplied (with Bold missing, above); only the
+  public site has a light theme; the first visit follows the OS and a choice overrides it.
+
+### Verified, and what could not be
+
+- `npm run typecheck && npm run lint && npm run build && npm run test`: all pass. The build
+  generated **126** static pages and a prerender manifest identical to the pre-change
+  build's. The prompt's "163" is a count from a larger database; the routes did not change.
+- In a production build, on Chromium: the font requests per locale and the rendered faces
+  (above); the first visit on a light and on a dark OS; a choice surviving reload in both
+  directions; the OS followed live before a choice and ignored after; the switch's
+  `aria-pressed` after hydration; the theme surviving a language switch; the Slow 4G frames;
+  light mode on `/en`, `/en/projects`, a project, `/en/design`, `/en/media`, `/en/about`,
+  `/en/contact`, `/fa` and a Persian project, at 1440; `/en/projects` and `/fa/projects` at
+  375; the lightbox; `/dashboard/login` under a light OS.
+- **Not verified:** the dashboard's authenticated panes (only sign-in was opened); Firefox at
+  375 (its window did not resize over WebDriver BiDi, so only the computed `thin` was
+  read); Safari; a real phone's `theme-color`. Photographs are missing on the test machine
+  (the uploads directory is absent), so every frame showed the broken-image state in both
+  themes.
+- **Harmless and pre-existing:** after a soft navigation the previous route stays mounted
+  and hidden, so for a while there are two masthead switches in the DOM. They read the same
+  attribute and cannot disagree.
 
 ## Deviations from the architecture playbook
 
