@@ -25,6 +25,7 @@ import { isLocale } from '@/common/i18n/routing';
 import { localeAlternates } from '@/common/i18n/navigation';
 import { localeValues } from '@/common/schemas/locale';
 import { env } from '@/common/config/env';
+import { THEME_SCRIPT } from '@/common/lib/theme';
 import { bNazanin, futura } from '@/common/styles/fonts';
 import { Providers } from '../providers';
 
@@ -69,10 +70,17 @@ export function generateStaticParams() {
 }
 
 export const viewport: Viewport = {
-  // Dark-only: the canvas is #0a0a0a and there is no light theme. Declaring it here paints
-  // form controls and scrollbars to match before first paint.
-  colorScheme: 'dark',
-  themeColor: '#0a0a0a',
+  // Both schemes are supported (prompt 17). `globals.css` sets `color-scheme` per theme on
+  // `<html>`, so form controls and scrollbars follow the theme the head script chose.
+  colorScheme: 'light dark',
+  // THE ONE SANCTIONED COLOUR LITERAL OUTSIDE `globals.css`. A viewport export is a meta
+  // tag, not CSS, and cannot read a token, so each value MUST EQUAL the canvas token it
+  // stands for: `--s-0` in `:root` (dark) and in `html[data-theme="light"]` (light). Change
+  // one, change the other. The meta follows the OS, not an explicit choice on the switch.
+  themeColor: [
+    { media: '(prefers-color-scheme: dark)', color: '#0a0a0a' },
+    { media: '(prefers-color-scheme: light)', color: '#f7f7f5' },
+  ],
   viewportFit: 'cover',
 };
 
@@ -121,11 +129,27 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
        * falls through to it for every Latin run on a Persian page.
        */
       className={rtl ? `${futura.variable} is-fa ${bNazanin.variable}` : futura.variable}
+      /**
+       * `data-theme` is written by THEME_SCRIPT below before first paint, from storage or
+       * the OS, so the server cannot know it and the client DOM always differs from the
+       * payload. This suppresses that one mismatch, on this element only (React's
+       * `suppressHydrationWarning` does not reach children).
+       */
+      suppressHydrationWarning
       // Required in v16 when a stylesheet sets smooth scrolling: v16 stopped force-
       // overriding it during navigations, so without this every route change animates a
       // long scroll instead of jumping to the top.
       data-scroll-behavior="smooth"
     >
+      <head>
+        {/*
+          The theme, applied while `<head>` is parsed, before anything paints — no flash of
+          the wrong theme, and no cookie or header read, so every page stays prerendered.
+          Inline, so it needs no request; no CSP is configured, so it needs no nonce. See
+          `common/lib/theme/theme-script.ts`.
+        */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>
         {/*
           `locale` and `messages` are passed EXPLICITLY rather than left to next-intl to

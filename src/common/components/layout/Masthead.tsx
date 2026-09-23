@@ -1,10 +1,11 @@
 // src/common/components/layout/Masthead.tsx
 /**
- * Wordmark, mark stepper, language switch.
+ * Wordmark, mark stepper, theme switch, language switch.
  *
- * A Server Component. Two of its three children are `'use client'` leaves and each is a
- * leaf for a specific reason: `MarkStepper` measures a box, `LanguageSwitch` reads the
- * pathname. Nothing else here needs the browser, so nothing else is shipped to it.
+ * A Server Component. Three of its four children are `'use client'` leaves and each is a
+ * leaf for a specific reason: `MarkStepper` measures a box, `ThemeSwitch` reads and writes
+ * the theme, `LanguageSwitch` reads the pathname. Nothing else here needs the browser, so
+ * nothing else is shipped to it.
  *
  * Ported from `legacy/index.html:82`.
  *
@@ -23,9 +24,15 @@ import { getIntl } from '@/common/i18n';
 import { localeHref } from '@/common/i18n/navigation';
 import { LanguageSwitch } from './LanguageSwitch';
 import { MarkStepper } from './MarkStepper';
+import { ThemeSwitch } from './ThemeSwitch';
 
-/** The file name has a space in it, so the URL spells it encoded. */
-const LOGO_SRC = '/assets/Moslehi%20LOGO-3.png';
+/**
+ * The logo tile in each ink. The file names have a space in them, so the URLs spell it
+ * encoded. `-3` is a white "M" on a black tile, for the dark theme; `-2` is the same mark
+ * and the same 313px tile with the "M" knocked out to transparent, for the light theme.
+ */
+const LOGO_ON_DARK = { src: '/assets/Moslehi%20LOGO-3.png', width: 457, height: 468 };
+const LOGO_ON_LIGHT = { src: '/assets/Moslehi%20LOGO-2.png', width: 454, height: 495 };
 
 export interface MastheadProps {
   locale: Locale;
@@ -49,15 +56,21 @@ export function Masthead({ locale }: MastheadProps) {
         aria-label={`${brand} — ${t('ui.home')}`}
       >
         {/*
-          The brand book's own logo tile, `public/assets/Moslehi LOGO-3.png` (a white "M" on
-          a black square), served as the file is: no recolouring, no mask, no optimizer
-          re-encode. It is the one logo asset drawn light-on-dark. The others are black on
-          transparent and would vanish on this canvas. `.wordmark__logo` crops the file's
-          transparent margin (see `route.css`). Its own class, not `.wordmark__glyph`: that
-          one rotates when a column opens and mirrors in Persian, neither of which a logo may do.
+          The brand book's own logo tile, served as the file is: no recolouring, no mask, no
+          optimizer re-encode. BOTH inks are in the HTML and CSS shows one per theme
+          (`route.css`, keyed on `html[data-theme="light"]`): the theme is decided by the
+          head script before first paint, so a CSS switch is right from the first frame,
+          where a JavaScript swap would flash the wrong logo. `-3` (white "M" on a black
+          square) is the one asset drawn light-on-dark; `-2` is the same tile in dark ink.
+          Each file has its own transparent margin, so each span crops its own (see
+          `route.css`). Their own class, not `.wordmark__glyph`: that one rotates when a
+          column opens and mirrors in Persian, neither of which a logo may do.
         */}
-        <span className="wordmark__logo" aria-hidden="true">
-          <Image src={LOGO_SRC} alt="" width={457} height={468} unoptimized priority />
+        <span className="wordmark__logo wordmark__logo--on-dark" aria-hidden="true">
+          <Image {...LOGO_ON_DARK} alt="" unoptimized priority />
+        </span>
+        <span className="wordmark__logo wordmark__logo--on-light" aria-hidden="true">
+          <Image {...LOGO_ON_LIGHT} alt="" unoptimized priority />
         </span>
         <span>{brand}</span>
       </Link>
@@ -65,14 +78,21 @@ export function Masthead({ locale }: MastheadProps) {
       <MarkStepper isRTL={isRTL} />
 
       {/*
-        Last in the row, where the closer used to be. Which physical edge that is comes
-        from the document's `dir`, not from a class — `.masthead` is a flex row and
-        `ms-auto` is a LOGICAL margin, so the switch sits at the right in English and at
-        the left in Persian with no RTL rule. (Until prompt 16 that margin was
-        `.masthead .lang` in `i18n.css`; the switch no longer carries `.lang`.) The closer needed a mirrored `[dir="rtl"]` override precisely because it was
-        absolutely positioned against `right: 0`; that rule is gone with it.
+        The two switches end the row, where the closer used to be. Which physical edge that
+        is comes from the document's `dir`, not from a class — `.masthead` is a flex row and
+        `ms-auto` / `ms-2` are LOGICAL margins, so the pair sits at the right in English and
+        at the left in Persian with no RTL rule, the language switch outermost in both.
+        (Until prompt 16 that margin was `.masthead .lang` in `i18n.css`; the switch no
+        longer carries `.lang`.) The closer needed a mirrored `[dir="rtl"]` override
+        precisely because it was absolutely positioned against `right: 0`; that rule is
+        gone with it.
       */}
-      <LanguageSwitch current={locale} label={t('ui.language')} className="ms-auto" />
+      <ThemeSwitch
+        label={t('ui.theme')}
+        labels={{ light: t('ui.themeLight'), dark: t('ui.themeDark') }}
+        className="ms-auto"
+      />
+      <LanguageSwitch current={locale} label={t('ui.language')} className="ms-2" />
     </header>
   );
 }

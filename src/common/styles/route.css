@@ -731,7 +731,8 @@ a.detail__back { text-decoration: none; }
 }
 
 /* ─── The brand logo in the masthead ──────────────────────────────────────────
-   `public/assets/Moslehi LOGO-3.png`, shown as the file is. The file is 457 × 468
+   `public/assets/Moslehi LOGO-3.png`, shown as the file is (the dark theme's; the
+   light theme's `-2` is cropped in its own block below). The file is 457 × 468
    and its black tile is the 313 × 313 square at (39, 65); the rest is transparent
    margin. The box is that square, and the image is scaled and shifted so the tile
    fills it exactly (the box is square, so every percentage is over 313px of
@@ -773,4 +774,53 @@ a.detail__back { text-decoration: none; }
 @media (max-width: 900px) {
   .about-profile { grid-template-columns: 1fr; }
   .about-profile .person__plate { max-width: 26rem; }
+}
+
+/* ─── Prompt 17: the light theme, the second logo, the theme switch ─────────────
+   Everything below is keyed on `html[data-theme='light']`, which the head script
+   writes before first paint (`common/lib/theme/`), or serves the switch that
+   writes it. Colours are tokens; `globals.css` redefines them for the light theme,
+   so almost nothing needs restating here. What does is below, each with why. */
+
+/* THE LOGO IN EACH INK. Both are in the HTML (`Masthead.tsx`); CSS shows one. The
+   head script has set the theme before this paints, so there is no frame with the
+   wrong logo, which a JavaScript swap could not promise.
+
+   `-2` is the same mark and the same 313px tile as `-3`, in dark ink: a black tile
+   with the "M" knocked out to transparent. Its transparent margin is NOT the same:
+   the file is 454 × 495 and the tile sits at (72, 80), where `-3`'s sits at (39, 65)
+   in 457 × 468. So it gets its own crop, by the same arithmetic as the block above. */
+.wordmark__logo--on-light { display: none; }
+html[data-theme='light'] .wordmark__logo--on-dark { display: none; }
+html[data-theme='light'] .wordmark__logo--on-light { display: block; }
+.wordmark__logo--on-light > img {
+  left: calc(-72 / 313 * 100%);
+  top: calc(-80 / 313 * 100%);
+  width: calc(454 / 313 * 100%);
+}
+
+/* THE ROW HOVER. `panel.css:440` washes a hovered `.row` with a light literal,
+   `rgba(244, 239, 231, 0.022)`, which is invisible on paper. `panel.css` is a
+   verbatim port, so the rule is restated here for the light theme only, through the
+   `--row-hover` token (the dark value of which IS that literal). The three dark
+   scrims in the ported files (`panel.css:186`, `:577`, `shell.css:166`) are NOT
+   restated: they darken a photograph, and a photograph is the same in both themes. */
+html[data-theme='light'] .row:hover { background: var(--row-hover); }
+
+/* THE BAND CAPTION. `.band__cap` sits on a photograph behind `panel.css:577`'s dark
+   scrim, and colours its two lines with `--a-1` and `--t-hi`. Those are ink in the
+   light theme, so the caption would be dark on dark. The photograph does not change
+   with the theme, so neither may the text on it: `--a-on-image` / `--t-on-image` hold
+   the dark theme's values in both. Seen on `/contact` (and `/studio`). */
+html[data-theme='light'] .band__k { color: var(--a-on-image); }
+html[data-theme='light'] .band__v { color: var(--t-on-image); }
+
+/* THE THEME SWITCH'S PADDING. Its segments are `<button>`s, and `base.css` resets
+   `button` UNLAYERED (`padding: 0; font: inherit`), which beats the variant's
+   `px-2.5 leading-none` whatever their specificity. Restated here to match the
+   language switch's link segments exactly: 0.625rem is `px-2.5`. The colour needs
+   nothing: `TabSwitch` paints the wrapping span and the button inherits it. */
+.theme-switch button {
+  padding-inline: 0.625rem;
+  line-height: 1;
 }

@@ -29,6 +29,12 @@
  * `preload: false`, and its variable only DEFINES a family: an English screen never names
  * it, so its file is fetched only when a Persian screen renders.
  *
+ * ─── IT STAYS DARK (prompt 17) ────────────────────────────────────────────────────
+ * The public site has a light theme keyed on `html[data-theme="light"]`, and only the
+ * public layout's head script ever writes that attribute. This layout renders no such
+ * script, so its `<html>` never carries it and the dashboard stays dark whatever the OS
+ * prefers. That is also why `colorScheme` below is still `'dark'`.
+ *
  * ─── WHAT IT DOES NOT IMPORT ──────────────────────────────────────────────────────
  * None of the five ported stylesheets. `shell.css` and `panel.css` describe a five-column
  * editorial index and `i18n.css` describes a Persian document; the dashboard is neither, and
@@ -50,8 +56,9 @@ import { Providers } from '../providers';
 import '../globals.css';
 
 export const viewport: Viewport = {
-  // Dark-only, exactly as the public site. Declaring it paints form controls and scrollbars
-  // to match before first paint, which matters more here — this surface is mostly controls.
+  // Dark-only: the dashboard has no light theme (see above). Declaring it paints form
+  // controls and scrollbars to match before first paint, which matters more here — this
+  // surface is mostly controls. The one literal a viewport may carry; it equals `--s-0`.
   colorScheme: 'dark',
   themeColor: '#0a0a0a',
 };

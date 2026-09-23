@@ -22,11 +22,12 @@
 
 @import 'tailwindcss';
 
-/* This app is dark-only by design — the canvas is #0a0a0a and there is no light
-   theme to switch to. The variant is still declared so that `dark:` means "the
-   class on <html>" rather than the OS media query, which a toggle cannot
-   override; without it, adding a light dashboard theme later would fight the OS
-   setting instead of the markup. */
+/* The PUBLIC SITE has a light theme since prompt 17, keyed on
+   `html[data-theme="light"]` (the block below `:root`), and the dashboard is
+   still dark-only. Neither uses this variant: the themes are TOKENS, redefined
+   per theme, so no component needs a `dark:` class. It stays declared so that a
+   `dark:` anyone writes means "the class on <html>" rather than the OS media
+   query, which a toggle cannot override. */
 @custom-variant dark (&:is(.dark *));
 
 /* ──────────────────────────────────────────────────────────────────────────
@@ -58,6 +59,11 @@
   --color-rule: rgba(245, 245, 245, 0.09);
   --color-rule-md: rgba(245, 245, 245, 0.16);
   --color-rule-hi: rgba(245, 245, 245, 0.34);
+  /* the `.row` hover wash; see `:root` */
+  --color-row-hover: rgba(244, 239, 231, 0.022);
+  /* text over a darkened photograph — the same in both themes; see `:root` */
+  --color-t-on-image: #f5f5f5;
+  --color-a-on-image: #c4c6bc;
 
   /* Type families. These DO deliberately shadow Tailwind's defaults — replacing
      `--font-sans` is how a v4 app sets its own font, and `font-sans` should mean
@@ -197,6 +203,19 @@
   --rule-md: rgba(245, 245, 245, 0.16);
   --rule-hi: rgba(245, 245, 245, 0.34);
 
+  /* The `.row` hover wash — `panel.css:440`'s own literal, made a token in prompt 17
+     so the light theme can restate it (`route.css`). Too faint for any step of the
+     ramps above, which is why it is its own name. */
+  --row-hover: rgba(244, 239, 231, 0.022);
+
+  /* Text laid over a PHOTOGRAPH behind a dark scrim (`.band__cap`, `panel.css:577`).
+     The photograph and its scrim are the same in both themes, so the text on them
+     must be too: these are the dark theme's `--t-hi` and `--a-1`, and the light block
+     below deliberately does NOT redefine them. `route.css` points the band caption
+     at them under the light theme, where `--t-hi` would be ink on a dark scrim. */
+  --t-on-image: #f5f5f5;
+  --a-on-image: #c4c6bc;
+
   /* ---- type ----------------------------------------------------------- */
   /* Futura Bk BT first — the face pargar.studio sets, self-hosted and preloaded
      through `next/font/local` (`common/styles/fonts.ts`, prompt 17). An English
@@ -305,6 +324,87 @@
     --tr-wide: 0.3em;
     --head-h: 3.75rem;
   }
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   THE LIGHT THEME (prompt 17) — the public site only.
+
+   `data-theme` is written on <html> by the inline head script in
+   `app/[locale]/layout.tsx` (`common/lib/theme/theme-script.ts`) before first
+   paint: the visitor's stored choice, else the OS preference. CSS keys ONLY on
+   `[data-theme='light']`; dark stays the `:root` default above, and there is NO
+   `prefers-color-scheme` query anywhere. The OS is consulted by the script,
+   which turns it into a concrete attribute. That is what keeps the DASHBOARD
+   dark: its root layout never runs the script, so its <html> never matches here.
+
+   Every colour token is redefined under BOTH its names, for the reason the
+   header of this file gives: `--color-*` for the utilities, the raw name for the
+   ported CSS. Miss one and half the site stays dark.
+
+   The constraints are the dark ramp's, mirrored: every text step passes AA
+   (4.5:1) on `--s-0`, and each step sits visibly below the one above it.
+   Ratios are against `#f7f7f5`.
+   ────────────────────────────────────────────────────────────────────────── */
+html[data-theme='light'] {
+  /* Form controls and scrollbars follow the theme. */
+  color-scheme: light;
+
+  /* surface ramp (paper -> pressed). `--s-0` is ALSO spelled in the viewport's
+     `themeColor` in `app/[locale]/layout.tsx`; change both together. */
+  --s-0: #f7f7f5; /* page canvas                                        */
+  --s-1: #f0f0ed; /* column rest state                                  */
+  --s-2: #e8e8e4; /* raised / hovered                                   */
+  --s-3: #e0e0db; /* cards, wells                                       */
+  --s-4: #d6d6d0; /* input, active well                                 */
+  --color-s-0: #f7f7f5;
+  --color-s-1: #f0f0ed;
+  --color-s-2: #e8e8e4;
+  --color-s-3: #e0e0db;
+  --color-s-4: #d6d6d0;
+
+  /* text ramp */
+  --t-hi: #111111; /* titles at full attention        ~17.6:1 on --s-0   */
+  --t-md: #3d3d3d; /* resting titles, body            ~10.1:1            */
+  --t-lo: #555555; /* metadata, captions              ~6.9:1             */
+  --t-xlo: #666666; /* spec keys, decorative           ~5.3:1             */
+  --color-t-hi: #111111;
+  --color-t-md: #3d3d3d;
+  --color-t-lo: #555555;
+  --color-t-xlo: #666666;
+
+  /* accent — still grey, still the business card's sage cast, now DARK INK.
+     The starting value this prompt proposed (#4f5249, ~7.4:1) failed the rule the
+     dark ramp states: an active state reads by lightness, beyond `--t-md`. At
+     7.4:1 against `--t-md`'s 10.1:1 the active filter option (`.fopt`, `--a-1`)
+     would have been fainter than its own hover (`--t-md`) and barely darker than
+     its rest (`--t-lo`). So `--a-1` sits one step BEYOND `--t-md`, as it does in
+     the dark theme (L* 16 vs 26 here; 80 vs 67 there), and `--a-2` between
+     `--t-md` and `--t-lo`, again as there. */
+  --a-1: #262922; /* sage ink — marks, active, focus       ~13.8:1      */
+  --a-2: #4a4e44; /* pewter ink — secondary, hover         ~7.9:1       */
+  --a-glow: rgba(38, 41, 34, 0.14);
+  --color-a-1: #262922;
+  --color-a-2: #4a4e44;
+  --color-a-glow: rgba(38, 41, 34, 0.14);
+
+  /* hairlines — ink on paper instead of light on black */
+  --rule: rgba(10, 10, 10, 0.09);
+  --rule-md: rgba(10, 10, 10, 0.16);
+  --rule-hi: rgba(10, 10, 10, 0.34);
+  --color-rule: rgba(10, 10, 10, 0.09);
+  --color-rule-md: rgba(10, 10, 10, 0.16);
+  --color-rule-hi: rgba(10, 10, 10, 0.34);
+  --row-hover: rgba(10, 10, 10, 0.03);
+  --color-row-hover: rgba(10, 10, 10, 0.03);
+
+  /* destructive — the dark value is 2.9:1 on this canvas and fails AA, so the
+     same clay is taken darker: ~6.2:1 on `--s-0` and ~4.5:1 on the input well
+     `--s-4`, the dark theme's two measurements (6.3 and 5.1) as near as the
+     lighter well allows. The quiet fill becomes a pale clay under it. */
+  --danger: #9a4225;
+  --danger-quiet: #f6e4dc;
+  --color-danger: #9a4225;
+  --color-danger-quiet: #f6e4dc;
 }
 
 /* Load-bearing for accessibility, not decoration. Every duration collapses to

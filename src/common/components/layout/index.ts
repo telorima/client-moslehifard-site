@@ -7,8 +7,9 @@
  * the site renders them, and a module that owned them would have to be imported by every
  * other module, which is exactly the inversion the layering rule exists to prevent.
  *
- * EIGHT of these carry `'use client'`, and each is a leaf with one reason:
+ * NINE of these carry `'use client'`, and each is a leaf with one reason:
  *   `Stage`, `SkipLink`, `LanguageSwitch`, `SectionEscape` — read the pathname
+ *   `ThemeSwitch`  — reads and writes the theme attribute and `localStorage`
  *   `MarkStepper`  — measures a box
  *   `LiveClock`    — ticks
  *   `SiteMotion`   — owns the cursor and the preloader
@@ -29,3 +30,4 @@ export { SkipLink, type SkipLinkProps } from './SkipLink';
 export { SiteMotion, useCursor, useSmoothScroll, type SiteMotionProps } from './SiteMotion';
 export { Stage, sectionSegment, type StageProps } from './Stage';
 export { TehranClock, type TehranClockProps } from './TehranClock';
+export { ThemeSwitch, type ThemeSwitchProps } from './ThemeSwitch';
