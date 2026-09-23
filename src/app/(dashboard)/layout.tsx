@@ -24,9 +24,10 @@
  * the sign-in page) renders a wrapper with the right `lang` and `dir` for the first paint,
  * and mirrors both onto `<html>` for what portals outside it.
  *
- * Morabba (`common/styles/fonts.ts`, shared with `app/[locale]/layout.tsx`) is loaded with
- * `preload: false`, and the variable only DEFINES a family. An English screen never names
- * it, so a font file is fetched only when a Persian screen renders.
+ * The fonts are `common/styles/fonts.ts`, shared with `app/[locale]/layout.tsx`. Futura Bk
+ * BT is preloaded and is the face of every English screen. B Nazanin is loaded with
+ * `preload: false`, and its variable only DEFINES a family: an English screen never names
+ * it, so its file is fetched only when a Persian screen renders.
  *
  * ─── WHAT IT DOES NOT IMPORT ──────────────────────────────────────────────────────
  * None of the five ported stylesheets. `shell.css` and `panel.css` describe a five-column
@@ -41,7 +42,7 @@
  * reads go through the uncached half of `project-service.ts` for the same reason.
  */
 import type { Metadata, Viewport } from 'next';
-import { morabba } from '@/common/styles/fonts';
+import { bNazanin, futura } from '@/common/styles/fonts';
 import { Providers } from '../providers';
 
 // Same path as the public root layout imports it from: Tailwind v4 resolves `@source`
@@ -72,7 +73,12 @@ export const metadata: Metadata = {
 
 export default function DashboardRootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" dir="ltr" className={morabba.variable} data-scroll-behavior="smooth">
+    <html
+      lang="en"
+      dir="ltr"
+      className={`${futura.variable} ${bNazanin.variable}`}
+      data-scroll-behavior="smooth"
+    >
       <body className="bg-s-0 text-t-md">
         <Providers>{children}</Providers>
       </body>

@@ -1,43 +1,56 @@
 // src/common/styles/fonts.ts
 /**
- * THE PERSIAN WEBFONT — Morabba, self-hosted from `public/fonts/` (2026-09-19).
- *
- * It replaced Vazirmatn (`next/font/google`) at the owner's request, and it keeps every
- * rule that font was loaded under, because the reasons were about the LOADING, not the face:
- *
- *  - `variable`, not `className`: the family reaches the Persian stacks in
- *    `common/styles/i18n.css` and `app/globals.css` as `--f-morabba`, through the token
- *    layer, and next/font's generated fallback metrics come with it.
- *  - `display: 'swap'`: Persian paints at once in the fallback and re-renders when the file
- *    arrives. A FOIT on the primary reading font is a blank page.
- *  - `preload: false`, THE LOAD-BEARING OPTION. A preload is emitted by the layout, which
- *    both locales share, so it would download Persian files on every English page. Without
- *    it the browser fetches a weight only when something resolves to it — under
- *    `html.is-fa` or `[data-dashboard-locale='fa']`, and nowhere else — and only the
- *    weights actually used.
- *
- * One module, imported by BOTH root layouts, so the two surfaces cannot drift onto
- * different files. next/font copies the files into `_next/static/media` with hashed names;
+ * THE TWO WEBFONTS — both self-hosted from `public/fonts/`, both licensed files the owner
+ * supplied (prompt 17). next/font copies them into `_next/static/media` with hashed names;
  * the copies in `public/fonts/` are the source, not what the page loads.
  *
- * Heavy and Black both declare weight 900 in the files themselves; Heavy is mapped to 950
- * so the two stay distinct instead of one silently shadowing the other.
+ * One module, imported by BOTH root layouts, so the two surfaces cannot drift onto
+ * different files. Both faces are exposed as a `variable`, not a `className`: each family
+ * reaches its stack in `app/globals.css` (and, for Persian, `common/styles/i18n.css`)
+ * through the token layer, and next/font's generated fallback metrics come with it.
+ * Both use `display: 'swap'`: text paints at once in the fallback and re-renders when the
+ * file arrives. A FOIT on the primary reading font is a blank page.
+ *
+ * ─── FUTURA BK BT — the English face, and it IS preloaded ─────────────────────────
+ * The face pargar.studio sets on `html` and `body`. `preload: true` is right for it and
+ * would be wrong for Persian: it is the primary face of every English page AND the Latin
+ * face inside Persian ones (names, `M²`, anything B Nazanin has no glyph for), so the
+ * preload the shared layout emits is never a wasted request on either locale.
+ * One file, Book (400): nothing on the site sets another weight.
+ *
+ * ─── B NAZANIN — the Persian face, and it is NOT preloaded ────────────────────────
+ * The third Persian face since the port (prompt 17; AGENTS.md has the history), and it
+ * keeps every rule the earlier two were loaded under, because the reasons were about the LOADING,
+ * not the face:
+ *
+ *  - `preload: false`, THE LOAD-BEARING OPTION. A preload is emitted by the layout, which
+ *    both locales share, so it would download the Persian file on every English page.
+ *    Without it the browser fetches the file only when something resolves to it — under
+ *    `html.is-fa` or `[data-dashboard-locale='fa']`, and nowhere else.
+ *  - `adjustFontFallback: false`, NEW WITH B NAZANIN. By default next/font folds a
+ *    size-adjusted local Arial into the variable (`'bNazanin', 'bNazanin Fallback'`), and
+ *    Arial has Latin glyphs — so every Latin run on a Persian page would stop at Arial and
+ *    never reach Futura, which the Persian stacks name next. B Nazanin has no Latin letters,
+ *    so without the Arial step a Latin run falls through to Futura, as intended. The cost:
+ *    Persian text swaps from an unadjusted fallback, a small reflow on a ~20KB file.
+ *
+ * The owner supplied Regular (400) only; there is no Bold file. Nothing on the public site
+ * asks for bold, and `base.css` sets `font-synthesis-weight: none` there. Add the Bold file
+ * as a second `src` entry (weight '700') if one arrives.
  */
 import localFont from 'next/font/local';
 
-export const morabba = localFont({
-  src: [
-    { path: '../../../public/fonts/Morabba-UltraLight.woff2', weight: '200', style: 'normal' },
-    { path: '../../../public/fonts/Morabba-Light.woff2', weight: '300', style: 'normal' },
-    { path: '../../../public/fonts/Morabba-Regular.woff2', weight: '400', style: 'normal' },
-    { path: '../../../public/fonts/Morabba-Medium.woff2', weight: '500', style: 'normal' },
-    { path: '../../../public/fonts/Morabba-SemiBold.woff2', weight: '600', style: 'normal' },
-    { path: '../../../public/fonts/Morabba-Bold.woff2', weight: '700', style: 'normal' },
-    { path: '../../../public/fonts/Morabba-ExtraBold.woff2', weight: '800', style: 'normal' },
-    { path: '../../../public/fonts/Morabba-Black.woff2', weight: '900', style: 'normal' },
-    { path: '../../../public/fonts/Morabba-Heavy.woff2', weight: '950', style: 'normal' },
-  ],
+export const futura = localFont({
+  src: [{ path: '../../../public/fonts/FuturaBkBT.woff2', weight: '400', style: 'normal' }],
+  display: 'swap',
+  preload: true,
+  variable: '--f-futura',
+});
+
+export const bNazanin = localFont({
+  src: [{ path: '../../../public/fonts/BNazanin.woff2', weight: '400', style: 'normal' }],
   display: 'swap',
   preload: false,
-  variable: '--f-morabba',
+  adjustFontFallback: false,
+  variable: '--f-bnazanin',
 });

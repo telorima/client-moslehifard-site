@@ -25,7 +25,7 @@ import { isLocale } from '@/common/i18n/routing';
 import { localeAlternates } from '@/common/i18n/navigation';
 import { localeValues } from '@/common/schemas/locale';
 import { env } from '@/common/config/env';
-import { morabba } from '@/common/styles/fonts';
+import { bNazanin, futura } from '@/common/styles/fonts';
 import { Providers } from '../providers';
 
 // `globals.css` stays at `src/app/globals.css`: Tailwind v4 resolves `@source` relative to
@@ -48,10 +48,11 @@ import '@/common/styles/route.css';
 import '@/common/styles/i18n.css';
 
 /**
- * THE ONE WEBFONT IN THIS APPLICATION is Persian-only: Morabba, loaded in
- * `common/styles/fonts.ts` (it replaced Vazirmatn on 2026-09-19). Latin type still requests
- * nothing — the geometric system stack in `--f-sans` is the whole English design (see
- * `globals.css`). Why it is `preload: false` and exposed as a variable is recorded there.
+ * TWO WEBFONTS, both in `common/styles/fonts.ts` (prompt 17). English loads ONE self-hosted
+ * face, Futura Bk BT, preloaded, on both locales — it is the whole English design and the
+ * Latin face inside Persian pages. Persian loads B Nazanin (the third Persian face; AGENTS.md
+ * has the history), `preload: false`, on the Persian document only. Why each is
+ * preloaded or not, and why both are exposed as variables, is recorded there.
  */
 
 type LayoutProps = {
@@ -110,13 +111,16 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
       lang={locale}
       dir={rtl ? 'rtl' : 'ltr'}
       /**
-       * THE FONT VARIABLE IS SET ON THE PERSIAN DOCUMENT ONLY. `next/font` emits the
-       * `@font-face` alongside the class it returns, so an English page that never carries
-       * `morabba.variable` never references the family and the browser never fetches a
-       * Persian font file it would not render a glyph from. `is-fa` rides along in the
-       * same attribute because `i18n.css` keys the Persian tracking collapse on it.
+       * THE PERSIAN FONT VARIABLE IS SET ON THE PERSIAN DOCUMENT ONLY. `next/font` emits
+       * the `@font-face` alongside the class it returns, so an English page that never
+       * carries `bNazanin.variable` never references the family and the browser never
+       * fetches a Persian font file it would not render a glyph from. `is-fa` rides along
+       * in the same attribute because `i18n.css` keys the Persian tracking collapse on it.
+       *
+       * `futura.variable` is on BOTH locales: it is the English face, and the Persian stack
+       * falls through to it for every Latin run on a Persian page.
        */
-      className={rtl ? `is-fa ${morabba.variable}` : undefined}
+      className={rtl ? `${futura.variable} is-fa ${bNazanin.variable}` : futura.variable}
       // Required in v16 when a stylesheet sets smooth scrolling: v16 stopped force-
       // overriding it during navigations, so without this every route change animates a
       // long scroll instead of jumping to the top.
