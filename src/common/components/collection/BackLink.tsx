@@ -7,6 +7,13 @@
  * list back into the open panel. It is a real `<Link>` to a real route now, so it is
  * middle-clickable, prefetchable and correct with JavaScript off — and `route.css`
  * restates `panel.css`'s button rule for the anchor.
+ *
+ * `prefetch` is `true`, not the default. Every list it leads to reads `searchParams`, so it
+ * is a DYNAMIC route, and the default prefetch stops at the nearest `loading.tsx`: the
+ * click then painted the list's skeleton for ~300ms while the server answered (measured on
+ * the Docker build, prompt 16). A full prefetch fetches the rendered list while the reader
+ * is still on the detail page, so going back is a paint. See `ColumnShell` for the same
+ * fix on the way in.
  */
 import Link from 'next/link';
 
@@ -17,7 +24,7 @@ export interface BackLinkProps {
 
 export function BackLink({ href, label }: BackLinkProps) {
   return (
-    <Link className="detail__back magnet" href={href}>
+    <Link className="detail__back magnet" href={href} prefetch>
       <svg viewBox="0 0 14 8" aria-hidden="true">
         <path d="M13 4H1M1 4l3.5-3M1 4l3.5 3" />
       </svg>

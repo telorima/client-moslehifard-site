@@ -15,6 +15,8 @@
  */
 import Link from 'next/link';
 import { areaHref } from '../lib/areas';
+import type { DashboardIntl } from '../i18n/translate';
+import { nodes } from '../i18n/interpolate';
 
 export interface IndexCardListRow {
   /** One of the five NAV ids. */
@@ -34,22 +36,36 @@ export interface IndexCardListRow {
 
 export interface IndexCardListScreenProps {
   rows: readonly IndexCardListRow[];
+  intl: DashboardIntl;
 }
 
-export function IndexCardListScreen({ rows }: IndexCardListScreenProps) {
+export function IndexCardListScreen({ rows, intl }: IndexCardListScreenProps) {
+  const { tr } = intl;
   return (
     <div className="flex max-w-[64rem] flex-col gap-8">
       <header className="flex flex-col gap-1">
-        <h1 className="text-fs-xl tracking-tight-kavan text-t-hi uppercase">Index cards</h1>
+        <h1 className="text-fs-xl tracking-tight-kavan text-t-hi uppercase">{tr('Index cards')}</h1>
         <p className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">
-          index_cards · five records, one per column of the front page
+          index_cards · {tr('five records, one per column of the front page')}
         </p>
         <p className="text-fs-xs tracking-flat-kavan text-t-xlo">
-          The five columns at <code className="font-mono text-t-md">/en</code> and{' '}
-          <code className="font-mono text-t-md">/fa</code>. You can change what each one says in
-          both languages and put a photograph behind it. The sections themselves — their ids, their
-          URLs and their generated drawings — are fixed in code: the route tree and the shell
-          transition are built on them, so a save here can never take a page off the site.
+          {nodes(
+            tr(
+              'The five columns at {en} and {fa}. You can change what each one says in both languages and put a photograph behind it. The sections themselves — their ids, their URLs and their generated drawings — are fixed in code: the route tree and the shell transition are built on them, so a save here can never take a page off the site.',
+            ),
+            {
+              en: (
+                <code dir="ltr" className="font-mono text-t-md">
+                  /en
+                </code>
+              ),
+              fa: (
+                <code dir="ltr" className="font-mono text-t-md">
+                  /fa
+                </code>
+              ),
+            },
+          )}
         </p>
       </header>
 
@@ -66,19 +82,21 @@ export function IndexCardListScreen({ rows }: IndexCardListScreenProps) {
                   <span className="text-fs-sm tracking-tight-kavan text-t-hi uppercase">
                     {written ? row.title : row.fallbackTitle}
                   </span>
-                  <span className="font-mono text-fs-xs text-t-xlo">{row.path}</span>
+                  <span dir="ltr" className="font-mono text-fs-xs text-t-xlo">
+                    {row.path}
+                  </span>
                   {/*
                     Never colour alone: both markers are words. A reader who cannot
                     distinguish the two greys still gets the whole state from the text.
                   */}
                   {!written && (
                     <span className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">
-                      using the site’s own wording
+                      {tr('using the site’s own wording')}
                     </span>
                   )}
                   {row.hasImage && (
                     <span className="text-fs-xs tracking-mid-kavan text-a-1 uppercase">
-                      has a picture
+                      {tr('has a picture')}
                     </span>
                   )}
                 </span>

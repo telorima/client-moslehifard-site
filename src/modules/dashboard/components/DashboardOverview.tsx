@@ -15,18 +15,21 @@
  */
 import Link from 'next/link';
 import { DASHBOARD_AREAS, areaHref } from '../lib/areas';
+import type { DashboardIntl } from '../i18n/translate';
 
 export interface DashboardOverviewProps {
   projectCount: number;
+  intl: DashboardIntl;
 }
 
-export function DashboardOverview({ projectCount }: DashboardOverviewProps) {
+export function DashboardOverview({ projectCount, intl }: DashboardOverviewProps) {
+  const { tr } = intl;
   return (
     <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-1">
-        <h1 className="text-fs-xl tracking-tight-kavan text-t-hi uppercase">Dashboard</h1>
+        <h1 className="text-fs-xl tracking-tight-kavan text-t-hi uppercase">{tr('Dashboard')}</h1>
         <p className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">
-          {projectCount} projects in the archive
+          {tr('{count} projects in the archive', { count: projectCount })}
         </p>
       </header>
 
@@ -38,8 +41,8 @@ export function DashboardOverview({ projectCount }: DashboardOverviewProps) {
                 href={areaHref(area.segment)}
                 className="flex h-full flex-col gap-2 p-5 transition-colors duration-[var(--d-xs)] ease-out-kavan hover:bg-s-2"
               >
-                <AreaHeading area={area} tone="available" />
-                <p className="text-fs-sm leading-relaxed text-t-md">{area.summary}</p>
+                <AreaHeading area={area} tone="available" tr={tr} />
+                <p className="text-fs-sm leading-relaxed text-t-md">{tr(area.summary)}</p>
               </Link>
             ) : (
               /*
@@ -49,8 +52,8 @@ export function DashboardOverview({ projectCount }: DashboardOverviewProps) {
                 as a bug in the tool rather than as work in progress.
               */
               <div className="flex h-full flex-col gap-2 p-5">
-                <AreaHeading area={area} tone="soon" />
-                <p className="text-fs-sm leading-relaxed text-t-xlo">{area.summary}</p>
+                <AreaHeading area={area} tone="soon" tr={tr} />
+                <p className="text-fs-sm leading-relaxed text-t-xlo">{tr(area.summary)}</p>
               </div>
             )}
           </li>
@@ -58,8 +61,9 @@ export function DashboardOverview({ projectCount }: DashboardOverviewProps) {
       </ul>
 
       <p className="max-w-[52ch] text-fs-xs leading-relaxed tracking-flat-kavan text-t-xlo">
-        Saving here purges the public site’s cache for exactly the records that changed, so a change
-        is visible at its public URL immediately — no rebuild, no deploy.
+        {tr(
+          'Saving here purges the public site’s cache for exactly the records that changed, so a change is visible at its public URL immediately — no rebuild, no deploy.',
+        )}
       </p>
     </div>
   );
@@ -68,9 +72,11 @@ export function DashboardOverview({ projectCount }: DashboardOverviewProps) {
 function AreaHeading({
   area,
   tone,
+  tr,
 }: {
   area: (typeof DASHBOARD_AREAS)[number];
   tone: 'available' | 'soon';
+  tr: DashboardIntl['tr'];
 }) {
   return (
     <div className="flex items-baseline justify-between gap-3">
@@ -79,10 +85,10 @@ function AreaHeading({
           tone === 'available' ? 'text-t-hi' : 'text-t-xlo'
         }`}
       >
-        {area.label}
+        {tr(area.label)}
       </h2>
       <span className="font-mono text-fs-xs tracking-flat-kavan text-t-xlo lowercase">
-        {tone === 'available' ? area.table : 'soon'}
+        {tone === 'available' ? area.table : tr('soon')}
       </span>
     </div>
   );

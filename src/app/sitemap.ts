@@ -36,7 +36,8 @@ const SECTIONS: ReadonlyArray<{ path: string; priority: number }> = [
   { path: '/projects', priority: 0.9 },
   { path: '/design', priority: 0.8 },
   { path: '/media', priority: 0.8 },
-  { path: '/studio', priority: 0.7 },
+  // { path: '/studio', priority: 0.7 },
+  { path: '/about', priority: 0.7 },
   { path: '/contact', priority: 0.7 },
 ];
 

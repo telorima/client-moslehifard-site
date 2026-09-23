@@ -8,8 +8,19 @@ import { cva, type VariantProps } from 'class-variance-authority';
  * uses for the media and design lists — hairline rules top and bottom, no
  * vertical borders, uppercase tracked headers, a barely-there hover wash. The
  * public archive and the dashboard that edits it should look like one thing.
+ *
+ * ═══ `relative` IS WHAT KEEPS A PHONE FROM SCROLLING SIDEWAYS (prompt 16) ══════════
+ * `ui/table` wraps the table in an `overflow-x-auto` box so a wide table scrolls inside
+ * itself, not the page. That only clips what the box CONTAINS for positioning, and the box
+ * is not positioned — so an absolutely positioned cell descendant (the `sr-only` "Actions"
+ * header every list screen has, the `sr-only` "(unread)" marker) resolved its containing
+ * block OUTSIDE the scroller, escaped the clip, and sat at its static position at the far
+ * end of the table: at 360px the projects list measured 727px wide and the whole document
+ * scrolled sideways. A positioned `<table>` is the containing block for everything in it,
+ * and it is INSIDE the scroller, so those boxes are clipped and scroll with their column.
+ * Set here, not on the wrapper, because `ui/` is regenerable and would lose it.
  */
-export const tableVariants = cva('w-full border-collapse text-start', {
+export const tableVariants = cva('relative w-full border-collapse text-start', {
   variants: {
     density: {
       comfortable: '[&_td]:py-4 [&_th]:py-3',

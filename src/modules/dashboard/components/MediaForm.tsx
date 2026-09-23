@@ -34,6 +34,7 @@ import { ImageUploadField } from './ImageUploadField';
 import { GalleryField } from './GalleryField';
 import { RepeatableGroupField } from './RepeatableGroupField';
 import { DeleteRecordDialog } from './DeleteRecordDialog';
+import { useDashboardIntl } from '../i18n/DashboardIntlProvider';
 
 const LIST_PATH = '/dashboard/media';
 
@@ -60,17 +61,26 @@ export interface MediaFormProps {
 
 export function MediaForm({ media, projectOptions, terms }: MediaFormProps) {
   const router = useRouter();
+  const intl = useDashboardIntl();
+  const { tr, isRTL } = intl;
   const editing = media !== undefined;
+  // The record's own title in the interface language, falling back to the other one.
+  const recordTitle = editing
+    ? (isRTL ? media.titleFa || media.titleEn : media.titleEn) || media.slug
+    : '';
 
   // The record's own value is merged in — see `ProjectForm`.
-  const typeOptions = withCurrentValues(axisOptions(terms, 'type'), media ? [media.type] : []);
+  const typeOptions = withCurrentValues(
+    axisOptions(terms, 'type', intl),
+    media ? [media.type] : [],
+  );
 
   const defaultValues: MediaFormValues = media
     ? toMediaFormValues(media)
     : { ...EMPTY_MEDIA_FORM, type: typeOptions[0]?.value ?? '' };
 
   const relatedProjectOptions = [
-    { value: NO_RELATED_PROJECT, label: '— No related project —' },
+    { value: NO_RELATED_PROJECT, label: tr('— No related project —') },
     ...projectOptions.map(project => ({
       value: project.slug,
       label: project.titleEn || project.slug,
@@ -81,10 +91,10 @@ export function MediaForm({ media, projectOptions, terms }: MediaFormProps) {
     <div className="flex max-w-[64rem] flex-col gap-8">
       <header className="flex flex-col gap-1">
         <h1 className="text-fs-xl tracking-tight-kavan text-t-hi uppercase">
-          {editing ? media.titleEn || media.slug : 'New media entry'}
+          {editing ? recordTitle : tr('New media entry')}
         </h1>
         <p className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">
-          {editing ? `media · id ${media.id}` : 'media · new record'}
+          {editing ? `media · id ${media.id}` : `media · ${tr('new record')}`}
         </p>
       </header>
 
@@ -92,9 +102,9 @@ export function MediaForm({ media, projectOptions, terms }: MediaFormProps) {
         resolver={zodResolver(mediaFormSchema)}
         defaultValues={defaultValues}
         fields={MEDIA_FORM_FIELDS}
-        submitLabel={editing ? 'Save changes' : 'Create media entry'}
+        submitLabel={editing ? tr('Save changes') : tr('Create media entry')}
         successMessage={
-          editing ? 'Saved. The public site is already showing it.' : 'Media entry created.'
+          editing ? tr('Saved. The public site is already showing it.') : tr('Media entry created.')
         }
         allowPristine={!editing}
         resetToSubmitted={editing}
@@ -113,12 +123,12 @@ export function MediaForm({ media, projectOptions, terms }: MediaFormProps) {
         actions={
           <>
             <RecordFormCancel>
-              <Link href={LIST_PATH}>Cancel</Link>
+              <Link href={LIST_PATH}>{tr('Cancel')}</Link>
             </RecordFormCancel>
             {editing && (
               <DeleteRecordDialog
-                recordName={media.titleEn || media.slug}
-                recordKind="media entry"
+                recordName={recordTitle}
+                recordKind={tr('media entry')}
                 onConfirm={() => deleteMediaAction(media.id)}
                 onDeleted={() => {
                   router.replace(LIST_PATH);
@@ -130,56 +140,60 @@ export function MediaForm({ media, projectOptions, terms }: MediaFormProps) {
         }
       >
         <section className="flex flex-col gap-5">
-          <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">Record</h2>
+          <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">{tr('Record')}</h2>
 
           <div className="grid gap-4 md:grid-cols-2">
             <FormInput<MediaFormValues>
               name="slug"
-              label="Slug"
+              dir="ltr"
+              label={tr('Slug')}
               required
               description={
                 editing
-                  ? 'Changing this moves the public URL. The old one stops resolving.'
+                  ? tr('Changing this moves the public URL. The old one stops resolving.')
                   : undefined
               }
               classNames={{ input: 'font-mono' }}
             />
             <FormInput<MediaFormValues>
               name="year"
-              label="Year"
+              dir="ltr"
+              label={tr('Year')}
               type="number"
               inputMode="numeric"
               required
             />
             <FormSelect<MediaFormValues>
               name="type"
-              label="Type"
-              options={toControlOptions(typeOptions)}
+              label={tr('Type')}
+              options={toControlOptions(typeOptions, intl)}
               required
             />
             <FormSelect<MediaFormValues>
               name="projectSlug"
-              label="Related project"
+              label={tr('Related project')}
               options={relatedProjectOptions}
-              description="Not every entry is about a project — awards and lectures often have none."
+              description={tr(
+                'Not every entry is about a project — awards and lectures often have none.',
+              )}
             />
           </div>
         </section>
 
         <section className="flex flex-col gap-6 border-t border-rule pt-8">
           <div className="flex flex-col gap-1">
-            <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">Content</h2>
+            <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">{tr('Content')}</h2>
             <p className="text-fs-xs tracking-flat-kavan text-t-xlo">
-              English on the left, Persian on the right. A field marked with an asterisk is required
-              in BOTH languages: since prompt 14 an empty Persian field is a refusal, not a silent
-              copy of the English one.
+              {tr(
+                'English on the left, Persian on the right. A field marked with an asterisk is required in BOTH languages: since prompt 14 an empty Persian field is a refusal, not a silent copy of the English one.',
+              )}
             </p>
           </div>
 
           {MEDIA_LOCALE_FIELDS.map(field => (
             <LocaleFieldPair<MediaFormValues>
               key={field.en}
-              label={field.label}
+              label={tr(field.label)}
               en={field.en}
               fa={field.fa}
               multiline={field.multiline}
@@ -191,53 +205,56 @@ export function MediaForm({ media, projectOptions, terms }: MediaFormProps) {
 
         <section className="flex flex-col gap-6 border-t border-rule pt-8">
           <div className="flex flex-col gap-1">
-            <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">Photographs</h2>
+            <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">
+              {tr('Photographs')}
+            </h2>
             <p className="text-fs-xs tracking-flat-kavan text-t-xlo">
-              Optional, and empty is a normal state — an entry with no photographs simply shows
-              none. A cover and a gallery, the same as a project: an exhibition or a lecture is
-              photographed like anything else. A description is required in both languages for every
-              image you add.
+              {tr(
+                'Optional, and empty is a normal state — an entry with no photographs simply shows none. A cover and a gallery, the same as a project: an exhibition or a lecture is photographed like anything else. A description is required in both languages for every image you add.',
+              )}
             </p>
           </div>
 
           <ImageUploadField<MediaFormValues>
             name="coverImage"
-            label="Cover image"
-            itemLabel="cover"
-            description="Shown on the card and as the first plate on this entry's page."
+            label={tr('Cover image')}
+            itemLabel={tr('cover')}
+            description={tr("Shown on the card and as the first plate on this entry's page.")}
           />
 
           <LocaleFieldPair<MediaFormValues>
-            label="Cover description"
+            label={tr('Cover description')}
             en="coverAltEn"
             fa="coverAltFa"
             requiredWithImage="coverImage"
-            description="What the image shows. Required once there is a cover."
+            description={tr('What the image shows. Required once there is a cover.')}
           />
 
           <GalleryField<MediaFormValues>
             name="gallery"
-            label="Gallery"
-            description="Shown after the cover on the public page, in this order. Drag a row by its handle to reorder — or focus the handle and use the arrow keys. The order is saved with the record."
+            label={tr('Gallery')}
+            description={tr(
+              'Shown after the cover on the public page, in this order. Drag a row by its handle to reorder — or focus the handle and use the arrow keys. The order is saved with the record.',
+            )}
           />
         </section>
 
         <section className="flex flex-col gap-6 border-t border-rule pt-8">
-          <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">Facts</h2>
+          <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">{tr('Facts')}</h2>
           <div className="grid gap-4 md:grid-cols-2">
             <RepeatableGroupField<MediaFormValues>
               name="factsEn"
-              label="Facts · English"
+              label={tr('Facts · English')}
               columns={FACT_COLUMNS}
               emptyRow={{ k: '', v: '' }}
-              itemLabel="Fact"
+              itemLabel={tr('Fact')}
             />
             <RepeatableGroupField<MediaFormValues>
               name="factsFa"
-              label="Facts · Persian"
+              label={tr('Facts · Persian')}
               columns={FACT_COLUMNS}
               emptyRow={{ k: '', v: '' }}
-              itemLabel="Fact"
+              itemLabel={tr('Fact')}
               dir="rtl"
               lang="fa"
             />

@@ -41,3 +41,6 @@ compose.yaml
 .idea
 .DS_Store
 *.md
+
+# database backups: never part of the build context
+backups/

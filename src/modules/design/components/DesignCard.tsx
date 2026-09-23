@@ -23,14 +23,10 @@ export interface DesignCardProps {
 }
 
 export function DesignCard({ work, dictionary }: DesignCardProps) {
-  const { t, num, term, locale } = dictionary;
+  const { num, term, locale } = dictionary;
 
   return (
-    <Link
-      className="card magnet"
-      href={localeHref(locale, `/design/${work.slug}`)}
-      data-cursor={t('ui.view')}
-    >
+    <Link className="card magnet" href={localeHref(locale, `/design/${work.slug}`)}>
       <CardPlate image={work.cover} />
       <span className="card__body">
         <span className="card__title">{work.title}</span>

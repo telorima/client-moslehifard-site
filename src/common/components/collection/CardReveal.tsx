@@ -33,37 +33,66 @@ import { useEffect } from 'react';
 /** From `legacy/js/ui/panel.js:606`: the first screenful is revealed without waiting. */
 const EAGER = 12;
 
+/**
+ * FILTERING SWAPS THE CARDS, NOT THIS COMPONENT.
+ *
+ * A filter link (or "clear") is a same-route navigation: the screen re-renders with a new
+ * `searchParams`, React keeps this component mounted at the same position with the same
+ * `gridId`, and the effect does not run again — but the grid's children are NEW `<a>`
+ * elements with no `.is-in`, so every frame sat clipped at `inset(0 0 100% 0)` and the grid
+ * showed titles over blank boxes. A `MutationObserver` on the grid's child list catches
+ * every card that arrives after the first pass, however it arrived.
+ */
 export function CardReveal({ gridId }: { gridId: string }) {
   useEffect(() => {
     const grid = document.getElementById(gridId);
     if (!grid) return;
 
-    const cards = [...grid.querySelectorAll<HTMLElement>('.card')];
     const reveal = (card: HTMLElement): void => card.classList.add('is-in');
+    const pending = (): HTMLElement[] =>
+      [...grid.querySelectorAll<HTMLElement>('.card')].filter(
+        card => !card.classList.contains('is-in'),
+      );
 
+    const cards = pending();
     cards.slice(0, EAGER).forEach(reveal);
-    const rest = cards.slice(EAGER);
-    if (rest.length === 0) return;
 
-    if (document.hidden || !('IntersectionObserver' in window)) {
-      rest.forEach(reveal);
-      return;
-    }
+    const canObserve = !document.hidden && 'IntersectionObserver' in window;
+    const observer = canObserve
+      ? new IntersectionObserver(
+          entries => {
+            for (const entry of entries) {
+              if (!entry.isIntersecting) continue;
+              reveal(entry.target as HTMLElement);
+              observer?.unobserve(entry.target);
+            }
+          },
+          // A margin, so a card is open by the time it is actually on screen rather than
+          // wiping open under the reader's eye.
+          { rootMargin: '200px 0px' },
+        )
+      : null;
 
-    const observer = new IntersectionObserver(
-      entries => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          reveal(entry.target as HTMLElement);
-          observer.unobserve(entry.target);
-        }
-      },
-      // A margin, so a card is open by the time it is actually on screen rather than
-      // wiping open under the reader's eye.
-      { rootMargin: '200px 0px' },
-    );
-    rest.forEach(card => observer.observe(card));
-    return () => observer.disconnect();
+    const track = (rest: HTMLElement[]): void => {
+      if (observer) rest.forEach(card => observer.observe(card));
+      else rest.forEach(reveal);
+    };
+    track(cards.slice(EAGER));
+
+    // Cards that arrive later (a filter, a cleared filter) get the same treatment: the
+    // first screenful at once, the rest as they scroll in.
+    const mutations = new MutationObserver(() => {
+      const added = pending();
+      if (added.length === 0) return;
+      added.slice(0, EAGER).forEach(reveal);
+      track(added.slice(EAGER));
+    });
+    mutations.observe(grid, { childList: true });
+
+    return () => {
+      mutations.disconnect();
+      observer?.disconnect();
+    };
   }, [gridId]);
 
   return null;

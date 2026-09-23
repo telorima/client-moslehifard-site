@@ -10,7 +10,11 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getContactMessageById } from '@/common/services/contact-message-service';
-import { MessageDetailScreen, requireDashboardSession } from '@/modules/dashboard';
+import {
+  getDashboardIntl,
+  MessageDetailScreen,
+  requireDashboardSession,
+} from '@/modules/dashboard';
 
 type PageProps = { params: Promise<{ id: string }> };
 
@@ -23,7 +27,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { id } = await params;
   const parsed = parseId(id);
   const message = parsed ? await getContactMessageById(parsed) : null;
-  return { title: message?.subject || 'Message' };
+  const { tr } = await getDashboardIntl();
+  return { title: message?.subject || tr('Message') };
 }
 
 export default async function MessageDetailPage({ params }: PageProps) {

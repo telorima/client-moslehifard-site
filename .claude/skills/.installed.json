@@ -1,0 +1,15 @@
+{
+  "lockfileVersion": 1,
+  "generatedBy": "claude-skills",
+  "generatedAt": "2026-09-23T08:20:06.732Z",
+  "skills": {
+    "git-flow": {
+      "version": "1.1.0",
+      "integrity": "sha256-4e86387edb5e3f6ea8d13b34f28a7cf01f42d0f988d3ebdb3953f402ddf969fa",
+      "source": "git@github.com:amirhosseinbanaei/Claude.git",
+      "ref": "main",
+      "commit": "b464efe27afdce38bad26103cf6ca2a9d5267a85",
+      "installedAt": "2026-09-23T08:20:06.731Z"
+    }
+  }
+}

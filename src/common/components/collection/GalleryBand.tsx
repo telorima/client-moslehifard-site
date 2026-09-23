@@ -17,13 +17,16 @@
  * this project puts a piece whose BEHAVIOUR is shared. It is deliberately not a `ds/`
  * component: it knows what a record's gallery is, which a design-system primitive must not.
  *
- * ═══ NO LIGHTBOX, NO CAROUSEL, NO CLIENT JAVASCRIPT ═══════════════════════════════
- * A Server Component rendering a band of images. Embla is installed for nothing here and
- * would not be warranted if it were: a carousel hides photographs behind an interaction on
- * a page whose whole purpose is showing them, and a lightbox is a focus trap, a keyboard
- * protocol and a history entry to get right for the sake of a bigger version of an image
- * the browser can already open. Every photograph is on the page, at a size the layout
- * chose, and that is the finished behaviour rather than a first step.
+ * ═══ ~~NO LIGHTBOX~~ A LIGHTBOX SINCE PROMPT 16 — STILL NO CAROUSEL ══════════════════
+ * Prompt 14 argued against one: "a lightbox is a focus trap, a keyboard protocol and a
+ * history entry to get right for the sake of a bigger version of an image the browser can
+ * already open." Prompt 16 added it at the request of the person who owns the site, and the
+ * argument was answered rather than ignored: the focus trap and the keyboard protocol are
+ * `yet-another-react-lightbox`'s, not hand-rolled, and it takes no history entry. What the
+ * old paragraph got right still holds — every photograph is still ON THE PAGE, at a size
+ * the layout chose, and the band is still a Server Component; each picture is only wrapped
+ * in a `LightboxTrigger` that opens it larger, with previous and next across the head
+ * plates and this band as one set. There is still no carousel.
  *
  * ═══ `sizes`, DERIVED FROM THE BAND'S REAL COLUMN COUNT ═══════════════════════════
  * `.gband` in `route.css` is `repeat(auto-fill, minmax(18rem, 1fr))`, collapsing to a
@@ -38,12 +41,24 @@
  * Getting it wrong is not cosmetic in either direction: too small serves a soft image on a
  * wide screen, too large hands a phone a desktop-sized download for every photograph in the
  * band.
+ *
+ * ═══ TEN, THEN "SEE MORE PHOTOS" ══════════════════════════════════════════════════
+ * The owner wants the band to feel like a gallery: past `GALLERY_INITIAL_COUNT`
+ * photographs, the rest wait behind a button. The figures are still built HERE, on the
+ * server, so each one is the same server-rendered `next/image` as before. `GalleryReveal`
+ * only decides whether the ones past ten are mounted yet. See its header for why they are
+ * not mounted at all rather than hidden. A band of ten or fewer has no button and no
+ * client component in its way.
  */
 import Image from 'next/image';
+import { LightboxTrigger } from '@/common/components/lightbox';
 import { mediaUrl } from '@/common/constants/uploads';
 import type { LocaleImage } from '@/common/schemas/image';
+import { GalleryReveal } from './GalleryReveal';
 
 const BAND_IMAGE_SIZES = '(max-width: 700px) 92vw, 36rem';
+/** How many photographs the band shows before "See more photos". */
+export const GALLERY_INITIAL_COUNT = 10;
 
 export interface GalleryBandProps {
   /** The photographs this band shows, in stored order. Renders nothing when empty. */
@@ -56,10 +71,28 @@ export interface GalleryBandProps {
    * translated string, never a locale to translate from.
    */
   heading: string;
+  /** The "See more photos" button's text, already translated by the caller. */
+  moreLabel: string;
 }
 
-export function GalleryBand({ images, heading }: GalleryBandProps) {
+export function GalleryBand({ images, heading, moreLabel }: GalleryBandProps) {
   if (images.length === 0) return null;
+
+  // Keyed on the PATH — 16 random bytes per upload, unique within a record and stable across
+  // a reorder, which an index is not.
+  const figures = images.map(image => (
+    <figure className="gband__f" key={image.path}>
+      <LightboxTrigger src={mediaUrl(image.path)} alt={image.alt}>
+        <Image
+          src={mediaUrl(image.path)}
+          alt={image.alt}
+          fill
+          sizes={BAND_IMAGE_SIZES}
+          className="gband__photo"
+        />
+      </LightboxTrigger>
+    </figure>
+  ));
 
   return (
     /*
@@ -70,21 +103,16 @@ export function GalleryBand({ images, heading }: GalleryBandProps) {
       <h2 className="sheet__h" id="gallery-band-heading">
         {heading}
       </h2>
-      <div className="gband">
-        {images.map(image => (
-          // Keyed on the PATH — 16 random bytes per upload, unique within a record and
-          // stable across a reorder, which an index is not.
-          <figure className="gband__f" key={image.path}>
-            <Image
-              src={mediaUrl(image.path)}
-              alt={image.alt}
-              fill
-              sizes={BAND_IMAGE_SIZES}
-              className="gband__photo"
-            />
-          </figure>
-        ))}
-      </div>
+      {figures.length > GALLERY_INITIAL_COUNT ? (
+        <GalleryReveal
+          initial={figures.slice(0, GALLERY_INITIAL_COUNT)}
+          rest={figures.slice(GALLERY_INITIAL_COUNT)}
+          initialCount={GALLERY_INITIAL_COUNT}
+          moreLabel={moreLabel}
+        />
+      ) : (
+        <div className="gband">{figures}</div>
+      )}
     </section>
   );
 }

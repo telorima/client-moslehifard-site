@@ -1,4 +1,5 @@
 // src/modules/dashboard/components/ResultRegion.tsx
+'use client';
 /**
  * The inline region every dashboard screen renders a write's outcome into.
  *
@@ -26,10 +27,11 @@
  * That is the single most common reason a form's success message is silent for a screen
  * reader while looking perfectly fine on screen.
  *
- * No directive: it is markup with no state and no handler, so it works in a Server Component
- * and inside a `'use client'` form alike.
+ * A Client Component since the dashboard became bilingual (2026-09-19): it translates what
+ * it shows through `useDashboardIntl`. Every caller was already a client form.
  */
 import type { NormalizedError } from '@/common/errors';
+import { useDashboardIntl } from '../i18n/DashboardIntlProvider';
 
 export interface ResultRegionProps {
   /** Shown in the polite region. A save's confirmation, not a failure. */
@@ -45,15 +47,19 @@ export interface ResultRegionProps {
 }
 
 export function ResultRegion({ success, error, message }: ResultRegionProps) {
+  const { tr } = useDashboardIntl();
+  // Every message reaching this region is English: a literal from the form, a refusal from
+  // a Server Action, or `mapError`'s default for a status. `tr` translates all three here,
+  // where they are shown, so none of those sources has to know the language.
   const failure = message ?? error?.message ?? null;
 
   return (
     <div className="flex min-h-[1.5rem] flex-col gap-1">
       <p role="status" aria-live="polite" className="text-fs-sm tracking-flat-kavan text-a-1">
-        {success}
+        {success && tr(success)}
       </p>
       <p role="alert" className="text-fs-sm tracking-flat-kavan text-danger">
-        {failure}
+        {failure && tr(failure)}
         {/*
           Status and code are for whoever has to debug this, never the headline. The guard is
           `error &&`, not `error.status || error.code`: a request that never reached the
@@ -62,7 +68,7 @@ export function ResultRegion({ success, error, message }: ResultRegionProps) {
         */}
         {error && (
           <span className="ms-2 text-fs-xs tracking-tight-kavan text-t-xlo uppercase">
-            {error.status ? `· ${error.status}` : '· no response'}
+            {error.status ? `· ${error.status}` : `· ${tr('no response')}`}
             {error.code ? ` · ${error.code}` : ''}
           </span>
         )}

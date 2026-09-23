@@ -17,13 +17,14 @@
  * same function, so when the route commits and this effect re-runs, it re-asserts the
  * position the transition just animated to. Nothing moves.
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import { usePathname } from 'next/navigation';
 import { NAV } from '@/common/constants/site';
 import { animate, EASE, markTargets, round } from '@/common/lib/motion';
 import { sectionSegment } from './Stage';
 
-const MARK_COUNT = 6;
+/** One mark on every column rule: the columns in NAV, plus the closing edge. */
+const MARK_COUNT = NAV.length + 1;
 const SETTLE_MS = 900;
 
 export interface MarkStepperProps {
@@ -79,7 +80,13 @@ export function MarkStepper({ isRTL }: MarkStepperProps) {
   return (
     <div className="marks" aria-hidden="true" ref={host}>
       {Array.from({ length: MARK_COUNT }, (_, k) => (
-        <i key={k} className={k === 0 ? 'mark mark--lead' : 'mark'} />
+        <i
+          key={k}
+          className={k === 0 ? 'mark mark--lead' : 'mark'}
+          // The resting position, set here rather than by `shell.css`'s six `nth-child`
+          // rules, so the marks stay on the column rules whatever NAV holds.
+          style={{ '--x': `${(k / NAV.length) * 100}%` } as CSSProperties}
+        />
       ))}
     </div>
   );

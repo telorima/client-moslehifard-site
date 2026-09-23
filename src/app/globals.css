@@ -22,7 +22,7 @@
 
 @import 'tailwindcss';
 
-/* This app is dark-only by design — the canvas is #0c0b0a and there is no light
+/* This app is dark-only by design — the canvas is #0a0a0a and there is no light
    theme to switch to. The variant is still declared so that `dark:` means "the
    class on <html>" rather than the OS media query, which a toggle cannot
    override; without it, adding a light dashboard theme later would fight the OS
@@ -37,35 +37,35 @@
    ────────────────────────────────────────────────────────────────────────── */
 @theme {
   /* surface ramp (near-black -> raised) */
-  --color-s-0: #0c0b0a;
-  --color-s-1: #121010;
-  --color-s-2: #171513;
-  --color-s-3: #1e1a17;
-  --color-s-4: #262119;
+  --color-s-0: #0a0a0a;
+  --color-s-1: #0f0f0f;
+  --color-s-2: #151515;
+  --color-s-3: #1b1b1b;
+  --color-s-4: #232323;
 
-  /* text ramp */
-  --color-t-hi: #f4efe7;
-  --color-t-md: #a9a29a;
-  --color-t-lo: #6f6862;
-  --color-t-xlo: #45403c;
+  /* text ramp — the two dim steps were lifted on 2026-09-19; see `:root` below */
+  --color-t-hi: #f5f5f5;
+  --color-t-md: #a3a3a3;
+  --color-t-lo: #8a8a8a;
+  --color-t-xlo: #7a7a7a;
 
   /* accent */
-  --color-a-1: #e3cfa3;
-  --color-a-2: #a8743f;
-  --color-a-glow: rgba(227, 207, 163, 0.14);
+  --color-a-1: #c4c6bc;
+  --color-a-2: #8e9288;
+  --color-a-glow: rgba(196, 198, 188, 0.14);
 
   /* hairlines — usable as `border-rule`, `bg-rule-hi` */
-  --color-rule: rgba(244, 239, 231, 0.09);
-  --color-rule-md: rgba(244, 239, 231, 0.16);
-  --color-rule-hi: rgba(244, 239, 231, 0.34);
+  --color-rule: rgba(245, 245, 245, 0.09);
+  --color-rule-md: rgba(245, 245, 245, 0.16);
+  --color-rule-hi: rgba(245, 245, 245, 0.34);
 
   /* Type families. These DO deliberately shadow Tailwind's defaults — replacing
      `--font-sans` is how a v4 app sets its own font, and `font-sans` should mean
      this stack everywhere. This stack requests nothing: it is system faces only,
      so an English page still downloads no font file at all and has no FOIT and
-     no CLS. There is exactly ONE webfont in the app and it is not here — prompt 8
-     loads Vazirmatn through `next/font/google` for the PERSIAN document only, with
-     `display: swap`; see `common/styles/i18n.css` and `app/[locale]/layout.tsx`. */
+     no CLS. There is exactly ONE webfont in the app and it is not here — Morabba
+     is loaded through `next/font/local` for the PERSIAN document only, with
+     `display: swap`; see `common/styles/fonts.ts` and `common/styles/i18n.css`. */
   --font-sans:
     'Futura', 'Avenir Next', 'Avenir', 'Century Gothic', 'URW Gothic', 'Questrial', ui-sans-serif,
     system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -154,33 +154,50 @@
    ────────────────────────────────────────────────────────────────────────── */
 :root {
   /* ---- surface ramp (near-black -> raised) ---------------------------- */
-  --s-0: #0c0b0a; /* page canvas                                        */
-  --s-1: #121010; /* column rest state                                  */
-  --s-2: #171513; /* raised / hovered                                   */
-  --s-3: #1e1a17; /* cards, wells                                       */
-  --s-4: #262119; /* input, active well                                 */
+  --s-0: #0a0a0a; /* page canvas                                        */
+  --s-1: #0f0f0f; /* column rest state                                  */
+  --s-2: #151515; /* raised / hovered                                   */
+  --s-3: #1b1b1b; /* cards, wells                                       */
+  --s-4: #232323; /* input, active well                                 */
 
   /* ---- text ramp ------------------------------------------------------ */
-  --t-hi: #f4efe7; /* titles at full attention        ~15.9:1 on --s-0   */
-  --t-md: #a9a29a; /* resting titles, body            ~6.8:1             */
-  --t-lo: #6f6862; /* metadata, captions              ~3.2:1 (large only)*/
-  --t-xlo: #45403c; /* disabled, decorative                              */
+  /* THE TWO DIM STEPS WERE LIFTED (2026-09-19), at the owner's request: the card
+     descriptions, the index-card captions and the spec keys on every detail page
+     ("نوع", "وضعیت", …) were unreadable, and the numbers say why — `--t-lo` sat at
+     3.7:1, which WCAG allows for LARGE text only, and `--t-xlo` at 1.97:1, which is
+     below every threshold there is. Both now pass AA for body text at any size.
+
+     The ramp still READS as a ramp, which is the constraint that set these values:
+     each step stays clearly below `--t-md`, so a title and its metadata are never the
+     same grey, and nothing dim came near `--t-hi`. They are NEUTRAL greys, so they
+     stay distinct from the platinum accent sitting at a similar lightness (`--a-2`,
+     ~6.2:1) — that one carries a sage cast and means "active", not "secondary". */
+  --t-hi: #f5f5f5; /* titles at full attention        ~18.2:1 on --s-0   */
+  --t-md: #a3a3a3; /* resting titles, body            ~7.9:1             */
+  --t-lo: #8a8a8a; /* metadata, captions              ~5.7:1 (was 3.7)   */
+  --t-xlo: #7a7a7a; /* spec keys, decorative           ~4.6:1 (was 2.0)   */
 
   /* ---- accent --------------------------------------------------------- */
-  --a-1: #e3cfa3; /* champagne — marks, active, focus  ~11.4:1          */
-  --a-2: #a8743f; /* burnt amber — secondary, hover                     */
-  --a-glow: rgba(227, 207, 163, 0.14);
+  /* Black, white and one luxury grey (2026-09-19). The champagne and burnt amber
+     that were here are gone. The grey is platinum with a faint sage cast, taken
+     from the studio's own business card (`public/assets/mansoure FINAL-0*.png`,
+     #d0d3c0 and #969b8f), so the site and the printed brand share it. It is
+     lighter than `--t-md`, so an active state still reads by lightness without
+     a hue. */
+  --a-1: #c4c6bc; /* platinum grey — marks, active, focus  ~11.5:1      */
+  --a-2: #8e9288; /* pewter grey — secondary, hover        ~6.2:1       */
+  --a-glow: rgba(196, 198, 188, 0.14);
 
   /* ---- hairlines ------------------------------------------------------ */
-  --rule: rgba(244, 239, 231, 0.09);
-  --rule-md: rgba(244, 239, 231, 0.16);
-  --rule-hi: rgba(244, 239, 231, 0.34);
+  --rule: rgba(245, 245, 245, 0.09);
+  --rule-md: rgba(245, 245, 245, 0.16);
+  --rule-hi: rgba(245, 245, 245, 0.34);
 
   /* ---- type ----------------------------------------------------------- */
   /* Geometric sans first — Futura/Avenir ship with macOS, Century Gothic
      with Windows. System faces only, so an English document requests no font
      file: no FOIT, no CLS, instant paint. `i18n.css` REDEFINES `--f-sans` inside
-     `html.is-fa` onto the Vazirmatn stack, which is the app's one webfont and is
+     `html.is-fa` onto the Morabba stack, which is the app's one webfont and is
      loaded for the Persian document alone (`display: swap`, so Persian paints in
      the fallback first and never blanks). */
   --f-sans:
@@ -261,6 +278,10 @@
   --z-head: 40;
   --z-wipe: 60;
   --z-preload: 80;
+  /* Not from the port: the image lightbox. Above everything a page draws, BELOW the
+     cursor — `base.css` hides the native pointer while the custom one is live, so an
+     overlay painted over the cursor would leave no pointer at all. `variants/lightbox.ts`. */
+  --z-lightbox: 90;
   --z-cursor: 100;
 }
 
@@ -403,4 +424,27 @@ body {
   color: var(--t-md);
   font-family: var(--f-sans);
   -webkit-font-smoothing: antialiased;
+}
+
+/* ─── The dashboard in Persian ────────────────────────────────────────────────
+   `DashboardIntlProvider` renders `[data-dashboard-locale]` around the dashboard.
+   The dashboard is built from Tailwind utilities, not the ported CSS, so this
+   restates `i18n.css`'s `html.is-fa` block against the TAILWIND token names:
+   the Morabba stack (the dashboard's root layout loads the font and sets
+   `--f-morabba`), no letter-spacing (tracking pulls joined Persian letters
+   apart), and the type scale nudged up, because Persian reads small at the same
+   nominal size. */
+[data-dashboard-locale='fa'] {
+  --font-sans:
+    var(--f-morabba, 'Morabba'), 'IRANSansX', 'IRANSans', 'Shabnam', 'Geeza Pro', 'Nadeem',
+    'Al Bayan', 'Noto Naskh Arabic', Tahoma, sans-serif;
+  --tracking-wide-kavan: 0;
+  --tracking-mid-kavan: 0;
+  --tracking-tight-kavan: 0;
+  --tracking-flat-kavan: 0;
+  --text-fs-xs: clamp(0.656rem, 0.61rem + 0.2vw, 0.75rem);
+  --text-fs-sm: clamp(0.75rem, 0.7rem + 0.22vw, 0.844rem);
+  --text-fs-md: clamp(0.844rem, 0.79rem + 0.24vw, 0.938rem);
+  --text-fs-lg: clamp(1rem, 0.92rem + 0.35vw, 1.188rem);
+  line-height: 1.85;
 }

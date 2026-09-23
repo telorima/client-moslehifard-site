@@ -16,12 +16,16 @@
  * Nothing replaces the closer; the switch simply moves into the end of the row, which is
  * where the reader's eye already went for it.
  */
+import Image from 'next/image';
 import Link from 'next/link';
 import type { Locale } from '@/common/schemas/locale';
 import { getIntl } from '@/common/i18n';
 import { localeHref } from '@/common/i18n/navigation';
 import { LanguageSwitch } from './LanguageSwitch';
 import { MarkStepper } from './MarkStepper';
+
+/** The file name has a space in it, so the URL spells it encoded. */
+const LOGO_SRC = '/assets/Moslehi%20LOGO-3.png';
 
 export interface MastheadProps {
   locale: Locale;
@@ -44,10 +48,17 @@ export function Masthead({ locale }: MastheadProps) {
         id="home"
         aria-label={`${brand} — ${t('ui.home')}`}
       >
-        <svg className="wordmark__glyph" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M5 20V4M5 12l11-8M5 12l11 8" stroke="currentColor" strokeWidth="1.25" />
-          <circle cx="5" cy="12" r="1.75" fill="currentColor" stroke="none" />
-        </svg>
+        {/*
+          The brand book's own logo tile, `public/assets/Moslehi LOGO-3.png` (a white "M" on
+          a black square), served as the file is: no recolouring, no mask, no optimizer
+          re-encode. It is the one logo asset drawn light-on-dark. The others are black on
+          transparent and would vanish on this canvas. `.wordmark__logo` crops the file's
+          transparent margin (see `route.css`). Its own class, not `.wordmark__glyph`: that
+          one rotates when a column opens and mirrors in Persian, neither of which a logo may do.
+        */}
+        <span className="wordmark__logo" aria-hidden="true">
+          <Image src={LOGO_SRC} alt="" width={457} height={468} unoptimized priority />
+        </span>
         <span>{brand}</span>
       </Link>
 
@@ -55,12 +66,13 @@ export function Masthead({ locale }: MastheadProps) {
 
       {/*
         Last in the row, where the closer used to be. Which physical edge that is comes
-        from the document's `dir`, not from a class — `.masthead` is a flex row, so the
-        switch sits at the right in English and at the left in Persian with no rule of its
-        own. The closer needed a mirrored `[dir="rtl"]` override precisely because it was
+        from the document's `dir`, not from a class — `.masthead` is a flex row and
+        `ms-auto` is a LOGICAL margin, so the switch sits at the right in English and at
+        the left in Persian with no RTL rule. (Until prompt 16 that margin was
+        `.masthead .lang` in `i18n.css`; the switch no longer carries `.lang`.) The closer needed a mirrored `[dir="rtl"]` override precisely because it was
         absolutely positioned against `right: 0`; that rule is gone with it.
       */}
-      <LanguageSwitch current={locale} label={t('ui.language')} />
+      <LanguageSwitch current={locale} label={t('ui.language')} className="ms-auto" />
     </header>
   );
 }

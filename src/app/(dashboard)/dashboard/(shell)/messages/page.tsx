@@ -6,15 +6,16 @@
  */
 import type { Metadata } from 'next';
 import { listContactMessages } from '@/common/services/contact-message-service';
-import { MessageListScreen, requireDashboardSession } from '@/modules/dashboard';
+import { getDashboardIntl, MessageListScreen, requireDashboardSession } from '@/modules/dashboard';
 
-export const metadata: Metadata = {
-  title: 'Messages',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { tr } = await getDashboardIntl();
+  return { title: tr('Messages') };
+}
 
 export default async function DashboardMessagesPage() {
   await requireDashboardSession();
 
   const rows = await listContactMessages();
-  return <MessageListScreen rows={rows} />;
+  return <MessageListScreen rows={rows} intl={await getDashboardIntl()} />;
 }

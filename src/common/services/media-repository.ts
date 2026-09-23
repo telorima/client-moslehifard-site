@@ -4,7 +4,7 @@
  * See `./project-repository` for the reasoning this file follows.
  */
 import 'server-only';
-import { eq } from 'drizzle-orm';
+import { asc, desc, eq } from 'drizzle-orm';
 import { db } from './db';
 import { media } from './schema';
 import {
@@ -26,8 +26,14 @@ function toRow<T extends MediaCreate | MediaUpdate>(input: T) {
   return out;
 }
 
+/**
+ * Newest year first (2026, then 2025, then older), and within a year the dashboard's
+ * drag order. Every list reads this, public and dashboard alike, so both show the same
+ * order, and `planReorder` renumbers `sortOrder` by position in it. A drag within a year
+ * sticks; a drag across years is overruled by the year.
+ */
 export async function list(): Promise<MediaRow[]> {
-  const rows = await db.select().from(media).orderBy(media.sortOrder);
+  const rows = await db.select().from(media).orderBy(desc(media.year), asc(media.sortOrder));
   return rows.map(row => mediaRowSchema.parse(row));
 }
 
@@ -46,7 +52,7 @@ export async function byProjectSlug(projectSlug: string): Promise<MediaRow[]> {
     .select()
     .from(media)
     .where(eq(media.projectSlug, projectSlug))
-    .orderBy(media.sortOrder);
+    .orderBy(desc(media.year), asc(media.sortOrder));
   return rows.map(row => mediaRowSchema.parse(row));
 }
 

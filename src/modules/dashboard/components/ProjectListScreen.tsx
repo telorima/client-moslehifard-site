@@ -45,6 +45,8 @@ import { moveProjectAction } from '../actions/project-actions';
 import { ProjectListFilters } from './ProjectListFilters';
 import { TaxonomyEditor } from './TaxonomyEditor';
 import { ProjectRowActions } from './ProjectRowActions';
+import type { DashboardIntl } from '../i18n/translate';
+import { termLabel } from '../lib/taxonomy-options';
 
 const LIST_PATH = '/dashboard/projects';
 
@@ -55,13 +57,21 @@ export interface ProjectListScreenProps {
   terms: readonly TaxonomyTermRow[];
   /** How many records use each value, per axis. */
   usage: TaxonomyUsage;
+  intl: DashboardIntl;
 }
 
-export function ProjectListScreen({ rows, searchParams, terms, usage }: ProjectListScreenProps) {
+export function ProjectListScreen({
+  rows,
+  searchParams,
+  terms,
+  usage,
+  intl,
+}: ProjectListScreenProps) {
+  const { tr } = intl;
   const query = parseProjectListQuery(searchParams);
   const filtered = filterProjectRows(rows, query);
 
-  const columns = buildColumns();
+  const columns = buildColumns(intl, terms);
   const sort = parseSortState(
     columns,
     typeof searchParams.sort === 'string' ? searchParams.sort : undefined,
@@ -76,20 +86,22 @@ export function ProjectListScreen({ rows, searchParams, terms, usage }: ProjectL
    * silently reordering something invisible or hiding the control with no explanation.
    */
   const reorderDisabledReason = sort.key
-    ? 'Clear the column sort to reorder. Dragging only means something in the archive’s own order.'
+    ? tr(
+        'Clear the column sort to reorder. Dragging only means something in the archive’s own order.',
+      )
     : undefined;
 
   return (
     <div className="flex flex-col gap-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <h1 className="text-fs-xl tracking-tight-kavan text-t-hi uppercase">Projects</h1>
+          <h1 className="text-fs-xl tracking-tight-kavan text-t-hi uppercase">{tr('Projects')}</h1>
           <p className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">
-            projects · both languages on one form
+            {tr('projects · both languages on one form')}
           </p>
         </div>
         <Button asChild>
-          <Link href={`${LIST_PATH}/new`}>New project</Link>
+          <Link href={`${LIST_PATH}/new`}>{tr('New project')}</Link>
         </Button>
       </header>
 
@@ -110,6 +122,7 @@ export function ProjectListScreen({ rows, searchParams, terms, usage }: ProjectL
         total={rows.length}
         clearHref={LIST_PATH}
         showClear={hasAnyProjectFilter(query)}
+        intl={intl}
       />
 
       <RecordTable
@@ -121,16 +134,16 @@ export function ProjectListScreen({ rows, searchParams, terms, usage }: ProjectL
         reorder={{
           itemId: row => row.id,
           itemName: row => (row.titleEn.trim() === '' ? row.slug : row.titleEn),
-          itemNoun: 'project',
+          itemNoun: tr('project'),
           action: moveProjectAction,
           contextId: 'project-order',
           disabledReason: reorderDisabledReason,
         }}
-        caption="Projects, with their taxonomy and archive position"
+        caption={tr('Projects, with their taxonomy and archive position')}
         empty={
           hasAnyProjectFilter(query)
-            ? 'No project matches those filters.'
-            : 'No projects yet. Seed the database, or create one.'
+            ? tr('No project matches those filters.')
+            : tr('No projects yet. Seed the database, or create one.')
         }
       />
     </div>
@@ -142,11 +155,15 @@ export function ProjectListScreen({ rows, searchParams, terms, usage }: ProjectL
  * row actions both need the request's own query — and a module-level array would be shared
  * across requests, which is the shape of bug that only appears under concurrency.
  */
-function buildColumns(): RecordTableColumn<ProjectRow>[] {
+function buildColumns(
+  intl: DashboardIntl,
+  terms: readonly TaxonomyTermRow[],
+): RecordTableColumn<ProjectRow>[] {
+  const { tr, isRTL, num, list } = intl;
   return [
     {
       key: 'title',
-      header: 'Title',
+      header: tr('Title'),
       sortValue: row => row.titleEn,
       cell: row => (
         <div className="flex flex-col gap-0.5">
@@ -154,7 +171,7 @@ function buildColumns(): RecordTableColumn<ProjectRow>[] {
             href={`${LIST_PATH}/${row.slug}`}
             className="text-fs-sm tracking-flat-kavan text-t-hi transition-colors duration-[var(--d-xs)] ease-out-kavan hover:text-a-1"
           >
-            {row.titleEn || row.slug}
+            {(isRTL ? row.titleFa : row.titleEn) || row.slug}
           </Link>
           {/*
             The Persian title beside the English one, in its own direction and language.
@@ -162,15 +179,19 @@ function buildColumns(): RecordTableColumn<ProjectRow>[] {
             left-to-right document, so the browser needs to be told this run is not, and told
             which language it is so a screen reader switches voice.
           */}
-          <span dir="rtl" lang="fa" className="text-fs-xs text-t-lo">
-            {row.titleFa}
+          <span
+            dir={isRTL ? 'ltr' : 'rtl'}
+            lang={isRTL ? 'en' : 'fa'}
+            className="text-fs-xs text-t-lo"
+          >
+            {isRTL ? row.titleEn : row.titleFa}
           </span>
         </div>
       ),
     },
     {
       key: 'slug',
-      header: 'Slug',
+      header: tr('Slug'),
       sortValue: row => row.slug,
       cell: row => (
         <span className="font-mono text-fs-xs tracking-flat-kavan text-t-lo">{row.slug}</span>
@@ -178,36 +199,42 @@ function buildColumns(): RecordTableColumn<ProjectRow>[] {
     },
     {
       key: 'year',
-      header: 'Year',
+      header: tr('Year'),
       align: 'end',
       sortValue: row => row.year,
-      cell: row => <span className="text-fs-xs text-t-md">{row.year}</span>,
+      cell: row => <span className="text-fs-xs text-t-md">{num(row.year)}</span>,
     },
     {
       key: 'status',
-      header: 'Status',
+      header: tr('Status'),
       sortValue: row => row.status,
       cell: row => (
-        <span className="text-fs-xs tracking-tight-kavan text-t-md uppercase">{row.status}</span>
+        <span className="text-fs-xs tracking-tight-kavan text-t-md uppercase">
+          {termLabel(terms, 'status', row.status, intl)}
+        </span>
       ),
     },
     {
       key: 'types',
-      header: 'Types',
+      header: tr('Types'),
       // Not sortable: a project carries several types, so there is no single value to order
       // by, and joining them into a string would sort by whichever happened to be first.
-      cell: row => <span className="text-fs-xs text-t-lo">{row.types.join(', ')}</span>,
+      cell: row => (
+        <span className="text-fs-xs text-t-lo">
+          {list(row.types.map(type => termLabel(terms, 'type', type, intl)))}
+        </span>
+      ),
     },
     {
       key: 'order',
-      header: 'Order',
+      header: tr('Order'),
       align: 'end',
       sortValue: row => row.sortOrder,
       cell: row => <span className="font-mono text-fs-xs text-t-xlo">{row.sortOrder}</span>,
     },
     {
       key: 'actions',
-      header: <span className="sr-only">Actions</span>,
+      header: <span className="sr-only">{tr('Actions')}</span>,
       align: 'end',
       cell: row => (
         <ProjectRowActions

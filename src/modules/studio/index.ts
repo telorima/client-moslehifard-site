@@ -14,4 +14,5 @@
  * `lib/seeds.ts` for why the English name is the only correct portrait seed.
  */
 export { StudioScreen, type StudioScreenProps } from './components/StudioScreen';
+export { AboutScreen, type AboutScreenProps } from './components/AboutScreen';
 export { studioSeeds, seedOf, type StudioSeeds } from './lib/seeds';

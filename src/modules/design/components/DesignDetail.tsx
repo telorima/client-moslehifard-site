@@ -76,7 +76,11 @@ export function DesignDetail({ work, dictionary }: DesignDetailProps) {
             </div>
           </div>
 
-          <GalleryBand images={images.slice(HEAD_PLATE_COUNT)} heading={t('ui.photographs')} />
+          <GalleryBand
+            images={images.slice(HEAD_PLATE_COUNT)}
+            heading={t('ui.photographs')}
+            moreLabel={t('ui.morePhotos')}
+          />
         </article>
       </div>
     </div>

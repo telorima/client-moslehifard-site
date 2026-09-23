@@ -3,11 +3,12 @@
 import type { Metadata } from 'next';
 import { listProjectRows } from '@/common/services/project-service';
 import { listTaxonomyRows } from '@/common/services/taxonomy-service';
-import { MediaForm, requireDashboardSession } from '@/modules/dashboard';
+import { getDashboardIntl, MediaForm, requireDashboardSession } from '@/modules/dashboard';
 
-export const metadata: Metadata = {
-  title: 'New media entry',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { tr } = await getDashboardIntl();
+  return { title: tr('New media entry') };
+}
 
 export default async function NewMediaPage() {
   await requireDashboardSession();

@@ -22,6 +22,7 @@ import {
   SkipLink,
   Stage,
 } from '@/common/components/layout';
+import { LightboxGroup } from '@/common/components/lightbox';
 import { localeHref } from '@/common/i18n/navigation';
 
 type LayoutProps = {
@@ -39,11 +40,37 @@ export default async function SiteLayout({ children, params }: LayoutProps) {
     <SiteMotion brand={t('brand.name')} tagline={`${t('brand.tagline')} — ${t('ui.tehran')}`}>
       <SkipLink label={t('ui.skip')} />
 
-      <Stage>
-        <Masthead locale={locale} />
-        {children}
-        <Footbar locale={locale} />
-      </Stage>
+      {/*
+        One lightbox for the whole route: every photograph a page wraps in a
+        `LightboxTrigger` joins this set, in page order, whichever component drew it. In
+        the LAYOUT so a page gets it without asking. The slide-position template is built
+        here because the catalogs may not contain `{`/`}` (next-intl reads them as ICU).
+      */}
+      <LightboxGroup
+        counterSeparator={t('lightbox.of')}
+        labels={{
+          Lightbox: t('lightbox.label'),
+          'Photo gallery': t('ui.photographs'),
+          Previous: t('lightbox.previous'),
+          Next: t('lightbox.next'),
+          Close: t('ui.close'),
+          Slide: t('lightbox.slide'),
+          Carousel: t('lightbox.carousel'),
+          '{index} of {total}': `{index} ${t('lightbox.of')} {total}`,
+          'Zoom in': t('lightbox.zoomIn'),
+          'Zoom out': t('lightbox.zoomOut'),
+          'Enter Fullscreen': t('lightbox.fullscreenEnter'),
+          'Exit Fullscreen': t('lightbox.fullscreenExit'),
+          Thumbnails: t('lightbox.thumbnails'),
+          Caption: t('lightbox.caption'),
+        }}
+      >
+        <Stage>
+          <Masthead locale={locale} />
+          {children}
+          <Footbar locale={locale} />
+        </Stage>
+      </LightboxGroup>
 
       {/*
         Renders nothing. It restores the Escape key the deleted `Closer` used to bind —

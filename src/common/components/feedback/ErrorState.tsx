@@ -13,6 +13,7 @@
  */
 'use client';
 import { Button } from '@/common/components/ds/Button';
+import { useUiText } from '@/common/components/ds/UiText';
 import { GENERIC_MESSAGE, type NormalizedError } from '@/common/errors';
 import { cn } from '@/common/lib/utils';
 
@@ -35,7 +36,9 @@ export function ErrorState({
 }: ErrorStateProps) {
   // `message` is guaranteed non-empty by `mapError`, but this component is also
   // reachable with no error at all (a boundary that caught a non-Error throw).
-  const message = error?.message?.trim() || GENERIC_MESSAGE;
+  // Identity unless a surface mounts a translator (`ds/UiText`); the dashboard does.
+  const text = useUiText();
+  const message = text(error?.message?.trim() || GENERIC_MESSAGE);
   const fields = Object.entries(error?.fieldErrors ?? {});
 
   return (
@@ -50,7 +53,7 @@ export function ErrorState({
           {fields.map(([field, detail]) => (
             <li key={field} className="text-fs-xs text-danger">
               <span className="text-t-lo">{field}: </span>
-              {detail}
+              {text(String(detail))}
             </li>
           ))}
         </ul>
@@ -65,7 +68,7 @@ export function ErrorState({
           exact case it is most useful in. */}
       {error && (
         <p className="text-fs-xs tracking-tight-kavan text-t-xlo uppercase">
-          {error.status ? `Error ${error.status}` : 'Network error'}
+          {error.status ? `${text('Error')} ${error.status}` : text('Network error')}
           {error.code ? ` · ${error.code}` : ''}
         </p>
       )}

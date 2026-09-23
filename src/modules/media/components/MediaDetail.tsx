@@ -120,7 +120,6 @@ export function MediaDetail({ entry, project, dictionary }: MediaDetailProps) {
                   <Link
                     className="relate magnet"
                     href={localeHref(locale, `/projects/${project.slug}`)}
-                    data-cursor={t('ui.view')}
                   >
                     {/*
                       THE PROJECT'S OWN PHOTOGRAPH, OR THE PLACEHOLDER. This was a drawing
@@ -169,7 +168,11 @@ export function MediaDetail({ entry, project, dictionary }: MediaDetailProps) {
             </div>
           </div>
 
-          <GalleryBand images={images.slice(HEAD_PLATE_COUNT)} heading={t('ui.photographs')} />
+          <GalleryBand
+            images={images.slice(HEAD_PLATE_COUNT)}
+            heading={t('ui.photographs')}
+            moreLabel={t('ui.morePhotos')}
+          />
         </article>
       </div>
     </div>

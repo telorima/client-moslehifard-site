@@ -10,6 +10,7 @@ import { Button } from '@/common/components/ds';
 import { deleteDesignWorkAction } from '../actions/design-work-actions';
 import { DeleteRecordDialog } from './DeleteRecordDialog';
 import { SortableDragHandle } from './SortableList';
+import { useDashboardIntl } from '../i18n/DashboardIntlProvider';
 
 export interface DesignWorkRowActionsProps {
   id: number;
@@ -20,6 +21,7 @@ export interface DesignWorkRowActionsProps {
 
 export function DesignWorkRowActions({ id, slug, title, editHref }: DesignWorkRowActionsProps) {
   const router = useRouter();
+  const { tr } = useDashboardIntl();
   const name = title.trim() === '' ? slug : title;
 
   return (
@@ -33,12 +35,12 @@ export function DesignWorkRowActions({ id, slug, title, editHref }: DesignWorkRo
       <SortableDragHandle />
 
       <Button variant="ghost" size="sm" asChild>
-        <Link href={editHref}>Edit</Link>
+        <Link href={editHref}>{tr('Edit')}</Link>
       </Button>
 
       <DeleteRecordDialog
         recordName={name}
-        recordKind="design work"
+        recordKind={tr('design work')}
         onConfirm={() => deleteDesignWorkAction(id)}
         onDeleted={() => router.refresh()}
       />

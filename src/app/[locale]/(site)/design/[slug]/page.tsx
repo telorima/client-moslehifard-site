@@ -15,7 +15,7 @@ import { notFound } from 'next/navigation';
 import { getIntl } from '@/common/i18n';
 import { isLocale } from '@/common/i18n/routing';
 import { localeAlternates } from '@/common/i18n/navigation';
-import { localeValues } from '@/common/schemas/locale';
+import { localeSlugParams } from '@/common/utils/static-params';
 import { getDesignWork, listDesignWorks } from '@/common/services/design-work-service';
 import { DesignDetail } from '@/modules/design';
 
@@ -25,7 +25,7 @@ export async function generateStaticParams() {
   // Slugs are locale-independent — routes are English in both languages — so this reads
   // one locale and crosses it with both prefixes.
   const works = await listDesignWorks('en');
-  return localeValues.flatMap(locale => works.map(work => ({ locale, slug: work.slug })));
+  return localeSlugParams(works.map(work => work.slug));
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {

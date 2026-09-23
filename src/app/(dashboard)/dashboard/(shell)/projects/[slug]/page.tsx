@@ -19,16 +19,17 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getProjectRow } from '@/common/services/project-service';
 import { listTaxonomyRows } from '@/common/services/taxonomy-service';
-import { ProjectForm, requireDashboardSession } from '@/modules/dashboard';
+import { getDashboardIntl, ProjectForm, requireDashboardSession } from '@/modules/dashboard';
 
 type PageProps = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const project = await getProjectRow(slug);
-  // The English title: this tool's interface language is English, and a Persian tab title on
-  // an English document is the kind of small wrongness nobody reports and everybody notices.
-  return { title: project?.titleEn || slug };
+  // The title in the interface language: a Persian tab title on an English screen (or the
+  // reverse) is the kind of small wrongness nobody reports and everybody notices.
+  const { isRTL } = await getDashboardIntl();
+  return { title: (isRTL ? project?.titleFa : project?.titleEn) || slug };
 }
 
 export default async function EditProjectPage({ params }: PageProps) {

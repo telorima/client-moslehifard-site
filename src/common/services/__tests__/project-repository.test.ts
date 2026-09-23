@@ -123,3 +123,50 @@ describe('projectRepository.bySlug', () => {
     expect(project?.coverImage).toBe('2026/08/0123456789abcdef0123456789abcdef.jpg');
   });
 });
+
+describe('projectRepository.list', () => {
+  it('orders by year, newest first, and by sortOrder within a year', async () => {
+    const repo = await projectRepository();
+
+    // The lowest `sortOrder` is the OLDEST project on purpose: before this order, the
+    // lists followed `sortOrder` alone and put it first.
+    const fixtures = [
+      { slug: 'order-2016', year: 2016, sortOrder: -50 },
+      { slug: 'order-2026-b', year: 2026, sortOrder: 30 },
+      { slug: 'order-2025', year: 2025, sortOrder: -10 },
+      { slug: 'order-2026-a', year: 2026, sortOrder: 20 },
+    ];
+    for (const { slug, year, sortOrder } of fixtures) {
+      await repo.create({
+        slug,
+        types: [],
+        status: 'Completed',
+        scale: 'Medium',
+        year,
+        area: '',
+        sortOrder,
+        titleEn: slug,
+        titleFa: slug,
+        blurbEn: '',
+        blurbFa: '',
+        descriptionEn: '',
+        descriptionFa: '',
+        locationEn: '',
+        locationFa: '',
+        clientEn: '',
+        clientFa: '',
+        coverImage: '',
+        coverAltEn: '',
+        coverAltFa: '',
+        galleryEn: [],
+        galleryFa: [],
+      });
+    }
+
+    const slugs = (await repo.list())
+      .map(row => row.slug)
+      .filter(slug => slug.startsWith('order-'));
+
+    expect(slugs).toEqual(['order-2026-a', 'order-2026-b', 'order-2025', 'order-2016']);
+  });
+});

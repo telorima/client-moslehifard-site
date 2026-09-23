@@ -52,8 +52,9 @@ services:
         # `data/kavan.db` out of the context. See the Dockerfile's builder stage.
         # NEXT_PUBLIC_SITE_URL: http://localhost:3000
         # NEXT_PUBLIC_MEDIA_URL: ${NEXT_PUBLIC_MEDIA_URL:-}
-        NEXT_PUBLIC_SITE_URL: http://localhost:3000
-        NEXT_PUBLIC_MEDIA_URL: http://77.90.51.54:11754
+        # NEXT_PUBLIC_SITE_URL: http://localhost:3000
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-}
+        NEXT_PUBLIC_MEDIA_URL: ${NEXT_PUBLIC_MEDIA_URL:-}
 
     restart: unless-stopped
 
@@ -61,7 +62,7 @@ services:
     # Published port. Behind a shared reverse proxy, replace `ports:` with
     # `expose: ['3000']` and attach that proxy's external network instead.
     # ports: ['3000:3000']
-    ports: ['11754:3000']
+    expose: ['3000']
 
     # RUNTIME, server-only values. Never committed; see .env.example. Reads the same
     # .env.local a `npm run dev` checkout already has.
@@ -109,8 +110,8 @@ services:
     # Cheap and belongs on every service: blocks setuid escalation inside the container.
     security_opt: ['no-new-privileges:true']
 
-    # networks:
-    #   - proxy
+    networks:
+      - proxy
 
   # ── The migrator ─────────────────────────────────────────────────────────────────
   #
@@ -146,7 +147,7 @@ services:
       dockerfile: Dockerfile
       target: builder
       args:
-        NEXT_PUBLIC_SITE_URL: http://localhost:3000
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-}
         NEXT_PUBLIC_MEDIA_URL: ${NEXT_PUBLIC_MEDIA_URL:-}
 
     container_name: kavan_studio_migrate
@@ -179,9 +180,9 @@ services:
     init: true
     security_opt: ['no-new-privileges:true']
 
-# networks:
-#   proxy : 
-#     external: true
+networks:
+  proxy : 
+    external: true
 
 volumes:
   # Named, not a bind mount: it survives `down`/`up` and image replacement, and it is not

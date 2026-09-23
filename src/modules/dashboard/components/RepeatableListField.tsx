@@ -20,6 +20,7 @@
 import { useFieldArray, useFormContext, type FieldValues, type Path } from 'react-hook-form';
 import { Button, Input } from '@/common/components/ds';
 import { FormField, FormItem, FormLabel, FormMessage } from '@/common/components/form';
+import { useDashboardIntl } from '../i18n/DashboardIntlProvider';
 
 export interface RepeatableListFieldProps<TValues extends FieldValues> {
   name: Path<TValues>;
@@ -37,13 +38,15 @@ export interface RepeatableListFieldProps<TValues extends FieldValues> {
 export function RepeatableListField<TValues extends FieldValues>({
   name,
   label,
-  itemLabel = 'Item',
+  itemLabel: itemLabelProp,
   addLabel,
   description,
   required,
   dir,
   lang,
 }: RepeatableListFieldProps<TValues>) {
+  const { tr, num } = useDashboardIntl();
+  const itemLabel = itemLabelProp ?? tr('Item');
   const form = useFormContext<TValues>();
   // `name as never` — `useFieldArray`'s generic wants a concrete field-array path, which a
   // component generic over `TValues` cannot express; the runtime behaviour does not depend
@@ -71,7 +74,7 @@ export function RepeatableListField<TValues extends FieldValues>({
                   {...form.register(`${name}.${index}` as Path<TValues>)}
                   dir={dir}
                   lang={lang}
-                  aria-label={`${itemLabel} ${index + 1}`}
+                  aria-label={`${itemLabel} ${num(index + 1)}`}
                   classNames={{
                     container: 'flex-1',
                     input: dir === 'rtl' ? 'text-end' : undefined,
@@ -82,9 +85,12 @@ export function RepeatableListField<TValues extends FieldValues>({
                   size="sm"
                   type="button"
                   onClick={() => remove(index)}
-                  aria-label={`Remove ${itemLabel.toLowerCase()} ${index + 1}`}
+                  aria-label={tr('Remove {item} {number}', {
+                    item: itemLabel.toLowerCase(),
+                    number: index + 1,
+                  })}
                 >
-                  Remove
+                  {tr('Remove')}
                 </Button>
               </div>
             ))}
@@ -97,7 +103,7 @@ export function RepeatableListField<TValues extends FieldValues>({
             onClick={() => append('' as never)}
             className="self-start"
           >
-            {addLabel ?? `Add ${itemLabel.toLowerCase()}`}
+            {addLabel ?? tr('Add {item}', { item: itemLabel.toLowerCase() })}
           </Button>
 
           <FormMessage />

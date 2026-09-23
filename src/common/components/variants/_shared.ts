@@ -9,7 +9,7 @@
  *
  * The palette in use, and why: the shell is a dark, hairline-drawn archive, so a
  * control is a WELL cut into the canvas (`bg-s-4`) with a hairline edge
- * (`border-rule`), not a raised chip. Focus brightens the edge to champagne
+ * (`border-rule`), not a raised chip. Focus brightens the edge to the platinum grey
  * (`--a-1`) rather than adding a glow ring, which is the same affordance the
  * ported `base.css` gives every `:focus-visible`.
  */

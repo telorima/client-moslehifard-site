@@ -7,6 +7,7 @@ import { Button } from '@/common/components/ds';
 import { deleteMediaAction } from '../actions/media-actions';
 import { DeleteRecordDialog } from './DeleteRecordDialog';
 import { SortableDragHandle } from './SortableList';
+import { useDashboardIntl } from '../i18n/DashboardIntlProvider';
 
 export interface MediaRowActionsProps {
   id: number;
@@ -17,6 +18,7 @@ export interface MediaRowActionsProps {
 
 export function MediaRowActions({ id, slug, title, editHref }: MediaRowActionsProps) {
   const router = useRouter();
+  const { tr } = useDashboardIntl();
   const name = title.trim() === '' ? slug : title;
 
   return (
@@ -30,12 +32,12 @@ export function MediaRowActions({ id, slug, title, editHref }: MediaRowActionsPr
       <SortableDragHandle />
 
       <Button variant="ghost" size="sm" asChild>
-        <Link href={editHref}>Edit</Link>
+        <Link href={editHref}>{tr('Edit')}</Link>
       </Button>
 
       <DeleteRecordDialog
         recordName={name}
-        recordKind="media entry"
+        recordKind={tr('media entry')}
         onConfirm={() => deleteMediaAction(id)}
         onDeleted={() => router.refresh()}
       />

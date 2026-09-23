@@ -26,6 +26,7 @@ import { Button } from '@/common/components/ds';
 import { deleteProjectAction } from '../actions/project-actions';
 import { DeleteRecordDialog } from './DeleteRecordDialog';
 import { SortableDragHandle } from './SortableList';
+import { useDashboardIntl } from '../i18n/DashboardIntlProvider';
 
 export interface ProjectRowActionsProps {
   id: number;
@@ -37,6 +38,7 @@ export interface ProjectRowActionsProps {
 
 export function ProjectRowActions({ id, slug, title, editHref }: ProjectRowActionsProps) {
   const router = useRouter();
+  const { tr } = useDashboardIntl();
   const name = title.trim() === '' ? slug : title;
 
   return (
@@ -50,12 +52,12 @@ export function ProjectRowActions({ id, slug, title, editHref }: ProjectRowActio
       <SortableDragHandle />
 
       <Button variant="ghost" size="sm" asChild>
-        <Link href={editHref}>Edit</Link>
+        <Link href={editHref}>{tr('Edit')}</Link>
       </Button>
 
       <DeleteRecordDialog
         recordName={name}
-        recordKind="project"
+        recordKind={tr('project')}
         onConfirm={() => deleteProjectAction(id)}
         /*
           `refresh()` rather than optimistically removing the row from a local copy. The list

@@ -13,6 +13,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/migrate.ts",
     "db:seed": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/seed-taxonomy.ts",
+    "db:seed-contact": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/seed-contact.ts",
+    "import:projects": "tsx --env-file-if-exists=.env.local scripts/bulk-import/index.ts --kind projects",
     "test": "vitest run --passWithNoTests",
     "test:watch": "vitest",
     "format": "prettier --write .",
@@ -38,6 +40,7 @@
     "react-hook-form": "^7.86.0",
     "server-only": "^0.0.1",
     "tailwind-merge": "^3.6.0",
+    "yet-another-react-lightbox": "^3.32.2",
     "zod": "^4.4.3",
     "zustand": "^5.0.15"
   },

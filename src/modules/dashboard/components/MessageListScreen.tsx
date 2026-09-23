@@ -19,21 +19,23 @@ import Link from 'next/link';
 import type { ContactMessage } from '@/common/schemas/contact-message';
 import { RecordTable, type RecordTableColumn } from './RecordTable';
 import { MessageRowActions } from './MessageRowActions';
-import { formatReceivedAt } from '../lib/format-date';
+import type { DashboardIntl } from '../i18n/translate';
 
 const LIST_PATH = '/dashboard/messages';
 
 export interface MessageListScreenProps {
   rows: readonly ContactMessage[];
+  intl: DashboardIntl;
 }
 
-export function MessageListScreen({ rows }: MessageListScreenProps) {
+export function MessageListScreen({ rows, intl }: MessageListScreenProps) {
+  const { tr, dateTime } = intl;
   const unreadCount = rows.filter(row => row.readAt === null).length;
 
   const columns: RecordTableColumn<ContactMessage>[] = [
     {
       key: 'from',
-      header: 'From',
+      header: tr('From'),
       cell: row => (
         <Link
           href={`${LIST_PATH}/${row.id}`}
@@ -46,7 +48,7 @@ export function MessageListScreen({ rows }: MessageListScreenProps) {
               <span aria-hidden className="me-1.5 inline-block size-1.5 rounded-full bg-a-1" />
             )}
             {row.name}
-            {row.readAt === null && <span className="sr-only"> (unread)</span>}
+            {row.readAt === null && <span className="sr-only"> {tr('(unread)')}</span>}
           </span>
           <span className="text-fs-xs text-t-xlo">{row.email}</span>
         </Link>
@@ -54,7 +56,7 @@ export function MessageListScreen({ rows }: MessageListScreenProps) {
     },
     {
       key: 'subject',
-      header: 'Subject',
+      header: tr('Subject'),
       cell: row => (
         <span
           className={`text-fs-sm tracking-flat-kavan ${row.readAt === null ? 'text-t-hi' : 'text-t-lo'}`}
@@ -65,16 +67,19 @@ export function MessageListScreen({ rows }: MessageListScreenProps) {
     },
     {
       key: 'received',
-      header: 'Received',
+      header: tr('Received'),
       align: 'end',
-      cell: row => <span className="text-fs-xs text-t-xlo">{formatReceivedAt(row.createdAt)}</span>,
+      cell: row => <span className="text-fs-xs text-t-xlo">{dateTime(row.createdAt)}</span>,
     },
     {
       key: 'actions',
-      header: <span className="sr-only">Actions</span>,
+      header: <span className="sr-only">{tr('Actions')}</span>,
       align: 'end',
       cell: row => (
-        <MessageRowActions id={row.id} recordName={`the message from ${row.name || row.email}`} />
+        <MessageRowActions
+          id={row.id}
+          recordName={tr('the message from {sender}', { sender: row.name || row.email })}
+        />
       ),
     },
   ];
@@ -82,10 +87,12 @@ export function MessageListScreen({ rows }: MessageListScreenProps) {
   return (
     <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-1">
-        <h1 className="text-fs-xl tracking-tight-kavan text-t-hi uppercase">Messages</h1>
+        <h1 className="text-fs-xl tracking-tight-kavan text-t-hi uppercase">{tr('Messages')}</h1>
         <p className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">
           contact_messages ·{' '}
-          {unreadCount > 0 ? `${unreadCount} unread of ${rows.length}` : `${rows.length} total`}
+          {unreadCount > 0
+            ? tr('{unread} unread of {total}', { unread: unreadCount, total: rows.length })
+            : tr('{total} total', { total: rows.length })}
         </p>
       </header>
 
@@ -95,8 +102,8 @@ export function MessageListScreen({ rows }: MessageListScreenProps) {
         rowKey={row => String(row.id)}
         sort={{ key: null, direction: 'asc' }}
         sortHref={() => LIST_PATH}
-        caption="Messages sent through the public contact form, newest first"
-        empty="No messages yet."
+        caption={tr('Messages sent through the public contact form, newest first')}
+        empty={tr('No messages yet.')}
       />
     </div>
   );

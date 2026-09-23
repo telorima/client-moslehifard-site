@@ -14,4 +14,11 @@ export { Input, type InputProps } from './Input';
 export { Label, type LabelProps } from './Label';
 export { Select, type SelectOption, type SelectProps } from './Select';
 export { Table, type TableColumn, type TableProps, type TableRowRender } from './Table';
+export {
+  TabSwitch,
+  TabSwitchItem,
+  type TabSwitchItemProps,
+  type TabSwitchProps,
+} from './TabSwitch';
 export { Textarea, type TextareaProps } from './Textarea';
+export { UiTextProvider, useUiText, type UiTranslate } from './UiText';

@@ -42,7 +42,7 @@ import * as projectRepo from './project-repository';
 import { getPublicTerms } from './taxonomy-service';
 import { CACHE_TAGS, projectTag } from './cache-tags';
 
-/** The whole archive, in `sort_order` (seeded reverse-chronological). */
+/** The whole archive, newest year first and by `sort_order` within a year (the repository's order). */
 export async function listProjects(locale: Locale): Promise<Project[]> {
   'use cache';
   cacheLife('max');
@@ -216,8 +216,9 @@ export async function getProjectRowById(id: number): Promise<ProjectRow | null> 
  * "sort order" number would let one save silently push another project out of place.
  *
  * A new project is placed FIRST. `sortOrder` is the legacy array position and the archive
- * is ordered reverse-chronologically (AGENTS.md), so the newest work belongs at the top —
- * of the dashboard list and of `/en/projects` alike. It is done by taking one less than the
+ * is ordered reverse-chronologically (AGENTS.md), so the newest work belongs at the top of
+ * its YEAR, in the dashboard list and on `/en/projects` alike (the lists are ordered by year
+ * first; see `projectRepo.list`). It is done by taking one less than the
  * current minimum rather than by renumbering all 77 rows, which costs one extra read
  * instead of seventy-six extra writes; `moveProject` renumbers from zero the first time
  * anything is dragged, so the negative value is transient.
@@ -261,7 +262,8 @@ export async function moveProject(
   id: number,
   afterId: number | null,
 ): Promise<{ moved: ProjectRow; changed: ProjectRow[] } | null> {
-  // `list()` is already ordered by `sortOrder`, which is what `planReorder` requires.
+  // `list()` is the displayed order (year, then `sortOrder`), which is what `planReorder` needs:
+  // it renumbers by position in it.
   const rows = await projectRepo.list();
   const plan = planReorder(rows, id, afterId);
   if (!plan) return null;

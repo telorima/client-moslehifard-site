@@ -17,14 +17,15 @@ import { notFound } from 'next/navigation';
 import { NAV } from '@/common/constants/site';
 import { getIntl } from '@/common/i18n';
 import { getIndexCardRow } from '@/common/services/index-card-service';
-import { IndexCardForm, requireDashboardSession } from '@/modules/dashboard';
+import { getDashboardIntl, IndexCardForm, requireDashboardSession } from '@/modules/dashboard';
 
 type PageProps = { params: Promise<{ section: string }> };
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { section } = await params;
   const entry = NAV.find(item => item.id === section);
-  return { title: entry ? getIntl('en').t(entry.labelKey) : section };
+  const { locale } = await getDashboardIntl();
+  return { title: entry ? getIntl(locale).t(entry.labelKey) : section };
 }
 
 export default async function EditIndexCardPage({ params }: PageProps) {
@@ -35,7 +36,7 @@ export default async function EditIndexCardPage({ params }: PageProps) {
   if (!entry) notFound();
 
   const card = await getIndexCardRow(entry.id);
-  const { t } = getIntl('en');
+  const { t } = getIntl((await getDashboardIntl()).locale);
 
   return (
     <IndexCardForm

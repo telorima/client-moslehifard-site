@@ -4,14 +4,17 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getDesignWorkRow } from '@/common/services/design-work-service';
 import { listTaxonomyRows } from '@/common/services/taxonomy-service';
-import { DesignWorkForm, requireDashboardSession } from '@/modules/dashboard';
+import { DesignWorkForm, getDashboardIntl, requireDashboardSession } from '@/modules/dashboard';
 
 type PageProps = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const designWork = await getDesignWorkRow(slug);
-  return { title: designWork?.titleEn || slug };
+  // The title in the interface language: a Persian tab title on an English screen (or the
+  // reverse) is the kind of small wrongness nobody reports and everybody notices.
+  const { isRTL } = await getDashboardIntl();
+  return { title: (isRTL ? designWork?.titleFa : designWork?.titleEn) || slug };
 }
 
 export default async function EditDesignWorkPage({ params }: PageProps) {

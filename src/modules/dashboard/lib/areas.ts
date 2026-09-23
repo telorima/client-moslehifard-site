@@ -48,7 +48,7 @@ export const DASHBOARD_AREAS = [
     label: 'Index cards',
     table: 'index_cards',
     summary:
-      'The five columns of the front page: what each one says, in both languages, and the picture behind it.',
+      'The columns of the front page: what each one says, in both languages, and the picture behind it.',
     available: true,
   },
   {
@@ -73,13 +73,15 @@ export const DASHBOARD_AREAS = [
     summary: 'Publications, awards, lectures and exhibitions.',
     available: true,
   },
-  {
-    segment: 'studio',
-    label: 'Studio',
-    table: 'studio',
-    summary: 'The editorial block: manifesto, founders, team, alumni and awards. One record.',
-    available: true,
-  },
+  // HIDDEN FOR NOW (2026-09-18): Studio is switched off on the site, so its editor is too.
+  // Uncomment to bring it back (the route file says how).
+  // {
+  //   segment: 'studio',
+  //   label: 'Studio',
+  //   table: 'studio',
+  //   summary: 'The editorial block: manifesto, founders, team, alumni and awards. One record.',
+  //   available: true,
+  // },
   {
     segment: 'contact',
     label: 'Contact',

@@ -38,6 +38,8 @@ import {
   loginFormSchema,
   type LoginFormValues,
 } from '../schemas/login';
+import { useDashboardIntl } from '../i18n/DashboardIntlProvider';
+import { DashboardLanguageSwitch } from './DashboardLanguageSwitch';
 import { ResultRegion } from './ResultRegion';
 
 export interface LoginFormProps {
@@ -51,6 +53,11 @@ export interface LoginFormProps {
 
 export function LoginForm({ next }: LoginFormProps) {
   const router = useRouter();
+  const { locale, tr } = useDashboardIntl();
+  // The variable name sits mid-sentence, and where depends on the language's word order.
+  const [hintBefore, hintAfter] = tr(
+    'There is one administrator account. The password is set by whoever deploys the site, in {variable}.',
+  ).split('{variable}');
   const [error, setError] = useState<NormalizedError | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -107,9 +114,12 @@ export function LoginForm({ next }: LoginFormProps) {
   return (
     <main id="main" className="flex min-h-screen items-center justify-center bg-s-0 px-6 py-16">
       <div className="flex w-full max-w-[26rem] flex-col gap-8">
-        <header className="flex flex-col gap-2">
-          <p className="text-fs-md tracking-wide-kavan text-t-hi uppercase">{BRAND.short}</p>
-          <h1 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">Dashboard</h1>
+        <header className="flex items-start justify-between gap-4">
+          <div className="flex flex-col gap-2">
+            <p className="text-fs-md tracking-wide-kavan text-t-hi uppercase">{BRAND.short}</p>
+            <h1 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">{tr('Dashboard')}</h1>
+          </div>
+          <DashboardLanguageSwitch current={locale} label={tr('Language')} />
         </header>
 
         <Form {...form}>
@@ -119,7 +129,8 @@ export function LoginForm({ next }: LoginFormProps) {
             <FormInput<LoginFormValues>
               name="password"
               type="password"
-              label="Password"
+              dir="ltr"
+              label={tr('Password')}
               /*
                 `current-password` so a password manager offers the stored entry. There is one
                 account, so there is nothing to disambiguate and no username field to pair it
@@ -131,13 +142,16 @@ export function LoginForm({ next }: LoginFormProps) {
               required
             />
 
-            <FormButton className="self-start">Sign in</FormButton>
+            <FormButton className="self-start">{tr('Sign in')}</FormButton>
           </form>
         </Form>
 
         <p className="text-fs-xs tracking-flat-kavan text-t-xlo">
-          There is one administrator account. The password is set by whoever deploys the site, in{' '}
-          <code className="text-t-lo">ADMIN_PASSWORD</code>.
+          {hintBefore}
+          <code dir="ltr" className="text-t-lo">
+            ADMIN_PASSWORD
+          </code>
+          {hintAfter}
         </p>
       </div>
     </main>

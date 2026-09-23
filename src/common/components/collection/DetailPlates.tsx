@@ -59,6 +59,7 @@
  * photograph twice or drop one between them.
  */
 import Image from 'next/image';
+import { LightboxTrigger } from '@/common/components/lightbox';
 import { PLACEHOLDER_IMAGE_PATH, mediaUrl } from '@/common/constants/uploads';
 import type { LocaleImage } from '@/common/schemas/image';
 
@@ -144,17 +145,20 @@ export function DetailPlates({ images = [] }: DetailPlatesProps) {
           one that moved and remount images that did not change.
         */
         <figure className="detail__plate" key={image.path}>
-          <Image
-            src={mediaUrl(image.path)}
-            alt={image.alt}
-            fill
-            /*
-              The one-plate head takes `SOLO_SIZES` whatever is in it — `data-count="1"`
-              is a full-width box, and this is the only place that fact reaches the image.
-            */
-            sizes={plates.length === 1 ? SOLO_SIZES : i === 0 ? COVER_SIZES : SIDE_SIZES}
-            className="detail__photo"
-          />
+          {/* Opens in the layout's lightbox, in one set with the `GalleryBand` below. */}
+          <LightboxTrigger src={mediaUrl(image.path)} alt={image.alt}>
+            <Image
+              src={mediaUrl(image.path)}
+              alt={image.alt}
+              fill
+              /*
+                The one-plate head takes `SOLO_SIZES` whatever is in it — `data-count="1"`
+                is a full-width box, and this is the only place that fact reaches the image.
+              */
+              sizes={plates.length === 1 ? SOLO_SIZES : i === 0 ? COVER_SIZES : SIDE_SIZES}
+              className="detail__photo"
+            />
+          </LightboxTrigger>
         </figure>
       ))}
     </div>

@@ -26,7 +26,7 @@ import {
   markContactMessageReadAction,
 } from '../actions/contact-message-actions';
 import { DeleteRecordDialog } from './DeleteRecordDialog';
-import { formatReceivedAt } from '../lib/format-date';
+import { useDashboardIntl } from '../i18n/DashboardIntlProvider';
 
 const LIST_PATH = '/dashboard/messages';
 
@@ -36,6 +36,7 @@ export interface MessageDetailScreenProps {
 
 export function MessageDetailScreen({ message }: MessageDetailScreenProps) {
   const router = useRouter();
+  const { tr, dateTime } = useDashboardIntl();
   const [read, setRead] = useState(message.readAt !== null);
   const [, startTransition] = useTransition();
   // Guards against the effect firing twice under React 18/19 Strict Mode's mount-unmount-
@@ -60,42 +61,49 @@ export function MessageDetailScreen({ message }: MessageDetailScreenProps) {
           href={LIST_PATH}
           className="text-fs-xs tracking-mid-kavan text-t-lo uppercase transition-colors duration-[var(--d-xs)] ease-out-kavan hover:text-t-hi"
         >
-          ← Messages
+          {tr('← Messages')}
         </Link>
         <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h1 className="text-fs-xl tracking-tight-kavan text-t-hi uppercase">{message.subject}</h1>
+          <h1 className="min-w-0 text-fs-xl tracking-tight-kavan wrap-anywhere text-t-hi uppercase">
+            {message.subject}
+          </h1>
           <span className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">
-            {read ? 'Read' : 'Unread'}
+            {read ? tr('Read') : tr('Unread')}
           </span>
         </div>
         <dl className="grid gap-x-6 gap-y-1 text-fs-sm sm:grid-cols-2">
           <div className="flex gap-2">
-            <dt className="text-t-xlo">From</dt>
-            <dd className="text-t-hi">{message.name}</dd>
+            <dt className="text-t-xlo">{tr('From')}</dt>
+            <dd className="min-w-0 wrap-anywhere text-t-hi">{message.name}</dd>
           </div>
           <div className="flex gap-2">
-            <dt className="text-t-xlo">Email</dt>
-            <dd className="text-t-hi">
+            <dt className="text-t-xlo">{tr('Email')}</dt>
+            <dd className="min-w-0 wrap-anywhere text-t-hi">
               <a href={`mailto:${message.email}`} className="hover:text-a-1">
                 {message.email}
               </a>
             </dd>
           </div>
           <div className="flex gap-2">
-            <dt className="text-t-xlo">Received</dt>
-            <dd className="text-t-md">{formatReceivedAt(message.createdAt)}</dd>
+            <dt className="text-t-xlo">{tr('Received')}</dt>
+            <dd className="text-t-md">{dateTime(message.createdAt)}</dd>
           </div>
         </dl>
       </header>
 
-      <p className="max-w-none text-fs-sm leading-relaxed whitespace-pre-wrap text-t-hi">
+      {/*
+        `wrap-anywhere` on every string a VISITOR typed (the subject, name and email above
+        too): a pasted URL or a run of characters with no break opportunity is otherwise one
+        unbreakable line, and on a phone it pushed the whole dashboard sideways.
+      */}
+      <p className="max-w-none text-fs-sm leading-relaxed wrap-anywhere whitespace-pre-wrap text-t-hi">
         {message.body}
       </p>
 
       <div className="border-t border-rule pt-6">
         <DeleteRecordDialog
-          recordName={`the message from ${message.name || message.email}`}
-          recordKind="message"
+          recordName={tr('the message from {sender}', { sender: message.name || message.email })}
+          recordKind={tr('message')}
           onConfirm={() => deleteContactMessageAction(message.id)}
           onDeleted={() => {
             router.replace(LIST_PATH);

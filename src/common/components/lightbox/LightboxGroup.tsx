@@ -1,0 +1,200 @@
+// src/common/components/lightbox/LightboxGroup.tsx
+'use client';
+/**
+ * One lightbox for every picture inside it, with previous and next across all of them.
+ *
+ * ═══ WHY A GROUP THAT TRIGGERS REGISTER WITH, AND NOT A `slides` PROP ═════════════
+ * The pictures on a page are rendered by Server Components in several places at once — a
+ * detail page's head plates and its gallery band, the studio's band and its founders — and
+ * none of them knows about the others. A `slides` array would have to be assembled by the
+ * page and threaded back down with an index per picture, which is exactly the "two copies of
+ * one list" `HEAD_PLATE_COUNT` exists to prevent. Instead each `LightboxTrigger` registers
+ * its own slide with the nearest group, and the group orders what it holds by DOCUMENT
+ * ORDER at the moment one is opened. So "next" is always the next picture down the page,
+ * however many components drew them, and a picture that unmounts leaves the set with it.
+ *
+ * The group is mounted once per surface, in the LAYOUT (the public site's and the
+ * dashboard's), so a page gets it without asking and every image on that page is one set.
+ *
+ * ═══ THE SLIDES ARE SNAPSHOTTED ON OPEN ══════════════════════════════════════════
+ * The registry is a ref, not state: registering is not a render-worthy event, and a page of
+ * twenty photographs would otherwise re-render the group twenty times on mount. What the
+ * lightbox shows is copied into state when it opens, so a picture mounting or leaving while
+ * it is open cannot move the slide under the reader.
+ *
+ * ═══ ESCAPE ══════════════════════════════════════════════════════════════════════
+ * The library closes on Escape and stops the event there, so `SectionEscape`'s
+ * `window`-level handler — which would otherwise ALSO navigate back out of the section —
+ * never sees it. One press closes the picture; a second leaves the section. Zoom does not
+ * change that: a zoomed picture still closes on the first Escape.
+ *
+ * ═══ THE PLUGINS, AND THE TOOLBAR THE OWNER ASKED FOR ══════════════════════════════
+ * The toolbar holds exactly four buttons: zoom in, zoom out, fullscreen, close. That is the
+ * owner's second request. The first asked for every feature the library has, and the second
+ * cut the toolbar back to these, so download, share and slideshow are gone. So are the
+ * thumbnail and caption TOGGLES, but not the strip or the captions themselves: those are
+ * not buttons, and the strip was the first thing asked for.
+ *  - Zoom: the two buttons, the wheel, pinch and double tap.
+ *  - Thumbnails: the strip under the picture, no toggle.
+ *  - Captions: the picture's `alt` under it, no toggle.
+ *  - Counter: "3 of 12", not a button.
+ *  - Fullscreen: its button hides itself where the browser has no Fullscreen API.
+ * `Inline` and `Video` were never here: one replaces the modal with an in-page carousel,
+ * the other renders video slides, and there are none.
+ *
+ * With ONE picture the set has no sequence, so the strip and the counter are left out
+ * rather than showing a strip of one and "1 of 1".
+ *
+ * ═══ SLIDES ARE BUILT ON OPEN, FROM OPTIMIZER URLS ════════════════════════════════
+ * See `slides.ts`: handing the carousel the original uploads (up to 9449 px wide) is what
+ * made fast swiping crash a phone. `open` builds each slide at the moment of the click,
+ * when the page copy of every picture above the fold has loaded and can report its shape.
+ */
+import 'yet-another-react-lightbox/styles.css';
+import 'yet-another-react-lightbox/plugins/captions.css';
+import 'yet-another-react-lightbox/plugins/counter.css';
+import 'yet-another-react-lightbox/plugins/thumbnails.css';
+import {
+  createContext,
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from 'react';
+import Lightbox, { type Labels, type Plugin, type SlideImage } from 'yet-another-react-lightbox';
+import Captions from 'yet-another-react-lightbox/plugins/captions';
+import Counter from 'yet-another-react-lightbox/plugins/counter';
+import Fullscreen from 'yet-another-react-lightbox/plugins/fullscreen';
+import Thumbnails from 'yet-another-react-lightbox/plugins/thumbnails';
+import Zoom from 'yet-another-react-lightbox/plugins/zoom';
+import { lightboxStyles, lightboxThumbnails } from '../variants/lightbox';
+import { buildSlide } from './slides';
+
+/**
+ * The plugins, LAST FIRST: each plugin puts its toolbar button in front of the ones already
+ * there, so this array reads right to left in the toolbar. Measured order: zoom in, zoom
+ * out, fullscreen, close.
+ */
+const PLUGINS: Plugin[] = [Counter, Captions, Thumbnails, Fullscreen, Zoom];
+/** Only mean something when there is more than one picture to move between. */
+const SEQUENCE_PLUGINS = new Set<Plugin>([Counter, Thumbnails]);
+const SINGLE_PLUGINS = PLUGINS.filter(plugin => !SEQUENCE_PLUGINS.has(plugin));
+
+/** What `<Lightbox>` ACCEPTS: its settings are partial there, and complete on `LightboxProps`. */
+type LightboxOptions = ComponentProps<typeof Lightbox>;
+
+/*
+  The option objects are module constants, so a re-render of the layout above (the group
+  lives in it) hands the open lightbox the same objects, not new ones it has to diff.
+*/
+/**
+ * Up to 2× the largest copy's own pixels, and the plain mouse wheel zooms: with the default
+ * `scrollToZoom: false` a wheel does nothing inside the overlay, which reads as broken.
+ */
+const ZOOM: LightboxOptions['zoom'] = { maxZoomPixelRatio: 2, scrollToZoom: true };
+const CAPTIONS: LightboxOptions['captions'] = {
+  showToggle: false,
+  descriptionTextAlign: 'start',
+  descriptionMaxLines: 3,
+};
+const CONTROLLER: LightboxOptions['controller'] = { closeOnBackdropClick: true };
+/** One picture has no previous and no next: no arrows, and no swipe that wraps around. */
+const SINGLE_CAROUSEL: LightboxOptions['carousel'] = { finite: true };
+const SEQUENCE_CAROUSEL: LightboxOptions['carousel'] = { finite: false };
+const SINGLE_RENDER: LightboxOptions['render'] = {
+  buttonPrev: () => null,
+  buttonNext: () => null,
+};
+
+interface Entry {
+  node: HTMLElement;
+  /** The original upload's URL. Never shown as is: `buildSlide` turns it into copies. */
+  src: string;
+  alt: string;
+}
+
+export interface LightboxContextValue {
+  /** Add a picture to the set. Returns the matching unregister. */
+  register: (id: string, entry: Entry) => () => void;
+  /** Open the lightbox on the picture registered under `id`. */
+  open: (id: string) => void;
+}
+
+export const LightboxContext = createContext<LightboxContextValue | null>(null);
+
+export interface LightboxGroupProps {
+  children: ReactNode;
+  /**
+   * The overlay's accessible strings, already translated by the caller — the library's own
+   * English defaults stand in for any key left out. A client leaf does not read the
+   * catalogs (AGENTS.md, prompt 8), so the public site's layout passes these in.
+   */
+  labels?: Labels;
+  /**
+   * The word between the counter's two numbers ("3 of 12"), translated by the caller. A
+   * word, not the library's "/": in a Persian page a slash between two numbers is mirrored
+   * by the bidi algorithm, and "12 / 3" is too easy to misread. "۳ از ۱۲" is not.
+   */
+  counterSeparator?: string;
+}
+
+/** `Node.compareDocumentPosition` as a sort comparator: earlier in the page sorts first. */
+function byDocumentOrder(a: Entry, b: Entry): number {
+  if (a.node === b.node) return 0;
+  return a.node.compareDocumentPosition(b.node) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
+}
+
+export function LightboxGroup({ children, labels, counterSeparator = '/' }: LightboxGroupProps) {
+  const entries = useRef(new Map<string, Entry>());
+  const [view, setView] = useState<{ slides: SlideImage[]; index: number } | null>(null);
+
+  const register = useCallback((id: string, entry: Entry) => {
+    entries.current.set(id, entry);
+    return () => {
+      entries.current.delete(id);
+    };
+  }, []);
+
+  const open = useCallback((id: string) => {
+    const ordered = [...entries.current.entries()]
+      // A trigger whose node left the document between registering and this click (a
+      // route transition in flight) is not a slide anybody can see.
+      .filter(([, entry]) => entry.node.isConnected)
+      .sort(([, a], [, b]) => byDocumentOrder(a, b));
+    const index = ordered.findIndex(([key]) => key === id);
+    if (index < 0) return;
+    setView({
+      slides: ordered.map(([, entry]) => buildSlide(entry.src, entry.alt, entry.node)),
+      index,
+    });
+  }, []);
+
+  const close = useCallback(() => setView(null), []);
+  const context = useMemo(() => ({ register, open }), [register, open]);
+  const single = (view?.slides.length ?? 0) <= 1;
+  const counter = useMemo(() => ({ separator: counterSeparator }), [counterSeparator]);
+
+  return (
+    <LightboxContext value={context}>
+      {children}
+      <Lightbox
+        open={view !== null}
+        close={close}
+        slides={view?.slides ?? []}
+        index={view?.index ?? 0}
+        labels={labels}
+        styles={lightboxStyles}
+        carousel={single ? SINGLE_CAROUSEL : SEQUENCE_CAROUSEL}
+        render={single ? SINGLE_RENDER : undefined}
+        controller={CONTROLLER}
+        plugins={single ? SINGLE_PLUGINS : PLUGINS}
+        zoom={ZOOM}
+        thumbnails={lightboxThumbnails}
+        captions={CAPTIONS}
+        counter={counter}
+      />
+    </LightboxContext>
+  );
+}

@@ -17,8 +17,15 @@
  *     disabled the whole index is navigable.
  *  3. The `.panel` div is gone. A section is a route now, not a state of this page.
  *
- * The `.ch` spans, the `data-cursor` labels and the per-column index numerals are all
- * emitted here rather than written in by a script after boot.
+ * The `.ch` spans and the per-column index numerals are both emitted here rather than
+ * written in by a script after boot.
+ *
+ * NO CURSOR LABEL (prompt 16). The column links used to carry `data-cursor="Open"`, which
+ * `motion/cursor.ts` printed beside the ring on hover. It is removed at the site owner's
+ * request: the ring still magnetises to `.col__hit` and grows over it, it just says
+ * nothing. `ui.open` left both catalogs with it — this was its only render. The grid cards'
+ * "View" label went the same way on 2026-09-20, so no cursor anywhere prints a word now;
+ * `ui.view` is likewise left in both catalogs.
  *
  * ═══ THE WORDS AND THE PICTURE ARE EDITABLE NOW (prompt 13) ═══════════════════════
  * `cards` arrives as a PROP, read by the page from `listIndexCards`. This component does
@@ -70,6 +77,14 @@ export function ColumnShell({ dictionary, cards }: ColumnShellProps) {
         const title = card?.title.trim() ? card.title : t(section.labelKey);
         const caption = card?.caption.trim() ? card.caption : t(section.captionKey);
         const image = card?.image ?? null;
+        // An uploaded picture wins; otherwise the section's shipped banner. The banner is
+        // decorative (`alt=""`): the title link beside it already names the section, and a
+        // screen reader would otherwise read the section's name twice.
+        const photo = image
+          ? { src: mediaUrl(image.path), alt: image.alt }
+          : section.banner
+            ? { src: section.banner, alt: '' }
+            : null;
 
         return (
           <section className="col" key={section.id} data-id={section.id} data-i={i}>
@@ -88,18 +103,17 @@ export function ColumnShell({ dictionary, cards }: ColumnShellProps) {
               photographed branch, where this render happens not to need them — would
               leave that path unreachable the day something else mounts these columns.
 
-              A COLUMN WITH NO PICTURE KEEPS ITS DRAWING. That is the decision recorded in
-              AGENTS.md and it is deliberately the opposite of what prompt 14 does for
-              RECORDS: these five are chrome, not records, their seed is a constant rather
-              than a slug, and five empty frames is an empty front page.
+              A COLUMN WITH NO UPLOADED PICTURE SHOWS ITS SHIPPED BANNER (2026-09-19), and
+              only a section with neither keeps its drawing. These five are chrome, not
+              records, and five empty frames is an empty front page.
             */}
-            {image ? (
+            {photo ? (
               <div className="col__art" data-art={section.art} data-seed={section.seed}>
                 <Image
-                  src={mediaUrl(image.path)}
-                  /* Never empty — a path with no alt text for this locale is treated as
-                     "no image" by `toLocaleImage` and never reaches this branch. */
-                  alt={image.alt}
+                  src={photo.src}
+                  /* An upload's alt is never empty — a path with no alt text for this
+                     locale is treated as "no image" by `toLocaleImage`. */
+                  alt={photo.alt}
                   fill
                   sizes={COLUMN_IMAGE_SIZES}
                   className="col__photo"
@@ -124,11 +138,18 @@ export function ColumnShell({ dictionary, cards }: ColumnShellProps) {
             <span className="col__idx">{num(String(i + 1).padStart(2, '0'))}</span>
 
             <h2 className="col__title">
+              {/*
+                `prefetch` in FULL: projects, design and media read `searchParams`, so they
+                are dynamic routes, and the default prefetch only reaches their
+                `loading.tsx`. The click then showed the skeleton for ~300ms after the
+                column transition had already landed. A full prefetch has the rendered
+                list in the router cache before the pointer goes down.
+              */}
               <Link
                 className="col__hit"
                 href={localeHref(locale, section.path)}
                 data-open={section.id}
-                data-cursor={t('ui.open')}
+                prefetch
               >
                 <GlyphText>{title}</GlyphText>
               </Link>

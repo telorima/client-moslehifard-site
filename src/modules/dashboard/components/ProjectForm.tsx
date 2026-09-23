@@ -50,6 +50,7 @@ import { ImageUploadField } from './ImageUploadField';
 import { GalleryField } from './GalleryField';
 import { FormCheckboxGroup } from './FormCheckboxGroup';
 import { DeleteRecordDialog } from './DeleteRecordDialog';
+import { useDashboardIntl } from '../i18n/DashboardIntlProvider';
 
 const LIST_PATH = '/dashboard/projects';
 
@@ -70,7 +71,13 @@ export interface ProjectFormProps {
 
 export function ProjectForm({ project, terms }: ProjectFormProps) {
   const router = useRouter();
+  const intl = useDashboardIntl();
+  const { tr, isRTL } = intl;
   const editing = project !== undefined;
+  // The record's own title in the interface language, falling back to the other one.
+  const recordTitle = editing
+    ? (isRTL ? project.titleFa || project.titleEn : project.titleEn) || project.slug
+    : '';
 
   /**
    * The record's OWN values are merged into every option list, so a value whose term was
@@ -78,13 +85,13 @@ export function ProjectForm({ project, terms }: ProjectFormProps) {
    * Without this a select would render blank on it and saving the form would quietly rewrite
    * a field the editor never touched.
    */
-  const typeOptions = withCurrentValues(axisOptions(terms, 'type'), project?.types ?? []);
+  const typeOptions = withCurrentValues(axisOptions(terms, 'type', intl), project?.types ?? []);
   const statusOptions = withCurrentValues(
-    axisOptions(terms, 'status'),
+    axisOptions(terms, 'status', intl),
     project ? [project.status] : [],
   );
   const scaleOptions = withCurrentValues(
-    axisOptions(terms, 'scale'),
+    axisOptions(terms, 'scale', intl),
     project ? [project.scale] : [],
   );
 
@@ -103,10 +110,10 @@ export function ProjectForm({ project, terms }: ProjectFormProps) {
     <div className="flex max-w-[64rem] flex-col gap-8">
       <header className="flex flex-col gap-1">
         <h1 className="text-fs-xl tracking-tight-kavan text-t-hi uppercase">
-          {editing ? project.titleEn || project.slug : 'New project'}
+          {editing ? recordTitle : tr('New project')}
         </h1>
         <p className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">
-          {editing ? `projects · id ${project.id}` : 'projects · new record'}
+          {editing ? `projects · id ${project.id}` : `projects · ${tr('new record')}`}
         </p>
       </header>
 
@@ -116,9 +123,9 @@ export function ProjectForm({ project, terms }: ProjectFormProps) {
         resolver={zodResolver(projectFormSchema)}
         defaultValues={defaultValues}
         fields={PROJECT_FORM_FIELDS}
-        submitLabel={editing ? 'Save changes' : 'Create project'}
+        submitLabel={editing ? tr('Save changes') : tr('Create project')}
         successMessage={
-          editing ? 'Saved. The public site is already showing it.' : 'Project created.'
+          editing ? tr('Saved. The public site is already showing it.') : tr('Project created.')
         }
         // A create form seeded with valid defaults is never `isDirty` until something is
         // typed, so without this the button on an otherwise-valid form would never enable.
@@ -141,12 +148,12 @@ export function ProjectForm({ project, terms }: ProjectFormProps) {
         actions={
           <>
             <RecordFormCancel>
-              <Link href={LIST_PATH}>Cancel</Link>
+              <Link href={LIST_PATH}>{tr('Cancel')}</Link>
             </RecordFormCancel>
             {editing && (
               <DeleteRecordDialog
-                recordName={project.titleEn || project.slug}
-                recordKind="project"
+                recordName={recordTitle}
+                recordKind={tr('project')}
                 onConfirm={() => deleteProjectAction(project.id)}
                 onDeleted={() => {
                   // The record this page renders is gone, so there is nothing to refresh
@@ -160,69 +167,73 @@ export function ProjectForm({ project, terms }: ProjectFormProps) {
         }
       >
         <section className="flex flex-col gap-5">
-          <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">Record</h2>
+          <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">{tr('Record')}</h2>
 
           <div className="grid gap-4 md:grid-cols-2">
             <FormInput<ProjectFormValues>
               name="slug"
-              label="Slug"
+              dir="ltr"
+              label={tr('Slug')}
               required
               description={
                 editing
-                  ? 'Changing this moves the public URL. The old one stops resolving.'
-                  : 'Lowercase words separated by single hyphens. It becomes the public URL.'
+                  ? tr('Changing this moves the public URL. The old one stops resolving.')
+                  : tr('Lowercase words separated by single hyphens. It becomes the public URL.')
               }
               classNames={{ input: 'font-mono' }}
             />
             <FormInput<ProjectFormValues>
               name="year"
-              label="Year"
+              dir="ltr"
+              label={tr('Year')}
               type="number"
               inputMode="numeric"
               required
             />
             <FormSelect<ProjectFormValues>
               name="status"
-              label="Status"
-              options={toControlOptions(statusOptions)}
+              label={tr('Status')}
+              options={toControlOptions(statusOptions, intl)}
               required
             />
             <FormSelect<ProjectFormValues>
               name="scale"
-              label="Scale"
-              options={toControlOptions(scaleOptions)}
+              label={tr('Scale')}
+              options={toControlOptions(scaleOptions, intl)}
               required
             />
             <FormInput<ProjectFormValues>
               name="area"
-              label="Area"
-              description="Free text, as it appears on the public page — “1,450 m²”."
+              label={tr('Area')}
+              description={tr('Free text, as it appears on the public page — “1,450 m²”.')}
             />
           </div>
 
           <FormCheckboxGroup<ProjectFormValues>
             name="types"
-            label="Types"
+            label={tr('Types')}
             required
-            options={toControlOptions(typeOptions)}
-            description="A project can carry more than one. These drive the public filter rail, and the list of them is editable in the taxonomy panel above the project list."
+            options={toControlOptions(typeOptions, intl)}
+            description={tr(
+              'A project can carry more than one. These drive the public filter rail, and the list of them is editable in the taxonomy panel above the project list.',
+            )}
           />
         </section>
 
         <section className="flex flex-col gap-6 border-t border-rule pt-8">
           <div className="flex flex-col gap-1">
-            <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">Content</h2>
+            <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">{tr('Content')}</h2>
             <p className="text-fs-xs tracking-flat-kavan text-t-xlo">
-              English on the left, Persian on the right. A field marked with an asterisk is required
-              in BOTH languages: since prompt 14 an empty Persian field is a refusal, not a silent
-              copy of the English one.
+              {tr(
+                'English on the left, Persian on the right. A field marked with an asterisk is required in BOTH languages: since prompt 14 an empty Persian field is a refusal, not a silent copy of the English one.',
+              )}
             </p>
           </div>
 
           {PROJECT_LOCALE_FIELDS.map(field => (
             <LocaleFieldPair<ProjectFormValues>
               key={field.en}
-              label={field.label}
+              label={tr(field.label)}
               en={field.en}
               fa={field.fa}
               multiline={field.multiline}
@@ -234,37 +245,41 @@ export function ProjectForm({ project, terms }: ProjectFormProps) {
 
         <section className="flex flex-col gap-6 border-t border-rule pt-8">
           <div className="flex flex-col gap-1">
-            <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">Photographs</h2>
+            <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">
+              {tr('Photographs')}
+            </h2>
             <p className="text-fs-xs tracking-flat-kavan text-t-xlo">
-              Optional, and empty is a normal state — a project with no photographs simply shows
-              none. A description is required in both languages for every image you do add: it is
-              what a reader who cannot see the photograph gets instead, and the Persian one is not
-              filled in from the English, because a Persian screen reader would read out an English
-              sentence.
+              {tr(
+                'Optional, and empty is a normal state — a project with no photographs simply shows none. A description is required in both languages for every image you do add: it is what a reader who cannot see the photograph gets instead, and the Persian one is not filled in from the English, because a Persian screen reader would read out an English sentence.',
+              )}
             </p>
           </div>
 
           <ImageUploadField<ProjectFormValues>
             name="coverImage"
-            label="Cover image"
-            itemLabel="cover"
-            description="Shown on the project card and as the first plate on its page."
+            label={tr('Cover image')}
+            itemLabel={tr('cover')}
+            description={tr('Shown on the project card and as the first plate on its page.')}
           />
 
           <LocaleFieldPair<ProjectFormValues>
-            label="Cover description"
+            label={tr('Cover description')}
             en="coverAltEn"
             fa="coverAltFa"
             // Marked required exactly while there IS a cover, which is what the schema
             // refuses on — see `LocaleFieldPair`'s header.
             requiredWithImage="coverImage"
-            description="What the photograph shows — read aloud in place of it. Required once there is a cover."
+            description={tr(
+              'What the photograph shows — read aloud in place of it. Required once there is a cover.',
+            )}
           />
 
           <GalleryField<ProjectFormValues>
             name="gallery"
-            label="Gallery"
-            description="Shown after the cover on the public page, in this order. Drag a row by its handle to reorder — or focus the handle and use the arrow keys. The order is saved with the record."
+            label={tr('Gallery')}
+            description={tr(
+              'Shown after the cover on the public page, in this order. Drag a row by its handle to reorder — or focus the handle and use the arrow keys. The order is saved with the record.',
+            )}
           />
         </section>
       </RecordForm>

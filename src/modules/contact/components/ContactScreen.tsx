@@ -36,6 +36,7 @@
  * grows a URL column, these become anchors.
  */
 import Image from 'next/image';
+import { LightboxTrigger } from '@/common/components/lightbox';
 import { GalleryBand } from '@/common/components/collection';
 import { Lat } from '@/common/components/layout';
 import { PLACEHOLDER_IMAGE_PATH, mediaUrl } from '@/common/constants/uploads';
@@ -73,6 +74,15 @@ export function ContactScreen({ contact, dictionary }: ContactScreenProps) {
   // The COVER is separate and fills the hero band at the top — see below.
   const [planImage, ...restOfGallery] = contact.gallery;
 
+  // A BLANK FIELD HIDES ITS BLOCK. The record is filled from the studio's card
+  // (public/assets/mansoure FINAL-02.png): phone, email and Instagram, with no street address,
+  // hours or coordinates. A heading over nothing reads as broken, so each block renders
+  // only when it has something to say, and an editor filling a field brings it back.
+  const place = [contact.city, contact.country].filter(Boolean);
+  const hasAddress = Boolean(contact.address || place.length > 0 || contact.postcode);
+  const hasCoordinates = Boolean(contact.lat && contact.lng);
+  const hasFindUs = hasAddress || hasCoordinates || Boolean(planImage);
+
   return (
     <div className="route route--solo" id="main">
       <div className="route__main">
@@ -89,13 +99,15 @@ export function ContactScreen({ contact, dictionary }: ContactScreenProps) {
           <section className="band band--tall">
             <div className="band__art">
               {contact.cover ? (
-                <Image
-                  src={mediaUrl(contact.cover.path)}
-                  alt={contact.cover.alt}
-                  fill
-                  sizes={BAND_SIZES}
-                  className="band__photo"
-                />
+                <LightboxTrigger src={mediaUrl(contact.cover.path)} alt={contact.cover.alt}>
+                  <Image
+                    src={mediaUrl(contact.cover.path)}
+                    alt={contact.cover.alt}
+                    fill
+                    sizes={BAND_SIZES}
+                    className="band__photo"
+                  />
+                </LightboxTrigger>
               ) : (
                 <Image
                   src={PLACEHOLDER_IMAGE_PATH}
@@ -108,135 +120,169 @@ export function ContactScreen({ contact, dictionary }: ContactScreenProps) {
               )}
             </div>
             <div className="band__cap">
-              <span className="band__k">{contact.district}</span>
+              <span className="band__k">{contact.district || t('brand.tagline')}</span>
               <span className="band__v">{t('brand.name')}</span>
             </div>
           </section>
 
           <div className="cgrid">
             <div>
-              <div className="cblock">
-                <p className="cblock__k">{t('contact.address')}</p>
-                <p className="cblock__v">
-                  {contact.address}
-                  <br />
-                  {list([contact.city, contact.country])}
-                  <br />
-                  {/* The postcode is shaped, not isolated: digits become Persian numerals
-                      in Persian, so there is no Latin run left to isolate. */}
-                  <span className="text-t-lo">{num(contact.postcode)}</span>
-                </p>
-              </div>
-              <div className="cblock">
-                <p className="cblock__k">{t('contact.telephone')}</p>
-                <p className="cblock__v">
-                  {/* NOT shaped: a phone number is dialled, and Persian numerals in a
+              {hasAddress && (
+                <div className="cblock">
+                  <p className="cblock__k">{t('contact.address')}</p>
+                  <p className="cblock__v">
+                    {contact.address}
+                    {contact.address && place.length > 0 && <br />}
+                    {place.length > 0 && list(place)}
+                    {contact.postcode && (
+                      <>
+                        <br />
+                        {/* The postcode is shaped, not isolated: digits become Persian
+                            numerals in Persian, so there is no Latin run left to isolate. */}
+                        <span className="text-t-lo">{num(contact.postcode)}</span>
+                      </>
+                    )}
+                  </p>
+                </div>
+              )}
+              {contact.phone && (
+                <div className="cblock">
+                  <p className="cblock__k">{t('contact.telephone')}</p>
+                  <p className="cblock__v">
+                    {/* NOT shaped: a phone number is dialled, and Persian numerals in a
                       `tel:` label are read by nobody's dialler. */}
-                  <a className="magnet" href={`tel:${contact.phoneHref}`}>
-                    <Lat>{contact.phone}</Lat>
-                  </a>
-                </p>
-              </div>
+                    <a className="magnet" href={`tel:${contact.phoneHref}`}>
+                      <Lat>{contact.phone}</Lat>
+                    </a>
+                  </p>
+                </div>
+              )}
             </div>
 
             <div>
-              <div className="cblock">
-                <p className="cblock__k">{t('contact.email')}</p>
-                <p className="cblock__v">
-                  <a className="magnet" href={`mailto:${contact.email}`}>
-                    <Lat>{contact.email}</Lat>
-                  </a>
-                </p>
-                <p className="cblock__v cblock__v--sm">
-                  <a className="magnet" href={`mailto:${contact.press}`}>
-                    <Lat>{contact.press}</Lat>
-                  </a>
-                  <span className="text-t-xlo">{` · ${t('contact.press')}`}</span>
-                </p>
-              </div>
-              <div className="cblock">
-                <p className="cblock__k">{t('contact.hours')}</p>
-                {/* NOT shaped, matching `legacy/js/ui/panel.js:494`: the postcode is a
+              {contact.email && (
+                <div className="cblock">
+                  <p className="cblock__k">{t('contact.email')}</p>
+                  <p className="cblock__v">
+                    <a className="magnet" href={`mailto:${contact.email}`}>
+                      <Lat>{contact.email}</Lat>
+                    </a>
+                  </p>
+                  {contact.press && (
+                    <p className="cblock__v cblock__v--sm">
+                      <a className="magnet" href={`mailto:${contact.press}`}>
+                        <Lat>{contact.press}</Lat>
+                      </a>
+                      <span className="text-t-xlo">{` · ${t('contact.press')}`}</span>
+                    </p>
+                  )}
+                </div>
+              )}
+              {contact.hours && (
+                <div className="cblock">
+                  <p className="cblock__k">{t('contact.hours')}</p>
+                  {/* NOT shaped, matching `legacy/js/ui/panel.js:494`: the postcode is a
                     figure, but the opening hours are prose the Persian record writes in
                     its own way, and a component does not re-space stored copy. */}
-                <p className="cblock__v cblock__v--sm">{contact.hours}</p>
-              </div>
+                  <p className="cblock__v cblock__v--sm">{contact.hours}</p>
+                </div>
+              )}
             </div>
 
             <div>
-              <div className="cblock">
-                <p className="cblock__k">{t('contact.elsewhere')}</p>
-                <div className="socials">
-                  {contact.socials.map(social => (
-                    <span key={social.handle}>
-                      {`${social.name} `}
-                      <Lat>{social.handle}</Lat>
+              {contact.socials.length > 0 && (
+                <div className="cblock">
+                  <p className="cblock__k">{t('contact.elsewhere')}</p>
+                  <div className="socials">
+                    {contact.socials.map(social => (
+                      <span key={social.handle}>
+                        {`${social.name} `}
+                        <Lat>{social.handle}</Lat>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {contact.careers && (
+                <div className="cblock">
+                  <p className="cblock__k">{t('contact.careers')}</p>
+                  <p className="cblock__v cblock__v--sm">{contact.careers}</p>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {hasFindUs && (
+            <>
+              <h2 className="sheet__h">{t('contact.findUs')}</h2>
+              <div className="cmapwrap">
+                {/*
+                ─── THE DRAWN SITE PLAN IS GONE, AND SO IS ITS PIN (prompt 14) ───────────
+                `legacy/js/ui/panel.js:508` drew `court` at the fixed seed
+                `kavan-dezashib-site` with a pin over it: a courtyard nobody had built, seeded
+                from a constant. Prompt 14's rule for a constant-seeded band applies, so the
+                slot takes the first image of this record's gallery instead.
+
+                THE PIN GOES WITH THE DRAWING RATHER THAN SURVIVING IT. A pin marks a point on
+                a PLAN; over a photograph it would assert that the studio is at the centre of
+                whatever was photographed, which nothing in the record says. The coordinates
+                stay — they were always the caption, and they are the fact the pin stood for.
+
+                With no gallery uploaded the slot shows the placeholder (prompt 15). That is
+                the same reasoning one step further: a picture asserting nothing is the right
+                thing under a caption that asserts the address.
+              */}
+                <div className="cmap">
+                  {planImage ? (
+                    <LightboxTrigger src={mediaUrl(planImage.path)} alt={planImage.alt}>
+                      <Image
+                        src={mediaUrl(planImage.path)}
+                        alt={planImage.alt}
+                        fill
+                        sizes={PLAN_SIZES}
+                        className="cmap__photo"
+                      />
+                    </LightboxTrigger>
+                  ) : (
+                    <Image
+                      src={PLACEHOLDER_IMAGE_PATH}
+                      /*
+                      Decorative, and here doubly so: the pin went with the drawing in prompt
+                      14, so this slot asserts nothing about where the studio is. The
+                      coordinates in `.cmap__note` below are the fact, and they are text.
+                    */
+                      alt=""
+                      fill
+                      sizes={PLAN_SIZES}
+                      className="cmap__photo"
+                    />
+                  )}
+                  {(contact.district || hasCoordinates) && (
+                    <span className="cmap__note">
+                      {contact.district && hasCoordinates
+                        ? `${contact.district} — `
+                        : contact.district}
+                      {hasCoordinates && <Lat>{`${contact.lat}, ${contact.lng}`}</Lat>}
                     </span>
-                  ))}
+                  )}
+                </div>
+                <div className="cmap__aside">
+                  <div className="prose">
+                    {hasAddress && (
+                      <p>{`${list([contact.address, contact.city].filter(Boolean))}.`}</p>
+                    )}
+                  </div>
                 </div>
               </div>
-              <div className="cblock">
-                <p className="cblock__k">{t('contact.careers')}</p>
-                <p className="cblock__v cblock__v--sm">{contact.careers}</p>
-              </div>
-            </div>
-          </div>
-
-          <h2 className="sheet__h">{t('contact.findUs')}</h2>
-          <div className="cmapwrap">
-            {/*
-              ─── THE DRAWN SITE PLAN IS GONE, AND SO IS ITS PIN (prompt 14) ───────────
-              `legacy/js/ui/panel.js:508` drew `court` at the fixed seed
-              `kavan-dezashib-site` with a pin over it: a courtyard nobody had built, seeded
-              from a constant. Prompt 14's rule for a constant-seeded band applies, so the
-              slot takes the first image of this record's gallery instead.
-
-              THE PIN GOES WITH THE DRAWING RATHER THAN SURVIVING IT. A pin marks a point on
-              a PLAN; over a photograph it would assert that the studio is at the centre of
-              whatever was photographed, which nothing in the record says. The coordinates
-              stay — they were always the caption, and they are the fact the pin stood for.
-
-              With no gallery uploaded the slot shows the placeholder (prompt 15). That is
-              the same reasoning one step further: a picture asserting nothing is the right
-              thing under a caption that asserts the address.
-            */}
-            <div className="cmap">
-              {planImage ? (
-                <Image
-                  src={mediaUrl(planImage.path)}
-                  alt={planImage.alt}
-                  fill
-                  sizes={PLAN_SIZES}
-                  className="cmap__photo"
-                />
-              ) : (
-                <Image
-                  src={PLACEHOLDER_IMAGE_PATH}
-                  /*
-                    Decorative, and here doubly so: the pin went with the drawing in prompt
-                    14, so this slot asserts nothing about where the studio is. The
-                    coordinates in `.cmap__note` below are the fact, and they are text.
-                  */
-                  alt=""
-                  fill
-                  sizes={PLAN_SIZES}
-                  className="cmap__photo"
-                />
-              )}
-              <span className="cmap__note">
-                {`${contact.district} — `}
-                <Lat>{`${contact.lat}, ${contact.lng}`}</Lat>
-              </span>
-            </div>
-            <div className="cmap__aside">
-              <div className="prose">
-                <p>{`${list([contact.address, contact.city])}.`}</p>
-              </div>
-            </div>
-          </div>
+            </>
+          )}
 
           {/* Everything past the site-plan slot. Nothing until somebody uploads. */}
-          <GalleryBand images={restOfGallery} heading={t('ui.photographs')} />
+          <GalleryBand
+            images={restOfGallery}
+            heading={t('ui.photographs')}
+            moreLabel={t('ui.morePhotos')}
+          />
 
           <h2 className="sheet__h">{t('form.write')}</h2>
           <p className="cblock__v cblock__v--sm">{t('form.intro')}</p>

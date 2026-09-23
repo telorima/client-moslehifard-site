@@ -4,6 +4,7 @@
     "design": "Design",
     "media": "Media",
     "studio": "Studio",
+    "about": "About",
     "contact": "Contact"
   },
   "cap": {
@@ -11,6 +12,7 @@
     "design": "Objects, marks and details",
     "media": "Published, awarded, shown",
     "studio": "Who we are and why",
+    "about": "Mansoureh Moslehi Fard, architect",
     "contact": "Dezashib, Tehran"
   },
   "ui": {
@@ -18,7 +20,6 @@
     "escToClose": "Esc to close",
     "home": "Home",
     "skip": "Skip to navigation",
-    "open": "Open",
     "view": "View",
     "back": "Back",
     "allProjects": "All projects",
@@ -44,7 +45,22 @@
     "entriesCount": "Entries",
     "filter": "Filter",
     "close": "Close",
-    "photographs": "Photographs"
+    "photographs": "Photographs",
+    "morePhotos": "See more photos"
+  },
+  "lightbox": {
+    "label": "Image viewer",
+    "previous": "Previous",
+    "next": "Next",
+    "slide": "Image",
+    "carousel": "Image carousel",
+    "of": "of",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "fullscreenEnter": "Enter full screen",
+    "fullscreenExit": "Exit full screen",
+    "thumbnails": "Thumbnails",
+    "caption": "Caption"
   },
   "error": {
     "title": "Something went wrong",
@@ -162,7 +178,7 @@
     "facts": "Facts"
   },
   "brand": {
-    "name": "Kavan Studio",
+    "name": "Moslehi Fard",
     "tagline": "Architecture & Design",
     "meaning": "kavān — the arc a thing travels through"
   },
@@ -174,5 +190,19 @@
     "plan": "Plan",
     "screen": "Screen",
     "contour": "Site"
+  },
+  "about": {
+    "lead": "Moslehi Fard is the practice of architect Mansoureh Moslehi Fard, working across four disciplines: architecture, landscape, interior design and industrial design.",
+    "disciplines": "Disciplines",
+    "disciplineList": "Architecture, Landscape, Interior design, Industrial design",
+    "based": "Based in",
+    "profile": "About Mansoureh Moslehi Fard",
+    "name": "Mansoureh Moslehi Fard",
+    "role": "Lead architect",
+    "bio1": "Mansoureh Moslehi Fard leads the studio’s work from the first sketch to the site. She is lead architect on most of the projects in this archive — homes in Velenjak, Saadat Abad, Shariati and Jordan, offices and clinics, a mosque in Shahrak-e Naft, and tourism and garden studies in Kelardasht and Kashan.",
+    "bio2": "She supervises the construction of many of these buildings herself, and her work reaches from Tehran to Bandar Abbas, Bandar Anzali and Amsterdam.",
+    "photoAlt": "Portrait of Mansoureh Moslehi Fard in a white blazer, seated at a marble table",
+    "contact": "Contact",
+    "instagram": "Instagram"
   }
 }

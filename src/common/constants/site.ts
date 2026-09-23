@@ -37,7 +37,7 @@ import type { MessageKey } from '@/common/i18n';
 import type { ProjectKind } from '@/common/lib/art';
 
 export const BRAND = {
-  short: 'KAVAN',
+  short: 'MOSLEHI FARD',
   city: 'Tehran',
   founded: 2007,
   /**
@@ -59,6 +59,13 @@ export interface NavSection {
   /** The generator and seed for this column's `.col__art`, run on the server. */
   art: ProjectKind;
   seed: string;
+  /**
+   * The shipped banner behind this column (2026-09-19), a path under `public/`. It shows
+   * when the editor has not uploaded a picture of their own, which still wins; a section
+   * without one falls back to the generated drawing above. The files are produced by
+   * `scripts/optimize-banners.mjs`.
+   */
+  banner?: string;
 }
 
 export const NAV: readonly NavSection[] = [
@@ -69,6 +76,7 @@ export const NAV: readonly NavSection[] = [
     captionKey: 'cap.projects',
     art: 'elevation',
     seed: 'kavan-projects',
+    banner: '/banners/projects.webp',
   },
   {
     id: 'design',
@@ -77,6 +85,7 @@ export const NAV: readonly NavSection[] = [
     captionKey: 'cap.design',
     art: 'screen',
     seed: 'kavan-design',
+    banner: '/banners/design.webp',
   },
   {
     id: 'media',
@@ -85,14 +94,28 @@ export const NAV: readonly NavSection[] = [
     captionKey: 'cap.media',
     art: 'massing',
     seed: 'kavan-media',
+    banner: '/banners/media.webp',
   },
+  // HIDDEN FOR NOW (2026-09-18): Studio came back as `about` below; its original entry
+  // stays commented.
+  // {
+  //   id: 'studio',
+  //   path: '/studio',
+  //   labelKey: 'nav.studio',
+  //   captionKey: 'cap.studio',
+  //   art: 'section',
+  //   seed: 'kavan-studio',
+  // },
+  // The Studio section, back under the name About (2026-09-18). Its own id, because the
+  // id IS the route segment (`sectionSegment`) and the masthead marks look it up by that.
   {
-    id: 'studio',
-    path: '/studio',
-    labelKey: 'nav.studio',
-    captionKey: 'cap.studio',
+    id: 'about',
+    path: '/about',
+    labelKey: 'nav.about',
+    captionKey: 'cap.about',
     art: 'section',
-    seed: 'kavan-studio',
+    seed: 'moslehi-about',
+    banner: '/banners/about.webp',
   },
   {
     id: 'contact',
@@ -101,6 +124,7 @@ export const NAV: readonly NavSection[] = [
     captionKey: 'cap.contact',
     art: 'plan',
     seed: 'kavan-contact',
+    banner: '/banners/contact.webp',
   },
 ] as const;
 
