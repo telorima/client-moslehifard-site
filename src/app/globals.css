@@ -563,3 +563,48 @@ body {
   --text-fs-lg: clamp(1rem, 0.92rem + 0.35vw, 1.188rem);
   line-height: 1.85;
 }
+
+/* ─── The scrollbar (prompt 17) ───────────────────────────────────────────────
+   A 3px hairline on EVERY scroller, in both surfaces — this file is imported by
+   both root layouts. The thumb is the hairline token, so it follows the theme.
+
+   It supersedes the `.scroll-host` rules in `base.css:121-129`, which are a
+   verbatim port and stay where they are: no element in `src/` carries that
+   class, so every real scroller (`.route__main` above 900px, `.route` below it,
+   `.route__rail`, the document, the dashboard's panes) was showing the
+   browser's default bar.
+
+   THE CHROMIUM TRAP. Chromium 121+ IGNORES every `::-webkit-scrollbar` rule on
+   an element that has `scrollbar-width` or `scrollbar-color` set, and its
+   `thin` is ~11px, not 3. Setting the standard properties unguarded would hand
+   Chrome the fat bar this block exists to remove. So the standard properties
+   live ONLY behind `@supports not selector(::-webkit-scrollbar)` — Firefox,
+   where `thin` is the thinnest bar there is and 3px is not on offer.
+
+   Square: `border-radius: 0`, because nothing in this design is rounded (see
+   `--radius-control`). No auto-hide and no scrollbar library; a static hairline
+   is the brief. */
+::-webkit-scrollbar {
+  width: 3px;
+  height: 3px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--rule-md);
+  border-radius: 0;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--rule-hi);
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--rule-md) transparent;
+  }
+}
