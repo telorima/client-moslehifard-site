@@ -27,6 +27,7 @@ import {
   type ProjectFilterKey,
   type ProjectListQuery,
 } from '../lib/project-list';
+import type { DashboardIntl } from '../i18n/translate';
 
 const FILTER_LABELS: Record<ProjectFilterKey, string> = {
   type: 'Type',
@@ -46,6 +47,7 @@ export interface ProjectListFiltersProps {
   /** Where "Clear" goes — the bare list path, with nothing on it. */
   clearHref: string;
   showClear: boolean;
+  intl: DashboardIntl;
 }
 
 export function ProjectListFilters({
@@ -57,7 +59,9 @@ export function ProjectListFilters({
   total,
   clearHref,
   showClear,
+  intl,
 }: ProjectListFiltersProps) {
+  const { tr } = intl;
   return (
     <form method="get" action={action} className="flex flex-col gap-4">
       {/* Carry the sort across a filter submit — see the header. */}
@@ -70,14 +74,14 @@ export function ProjectListFilters({
             htmlFor="project-search"
             className="text-fs-xs tracking-mid-kavan text-t-lo uppercase"
           >
-            Search
+            {tr('Search')}
           </label>
           <Input
             id="project-search"
             name="q"
             type="search"
             defaultValue={query.search}
-            placeholder="Slug, English title, or Persian title"
+            placeholder={tr('Slug, English title, or Persian title')}
           />
         </div>
 
@@ -87,7 +91,7 @@ export function ProjectListFilters({
               htmlFor={`project-${key}`}
               className="text-fs-xs tracking-mid-kavan text-t-lo uppercase"
             >
-              {FILTER_LABELS[key]}
+              {tr(FILTER_LABELS[key])}
             </label>
             {/*
               A native `<select>`, NOT `ds/Select`. The design system's Select is a Radix
@@ -103,7 +107,7 @@ export function ProjectListFilters({
               defaultValue={query.filters[key] ?? ''}
               className="h-control cursor-pointer rounded-control border border-rule bg-s-4 px-3 text-fs-sm tracking-tight-kavan text-t-hi outline-none focus:border-a-1"
             >
-              <option value="">Any</option>
+              <option value="">{tr('Any')}</option>
               {facets[key].map(value => (
                 <option key={value} value={value}>
                   {value}
@@ -114,12 +118,12 @@ export function ProjectListFilters({
         ))}
 
         <Button type="submit" variant="outline" size="md">
-          Apply
+          {tr('Apply')}
         </Button>
 
         {showClear && (
           <Button variant="ghost" size="md" asChild>
-            <Link href={clearHref}>Clear</Link>
+            <Link href={clearHref}>{tr('Clear')}</Link>
           </Button>
         )}
       </div>
@@ -130,7 +134,9 @@ export function ProjectListFilters({
         user gets no signal that anything happened at all.
       */}
       <p aria-live="polite" className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">
-        {matched === total ? `${total} projects` : `${matched} of ${total} projects`}
+        {matched === total
+          ? tr('{total} projects', { total })
+          : tr('{matched} of {total} projects', { matched, total })}
       </p>
     </form>
   );

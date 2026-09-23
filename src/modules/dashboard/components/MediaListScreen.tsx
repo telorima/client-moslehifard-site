@@ -18,6 +18,8 @@ import {
 import { moveMediaAction } from '../actions/media-actions';
 import { MediaRowActions } from './MediaRowActions';
 import { TaxonomyEditor } from './TaxonomyEditor';
+import type { DashboardIntl } from '../i18n/translate';
+import { termLabel } from '../lib/taxonomy-options';
 
 const LIST_PATH = '/dashboard/media';
 
@@ -28,10 +30,12 @@ export interface MediaListScreenProps {
   terms: readonly TaxonomyTermRow[];
   /** How many records use each value, per axis. */
   usage: TaxonomyUsage;
+  intl: DashboardIntl;
 }
 
-export function MediaListScreen({ rows, searchParams, terms, usage }: MediaListScreenProps) {
-  const columns = buildColumns();
+export function MediaListScreen({ rows, searchParams, terms, usage, intl }: MediaListScreenProps) {
+  const { tr } = intl;
+  const columns = buildColumns(intl, terms);
   const sort = parseSortState(
     columns,
     typeof searchParams.sort === 'string' ? searchParams.sort : undefined,
@@ -45,7 +49,9 @@ export function MediaListScreen({ rows, searchParams, terms, usage }: MediaListS
    * rather than silently ignored. Same rule as `ProjectListScreen`.
    */
   const reorderDisabledReason = sort.key
-    ? 'Clear the column sort to reorder. Dragging only means something in the collection’s own order.'
+    ? tr(
+        'Clear the column sort to reorder. Dragging only means something in the collection’s own order.',
+      )
     : undefined;
 
   const sortHref = (next: SortState) => {
@@ -62,13 +68,13 @@ export function MediaListScreen({ rows, searchParams, terms, usage }: MediaListS
     <div className="flex flex-col gap-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <h1 className="text-fs-xl tracking-tight-kavan text-t-hi uppercase">Media</h1>
+          <h1 className="text-fs-xl tracking-tight-kavan text-t-hi uppercase">{tr('Media')}</h1>
           <p className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">
-            media · publications, awards, lectures and exhibitions
+            media · {tr('publications, awards, lectures and exhibitions')}
           </p>
         </div>
         <Button asChild>
-          <Link href={`${LIST_PATH}/new`}>New media entry</Link>
+          <Link href={`${LIST_PATH}/new`}>{tr('New media entry')}</Link>
         </Button>
       </header>
 
@@ -84,23 +90,27 @@ export function MediaListScreen({ rows, searchParams, terms, usage }: MediaListS
         reorder={{
           itemId: row => row.id,
           itemName: row => (row.titleEn.trim() === '' ? row.slug : row.titleEn),
-          itemNoun: 'media entry',
+          itemNoun: tr('media entry'),
           action: moveMediaAction,
           contextId: 'media-order',
           disabledReason: reorderDisabledReason,
         }}
-        caption="Media entries, with their taxonomy and collection position"
-        empty="No media entries yet. Seed the database, or create one."
+        caption={tr('Media entries, with their taxonomy and collection position')}
+        empty={tr('No media entries yet. Seed the database, or create one.')}
       />
     </div>
   );
 }
 
-function buildColumns(): RecordTableColumn<MediaRow>[] {
+function buildColumns(
+  intl: DashboardIntl,
+  terms: readonly TaxonomyTermRow[],
+): RecordTableColumn<MediaRow>[] {
+  const { tr, isRTL, num } = intl;
   return [
     {
       key: 'title',
-      header: 'Title',
+      header: tr('Title'),
       sortValue: row => row.titleEn,
       cell: row => (
         <div className="flex flex-col gap-0.5">
@@ -108,17 +118,21 @@ function buildColumns(): RecordTableColumn<MediaRow>[] {
             href={`${LIST_PATH}/${row.slug}`}
             className="text-fs-sm tracking-flat-kavan text-t-hi transition-colors duration-[var(--d-xs)] ease-out-kavan hover:text-a-1"
           >
-            {row.titleEn || row.slug}
+            {(isRTL ? row.titleFa : row.titleEn) || row.slug}
           </Link>
-          <span dir="rtl" lang="fa" className="text-fs-xs text-t-lo">
-            {row.titleFa}
+          <span
+            dir={isRTL ? 'ltr' : 'rtl'}
+            lang={isRTL ? 'en' : 'fa'}
+            className="text-fs-xs text-t-lo"
+          >
+            {isRTL ? row.titleEn : row.titleFa}
           </span>
         </div>
       ),
     },
     {
       key: 'slug',
-      header: 'Slug',
+      header: tr('Slug'),
       sortValue: row => row.slug,
       cell: row => (
         <span className="font-mono text-fs-xs tracking-flat-kavan text-t-lo">{row.slug}</span>
@@ -126,34 +140,36 @@ function buildColumns(): RecordTableColumn<MediaRow>[] {
     },
     {
       key: 'type',
-      header: 'Type',
+      header: tr('Type'),
       sortValue: row => row.type,
       cell: row => (
-        <span className="text-fs-xs tracking-tight-kavan text-t-md uppercase">{row.type}</span>
+        <span className="text-fs-xs tracking-tight-kavan text-t-md uppercase">
+          {termLabel(terms, 'type', row.type, intl)}
+        </span>
       ),
     },
     {
       key: 'project',
-      header: 'Project',
+      header: tr('Project'),
       cell: row => <span className="font-mono text-fs-xs text-t-lo">{row.projectSlug ?? '—'}</span>,
     },
     {
       key: 'year',
-      header: 'Year',
+      header: tr('Year'),
       align: 'end',
       sortValue: row => row.year,
-      cell: row => <span className="text-fs-xs text-t-md">{row.year}</span>,
+      cell: row => <span className="text-fs-xs text-t-md">{num(row.year)}</span>,
     },
     {
       key: 'order',
-      header: 'Order',
+      header: tr('Order'),
       align: 'end',
       sortValue: row => row.sortOrder,
       cell: row => <span className="font-mono text-fs-xs text-t-xlo">{row.sortOrder}</span>,
     },
     {
       key: 'actions',
-      header: <span className="sr-only">Actions</span>,
+      header: <span className="sr-only">{tr('Actions')}</span>,
       align: 'end',
       cell: row => (
         <MediaRowActions

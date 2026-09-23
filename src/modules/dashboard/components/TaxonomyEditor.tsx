@@ -68,6 +68,7 @@ import {
 import { RecordForm } from './RecordForm';
 import { DeleteRecordDialog } from './DeleteRecordDialog';
 import { SortableDragHandle, SortableList } from './SortableList';
+import { useDashboardIntl } from '../i18n/DashboardIntlProvider';
 
 export interface TaxonomyEditorProps {
   subject: TaxonomySubject;
@@ -78,17 +79,21 @@ export interface TaxonomyEditorProps {
 }
 
 export function TaxonomyEditor({ subject, terms, usage }: TaxonomyEditorProps) {
+  const { tr } = useDashboardIntl();
   const axes = SUBJECT_AXES[subject];
   const total = terms.length;
 
   return (
     <details className="border border-rule">
       <summary className="flex cursor-pointer items-center justify-between gap-4 px-4 py-3 text-fs-xs tracking-mid-kavan text-t-lo uppercase select-none hover:text-t-hi">
-        <span>Taxonomy</span>
+        <span>{tr('Taxonomy')}</span>
         <span className="text-t-xlo normal-case">
-          {total} {total === 1 ? 'term' : 'terms'} across {axes.length}{' '}
-          {axes.length === 1 ? 'axis' : 'axes'} · the options this subject’s records and the public
-          filter rail can use
+          {tr(total === 1 ? '{count} term' : '{count} terms', { count: total })}{' '}
+          {tr(axes.length === 1 ? 'across {count} axis' : 'across {count} axes', {
+            count: axes.length,
+          })}
+          {' · '}
+          {tr('the options this subject’s records and the public filter rail can use')}
         </span>
       </summary>
 
@@ -131,6 +136,7 @@ function AxisGroup({
    * and no way to give it a Persian label. Listing it makes "declare this properly" a visible
    * next action instead of a mystery.
    */
+  const { tr } = useDashboardIntl();
   const declared = new Set(terms.map(term => term.value));
   const undeclared = Object.entries(usage)
     .filter(([value, count]) => count > 0 && !declared.has(value))
@@ -139,9 +145,9 @@ function AxisGroup({
   return (
     <section className="flex flex-col gap-3">
       <h3 className="text-fs-xs tracking-mid-kavan text-t-md uppercase">
-        {AXIS_LABEL[axis]}
+        {tr(AXIS_LABEL[axis])}
         <span className="ms-2 text-t-xlo normal-case">
-          {terms.length} {terms.length === 1 ? 'term' : 'terms'}
+          {tr(terms.length === 1 ? '{count} term' : '{count} terms', { count: terms.length })}
         </span>
       </h3>
 
@@ -156,7 +162,7 @@ function AxisGroup({
         <SortableList<number>
           id={`taxonomy-${subject}-${axis}`}
           variant="item"
-          itemNoun="term"
+          itemNoun={tr('term')}
           commit={{ to: 'server', action: moveTaxonomyTermAction }}
           items={terms.map(term => ({
             id: term.id,
@@ -168,7 +174,9 @@ function AxisGroup({
 
         {terms.length === 0 && (
           <li className="border-t border-rule py-3 text-fs-xs text-t-xlo">
-            No terms on this axis yet. Records cannot be saved with a value until one exists.
+            {tr(
+              'No terms on this axis yet. Records cannot be saved with a value until one exists.',
+            )}
           </li>
         )}
 
@@ -193,6 +201,7 @@ function AxisGroup({
  */
 function TermRow({ term, count }: { term: TaxonomyTermRow; count: number }) {
   const router = useRouter();
+  const { tr } = useDashboardIntl();
   const [editing, setEditing] = useState(false);
   const [visibilityError, setVisibilityError] = useState<string | null>(null);
 
@@ -206,8 +215,8 @@ function TermRow({ term, count }: { term: TaxonomyTermRow; count: number }) {
     // Branch on status, never on message text — the rule every failure path here follows.
     setVisibilityError(
       result.status === 401
-        ? 'Your session has expired. Reload the page and sign in again.'
-        : 'That did not save. Try again.',
+        ? tr('Your session has expired. Reload the page and sign in again.')
+        : tr('That did not save. Try again.'),
     );
   };
 
@@ -238,7 +247,7 @@ function TermRow({ term, count }: { term: TaxonomyTermRow; count: number }) {
         </code>
 
         <span className="w-24 text-fs-xs text-t-xlo tabular-nums">
-          {count} {count === 1 ? 'record' : 'records'}
+          {tr(count === 1 ? '{count} record' : '{count} records', { count })}
         </span>
 
         <div className="flex items-center gap-3">
@@ -247,17 +256,21 @@ function TermRow({ term, count }: { term: TaxonomyTermRow; count: number }) {
             onCheckedChange={next => void toggleVisible(next === true)}
             // Names the TERM, not just "visible": in a list of eleven, eleven identically
             // named checkboxes are eleven controls nobody navigating by control can tell apart.
-            label={<span className="sr-only">{`Show ${term.labelEn} on the site`}</span>}
-            aria-label={`Show ${term.labelEn} on the site`}
+            label={
+              <span className="sr-only">
+                {tr('Show {label} on the site', { label: term.labelEn })}
+              </span>
+            }
+            aria-label={tr('Show {label} on the site', { label: term.labelEn })}
           />
 
           <Button variant="ghost" size="sm" onClick={() => setEditing(value => !value)}>
-            {editing ? 'Close' : 'Edit'}
+            {editing ? tr('Close') : tr('Edit')}
           </Button>
 
           <DeleteRecordDialog
             recordName={term.labelEn}
-            recordKind="term"
+            recordKind={tr('term')}
             onConfirm={() => deleteTaxonomyTermAction(term.id)}
             onDeleted={() => router.refresh()}
             /**
@@ -272,11 +285,16 @@ function TermRow({ term, count }: { term: TaxonomyTermRow; count: number }) {
               if (failure.status !== 409) return null;
               const body = failure.body as { count?: number } | undefined;
               const using = body?.count ?? count;
-              return `${using} ${using === 1 ? 'record uses' : 'records use'} “${term.value}”, so it cannot be deleted without orphaning them. Clear the “show on site” checkbox instead — that takes the option off the public filter rail and leaves every record reachable.`;
+              return tr(
+                using === 1
+                  ? '{count} record uses “{value}”, so it cannot be deleted without orphaning it. Clear the “show on site” checkbox instead — that takes the option off the public filter rail and leaves every record reachable.'
+                  : '{count} records use “{value}”, so it cannot be deleted without orphaning them. Clear the “show on site” checkbox instead — that takes the option off the public filter rail and leaves every record reachable.',
+                { count: using, value: term.value },
+              );
             }}
             trigger={
               <Button variant="ghost" size="sm">
-                Delete
+                {tr('Delete')}
               </Button>
             }
           />
@@ -304,8 +322,8 @@ function TermRow({ term, count }: { term: TaxonomyTermRow; count: number }) {
             resolver={zodResolver(taxonomyTermEditFormSchema)}
             defaultValues={toTaxonomyTermEditValues(term)}
             fields={TAXONOMY_EDIT_FIELDS}
-            submitLabel="Save labels"
-            successMessage="Saved. The public rail is already showing it."
+            submitLabel={tr('Save labels')}
+            successMessage={tr('Saved. The public rail is already showing it.')}
             resetToSubmitted
             onSave={values => updateTaxonomyTermAction({ id: term.id, ...values })}
             onSaved={() => {
@@ -329,17 +347,19 @@ function TermRow({ term, count }: { term: TaxonomyTermRow; count: number }) {
  * catalog and starts using the label, and nothing about the records changes.
  */
 function UndeclaredRow({ value, count }: { value: string; count: number }) {
+  const { tr } = useDashboardIntl();
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-rule py-3">
       <code className="min-w-[9rem] flex-1 font-mono text-fs-xs tracking-flat-kavan text-t-md">
         {value}
       </code>
       <span className="flex-1 text-fs-xs text-t-xlo">
-        No term. Still shown on the site and still filterable, labelled from the message catalog or
-        as itself. Add it below to give it labels and a position.
+        {tr(
+          'No term. Still shown on the site and still filterable, labelled from the message catalog or as itself. Add it below to give it labels and a position.',
+        )}
       </span>
       <span className="w-24 text-fs-xs text-t-xlo tabular-nums">
-        {count} {count === 1 ? 'record' : 'records'}
+        {tr(count === 1 ? '{count} record' : '{count} records', { count })}
       </span>
     </li>
   );
@@ -351,13 +371,14 @@ function UndeclaredRow({ value, count }: { value: string; count: number }) {
 
 function CreateTerm({ subject, axis }: { subject: TaxonomySubject; axis: TaxonomyAxis }) {
   const router = useRouter();
+  const { tr } = useDashboardIntl();
   const [open, setOpen] = useState(false);
 
   if (!open) {
     return (
       <div>
         <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
-          {`Add a ${AXIS_LABEL[axis].toLowerCase()} term`}
+          {tr('Add a {axis} term', { axis: tr(AXIS_LABEL[axis]).toLowerCase() })}
         </Button>
       </div>
     );
@@ -369,8 +390,8 @@ function CreateTerm({ subject, axis }: { subject: TaxonomySubject; axis: Taxonom
         resolver={zodResolver(taxonomyTermCreateFormSchema)}
         defaultValues={EMPTY_TAXONOMY_TERM}
         fields={TAXONOMY_CREATE_FIELDS}
-        submitLabel="Add term"
-        successMessage="Added. It is selectable on the record form straight away."
+        submitLabel={tr('Add term')}
+        successMessage={tr('Added. It is selectable on the record form straight away.')}
         // A create form seeded with valid defaults is never `isDirty` until something is
         // typed, so without this the button on an otherwise-valid form would never enable.
         allowPristine
@@ -381,15 +402,18 @@ function CreateTerm({ subject, axis }: { subject: TaxonomySubject; axis: Taxonom
         }}
         actions={
           <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
-            Cancel
+            {tr('Cancel')}
           </Button>
         }
       >
         <FormInput<TaxonomyTermCreateFormValues>
           name="value"
-          label="Value"
+          dir="ltr"
+          label={tr('Value')}
           required
-          description="What the records store, and what appears in a filter URL. Capitalized English, spaces allowed — “Interior Design”. It cannot be changed afterwards; the labels can."
+          description={tr(
+            'What the records store, and what appears in a filter URL. Capitalized English, spaces allowed — “Interior Design”. It cannot be changed afterwards; the labels can.',
+          )}
           classNames={{ input: 'font-mono' }}
         />
         <LabelPair />
@@ -419,12 +443,13 @@ function CreateTerm({ subject, axis }: { subject: TaxonomySubject; axis: Taxonom
  * contexts — and it needs no cast, which a generic over a union of the two would have.
  */
 function LabelPair() {
+  const { tr } = useDashboardIntl();
   return (
     <div className="grid gap-4 md:grid-cols-2">
-      <FormInput<TaxonomyLabelValues> name="labelEn" label="Label · English" required />
+      <FormInput<TaxonomyLabelValues> name="labelEn" label={tr('Label · English')} required />
       <FormInput<TaxonomyLabelValues>
         name="labelFa"
-        label="Label · Persian"
+        label={tr('Label · Persian')}
         required
         dir="rtl"
         lang="fa"

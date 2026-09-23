@@ -42,9 +42,16 @@ export const contactFormSchema = z
     phone: z.string(),
     phoneHref: z.string().regex(PHONE_HREF_PATTERN, 'Digits only, optionally a leading +.'),
     email: z.email('Enter a valid email address.'),
-    press: z.email('Enter a valid email address.'),
-    lat: z.string().regex(DECIMAL_PATTERN, 'Enter a decimal, e.g. 35.8112.'),
-    lng: z.string().regex(DECIMAL_PATTERN, 'Enter a decimal, e.g. 51.4383.'),
+    // Optional: the contact page hides a blank press line and a blank "Find us" block.
+    press: z.union([z.literal(''), z.email('Enter a valid email address.')]),
+    lat: z.union([
+      z.literal(''),
+      z.string().regex(DECIMAL_PATTERN, 'Enter a decimal, e.g. 35.8112.'),
+    ]),
+    lng: z.union([
+      z.literal(''),
+      z.string().regex(DECIMAL_PATTERN, 'Enter a decimal, e.g. 51.4383.'),
+    ]),
 
     addressEn: z.string(),
     addressFa: z.string(),

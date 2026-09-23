@@ -42,6 +42,7 @@ import { Button } from '@/common/components/ds';
 import { applyFieldErrors } from '@/common/hooks/applyFieldErrors';
 import { fieldErrors, mapError, type NormalizedError } from '@/common/errors';
 import type { ActionResult } from '@/common/services/action-result';
+import { useDashboardIntl } from '../i18n/DashboardIntlProvider';
 import { ResultRegion } from './ResultRegion';
 
 export interface RecordFormProps<TValues extends FieldValues, TData> {
@@ -98,6 +99,7 @@ export function RecordForm<TValues extends FieldValues, TData>({
   actions,
   children,
 }: RecordFormProps<TValues, TData>) {
+  const { tr } = useDashboardIntl();
   const [success, setSuccess] = useState<string | null>(null);
   const [error, setError] = useState<NormalizedError | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -175,7 +177,7 @@ export function RecordForm<TValues extends FieldValues, TData>({
         {children}
 
         <div className="flex flex-wrap items-center gap-3 border-t border-rule pt-6">
-          <FormButton allowPristine={allowPristine}>{submitLabel}</FormButton>
+          <FormButton allowPristine={allowPristine}>{tr(submitLabel)}</FormButton>
           {actions}
         </div>
       </form>

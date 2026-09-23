@@ -13,34 +13,37 @@ import { NAV } from '@/common/constants/site';
 import { getIntl } from '@/common/i18n';
 import { listIndexCardRows } from '@/common/services/index-card-service';
 import {
+  getDashboardIntl,
   IndexCardListScreen,
   requireDashboardSession,
   type IndexCardListRow,
 } from '@/modules/dashboard';
 
-export const metadata: Metadata = {
-  title: 'Index cards',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { tr } = await getDashboardIntl();
+  return { title: tr('Index cards') };
+}
 
 export default async function DashboardIndexCardsPage() {
   await requireDashboardSession();
 
   const rows = await listIndexCardRows();
   const byId = new Map(rows.map(row => [row.sectionId, row]));
-  const { t } = getIntl('en');
+  const intl = await getDashboardIntl();
+  const { t } = getIntl(intl.locale);
 
   const cards: IndexCardListRow[] = NAV.map(section => {
     const row = byId.get(section.id);
     return {
       sectionId: section.id,
       path: section.path,
-      title: row?.titleEn ?? '',
-      caption: row?.captionEn ?? '',
+      title: (intl.isRTL ? row?.titleFa : row?.titleEn) ?? '',
+      caption: (intl.isRTL ? row?.captionFa : row?.captionEn) ?? '',
       fallbackTitle: t(section.labelKey),
       fallbackCaption: t(section.captionKey),
       hasImage: Boolean(row?.coverImage),
     };
   });
 
-  return <IndexCardListScreen rows={cards} />;
+  return <IndexCardListScreen rows={cards} intl={intl} />;
 }

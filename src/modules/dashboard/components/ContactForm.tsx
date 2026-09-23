@@ -20,6 +20,7 @@ import { LocaleFieldPair } from './LocaleFieldPair';
 import { ImageUploadField } from './ImageUploadField';
 import { GalleryField } from './GalleryField';
 import { RepeatableGroupField } from './RepeatableGroupField';
+import { useDashboardIntl } from '../i18n/DashboardIntlProvider';
 
 const SOCIAL_COLUMNS = [
   { key: 'name', label: 'Platform' },
@@ -32,13 +33,14 @@ export interface ContactFormProps {
 
 export function ContactForm({ contact }: ContactFormProps) {
   const router = useRouter();
+  const { tr } = useDashboardIntl();
 
   return (
     <div className="flex max-w-[64rem] flex-col gap-8">
       <header className="flex flex-col gap-1">
-        <h1 className="text-fs-xl tracking-tight-kavan text-t-hi uppercase">Contact</h1>
+        <h1 className="text-fs-xl tracking-tight-kavan text-t-hi uppercase">{tr('Contact')}</h1>
         <p className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">
-          contact · one record, saved as a whole
+          contact · {tr('one record, saved as a whole')}
         </p>
       </header>
 
@@ -46,24 +48,25 @@ export function ContactForm({ contact }: ContactFormProps) {
         resolver={zodResolver(contactFormSchema)}
         defaultValues={toContactFormValues(contact)}
         fields={CONTACT_FORM_FIELDS}
-        submitLabel="Save changes"
-        successMessage="Saved. /contact is already showing it, in both languages."
+        submitLabel={tr('Save changes')}
+        successMessage={tr('Saved. /contact is already showing it, in both languages.')}
         resetToSubmitted
         onSave={values => updateContactAction(values)}
         onSaved={() => router.refresh()}
       >
         <section className="flex flex-col gap-5">
           <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">
-            Address block — shared, not per-locale
+            {tr('Address block — shared, not per-locale')}
           </h2>
           <p className="text-fs-xs tracking-flat-kavan text-t-xlo">
-            A postcode or an email address translated per locale is a second value that can drift
-            from the real one, so these six are one column each.
+            {tr(
+              'A postcode or an email address translated per locale is a second value that can drift from the real one, so these six are one column each.',
+            )}
           </p>
 
           <div className="grid gap-4 md:grid-cols-2">
-            <FormInput<ContactFormValues> name="postcode" label="Postcode" />
-            <FormInput<ContactFormValues> name="phone" label="Phone (display)" />
+            <FormInput<ContactFormValues> name="postcode" label={tr('Postcode')} />
+            <FormInput<ContactFormValues> name="phone" label={tr('Phone (display)')} />
             {/*
               THESE FIVE ARE MARKED REQUIRED BECAUSE THE SCHEMA REQUIRES THEM, and until
               prompt 14's label-versus-schema sweep none of them said so. Each carries a
@@ -75,22 +78,37 @@ export function ContactForm({ contact }: ContactFormProps) {
             */}
             <FormInput<ContactFormValues>
               name="phoneHref"
-              label="Phone (tel: target)"
+              dir="ltr"
+              label={tr('Phone (tel: target)')}
               required
-              description="Digits only, optionally a leading +."
+              description={tr('Digits only, optionally a leading +.')}
               classNames={{ input: 'font-mono' }}
             />
-            <FormInput<ContactFormValues> name="email" label="Email" type="email" required />
-            <FormInput<ContactFormValues> name="press" label="Press email" type="email" required />
+            <FormInput<ContactFormValues>
+              name="email"
+              dir="ltr"
+              label={tr('Email')}
+              type="email"
+              required
+            />
+            <FormInput<ContactFormValues>
+              name="press"
+              dir="ltr"
+              label={tr('Press email')}
+              type="email"
+              required
+            />
             <FormInput<ContactFormValues>
               name="lat"
-              label="Latitude"
+              dir="ltr"
+              label={tr('Latitude')}
               required
               classNames={{ input: 'font-mono' }}
             />
             <FormInput<ContactFormValues>
               name="lng"
-              label="Longitude"
+              dir="ltr"
+              label={tr('Longitude')}
               required
               classNames={{ input: 'font-mono' }}
             />
@@ -99,18 +117,18 @@ export function ContactForm({ contact }: ContactFormProps) {
 
         <section className="flex flex-col gap-6 border-t border-rule pt-8">
           <div className="flex flex-col gap-1">
-            <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">Content</h2>
+            <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">{tr('Content')}</h2>
             <p className="text-fs-xs tracking-flat-kavan text-t-xlo">
-              English on the left, Persian on the right. Nothing is filled in from the English any
-              more: since prompt 14 a Persian field left empty is stored empty, and a field marked
-              with an asterisk is required in both languages.
+              {tr(
+                'English on the left, Persian on the right. Nothing is filled in from the English any more: since prompt 14 a Persian field left empty is stored empty, and a field marked with an asterisk is required in both languages.',
+              )}
             </p>
           </div>
 
           {CONTACT_LOCALE_FIELDS.map(field => (
             <LocaleFieldPair<ContactFormValues>
               key={field.en}
-              label={field.label}
+              label={tr(field.label)}
               en={field.en}
               fa={field.fa}
               multiline={field.multiline}
@@ -121,57 +139,63 @@ export function ContactForm({ contact }: ContactFormProps) {
 
         <section className="flex flex-col gap-6 border-t border-rule pt-8">
           <div className="flex flex-col gap-1">
-            <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">Photographs</h2>
+            <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">
+              {tr('Photographs')}
+            </h2>
             <p className="text-fs-xs tracking-flat-kavan text-t-xlo">
-              New in prompt 14: this page had no pictures of its own at all, only two generated
-              drawings seeded from fixed strings. The COVER fills the band across the top, the first
-              GALLERY image fills the site-plan slot beside the address, and the rest render in a
-              band below it. Empty is a normal state — those boxes simply stay empty.
+              {tr(
+                'New in prompt 14: this page had no pictures of its own at all, only two generated drawings seeded from fixed strings. The COVER fills the band across the top, the first GALLERY image fills the site-plan slot beside the address, and the rest render in a band below it. Empty is a normal state — those boxes simply stay empty.',
+              )}
             </p>
           </div>
 
           <ImageUploadField<ContactFormValues>
             name="coverImage"
-            label="Cover image"
-            itemLabel="cover"
-            description="The band across the top of /contact."
+            label={tr('Cover image')}
+            itemLabel={tr('cover')}
+            description={tr('The band across the top of /contact.')}
           />
 
           <LocaleFieldPair<ContactFormValues>
-            label="Cover description"
+            label={tr('Cover description')}
             en="coverAltEn"
             fa="coverAltFa"
             requiredWithImage="coverImage"
-            description="What the photograph shows — read aloud in place of it. Required once there is a cover."
+            description={tr(
+              'What the photograph shows — read aloud in place of it. Required once there is a cover.',
+            )}
           />
 
           <GalleryField<ContactFormValues>
             name="gallery"
-            label="Gallery"
-            description="In this order — the first image fills the site-plan slot beside the address, the rest are a band below it. Drag a row by its handle to reorder, or focus the handle and use the arrow keys. The order is saved with the record."
+            label={tr('Gallery')}
+            description={tr(
+              'In this order — the first image fills the site-plan slot beside the address, the rest are a band below it. Drag a row by its handle to reorder, or focus the handle and use the arrow keys. The order is saved with the record.',
+            )}
           />
         </section>
 
         <section className="flex flex-col gap-6 border-t border-rule pt-8">
-          <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">Socials</h2>
+          <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">{tr('Socials')}</h2>
           <p className="text-fs-xs tracking-flat-kavan text-t-xlo">
-            Rendered as text, not links — the record carries a platform name and a handle but no
-            URL, and a guessed link can go somewhere wrong.
+            {tr(
+              'Rendered as text, not links — the record carries a platform name and a handle but no URL, and a guessed link can go somewhere wrong.',
+            )}
           </p>
           <div className="grid gap-4 md:grid-cols-2">
             <RepeatableGroupField<ContactFormValues>
               name="socialsEn"
-              label="Socials · English"
+              label={tr('Socials · English')}
               columns={SOCIAL_COLUMNS}
               emptyRow={{ name: '', handle: '' }}
-              itemLabel="Social"
+              itemLabel={tr('Social')}
             />
             <RepeatableGroupField<ContactFormValues>
               name="socialsFa"
-              label="Socials · Persian"
+              label={tr('Socials · Persian')}
               columns={SOCIAL_COLUMNS}
               emptyRow={{ name: '', handle: '' }}
-              itemLabel="Social"
+              itemLabel={tr('Social')}
               dir="rtl"
               lang="fa"
             />

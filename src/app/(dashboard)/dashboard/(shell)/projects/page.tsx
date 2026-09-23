@@ -13,11 +13,12 @@
 import type { Metadata } from 'next';
 import { listProjectRows } from '@/common/services/project-service';
 import { getTaxonomyUsage, listTaxonomyRows } from '@/common/services/taxonomy-service';
-import { ProjectListScreen, requireDashboardSession } from '@/modules/dashboard';
+import { getDashboardIntl, ProjectListScreen, requireDashboardSession } from '@/modules/dashboard';
 
-export const metadata: Metadata = {
-  title: 'Projects',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { tr } = await getDashboardIntl();
+  return { title: tr('Projects') };
+}
 
 type PageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -37,5 +38,13 @@ export default async function DashboardProjectsPage({ searchParams }: PageProps)
     getTaxonomyUsage('project'),
     searchParams,
   ]);
-  return <ProjectListScreen rows={rows} searchParams={params} terms={terms} usage={usage} />;
+  return (
+    <ProjectListScreen
+      rows={rows}
+      searchParams={params}
+      terms={terms}
+      usage={usage}
+      intl={await getDashboardIntl()}
+    />
+  );
 }

@@ -58,6 +58,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useFormContext, type FieldValues, type Path } from 'react-hook-form';
 import { Button } from '@/common/components/ds';
+import { LightboxTrigger } from '@/common/components/lightbox';
 import {
   FormDescription,
   FormField,
@@ -70,6 +71,8 @@ import { IMAGE_ACCEPT_ATTRIBUTE, MAX_UPLOAD_BYTES, mediaUrl } from '@/common/con
 import type { ActionResult } from '@/common/services/action-result';
 import type { UploadedImage } from '@/common/schemas/image';
 import { ResultRegion } from './ResultRegion';
+import { useDashboardIntl } from '../i18n/DashboardIntlProvider';
+import type { DashboardIntl } from '../i18n/translate';
 
 export interface ImageUploadFieldProps<TValues extends FieldValues> {
   /** Holds the stored path as a string; `''` means no image. */
@@ -92,8 +95,10 @@ export function ImageUploadField<TValues extends FieldValues>({
   label,
   description,
   required,
-  itemLabel = 'image',
+  itemLabel: itemLabelProp,
 }: ImageUploadFieldProps<TValues>) {
+  const { tr, num } = useDashboardIntl();
+  const itemLabel = itemLabelProp ?? tr('image');
   const form = useFormContext<TValues>();
   const inputId = useId();
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
@@ -133,7 +138,10 @@ export function ImageUploadField<TValues extends FieldValues>({
             setPhase({
               kind: 'failed',
               error: null,
-              message: `That file is ${formatBytes(file.size)}. The limit is ${formatBytes(MAX_UPLOAD_BYTES)}.`,
+              message: tr('That file is {size}. The limit is {limit}.', {
+                size: formatBytes(file.size, tr),
+                limit: formatBytes(MAX_UPLOAD_BYTES, tr),
+              }),
             });
             return;
           }
@@ -260,20 +268,31 @@ export function ImageUploadField<TValues extends FieldValues>({
                       picture behind a login: routing it through the optimizer would add a
                       re-encode per upload for an image nobody but the editor ever sees. The
                       PUBLIC pages use `next/image`, which is where it earns its cost.
+
+                      The STORED image opens in the screen's lightbox, in one set with every
+                      other preview on the form. A local preview mid-upload does not: it is
+                      a blob URL for a file the server has not accepted yet.
                     */
-                    // eslint-disable-next-line @next/next/no-img-element -- admin-only preview; see above
-                    <img
+                    <LightboxTrigger
                       src={preview}
-                      alt=""
-                      className="size-full object-cover"
-                      // The stored preview is a fresh URL per upload and is `immutable`, so
-                      // there is nothing to bust; this only stops a browser reusing a
-                      // decoded frame across a replace.
-                      key={preview}
-                    />
+                      alt={itemLabel}
+                      label={tr('View {item} larger', { item: itemLabel })}
+                      enabled={!uploading}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element -- admin-only preview; see above */}
+                      <img
+                        src={preview}
+                        alt=""
+                        className="size-full object-cover"
+                        // The stored preview is a fresh URL per upload and is `immutable`, so
+                        // there is nothing to bust; this only stops a browser reusing a
+                        // decoded frame across a replace.
+                        key={preview}
+                      />
+                    </LightboxTrigger>
                   ) : (
                     <span className="flex size-full items-center justify-center text-fs-xs tracking-mid-kavan text-t-xlo uppercase">
-                      No {itemLabel}
+                      {tr('No {item}', { item: itemLabel })}
                     </span>
                   )}
                 </div>
@@ -301,18 +320,24 @@ export function ImageUploadField<TValues extends FieldValues>({
                     htmlFor={inputId}
                     className="inline-flex h-control cursor-pointer items-center border border-rule px-4 text-fs-xs tracking-mid-kavan text-t-md uppercase transition-colors duration-[var(--d-xs)] ease-out-kavan peer-focus-visible:outline-1 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-a-1 peer-disabled:cursor-not-allowed peer-disabled:opacity-disabled hover:border-rule-md hover:text-t-hi"
                   >
-                    {storedPath ? `Replace ${itemLabel}` : `Choose ${itemLabel}`}
+                    {storedPath
+                      ? tr('Replace {item}', { item: itemLabel })
+                      : tr('Choose {item}', { item: itemLabel })}
                   </label>
 
                   {storedPath && !uploading && (
                     <Button variant="ghost" size="sm" type="button" onClick={clear}>
-                      Remove
+                      {tr('Remove')}
                     </Button>
                   )}
 
                   <p className="text-fs-xs tracking-flat-kavan text-t-xlo">
-                    Drop a file here, or use the button. JPEG, PNG, WebP, AVIF or GIF, up to{' '}
-                    {formatBytes(MAX_UPLOAD_BYTES)}.
+                    {tr(
+                      'Drop a file here, or use the button. JPEG, PNG, WebP, AVIF or GIF, up to {limit}.',
+                      {
+                        limit: formatBytes(MAX_UPLOAD_BYTES, tr),
+                      },
+                    )}
                   </p>
 
                   {uploading && (
@@ -326,10 +351,10 @@ export function ImageUploadField<TValues extends FieldValues>({
                         className="h-1 w-32"
                         max={100}
                         value={phase.percent}
-                        aria-label={`Uploading ${itemLabel}`}
+                        aria-label={tr('Uploading {item}', { item: itemLabel })}
                       />
                       <span aria-hidden className="text-fs-xs text-t-xlo">
-                        {phase.percent}%
+                        {num(phase.percent)}%
                       </span>
                     </div>
                   )}
@@ -352,7 +377,10 @@ export function ImageUploadField<TValues extends FieldValues>({
 }
 
 /** `8388608` -> `8 MB`. One decimal below 10 MB, because "8.4 MB" is more use than "8 MB". */
-function formatBytes(bytes: number): string {
+function formatBytes(bytes: number, tr: DashboardIntl['tr']): string {
   const megabytes = bytes / (1024 * 1024);
-  return megabytes < 10 ? `${Math.round(megabytes * 10) / 10} MB` : `${Math.round(megabytes)} MB`;
+  const value = megabytes < 10 ? Math.round(megabytes * 10) / 10 : Math.round(megabytes);
+  // Through `tr` so the unit is a word in the interface's script: a Latin "MB" beside
+  // Persian digits is reordered by the bidi algorithm into "MB 8".
+  return tr('{size} MB', { size: value });
 }

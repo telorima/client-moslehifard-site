@@ -10,11 +10,12 @@
  */
 import type { Metadata } from 'next';
 import { listProjectRows } from '@/common/services/project-service';
-import { DashboardOverview, requireDashboardSession } from '@/modules/dashboard';
+import { DashboardOverview, getDashboardIntl, requireDashboardSession } from '@/modules/dashboard';
 
-export const metadata: Metadata = {
-  title: 'Overview',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { tr } = await getDashboardIntl();
+  return { title: tr('Overview') };
+}
 
 export default async function DashboardPage() {
   // BEFORE the read, not beside it. The layout's gate runs concurrently with this
@@ -22,5 +23,5 @@ export default async function DashboardPage() {
   await requireDashboardSession();
 
   const rows = await listProjectRows();
-  return <DashboardOverview projectCount={rows.length} />;
+  return <DashboardOverview projectCount={rows.length} intl={await getDashboardIntl()} />;
 }

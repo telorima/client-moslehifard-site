@@ -67,6 +67,7 @@ import {
 import type { GalleryFormItem } from '../schemas/image';
 import { ImageUploadField } from './ImageUploadField';
 import { SortableDragHandle, SortableList } from './SortableList';
+import { useDashboardIntl } from '../i18n/DashboardIntlProvider';
 
 export interface GalleryFieldProps<TValues extends FieldValues> {
   name: Path<TValues>;
@@ -81,6 +82,7 @@ export function GalleryField<TValues extends FieldValues>({
   label,
   description,
 }: GalleryFieldProps<TValues>) {
+  const { tr } = useDashboardIntl();
   const form = useFormContext<TValues>();
   const { fields, append, remove, move } = useFieldArray({
     control: form.control,
@@ -99,14 +101,14 @@ export function GalleryField<TValues extends FieldValues>({
           <div className="flex flex-col gap-4">
             {fields.length === 0 && (
               <p className="text-fs-xs tracking-flat-kavan text-t-xlo">
-                No images yet. The page shows no pictures until one is added.
+                {tr('No images yet. The page shows no pictures until one is added.')}
               </p>
             )}
 
             <SortableList<string>
               id={`gallery-${String(name)}`}
               variant="block"
-              itemNoun="image"
+              itemNoun={tr('image')}
               // `move` straight through: the field array IS the list, so there is no
               // optimistic copy to keep and nothing to reconcile against.
               commit={{ to: 'form', move: (from, to) => move(from, to) }}
@@ -114,13 +116,13 @@ export function GalleryField<TValues extends FieldValues>({
                 id: field.id,
                 // Names the POSITION, because every row here is otherwise identical to
                 // anyone navigating by control — a gallery row has no title of its own.
-                name: `image ${index + 1}`,
+                name: tr('image {number}', { number: index + 1 }),
                 className: 'flex flex-col gap-3 border border-rule bg-s-1 p-3',
                 children: (
                   <>
                     <div className="flex items-center justify-between gap-3">
                       <p className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">
-                        Image {index + 1}
+                        {tr('Image {number}', { number: index + 1 })}
                       </p>
                       <div className="flex items-center gap-1">
                         <SortableDragHandle />
@@ -129,17 +131,17 @@ export function GalleryField<TValues extends FieldValues>({
                           size="sm"
                           type="button"
                           onClick={() => remove(index)}
-                          aria-label={`Remove image ${index + 1}`}
+                          aria-label={tr('Remove image {number}', { number: index + 1 })}
                         >
-                          Remove
+                          {tr('Remove')}
                         </Button>
                       </div>
                     </div>
 
                     <ImageUploadField<TValues>
                       name={`${name}.${index}.path` as Path<TValues>}
-                      label={`Image ${index + 1} file`}
-                      itemLabel="image"
+                      label={tr('Image {number} file', { number: index + 1 })}
+                      itemLabel={tr('image')}
                       // Unconditional: a gallery row with no path fails its own schema. The
                       // DESCRIPTIONS below are the conditional pair.
                       required
@@ -154,12 +156,12 @@ export function GalleryField<TValues extends FieldValues>({
                     <div className="grid gap-3 md:grid-cols-2">
                       <GalleryAltInput<TValues>
                         name={`${name}.${index}.altEn` as Path<TValues>}
-                        label="Description · English"
+                        label={tr('Description · English')}
                         imagePath={`${name}.${index}.path` as Path<TValues>}
                       />
                       <GalleryAltInput<TValues>
                         name={`${name}.${index}.altFa` as Path<TValues>}
-                        label="Description · Persian"
+                        label={tr('Description · Persian')}
                         imagePath={`${name}.${index}.path` as Path<TValues>}
                         dir="rtl"
                         lang="fa"
@@ -178,7 +180,7 @@ export function GalleryField<TValues extends FieldValues>({
             onClick={() => append(EMPTY_ROW as never)}
             className="self-start"
           >
-            Add image
+            {tr('Add image')}
           </Button>
 
           {/* Carries a server 422 about any row: `z.flattenError` collapses
@@ -227,6 +229,7 @@ function GalleryAltInput<TValues extends FieldValues>({
   dir?: 'rtl';
   lang?: string;
 }) {
+  const { tr } = useDashboardIntl();
   const form = useFormContext<TValues>();
   const inputId = useId();
   const error = form.getFieldState(name, form.formState).error;
@@ -245,12 +248,14 @@ function GalleryAltInput<TValues extends FieldValues>({
         id={inputId}
         dir={dir}
         lang={lang}
-        placeholder={dir === 'rtl' ? 'Persian description' : 'English description'}
+        placeholder={dir === 'rtl' ? tr('Persian description') : tr('English description')}
         aria-invalid={Boolean(error)}
         classNames={{ input: dir === 'rtl' ? 'text-end' : undefined }}
       />
       {error?.message && (
-        <span className="text-fs-xs tracking-flat-kavan text-danger">{String(error.message)}</span>
+        <span className="text-fs-xs tracking-flat-kavan text-danger">
+          {tr(String(error.message))}
+        </span>
       )}
     </div>
   );

@@ -32,11 +32,43 @@
 import { redirect } from 'next/navigation';
 import { SIGN_IN_PATH } from '@/common/config/private-routes';
 import { readSession } from '@/common/services/session';
-import { DashboardShell } from '@/modules/dashboard';
+import { LightboxGroup } from '@/common/components/lightbox';
+import { DashboardIntlProvider, DashboardShell, getDashboardIntl } from '@/modules/dashboard';
 
 export default async function DashboardShellLayout({ children }: { children: React.ReactNode }) {
   const session = await readSession();
   if (session.status !== 'valid') redirect(SIGN_IN_PATH);
 
-  return <DashboardShell>{children}</DashboardShell>;
+  const { locale, tr } = await getDashboardIntl();
+
+  // One lightbox per screen: every stored upload preview on a form — the cover and each
+  // gallery row — opens larger, with previous and next across all of them. Its labels are
+  // the library's own English keys, translated like every other dashboard string.
+  return (
+    <DashboardIntlProvider locale={locale}>
+      <DashboardShell>
+        <LightboxGroup
+          counterSeparator={tr('of')}
+          labels={{
+            Lightbox: tr('Image viewer'),
+            'Photo gallery': tr('Photographs'),
+            Previous: tr('Previous'),
+            Next: tr('Next'),
+            Close: tr('Close'),
+            Slide: tr('Image'),
+            Carousel: tr('Image carousel'),
+            '{index} of {total}': `{index} ${tr('of')} {total}`,
+            'Zoom in': tr('Zoom in'),
+            'Zoom out': tr('Zoom out'),
+            'Enter Fullscreen': tr('Enter full screen'),
+            'Exit Fullscreen': tr('Exit full screen'),
+            Thumbnails: tr('Thumbnails'),
+            Caption: tr('Caption'),
+          }}
+        >
+          {children}
+        </LightboxGroup>
+      </DashboardShell>
+    </DashboardIntlProvider>
+  );
 }

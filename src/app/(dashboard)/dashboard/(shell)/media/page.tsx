@@ -3,11 +3,12 @@
 import type { Metadata } from 'next';
 import { listMediaRows } from '@/common/services/media-service';
 import { getTaxonomyUsage, listTaxonomyRows } from '@/common/services/taxonomy-service';
-import { MediaListScreen, requireDashboardSession } from '@/modules/dashboard';
+import { getDashboardIntl, MediaListScreen, requireDashboardSession } from '@/modules/dashboard';
 
-export const metadata: Metadata = {
-  title: 'Media',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { tr } = await getDashboardIntl();
+  return { title: tr('Media') };
+}
 
 type PageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -20,5 +21,13 @@ export default async function DashboardMediaPage({ searchParams }: PageProps) {
     getTaxonomyUsage('media'),
     searchParams,
   ]);
-  return <MediaListScreen rows={rows} searchParams={params} terms={terms} usage={usage} />;
+  return (
+    <MediaListScreen
+      rows={rows}
+      searchParams={params}
+      terms={terms}
+      usage={usage}
+      intl={await getDashboardIntl()}
+    />
+  );
 }

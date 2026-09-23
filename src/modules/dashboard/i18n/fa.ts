@@ -1,0 +1,509 @@
+// src/modules/dashboard/i18n/fa.ts
+/**
+ * The dashboard in Persian, keyed by its English (see `./translate.ts` for why).
+ *
+ * THREE KINDS OF ENTRY, in this order:
+ *  1. Interface copy — every literal the dashboard passes to `tr('…')`. The coverage test
+ *     (`../__tests__/fa-coverage.test.ts`) fails on any literal missing here.
+ *  2. Words the dashboard reads out of DATA rather than writing inline: section names and
+ *     summaries from `lib/areas.ts`, field labels from the form schemas, axis names. The
+ *     coverage test imports those arrays and checks each one too.
+ *  3. Messages written by code the dashboard only DISPLAYS — Zod messages from the schemas,
+ *     refusals from the Server Actions and `/api/uploads`, `mapError`'s defaults. Fixed ones
+ *     are exact entries; ones with a value inside are in `FA_PATTERNS` below.
+ *
+ * A placeholder such as `{name}` must survive into the Persian, since `tr` fills it after
+ * the lookup. Terms used throughout, kept consistent on purpose: project پروژه, design work
+ * اثر طراحی, media entry مدخل رسانه, slug نامک, term گزینه, axis محور, cover image تصویر
+ * کاور, description (alt text) توضیح.
+ */
+
+export const FA: Readonly<Record<string, string>> = {
+  /* ── The shell, sign-in, overview ──────────────────────────────────────────────── */
+  Dashboard: 'داشبورد',
+  Overview: 'نمای کلی',
+  'Content areas': 'بخش‌های محتوا',
+  'Not built yet': 'هنوز ساخته نشده',
+  soon: 'به‌زودی',
+  'Signed in as': 'وارد شده به‌عنوان',
+  administrator: 'مدیر',
+  'Sign out': 'خروج',
+  'Sign in': 'ورود',
+  Language: 'زبان',
+  Password: 'رمز عبور',
+  'There is one administrator account. The password is set by whoever deploys the site, in {variable}.':
+    'این داشبورد یک حساب مدیر دارد. رمز عبور را کسی که سایت را راه‌اندازی می‌کند در {variable} تعیین می‌کند.',
+  'That password is not correct.': 'رمز عبور درست نیست.',
+  'Too many failed attempts. Wait a few minutes and try again.':
+    'تلاش‌های ناموفق زیادی انجام شده است. چند دقیقه صبر کنید و دوباره امتحان کنید.',
+  '{count} projects in the archive': '{count} پروژه در آرشیو',
+  'Saving here purges the public site’s cache for exactly the records that changed, so a change is visible at its public URL immediately — no rebuild, no deploy.':
+    'ذخیره در این‌جا حافظهٔ پنهان سایت عمومی را فقط برای همان رکوردهایی که تغییر کرده‌اند پاک می‌کند؛ پس هر تغییر بی‌درنگ در نشانی عمومی‌اش دیده می‌شود، بدون ساخت یا استقرار دوباره.',
+  'This screen could not be loaded': 'این صفحه بارگذاری نشد',
+  'Try again': 'دوباره امتحان کنید',
+  digest: 'کد پیگیری',
+  'Back to the dashboard': 'بازگشت به داشبورد',
+
+  /* ── Content areas (`lib/areas.ts`) ────────────────────────────────────────────── */
+  'Index cards': 'کارت‌های صفحهٔ اصلی',
+  Projects: 'پروژه‌ها',
+  Design: 'طراحی',
+  Media: 'رسانه',
+  Studio: 'استودیو',
+  Contact: 'تماس',
+  Messages: 'پیام‌ها',
+  'The columns of the front page: what each one says, in both languages, and the picture behind it.':
+    'ستون‌های صفحهٔ اصلی: متن هر کدام به هر دو زبان، و تصویری که پشت آن است.',
+  'The archive, 2013–2025. Title, blurb, description, location and client in both languages.':
+    'آرشیو پروژه‌ها. عنوان، معرفی کوتاه، توضیحات، مکان و کارفرما به هر دو زبان.',
+  'Objects, marks and details — the design works shown at /design.':
+    'اشیا، نشان‌ها و جزئیات — آثار طراحی که در /design نمایش داده می‌شوند.',
+  'Publications, awards, lectures and exhibitions.': 'انتشارات، جوایز، سخنرانی‌ها و نمایشگاه‌ها.',
+  'The editorial block: manifesto, founders, team, alumni and awards. One record.':
+    'بخش معرفی: بیانیه، بنیان‌گذاران، تیم، همکاران پیشین و جوایز. یک رکورد.',
+  'The contact page’s own content — address, hours, careers, socials. One record.':
+    'محتوای صفحهٔ تماس — نشانی، ساعت کاری، همکاری، شبکه‌های اجتماعی. یک رکورد.',
+  'The inbox. Everything a stranger has sent through the public form.':
+    'صندوق پیام‌ها. هر آنچه بازدیدکنندگان از فرم عمومی فرستاده‌اند.',
+
+  /* ── Shared form and list vocabulary ───────────────────────────────────────────── */
+  English: 'انگلیسی',
+  Persian: 'فارسی',
+  Save: 'ذخیره',
+  'Save changes': 'ذخیرهٔ تغییرات',
+  'Saved.': 'ذخیره شد.',
+  'Saved. The public site is already showing it.':
+    'ذخیره شد. سایت عمومی هم‌اکنون آن را نشان می‌دهد.',
+  Cancel: 'انصراف',
+  Edit: 'ویرایش',
+  Delete: 'حذف',
+  Close: 'بستن',
+  Remove: 'حذف',
+  Actions: 'عملیات',
+  Title: 'عنوان',
+  Slug: 'نامک',
+  Year: 'سال',
+  Status: 'وضعیت',
+  Scale: 'مقیاس',
+  Type: 'نوع',
+  Types: 'نوع‌ها',
+  Category: 'دسته',
+  Area: 'مساحت',
+  Order: 'ترتیب',
+  Project: 'پروژه',
+  Record: 'رکورد',
+  Content: 'محتوا',
+  Photographs: 'عکس‌ها',
+  Team: 'تیم',
+  Facts: 'مشخصات',
+  Gallery: 'گالری',
+  'Cover image': 'تصویر کاور',
+  'Cover description': 'توضیح تصویر کاور',
+  'new record': 'رکورد جدید',
+  cover: 'کاور',
+  image: 'تصویر',
+  picture: 'تصویر',
+  Image: 'تصویر',
+  Item: 'مورد',
+  Row: 'ردیف',
+  Fact: 'مشخصه',
+  'Team member': 'عضو تیم',
+  Key: 'عنوان',
+  Value: 'مقدار',
+  Platform: 'پلتفرم',
+  Handle: 'شناسه',
+  Social: 'شبکهٔ اجتماعی',
+  'Team · English': 'تیم · انگلیسی',
+  'Team · Persian': 'تیم · فارسی',
+  'Facts · English': 'مشخصات · انگلیسی',
+  'Facts · Persian': 'مشخصات · فارسی',
+  'Socials · English': 'شبکه‌های اجتماعی · انگلیسی',
+  'Socials · Persian': 'شبکه‌های اجتماعی · فارسی',
+  'Label · English': 'برچسب · انگلیسی',
+  'Label · Persian': 'برچسب · فارسی',
+  'Description · English': 'توضیح · انگلیسی',
+  'Description · Persian': 'توضیح · فارسی',
+  'English description': 'توضیح انگلیسی',
+  'Persian description': 'توضیح فارسی',
+  'Changing this moves the public URL. The old one stops resolving.':
+    'تغییر این مقدار نشانی عمومی را جابه‌جا می‌کند و نشانی قبلی دیگر کار نمی‌کند.',
+  'Lowercase words separated by single hyphens. It becomes the public URL.':
+    'کلمه‌های لاتین با حروف کوچک که با یک خط تیره از هم جدا شده‌اند. نشانی عمومی از همین ساخته می‌شود.',
+  'English on the left, Persian on the right. A field marked with an asterisk is required in BOTH languages: since prompt 14 an empty Persian field is a refusal, not a silent copy of the English one.':
+    'انگلیسی در یک سو و فارسی در سوی دیگر. فیلدی که ستاره دارد در هر دو زبان الزامی است: فیلد فارسی خالی پذیرفته نمی‌شود و دیگر از روی انگلیسی پر نمی‌شود.',
+  'Shown after the cover on the public page, in this order. Drag a row by its handle to reorder — or focus the handle and use the arrow keys. The order is saved with the record.':
+    'در صفحهٔ عمومی پس از کاور و به همین ترتیب نمایش داده می‌شود. برای جابه‌جایی، ردیف را از دستگیره‌اش بکشید — یا روی دستگیره فوکوس کنید و از کلیدهای جهت استفاده کنید. ترتیب همراه رکورد ذخیره می‌شود.',
+  'What the photograph shows — read aloud in place of it. Required once there is a cover.':
+    'آنچه عکس نشان می‌دهد — به‌جای عکس خوانده می‌شود. وقتی کاور دارد الزامی است.',
+  'What the photograph shows. Required once there is a cover.':
+    'آنچه عکس نشان می‌دهد. وقتی کاور دارد الزامی است.',
+  'What the image shows. Required once there is a cover.':
+    'آنچه تصویر نشان می‌دهد. وقتی کاور دارد الزامی است.',
+  'Clear the column sort to reorder. Dragging only means something in the archive’s own order.':
+    'برای جابه‌جایی، مرتب‌سازی ستون را بردارید. کشیدن فقط در ترتیب خود آرشیو معنا دارد.',
+  'Clear the column sort to reorder. Dragging only means something in the collection’s own order.':
+    'برای جابه‌جایی، مرتب‌سازی ستون را بردارید. کشیدن فقط در ترتیب خود مجموعه معنا دارد.',
+  '(required)': '(الزامی)',
+  hidden: 'پنهان',
+  'no term': 'بدون گزینه',
+  'no response': 'بدون پاسخ',
+  of: 'از',
+
+  /* Field labels read from the form schemas (`*_LOCALE_FIELDS`). */
+  Address: 'نشانی',
+  Author: 'نویسنده',
+  Blurb: 'معرفی کوتاه',
+  Careers: 'همکاری',
+  City: 'شهر',
+  Client: 'کارفرما',
+  Context: 'زمینه',
+  Country: 'کشور',
+  Description: 'توضیحات',
+  District: 'محله',
+  Excerpt: 'گزیده',
+  Hours: 'ساعت کاری',
+  Location: 'مکان',
+  Materials: 'مصالح',
+  Outlet: 'رسانه',
+  Scope: 'دامنهٔ کار',
+
+  /* ── Delete dialog ──────────────────────────────────────────────────────────────── */
+  'Delete {name}?': '{name} حذف شود؟',
+  'This removes the {kind} from the database and from the public site immediately. It cannot be undone.':
+    'این کار {kind} را بی‌درنگ از پایگاه داده و از سایت عمومی حذف می‌کند و برگشت‌پذیر نیست.',
+  'That record no longer exists. Close this and refresh the list.':
+    'این رکورد دیگر وجود ندارد. این پنجره را ببندید و فهرست را تازه کنید.',
+  'Your session has expired. Reload the page and sign in again.':
+    'نشست شما منقضی شده است. صفحه را دوباره بارگذاری کنید و دوباره وارد شوید.',
+  project: 'پروژه',
+  'design work': 'اثر طراحی',
+  'media entry': 'مدخل رسانه',
+  message: 'پیام',
+  term: 'گزینه',
+
+  /* ── Projects ───────────────────────────────────────────────────────────────────── */
+  'New project': 'پروژهٔ جدید',
+  'Create project': 'ایجاد پروژه',
+  'Project created.': 'پروژه ایجاد شد.',
+  'projects · both languages on one form': 'projects · هر دو زبان در یک فرم',
+  'Projects, with their taxonomy and archive position':
+    'پروژه‌ها، با دسته‌بندی و جایگاهشان در آرشیو',
+  'No project matches those filters.': 'هیچ پروژه‌ای با این فیلترها مطابقت ندارد.',
+  'No projects yet. Seed the database, or create one.':
+    'هنوز پروژه‌ای نیست. پایگاه داده را مقداردهی کنید یا یک پروژه بسازید.',
+  Search: 'جستجو',
+  'Slug, English title, or Persian title': 'نامک، عنوان انگلیسی یا عنوان فارسی',
+  Any: 'همه',
+  Apply: 'اعمال',
+  Clear: 'پاک کردن',
+  '{total} projects': '{total} پروژه',
+  '{matched} of {total} projects': '{matched} از {total} پروژه',
+  'Free text, as it appears on the public page — “1,450 m²”.':
+    'متن آزاد، همان‌طور که در صفحهٔ عمومی دیده می‌شود — «۱٬۴۵۰ مترمربع».',
+  'A project can carry more than one. These drive the public filter rail, and the list of them is editable in the taxonomy panel above the project list.':
+    'هر پروژه می‌تواند بیش از یک نوع داشته باشد. فیلترهای سایت عمومی از همین‌ها ساخته می‌شوند و فهرستشان در بخش دسته‌بندی بالای فهرست پروژه‌ها قابل ویرایش است.',
+  'Optional, and empty is a normal state — a project with no photographs simply shows none. A description is required in both languages for every image you do add: it is what a reader who cannot see the photograph gets instead, and the Persian one is not filled in from the English, because a Persian screen reader would read out an English sentence.':
+    'اختیاری است و خالی بودن حالتی عادی است — پروژهٔ بدون عکس، عکسی نشان نمی‌دهد. برای هر تصویری که اضافه می‌کنید توضیح به هر دو زبان الزامی است: این همان چیزی است که کاربری که عکس را نمی‌بیند به‌جای آن دریافت می‌کند، و توضیح فارسی از روی انگلیسی پر نمی‌شود، چون صفحه‌خوان فارسی جملهٔ انگلیسی را می‌خواند.',
+  'Shown on the project card and as the first plate on its page.':
+    'روی کارت پروژه و به‌عنوان نخستین تصویر در صفحهٔ آن نمایش داده می‌شود.',
+
+  /* ── Design ─────────────────────────────────────────────────────────────────────── */
+  'New design work': 'اثر طراحی جدید',
+  'Create design work': 'ایجاد اثر طراحی',
+  'Design work created.': 'اثر طراحی ایجاد شد.',
+  'objects, marks and details': 'اشیا، نشان‌ها و جزئیات',
+  'Design works, with their taxonomy and collection position':
+    'آثار طراحی، با دسته‌بندی و جایگاهشان در مجموعه',
+  'No design works yet. Seed the database, or create one.':
+    'هنوز اثر طراحی‌ای نیست. پایگاه داده را مقداردهی کنید یا یک اثر بسازید.',
+  'Optional, and empty is a normal state — a work with no photographs simply shows none. Every image you do add needs a description in both languages — the Persian one is not filled in from the English, because it is heard rather than read.':
+    'اختیاری است و خالی بودن حالتی عادی است — اثر بدون عکس، عکسی نشان نمی‌دهد. هر تصویری که اضافه می‌کنید به توضیح به هر دو زبان نیاز دارد — توضیح فارسی از روی انگلیسی پر نمی‌شود، چون شنیده می‌شود نه خوانده.',
+  "Shown on the card and as the first plate on the work's page.":
+    'روی کارت و به‌عنوان نخستین تصویر در صفحهٔ اثر نمایش داده می‌شود.',
+
+  /* ── Media ──────────────────────────────────────────────────────────────────────── */
+  'New media entry': 'مدخل رسانهٔ جدید',
+  'Create media entry': 'ایجاد مدخل رسانه',
+  'Media entry created.': 'مدخل رسانه ایجاد شد.',
+  'publications, awards, lectures and exhibitions': 'انتشارات، جوایز، سخنرانی‌ها و نمایشگاه‌ها',
+  'Media entries, with their taxonomy and collection position':
+    'مدخل‌های رسانه، با دسته‌بندی و جایگاهشان در مجموعه',
+  'No media entries yet. Seed the database, or create one.':
+    'هنوز مدخل رسانه‌ای نیست. پایگاه داده را مقداردهی کنید یا یک مدخل بسازید.',
+  'Related project': 'پروژهٔ مرتبط',
+  '— No related project —': '— بدون پروژهٔ مرتبط —',
+  'Not every entry is about a project — awards and lectures often have none.':
+    'همهٔ مدخل‌ها دربارهٔ یک پروژه نیستند — جوایز و سخنرانی‌ها اغلب پروژه‌ای ندارند.',
+  'Optional, and empty is a normal state — an entry with no photographs simply shows none. A cover and a gallery, the same as a project: an exhibition or a lecture is photographed like anything else. A description is required in both languages for every image you add.':
+    'اختیاری است و خالی بودن حالتی عادی است — مدخل بدون عکس، عکسی نشان نمی‌دهد. یک کاور و یک گالری، همانند پروژه: از نمایشگاه یا سخنرانی هم مثل هر چیز دیگری عکس گرفته می‌شود. برای هر تصویری که اضافه می‌کنید توضیح به هر دو زبان الزامی است.',
+  "Shown on the card and as the first plate on this entry's page.":
+    'روی کارت و به‌عنوان نخستین تصویر در صفحهٔ این مدخل نمایش داده می‌شود.',
+
+  /* ── Index cards ────────────────────────────────────────────────────────────────── */
+  'five records, one per column of the front page': 'پنج رکورد، یکی برای هر ستون صفحهٔ اصلی',
+  'The five columns at {en} and {fa}. You can change what each one says in both languages and put a photograph behind it. The sections themselves — their ids, their URLs and their generated drawings — are fixed in code: the route tree and the shell transition are built on them, so a save here can never take a page off the site.':
+    'پنج ستونِ {en} و {fa}. می‌توانید متن هر کدام را به هر دو زبان تغییر دهید و عکسی پشت آن بگذارید. خود بخش‌ها — شناسه، نشانی و طرح تولیدشده‌شان — در کد ثابت‌اند: ساختار مسیرها و جلوه‌های جابه‌جایی بر پایهٔ آن‌ها ساخته شده، پس ذخیره در این‌جا هرگز صفحه‌ای را از سایت حذف نمی‌کند.',
+  'using the site’s own wording': 'با متن پیش‌فرض سایت',
+  'has a picture': 'دارای تصویر',
+  'one column of the front page': 'یک ستون از صفحهٔ اصلی',
+  'This edits the words and the picture on the column that leads to {path}. The section itself — its id, its URL and its generated drawing — is fixed in code, because the route tree and the shell transition are built on it.':
+    'این‌جا متن و تصویر ستونی را ویرایش می‌کنید که به {path} می‌رود. خود بخش — شناسه، نشانی و طرح تولیدشده‌اش — در کد ثابت است، چون ساختار مسیرها و جلوه‌های جابه‌جایی بر پایهٔ آن ساخته شده است.',
+  'Saved. The front page is already showing it, in both languages.':
+    'ذخیره شد. صفحهٔ اصلی هم‌اکنون آن را به هر دو زبان نشان می‌دهد.',
+  'Back to the five': 'بازگشت به پنج ستون',
+  Words: 'متن',
+  Picture: 'تصویر',
+  'English on the left, Persian on the right. Nothing is filled in from the English — here the column falls back to its own translated wording instead, which is better Persian than the English word would be. The title is required in both languages; the caption is optional in both.':
+    'انگلیسی در یک سو و فارسی در سوی دیگر. چیزی از روی انگلیسی پر نمی‌شود — این‌جا ستون به متن ترجمه‌شدهٔ پیش‌فرض خودش برمی‌گردد که فارسی بهتری از واژهٔ انگلیسی است. عنوان در هر دو زبان الزامی و زیرنویس در هر دو اختیاری است.',
+  Caption: 'زیرنویس',
+  'The word on the column. Empty falls back to “{fallback}”.':
+    'واژهٔ روی ستون. اگر خالی باشد «{fallback}» نمایش داده می‌شود.',
+  'The line under the title, shown on hover on a large screen only — phones and tablets show the title alone. Empty falls back to “{fallback}”.':
+    'سطر زیر عنوان، که فقط روی نمایشگر بزرگ و هنگام نگه‌داشتن نشانگر دیده می‌شود؛ روی گوشی و تبلت فقط عنوان نمایش داده می‌شود. اگر خالی باشد «{fallback}» نمایش داده می‌شود.',
+  'Optional. A column with no picture shows its built-in banner, so the front page is never empty. Either one is shown on hover on a large screen only, never on a phone or a tablet. A description is required in both languages for a picture you do add: it is what a reader who cannot see it gets instead, and the Persian one is not filled in from the English, because a Persian screen reader would read out an English sentence.':
+    'اختیاری. ستون بدون تصویر، بنر پیش‌فرض خودش را نشان می‌دهد تا صفحهٔ اصلی هیچ‌وقت خالی نماند. هر دو فقط روی نمایشگر بزرگ و با نگه‌داشتن نشانگر دیده می‌شوند، نه روی گوشی و تبلت. برای تصویری که اضافه می‌کنید توضیح به هر دو زبان الزامی است: این همان چیزی است که کاربری که تصویر را نمی‌بیند به‌جای آن دریافت می‌کند، و توضیح فارسی از روی انگلیسی پر نمی‌شود، چون صفحه‌خوان فارسی جملهٔ انگلیسی را می‌خواند.',
+  'Column picture': 'تصویر ستون',
+  'Fills the whole column behind the title, cropped to it, under the same vignette as the drawing. Large screens only.':
+    'تمام ستون را پشت عنوان پر می‌کند، به اندازهٔ ستون بریده می‌شود و همان سایه‌روشن طرح روی آن می‌نشیند. فقط روی نمایشگرهای بزرگ.',
+  'Picture description': 'توضیح تصویر',
+  'What the photograph shows — read aloud in place of it. Required once there is a picture.':
+    'آنچه عکس نشان می‌دهد — به‌جای عکس خوانده می‌شود. وقتی تصویر دارد الزامی است.',
+
+  /* ── Contact ────────────────────────────────────────────────────────────────────── */
+  'one record, saved as a whole': 'یک رکورد که یکجا ذخیره می‌شود',
+  'Saved. /contact is already showing it, in both languages.':
+    'ذخیره شد. صفحهٔ /contact هم‌اکنون آن را به هر دو زبان نشان می‌دهد.',
+  'Address block — shared, not per-locale': 'بخش نشانی — مشترک، نه جدا برای هر زبان',
+  'A postcode or an email address translated per locale is a second value that can drift from the real one, so these six are one column each.':
+    'کد پستی یا نشانی ایمیلی که برای هر زبان جدا نوشته شود مقدار دومی است که ممکن است با مقدار واقعی فرق پیدا کند؛ برای همین هر کدام از این شش مورد فقط یک مقدار دارند.',
+  Postcode: 'کد پستی',
+  'Phone (display)': 'تلفن (نمایشی)',
+  'Phone (tel: target)': 'تلفن (برای تماس)',
+  'Digits only, optionally a leading +.': 'فقط رقم، با علامت + در ابتدا در صورت نیاز.',
+  Email: 'ایمیل',
+  'Press email': 'ایمیل رسانه‌ها',
+  Latitude: 'عرض جغرافیایی',
+  Longitude: 'طول جغرافیایی',
+  'English on the left, Persian on the right. Nothing is filled in from the English any more: since prompt 14 a Persian field left empty is stored empty, and a field marked with an asterisk is required in both languages.':
+    'انگلیسی در یک سو و فارسی در سوی دیگر. دیگر چیزی از روی انگلیسی پر نمی‌شود: فیلد فارسی خالی، خالی ذخیره می‌شود و فیلدی که ستاره دارد در هر دو زبان الزامی است.',
+  'New in prompt 14: this page had no pictures of its own at all, only two generated drawings seeded from fixed strings. The COVER fills the band across the top, the first GALLERY image fills the site-plan slot beside the address, and the rest render in a band below it. Empty is a normal state — those boxes simply stay empty.':
+    'کاور نوار بالای صفحه را پر می‌کند، نخستین تصویر گالری جای نقشهٔ موقعیت کنار نشانی را می‌گیرد و بقیه در نواری زیر آن نمایش داده می‌شوند. خالی بودن حالتی عادی است — آن کادرها خالی می‌مانند.',
+  'The band across the top of /contact.': 'نوار بالای صفحهٔ /contact.',
+  'In this order — the first image fills the site-plan slot beside the address, the rest are a band below it. Drag a row by its handle to reorder, or focus the handle and use the arrow keys. The order is saved with the record.':
+    'به همین ترتیب — نخستین تصویر جای نقشهٔ موقعیت کنار نشانی را می‌گیرد و بقیه نواری زیر آن‌اند. برای جابه‌جایی، ردیف را از دستگیره‌اش بکشید، یا روی دستگیره فوکوس کنید و از کلیدهای جهت استفاده کنید. ترتیب همراه رکورد ذخیره می‌شود.',
+  Socials: 'شبکه‌های اجتماعی',
+  'Rendered as text, not links — the record carries a platform name and a handle but no URL, and a guessed link can go somewhere wrong.':
+    'به‌صورت متن نمایش داده می‌شوند، نه پیوند — رکورد نام پلتفرم و شناسه را دارد ولی نشانی ندارد، و پیوندی که حدس زده شود ممکن است به جای اشتباهی برود.',
+  'The database has not been seeded yet, so there is no contact record to edit. Run {command} and reload this page.':
+    'پایگاه داده هنوز مقداردهی نشده است، پس رکورد تماسی برای ویرایش وجود ندارد. {command} را اجرا کنید و این صفحه را دوباره بارگذاری کنید.',
+
+  /* ── Messages ───────────────────────────────────────────────────────────────────── */
+  Message: 'پیام',
+  From: 'فرستنده',
+  Subject: 'موضوع',
+  Received: 'دریافت',
+  Read: 'خوانده‌شده',
+  Unread: 'خوانده‌نشده',
+  '(unread)': '(خوانده‌نشده)',
+  // The arrow points BACK, which is to the right in a right-to-left document.
+  '← Messages': '→ پیام‌ها',
+  '{unread} unread of {total}': '{unread} خوانده‌نشده از {total}',
+  '{total} total': '{total} پیام',
+  'Messages sent through the public contact form, newest first':
+    'پیام‌هایی که از فرم تماس عمومی فرستاده شده‌اند، جدیدترین در ابتدا',
+  'No messages yet.': 'هنوز پیامی نیست.',
+  'the message from {sender}': 'پیام {sender}',
+
+  /* ── Taxonomy ───────────────────────────────────────────────────────────────────── */
+  Taxonomy: 'دسته‌بندی',
+  '{count} term': '{count} گزینه',
+  '{count} terms': '{count} گزینه',
+  'across {count} axis': 'در {count} محور',
+  'across {count} axes': 'در {count} محور',
+  'the options this subject’s records and the public filter rail can use':
+    'گزینه‌هایی که رکوردهای این بخش و فیلترهای سایت عمومی می‌توانند به کار ببرند',
+  'No terms on this axis yet. Records cannot be saved with a value until one exists.':
+    'این محور هنوز گزینه‌ای ندارد. تا یک گزینه ساخته نشود، رکوردی با این مقدار ذخیره نمی‌شود.',
+  'That did not save. Try again.': 'ذخیره نشد. دوباره امتحان کنید.',
+  '{count} record': '{count} رکورد',
+  '{count} records': '{count} رکورد',
+  'Show {label} on the site': 'نمایش {label} در سایت',
+  '{count} record uses “{value}”, so it cannot be deleted without orphaning it. Clear the “show on site” checkbox instead — that takes the option off the public filter rail and leaves every record reachable.':
+    '{count} رکورد از «{value}» استفاده می‌کند و حذف آن، رکورد را بی‌گزینه می‌گذارد. به‌جای حذف، تیک «نمایش در سایت» را بردارید — این کار گزینه را از فیلترهای سایت عمومی برمی‌دارد و همهٔ رکوردها در دسترس می‌مانند.',
+  '{count} records use “{value}”, so it cannot be deleted without orphaning them. Clear the “show on site” checkbox instead — that takes the option off the public filter rail and leaves every record reachable.':
+    '{count} رکورد از «{value}» استفاده می‌کنند و حذف آن، این رکوردها را بی‌گزینه می‌گذارد. به‌جای حذف، تیک «نمایش در سایت» را بردارید — این کار گزینه را از فیلترهای سایت عمومی برمی‌دارد و همهٔ رکوردها در دسترس می‌مانند.',
+  'Save labels': 'ذخیرهٔ برچسب‌ها',
+  'Saved. The public rail is already showing it.':
+    'ذخیره شد. فیلترهای سایت عمومی هم‌اکنون آن را نشان می‌دهند.',
+  'No term. Still shown on the site and still filterable, labelled from the message catalog or as itself. Add it below to give it labels and a position.':
+    'گزینه‌ای برایش تعریف نشده. همچنان در سایت نمایش داده می‌شود و قابل فیلتر است، با برچسبی از فهرست متن‌ها یا با خود مقدار. برای دادن برچسب و جایگاه، آن را در پایین اضافه کنید.',
+  'Add a {axis} term': 'افزودن گزینهٔ {axis}',
+  'Add term': 'افزودن گزینه',
+  'Added. It is selectable on the record form straight away.':
+    'اضافه شد. هم‌اکنون در فرم رکورد قابل انتخاب است.',
+  'What the records store, and what appears in a filter URL. Capitalized English, spaces allowed — “Interior Design”. It cannot be changed afterwards; the labels can.':
+    'مقداری که رکوردها ذخیره می‌کنند و در نشانی فیلتر می‌آید. انگلیسی با حرف اول بزرگ، فاصله مجاز است — «Interior Design». بعداً قابل تغییر نیست؛ برچسب‌ها هستند.',
+
+  /* ── Images, galleries, repeatable rows ─────────────────────────────────────────── */
+  'That file is {size}. The limit is {limit}.': 'حجم این فایل {size} است. حد مجاز {limit} است.',
+  '{size} MB': '{size} مگابایت',
+  'View {item} larger': 'نمایش بزرگ‌تر {item}',
+  'No {item}': 'بدون {item}',
+  'Replace {item}': 'جایگزینی {item}',
+  'Choose {item}': 'انتخاب {item}',
+  'Drop a file here, or use the button. JPEG, PNG, WebP, AVIF or GIF, up to {limit}.':
+    'فایل را این‌جا رها کنید یا از دکمه استفاده کنید. JPEG، PNG، WebP، AVIF یا GIF، تا {limit}.',
+  'Uploading {item}': 'در حال بارگذاری {item}',
+  'No images yet. The page shows no pictures until one is added.':
+    'هنوز تصویری نیست. تا تصویری اضافه نشود، صفحه تصویری نشان نمی‌دهد.',
+  'image {number}': 'تصویر {number}',
+  'Image {number}': 'تصویر {number}',
+  'Remove image {number}': 'حذف تصویر {number}',
+  'Image {number} file': 'فایل تصویر {number}',
+  'Add image': 'افزودن تصویر',
+  'Remove {item} {number}': 'حذف {item} {number}',
+  'Add {item}': 'افزودن {item}',
+
+  /* ── Reordering (the drag handle and its screen-reader announcements) ───────────── */
+  'Reorder {name}': 'جابه‌جایی {name}',
+  'this {noun}': 'این {noun}',
+  'To reorder a {noun}, press space or enter on its reorder button. While moving, use the arrow keys to change its position, space or enter to drop it there, and escape to cancel.':
+    'برای جابه‌جایی {noun}، روی دکمهٔ جابه‌جایی آن Space یا Enter را بزنید. هنگام جابه‌جایی با کلیدهای جهت جایگاهش را تغییر دهید، با Space یا Enter رهایش کنید و با Escape لغو کنید.',
+  'Picked up {name}. It is at position {position} of {total}. Use the arrow keys to move it, space to drop it, escape to cancel.':
+    '{name} برداشته شد. در جایگاه {position} از {total} است. با کلیدهای جهت جابه‌جایش کنید، با Space رهایش کنید و با Escape لغو کنید.',
+  '{name} would move to position {position} of {total}.':
+    '{name} به جایگاه {position} از {total} می‌رود.',
+  '{name} dropped at position {position} of {total}. Saving the new order.':
+    '{name} در جایگاه {position} از {total} رها شد. ترتیب جدید در حال ذخیره است.',
+  '{name} was returned to position {position}.': '{name} به جایگاه {position} برگشت.',
+  'Reordering cancelled. {name} is back at position {position}.':
+    'جابه‌جایی لغو شد. {name} به جایگاه {position} برگشت.',
+
+  /* ── The lightbox ───────────────────────────────────────────────────────────────── */
+  'Image viewer': 'نمایشگر تصویر',
+  Previous: 'قبلی',
+  Next: 'بعدی',
+  'Image carousel': 'نوار تصاویر',
+  'Zoom in': 'بزرگ‌نمایی',
+  'Zoom out': 'کوچک‌نمایی',
+  'Enter full screen': 'تمام‌صفحه',
+  'Exit full screen': 'خروج از تمام‌صفحه',
+  Thumbnails: 'تصاویر کوچک',
+
+  /* ── Messages written by the schemas and Server Actions ─────────────────────────── */
+  'A slug is required.': 'نامک الزامی است.',
+  'An English title is required.': 'عنوان انگلیسی الزامی است.',
+  'A Persian title is required — it is no longer copied from the English one on save.':
+    'عنوان فارسی الزامی است — دیگر هنگام ذخیره از روی انگلیسی پر نمی‌شود.',
+  'Lowercase words separated by single hyphens.':
+    'کلمه‌های لاتین با حروف کوچک که با یک خط تیره از هم جدا شده‌اند.',
+  'Lowercase words separated by single hyphens — qeytarieh-08-residence.':
+    'کلمه‌های لاتین با حروف کوچک که با یک خط تیره از هم جدا شده‌اند — qeytarieh-08-residence.',
+  'lowercase words separated by single hyphens':
+    'کلمه‌های لاتین با حروف کوچک که با یک خط تیره از هم جدا شده‌اند',
+  'Choose at least one type.': 'دست‌کم یک نوع انتخاب کنید.',
+  'Choose a status.': 'یک وضعیت انتخاب کنید.',
+  'Choose a scale.': 'یک مقیاس انتخاب کنید.',
+  'Choose a category.': 'یک دسته انتخاب کنید.',
+  'Choose a kind.': 'یک نوع انتخاب کنید.',
+  'expected a year': 'یک سال وارد کنید',
+  'expected a number': 'یک عدد وارد کنید',
+  'expected a decimal': 'یک عدد اعشاری وارد کنید',
+  'digits only, optionally leading +': 'فقط رقم، با علامت + در ابتدا در صورت نیاز',
+  'invalid date': 'تاریخ نامعتبر',
+  'Enter a valid email address.': 'یک نشانی ایمیل معتبر وارد کنید.',
+  'Enter the administrator password.': 'رمز عبور مدیر را وارد کنید.',
+  'That is not an uploaded image path.': 'این مسیر یک تصویر بارگذاری‌شده نیست.',
+  'A title, or leave the whole card unedited.':
+    'یک عنوان بنویسید، یا کل کارت را دست‌نخورده بگذارید.',
+  'Not one of the five sections.': 'این یکی از بخش‌های صفحهٔ اصلی نیست.',
+  'A value is required.': 'مقدار الزامی است.',
+  'An English label is required.': 'برچسب انگلیسی الزامی است.',
+  'A Persian label is required.': 'برچسب فارسی الزامی است.',
+  'Keep a value under 64 characters.': 'مقدار باید کمتر از 64 نویسه باشد.',
+  'Enter a decimal, e.g. 35.8112.': 'یک عدد اعشاری وارد کنید، مثلاً 35.8112.',
+  'Enter a decimal, e.g. 51.4383.': 'یک عدد اعشاری وارد کنید، مثلاً 51.4383.',
+  'No file was sent.': 'فایلی فرستاده نشد.',
+  'The file was empty.': 'فایل خالی بود.',
+  'That file is not a JPEG, PNG, WebP, AVIF or GIF image.':
+    'این فایل تصویر JPEG، PNG، WebP، AVIF یا GIF نیست.',
+  /* Words the patterns below put inside a sentence. */
+  'cover image': 'تصویر کاور',
+  portrait: 'پرتره',
+  socials: 'شبکه‌های اجتماعی',
+  team: 'تیم',
+  facts: 'مشخصات',
+  founders: 'بنیان‌گذاران',
+  stats: 'آمار',
+  alumni: 'همکاران پیشین',
+  awards: 'جوایز',
+  chapters: 'فصل‌ها',
+  type: 'نوع',
+  status: 'وضعیت',
+  scale: 'مقیاس',
+  category: 'دسته',
+
+  /* `@/common/errors` — `mapError`'s defaults, and `ErrorState`'s own words. */
+  'Network error. Check your connection.': 'خطای شبکه. اتصال خود را بررسی کنید.',
+  'The submitted data is not valid.': 'داده‌های ارسال‌شده معتبر نیستند.',
+  'Please sign in to continue.': 'برای ادامه وارد شوید.',
+  'You do not have permission to do that.': 'اجازهٔ این کار را ندارید.',
+  'Not found.': 'پیدا نشد.',
+  'That item already exists.': 'این مورد از قبل وجود دارد.',
+  'Too many requests. Try again shortly.': 'درخواست‌ها بیش از حد است. کمی بعد دوباره امتحان کنید.',
+  'Server error. Please try again.': 'خطای سرور. لطفاً دوباره امتحان کنید.',
+  'The service is temporarily unavailable. Please try again.':
+    'سرویس موقتاً در دسترس نیست. لطفاً دوباره امتحان کنید.',
+  'Something went wrong. Please try again.': 'مشکلی پیش آمد. لطفاً دوباره امتحان کنید.',
+  'Something went wrong': 'مشکلی پیش آمد',
+  Error: 'خطا',
+  'Network error': 'خطای شبکه',
+};
+
+/** A word inside a pattern's sentence, translated when the table has it. */
+const word = (english: string): string => FA[english] ?? english;
+
+/**
+ * Messages that carry a value. Tried in order after an exact lookup misses; the first
+ * match wins. Each replacement receives the regex's capture groups.
+ */
+export const FA_PATTERNS: ReadonlyArray<readonly [RegExp, (...groups: string[]) => string]> = [
+  [
+    /^Add the (.+) in Persian too\. It is no longer copied from the English list on save, so leaving this empty publishes a Persian page without it\.$/,
+    subject =>
+      `${word(subject)} را به فارسی هم اضافه کنید. دیگر هنگام ذخیره از روی فهرست انگلیسی پر نمی‌شود و اگر خالی بماند صفحهٔ فارسی بدون آن منتشر می‌شود.`,
+  ],
+  [
+    /^Describe the (.+) in English — a picture with no alt text is invisible to anyone who cannot see it\.$/,
+    subject =>
+      `${word(subject)} را به انگلیسی توضیح دهید — تصویری که توضیح ندارد برای کسی که آن را نمی‌بیند وجود ندارد.`,
+  ],
+  [
+    /^Describe the (.+) in Persian\. It is not filled in from the English — a Persian screen reader would read out an English sentence\.$/,
+    subject =>
+      `${word(subject)} را به فارسی توضیح دهید. از روی انگلیسی پر نمی‌شود — صفحه‌خوان فارسی جملهٔ انگلیسی را می‌خواند.`,
+  ],
+  [/^Image (\d+) needs a Persian description\.$/, n => `تصویر ${n} به توضیح فارسی نیاز دارد.`],
+  [/^Image (\d+) needs an English description\.$/, n => `تصویر ${n} به توضیح انگلیسی نیاز دارد.`],
+  [
+    /^A four-digit year between (\d+) and (\d+)\.$/,
+    (min, max) => `یک سال چهاررقمی بین ${min} و ${max}.`,
+  ],
+  [/^That file is larger than (\d+) MB\.$/, n => `حجم این فایل بیش از ${n} مگابایت است.`],
+  [
+    /^That image is (\d+)×(\d+)\. The limit is (\d+) pixels on either side\.$/,
+    (w, h, limit) => `ابعاد این تصویر ${w}×${h} است. حد مجاز ${limit} پیکسل در هر ضلع است.`,
+  ],
+  [
+    /^“(.+)” is already a (\w+) term\.$/,
+    (value, axis) => `«${value}» از قبل یک گزینهٔ ${word(axis)} است.`,
+  ],
+  [
+    /^Describe (.+)'s portrait — an undescribed photograph is not rendered at all\.$/,
+    name => `پرترهٔ ${name} را توضیح دهید — عکسی که توضیح ندارد اصلاً نمایش داده نمی‌شود.`,
+  ],
+  /* Zod's own English, for a check the schemas left to its defaults. */
+  [/^Invalid input/, () => 'مقدار نامعتبر است.'],
+  [/^Too small/, () => 'مقدار خیلی کوتاه یا کوچک است.'],
+  [/^Too big/, () => 'مقدار خیلی بلند یا بزرگ است.'],
+];

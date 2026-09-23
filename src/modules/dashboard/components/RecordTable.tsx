@@ -189,8 +189,9 @@ function SortLink<T>({
  * Apply a `SortState` to a list of rows. Pure, exported, and unit-tested.
  *
  * `key: null` returns the input UNTOUCHED rather than falling back to some default column.
- * That is what preserves a collection's natural order — for projects, `sort_order`, which is
- * the order the reorder arrows write and the order the public site renders. A default sort
+ * That is what preserves a collection's natural order — for projects, newest year first and
+ * `sort_order` within a year, which is the order the reorder arrows write and the order the
+ * public site renders. A default sort
  * here would silently make those arrows appear to do nothing.
  *
  * `localeCompare` for strings, subtraction for numbers. A plain `<` on strings sorts by code

@@ -39,6 +39,7 @@ import { GalleryField } from './GalleryField';
 import { RepeatableListField } from './RepeatableListField';
 import { RepeatableGroupField } from './RepeatableGroupField';
 import { DeleteRecordDialog } from './DeleteRecordDialog';
+import { useDashboardIntl } from '../i18n/DashboardIntlProvider';
 
 const LIST_PATH = '/dashboard/design';
 
@@ -59,16 +60,22 @@ export interface DesignWorkFormProps {
 
 export function DesignWorkForm({ designWork, terms }: DesignWorkFormProps) {
   const router = useRouter();
+  const intl = useDashboardIntl();
+  const { tr, isRTL } = intl;
   const editing = designWork !== undefined;
+  // The record's own title in the interface language, falling back to the other one.
+  const recordTitle = editing
+    ? (isRTL ? designWork.titleFa || designWork.titleEn : designWork.titleEn) || designWork.slug
+    : '';
 
   // The record's own values are merged in, so a retired or undeclared value is displayed and
   // saved back unchanged rather than silently rewritten — see `ProjectForm`.
   const categoryOptions = withCurrentValues(
-    axisOptions(terms, 'category'),
+    axisOptions(terms, 'category', intl),
     designWork ? [designWork.category] : [],
   );
   const statusOptions = withCurrentValues(
-    axisOptions(terms, 'status'),
+    axisOptions(terms, 'status', intl),
     designWork ? [designWork.status] : [],
   );
 
@@ -84,10 +91,10 @@ export function DesignWorkForm({ designWork, terms }: DesignWorkFormProps) {
     <div className="flex max-w-[64rem] flex-col gap-8">
       <header className="flex flex-col gap-1">
         <h1 className="text-fs-xl tracking-tight-kavan text-t-hi uppercase">
-          {editing ? designWork.titleEn || designWork.slug : 'New design work'}
+          {editing ? recordTitle : tr('New design work')}
         </h1>
         <p className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">
-          {editing ? `design-works · id ${designWork.id}` : 'design-works · new record'}
+          {editing ? `design-works · id ${designWork.id}` : `design-works · ${tr('new record')}`}
         </p>
       </header>
 
@@ -95,9 +102,9 @@ export function DesignWorkForm({ designWork, terms }: DesignWorkFormProps) {
         resolver={zodResolver(designWorkFormSchema)}
         defaultValues={defaultValues}
         fields={DESIGN_WORK_FORM_FIELDS}
-        submitLabel={editing ? 'Save changes' : 'Create design work'}
+        submitLabel={editing ? tr('Save changes') : tr('Create design work')}
         successMessage={
-          editing ? 'Saved. The public site is already showing it.' : 'Design work created.'
+          editing ? tr('Saved. The public site is already showing it.') : tr('Design work created.')
         }
         allowPristine={!editing}
         resetToSubmitted={editing}
@@ -116,12 +123,12 @@ export function DesignWorkForm({ designWork, terms }: DesignWorkFormProps) {
         actions={
           <>
             <RecordFormCancel>
-              <Link href={LIST_PATH}>Cancel</Link>
+              <Link href={LIST_PATH}>{tr('Cancel')}</Link>
             </RecordFormCancel>
             {editing && (
               <DeleteRecordDialog
-                recordName={designWork.titleEn || designWork.slug}
-                recordKind="design work"
+                recordName={recordTitle}
+                recordKind={tr('design work')}
                 onConfirm={() => deleteDesignWorkAction(designWork.id)}
                 onDeleted={() => {
                   router.replace(LIST_PATH);
@@ -133,37 +140,39 @@ export function DesignWorkForm({ designWork, terms }: DesignWorkFormProps) {
         }
       >
         <section className="flex flex-col gap-5">
-          <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">Record</h2>
+          <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">{tr('Record')}</h2>
 
           <div className="grid gap-4 md:grid-cols-2">
             <FormInput<DesignWorkFormValues>
               name="slug"
-              label="Slug"
+              dir="ltr"
+              label={tr('Slug')}
               required
               description={
                 editing
-                  ? 'Changing this moves the public URL. The old one stops resolving.'
+                  ? tr('Changing this moves the public URL. The old one stops resolving.')
                   : undefined
               }
               classNames={{ input: 'font-mono' }}
             />
             <FormInput<DesignWorkFormValues>
               name="year"
-              label="Year"
+              dir="ltr"
+              label={tr('Year')}
               type="number"
               inputMode="numeric"
               required
             />
             <FormSelect<DesignWorkFormValues>
               name="category"
-              label="Category"
-              options={toControlOptions(categoryOptions)}
+              label={tr('Category')}
+              options={toControlOptions(categoryOptions, intl)}
               required
             />
             <FormSelect<DesignWorkFormValues>
               name="status"
-              label="Status"
-              options={toControlOptions(statusOptions)}
+              label={tr('Status')}
+              options={toControlOptions(statusOptions, intl)}
               required
             />
           </div>
@@ -171,18 +180,18 @@ export function DesignWorkForm({ designWork, terms }: DesignWorkFormProps) {
 
         <section className="flex flex-col gap-6 border-t border-rule pt-8">
           <div className="flex flex-col gap-1">
-            <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">Content</h2>
+            <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">{tr('Content')}</h2>
             <p className="text-fs-xs tracking-flat-kavan text-t-xlo">
-              English on the left, Persian on the right. A field marked with an asterisk is required
-              in BOTH languages: since prompt 14 an empty Persian field is a refusal, not a silent
-              copy of the English one.
+              {tr(
+                'English on the left, Persian on the right. A field marked with an asterisk is required in BOTH languages: since prompt 14 an empty Persian field is a refusal, not a silent copy of the English one.',
+              )}
             </p>
           </div>
 
           {DESIGN_WORK_LOCALE_FIELDS.map(field => (
             <LocaleFieldPair<DesignWorkFormValues>
               key={field.en}
-              label={field.label}
+              label={tr(field.label)}
               en={field.en}
               fa={field.fa}
               multiline={field.multiline}
@@ -194,48 +203,52 @@ export function DesignWorkForm({ designWork, terms }: DesignWorkFormProps) {
 
         <section className="flex flex-col gap-6 border-t border-rule pt-8">
           <div className="flex flex-col gap-1">
-            <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">Photographs</h2>
+            <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">
+              {tr('Photographs')}
+            </h2>
             <p className="text-fs-xs tracking-flat-kavan text-t-xlo">
-              Optional, and empty is a normal state — a work with no photographs simply shows none.
-              Every image you do add needs a description in both languages — the Persian one is not
-              filled in from the English, because it is heard rather than read.
+              {tr(
+                'Optional, and empty is a normal state — a work with no photographs simply shows none. Every image you do add needs a description in both languages — the Persian one is not filled in from the English, because it is heard rather than read.',
+              )}
             </p>
           </div>
 
           <ImageUploadField<DesignWorkFormValues>
             name="coverImage"
-            label="Cover image"
-            itemLabel="cover"
-            description="Shown on the card and as the first plate on the work's page."
+            label={tr('Cover image')}
+            itemLabel={tr('cover')}
+            description={tr("Shown on the card and as the first plate on the work's page.")}
           />
 
           <LocaleFieldPair<DesignWorkFormValues>
-            label="Cover description"
+            label={tr('Cover description')}
             en="coverAltEn"
             fa="coverAltFa"
             requiredWithImage="coverImage"
-            description="What the photograph shows. Required once there is a cover."
+            description={tr('What the photograph shows. Required once there is a cover.')}
           />
 
           <GalleryField<DesignWorkFormValues>
             name="gallery"
-            label="Gallery"
-            description="Shown after the cover on the public page, in this order. Drag a row by its handle to reorder — or focus the handle and use the arrow keys. The order is saved with the record."
+            label={tr('Gallery')}
+            description={tr(
+              'Shown after the cover on the public page, in this order. Drag a row by its handle to reorder — or focus the handle and use the arrow keys. The order is saved with the record.',
+            )}
           />
         </section>
 
         <section className="flex flex-col gap-6 border-t border-rule pt-8">
-          <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">Team</h2>
+          <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">{tr('Team')}</h2>
           <div className="grid gap-4 md:grid-cols-2">
             <RepeatableListField<DesignWorkFormValues>
               name="teamEn"
-              label="Team · English"
-              itemLabel="Team member"
+              label={tr('Team · English')}
+              itemLabel={tr('Team member')}
             />
             <RepeatableListField<DesignWorkFormValues>
               name="teamFa"
-              label="Team · Persian"
-              itemLabel="Team member"
+              label={tr('Team · Persian')}
+              itemLabel={tr('Team member')}
               dir="rtl"
               lang="fa"
             />
@@ -243,21 +256,21 @@ export function DesignWorkForm({ designWork, terms }: DesignWorkFormProps) {
         </section>
 
         <section className="flex flex-col gap-6 border-t border-rule pt-8">
-          <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">Facts</h2>
+          <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">{tr('Facts')}</h2>
           <div className="grid gap-4 md:grid-cols-2">
             <RepeatableGroupField<DesignWorkFormValues>
               name="factsEn"
-              label="Facts · English"
+              label={tr('Facts · English')}
               columns={FACT_COLUMNS}
               emptyRow={{ k: '', v: '' }}
-              itemLabel="Fact"
+              itemLabel={tr('Fact')}
             />
             <RepeatableGroupField<DesignWorkFormValues>
               name="factsFa"
-              label="Facts · Persian"
+              label={tr('Facts · Persian')}
               columns={FACT_COLUMNS}
               emptyRow={{ k: '', v: '' }}
-              itemLabel="Fact"
+              itemLabel={tr('Fact')}
               dir="rtl"
               lang="fa"
             />

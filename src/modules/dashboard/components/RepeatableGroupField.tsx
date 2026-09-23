@@ -49,6 +49,7 @@ import {
 import { Button, Input, Label, Textarea } from '@/common/components/ds';
 import { FormField, FormItem, FormLabel, FormMessage } from '@/common/components/form';
 import { ImageUploadField } from './ImageUploadField';
+import { useDashboardIntl } from '../i18n/DashboardIntlProvider';
 
 export interface RepeatableGroupColumn {
   /** The row object's key — `'k'`, `'title'`, `'year'`. */
@@ -99,16 +100,19 @@ export function RepeatableGroupField<TValues extends FieldValues>({
   label,
   columns,
   emptyRow,
-  itemLabel = 'Row',
+  itemLabel: itemLabelProp,
   addLabel,
   description,
   required,
   dir,
   lang,
   imageKey,
-  imageLabel = 'Image',
+  imageLabel: imageLabelProp,
   imageAltKey,
 }: RepeatableGroupFieldProps<TValues>) {
+  const { tr, num } = useDashboardIntl();
+  const itemLabel = itemLabelProp ?? tr('Row');
+  const imageLabel = imageLabelProp ?? tr('Image');
   const form = useFormContext<TValues>();
   const { fields, append, remove } = useFieldArray({ control: form.control, name: name as never });
 
@@ -132,14 +136,14 @@ export function RepeatableGroupField<TValues extends FieldValues>({
                 {imageKey && (
                   <ImageUploadField<TValues>
                     name={`${name}.${index}.${imageKey}` as Path<TValues>}
-                    label={`${itemLabel} ${index + 1} · ${imageLabel}`}
+                    label={`${itemLabel} ${num(index + 1)} · ${imageLabel}`}
                     itemLabel={imageLabel.toLowerCase()}
                   />
                 )}
                 <div className="grid gap-2 sm:grid-cols-2">
                   {columns.map(column => {
                     const path = `${name}.${index}.${column.key}` as Path<TValues>;
-                    const itemAriaLabel = `${itemLabel} ${index + 1} · ${column.label}`;
+                    const itemAriaLabel = `${itemLabel} ${num(index + 1)} · ${tr(column.label)}`;
 
                     // The one column whose requirement depends on a sibling. Its own small
                     // component because it needs a hook, and a hook cannot be called from
@@ -149,7 +153,7 @@ export function RepeatableGroupField<TValues extends FieldValues>({
                         <ImageAltColumn<TValues>
                           key={column.key}
                           name={path}
-                          label={column.label}
+                          label={tr(column.label)}
                           // The row's own image, however the row is named. On the Persian
                           // side of a pair the uploader is not rendered but the path IS
                           // present in the values, copied across on save — so the marker is
@@ -167,7 +171,7 @@ export function RepeatableGroupField<TValues extends FieldValues>({
                         {...form.register(path)}
                         dir={dir}
                         lang={lang}
-                        placeholder={column.label}
+                        placeholder={tr(column.label)}
                         aria-label={itemAriaLabel}
                         rows={2}
                         className={dir === 'rtl' ? 'text-end' : undefined}
@@ -178,7 +182,7 @@ export function RepeatableGroupField<TValues extends FieldValues>({
                         {...form.register(path)}
                         dir={dir}
                         lang={lang}
-                        placeholder={column.label}
+                        placeholder={tr(column.label)}
                         aria-label={itemAriaLabel}
                         classNames={{ input: dir === 'rtl' ? 'text-end' : undefined }}
                       />
@@ -190,10 +194,13 @@ export function RepeatableGroupField<TValues extends FieldValues>({
                   size="sm"
                   type="button"
                   onClick={() => remove(index)}
-                  aria-label={`Remove ${itemLabel.toLowerCase()} ${index + 1}`}
+                  aria-label={tr('Remove {item} {number}', {
+                    item: itemLabel.toLowerCase(),
+                    number: index + 1,
+                  })}
                   className="self-end"
                 >
-                  Remove
+                  {tr('Remove')}
                 </Button>
               </div>
             ))}
@@ -206,7 +213,7 @@ export function RepeatableGroupField<TValues extends FieldValues>({
             onClick={() => append(emptyRow as never)}
             className="self-start"
           >
-            {addLabel ?? `Add ${itemLabel.toLowerCase()}`}
+            {addLabel ?? tr('Add {item}', { item: itemLabel.toLowerCase() })}
           </Button>
 
           <FormMessage />

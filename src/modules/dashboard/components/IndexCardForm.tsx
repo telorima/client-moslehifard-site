@@ -34,6 +34,8 @@ import {
 import { RecordForm, RecordFormCancel } from './RecordForm';
 import { LocaleFieldPair } from './LocaleFieldPair';
 import { ImageUploadField } from './ImageUploadField';
+import { useDashboardIntl } from '../i18n/DashboardIntlProvider';
+import { nodes } from '../i18n/interpolate';
 
 const LIST_PATH = '/dashboard/index-cards';
 
@@ -58,19 +60,28 @@ export function IndexCardForm({
   fallbackCaption,
 }: IndexCardFormProps) {
   const router = useRouter();
+  const { tr } = useDashboardIntl();
 
   return (
     <div className="flex max-w-[64rem] flex-col gap-8">
       <header className="flex flex-col gap-1">
         <h1 className="text-fs-xl tracking-tight-kavan text-t-hi uppercase">{fallbackTitle}</h1>
         <p className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">
-          index_cards · {sectionId} · one column of the front page
+          index_cards · {sectionId} · {tr('one column of the front page')}
         </p>
         <p className="text-fs-xs tracking-flat-kavan text-t-xlo">
-          This edits the words and the picture on the column that leads to{' '}
-          <code className="font-mono text-t-md">{path}</code>. The section itself — its id, its URL
-          and its generated drawing — is fixed in code, because the route tree and the shell
-          transition are built on it.
+          {nodes(
+            tr(
+              'This edits the words and the picture on the column that leads to {path}. The section itself — its id, its URL and its generated drawing — is fixed in code, because the route tree and the shell transition are built on it.',
+            ),
+            {
+              path: (
+                <code dir="ltr" className="font-mono text-t-md">
+                  {path}
+                </code>
+              ),
+            },
+          )}
         </p>
       </header>
 
@@ -78,70 +89,75 @@ export function IndexCardForm({
         resolver={zodResolver(indexCardFormSchema)}
         defaultValues={toIndexCardFormValues(card)}
         fields={INDEX_CARD_FORM_FIELDS}
-        submitLabel="Save changes"
-        successMessage="Saved. The front page is already showing it, in both languages."
+        submitLabel={tr('Save changes')}
+        successMessage={tr('Saved. The front page is already showing it, in both languages.')}
         resetToSubmitted
         onSave={values => updateIndexCardAction({ ...values, sectionId })}
         onSaved={() => router.refresh()}
         actions={
           <RecordFormCancel>
-            <Link href={LIST_PATH}>Back to the five</Link>
+            <Link href={LIST_PATH}>{tr('Back to the five')}</Link>
           </RecordFormCancel>
         }
       >
         <section className="flex flex-col gap-6">
           <div className="flex flex-col gap-1">
-            <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">Words</h2>
+            <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">{tr('Words')}</h2>
             <p className="text-fs-xs tracking-flat-kavan text-t-xlo">
-              English on the left, Persian on the right. Nothing is filled in from the English —
-              here the column falls back to its own translated wording instead, which is better
-              Persian than the English word would be. The title is required in both languages; the
-              caption is optional in both.
+              {tr(
+                'English on the left, Persian on the right. Nothing is filled in from the English — here the column falls back to its own translated wording instead, which is better Persian than the English word would be. The title is required in both languages; the caption is optional in both.',
+              )}
             </p>
           </div>
 
           <LocaleFieldPair<IndexCardFormValues>
-            label="Title"
+            label={tr('Title')}
             en="titleEn"
             fa="titleFa"
             required
-            description={`The word on the column. Empty falls back to “${fallbackTitle}”.`}
+            description={tr('The word on the column. Empty falls back to “{fallback}”.', {
+              fallback: fallbackTitle,
+            })}
           />
 
           <LocaleFieldPair<IndexCardFormValues>
-            label="Caption"
+            label={tr('Caption')}
             en="captionEn"
             fa="captionFa"
-            description={`The line under the title, shown on hover and always on a phone. Empty falls back to “${fallbackCaption}”.`}
+            description={tr(
+              'The line under the title, shown on hover on a large screen only — phones and tablets show the title alone. Empty falls back to “{fallback}”.',
+              { fallback: fallbackCaption },
+            )}
           />
         </section>
 
         <section className="flex flex-col gap-6 border-t border-rule pt-8">
           <div className="flex flex-col gap-1">
-            <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">Picture</h2>
+            <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">{tr('Picture')}</h2>
             <p className="text-fs-xs tracking-flat-kavan text-t-xlo">
-              Optional. A column with no picture keeps its generated drawing — these five are the
-              one place that fallback survives, because five empty frames is an empty front page
-              (see AGENTS.md). A description is required in both languages for a picture you do add:
-              it is what a reader who cannot see it gets instead, and the Persian one is not filled
-              in from the English, because a Persian screen reader would read out an English
-              sentence.
+              {tr(
+                'Optional. A column with no picture shows its built-in banner, so the front page is never empty. Either one is shown on hover on a large screen only, never on a phone or a tablet. A description is required in both languages for a picture you do add: it is what a reader who cannot see it gets instead, and the Persian one is not filled in from the English, because a Persian screen reader would read out an English sentence.',
+              )}
             </p>
           </div>
 
           <ImageUploadField<IndexCardFormValues>
             name="coverImage"
-            label="Column picture"
-            itemLabel="picture"
-            description="Fills the whole column behind the title, cropped to it, under the same vignette as the drawing."
+            label={tr('Column picture')}
+            itemLabel={tr('picture')}
+            description={tr(
+              'Fills the whole column behind the title, cropped to it, under the same vignette as the drawing. Large screens only.',
+            )}
           />
 
           <LocaleFieldPair<IndexCardFormValues>
-            label="Picture description"
+            label={tr('Picture description')}
             en="coverAltEn"
             fa="coverAltFa"
             requiredWithImage="coverImage"
-            description="What the photograph shows — read aloud in place of it. Required once there is a picture."
+            description={tr(
+              'What the photograph shows — read aloud in place of it. Required once there is a picture.',
+            )}
           />
         </section>
       </RecordForm>

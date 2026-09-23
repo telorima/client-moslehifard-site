@@ -22,11 +22,17 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { DASHBOARD_HOME, safeReturnPath } from '@/common/config/private-routes';
 import { readSession } from '@/common/services/session';
-import { LoginForm } from '@/modules/dashboard';
+import {
+  DashboardIntlProvider,
+  getDashboardIntl,
+  getDashboardLocale,
+  LoginForm,
+} from '@/modules/dashboard';
 
-export const metadata: Metadata = {
-  title: 'Sign in',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { tr } = await getDashboardIntl();
+  return { title: tr('Sign in') };
+}
 
 type PageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -49,5 +55,9 @@ export default async function LoginPage({ searchParams }: PageProps) {
   // The RAW value goes to the form, which passes it back to the action to be re-validated
   // server-side. Sanitizing it here and trusting it there would be validating it nowhere:
   // the action is a public endpoint and never sees this page's work.
-  return <LoginForm next={rawNext} />;
+  return (
+    <DashboardIntlProvider locale={await getDashboardLocale()}>
+      <LoginForm next={rawNext} />
+    </DashboardIntlProvider>
+  );
 }

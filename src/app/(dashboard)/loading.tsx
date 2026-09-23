@@ -25,7 +25,7 @@ export default function DashboardLoading() {
   return (
     <div className="flex min-h-screen flex-col bg-s-0 md:flex-row">
       <p className="sr-only" role="status" aria-live="polite">
-        Loading
+        Loading · در حال بارگذاری
       </p>
 
       <div

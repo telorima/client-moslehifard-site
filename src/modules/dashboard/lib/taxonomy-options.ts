@@ -14,6 +14,9 @@
  * rails share.
  */
 import type { TaxonomyAxis, TaxonomyTermRow, TermOption } from '@/common/schemas/taxonomy';
+import { createDashboardIntl, type DashboardIntl } from '../i18n/translate';
+
+const ENGLISH = createDashboardIntl('en');
 
 /**
  * The declared options for one axis, in the dashboard's English.
@@ -24,13 +27,22 @@ import type { TaxonomyAxis, TaxonomyTermRow, TermOption } from '@/common/schemas
  * `unknownTermErrors`). Marking one costs a word; excluding it would cost a save that fails
  * on a field the editor never touched, on every older record using a retired term.
  */
-export function axisOptions(terms: readonly TaxonomyTermRow[], axis: TaxonomyAxis): TermOption[] {
+/**
+ * The label is the term's label IN THE INTERFACE LANGUAGE: `labelFa` on a Persian screen,
+ * falling back to `labelEn` for a term nobody has translated. English when no `intl` is
+ * passed, which is what every caller did before the dashboard was bilingual.
+ */
+export function axisOptions(
+  terms: readonly TaxonomyTermRow[],
+  axis: TaxonomyAxis,
+  { isRTL, tr }: DashboardIntl = ENGLISH,
+): TermOption[] {
   return terms
     .filter(term => term.axis === axis)
-    .map(term => ({
-      value: term.value,
-      label: term.visible ? term.labelEn : `${term.labelEn} · hidden`,
-    }));
+    .map(term => {
+      const label = (isRTL && term.labelFa.trim()) || term.labelEn;
+      return { value: term.value, label: term.visible ? label : `${label} · ${tr('hidden')}` };
+    });
 }
 
 /**
@@ -43,9 +55,26 @@ export function axisOptions(terms: readonly TaxonomyTermRow[], axis: TaxonomyAxi
  */
 export function toControlOptions(
   options: readonly TermOption[],
+  { tr }: DashboardIntl = ENGLISH,
 ): Array<{ value: string; label: string }> {
   return options.map(option => ({
     value: option.value,
-    label: option.label ?? `${option.value} · no term`,
+    label: option.label ?? `${option.value} · ${tr('no term')}`,
   }));
+}
+
+/**
+ * A stored value as a list cell shows it. English screens print the canonical value, as
+ * they always did; a Persian screen prints the term's Persian label, or the value itself
+ * when the term is gone or untranslated.
+ */
+export function termLabel(
+  terms: readonly TaxonomyTermRow[],
+  axis: TaxonomyAxis,
+  value: string,
+  { isRTL }: DashboardIntl = ENGLISH,
+): string {
+  if (!isRTL) return value;
+  const term = terms.find(candidate => candidate.axis === axis && candidate.value === value);
+  return term?.labelFa.trim() || value;
 }

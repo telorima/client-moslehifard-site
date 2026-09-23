@@ -15,7 +15,7 @@
  * shipping a `usePathname()` client leaf to do the same job.
  *
  * ─── IT IS BUILT ON THE SAME TOKEN LAYER AS THE PUBLIC SITE ───────────────────────
- * Champagne on near-black, the wide uppercase tracking, the hairline rules. Not a default
+ * Platinum grey on black, the wide uppercase tracking, the hairline rules. Not a default
  * admin template: the tokens are the ones `globals.css` already declares, and there is no
  * colour literal anywhere in this module. The one thing it does NOT reuse is the ported
  * shell CSS — `shell.css` and `panel.css` describe a five-column editorial index, which is
@@ -27,6 +27,8 @@ import Link from 'next/link';
 import { BRAND } from '@/common/constants/site';
 import { DASHBOARD_AREAS, areaHref, currentArea } from '../lib/areas';
 import { logoutAction } from '../actions/session-actions';
+import { getDashboardIntl } from '../i18n/server';
+import { DashboardLanguageSwitch } from './DashboardLanguageSwitch';
 
 export interface DashboardShellProps {
   children: React.ReactNode;
@@ -40,6 +42,7 @@ export async function DashboardShell({ children }: DashboardShellProps) {
    */
   const pathname = (await headers()).get('x-current-path') ?? '/dashboard';
   const active = currentArea(pathname);
+  const { locale, tr } = await getDashboardIntl();
 
   return (
     <div className="flex min-h-screen flex-col bg-s-0 md:flex-row">
@@ -64,7 +67,7 @@ export async function DashboardShell({ children }: DashboardShellProps) {
         only, so the narrow layout is untouched.
       */}
       <nav
-        aria-label="Content areas"
+        aria-label={tr('Content areas')}
         className="flex shrink-0 flex-col gap-8 border-b border-rule bg-s-1 px-6 py-6 md:sticky md:top-0 md:h-screen md:w-64 md:overflow-y-auto md:border-e md:border-b-0 md:px-5 md:py-8"
       >
         <Link
@@ -85,7 +88,7 @@ export async function DashboardShell({ children }: DashboardShellProps) {
                   aria-current={active?.segment === area.segment ? 'page' : undefined}
                   className="flex items-baseline justify-between gap-3 px-3 py-2.5 text-fs-sm tracking-tight-kavan text-t-md uppercase transition-colors duration-[var(--d-xs)] ease-out-kavan hover:bg-s-2 hover:text-t-hi aria-[current=page]:bg-s-3 aria-[current=page]:text-a-1"
                 >
-                  {area.label}
+                  {tr(area.label)}
                   <span className="font-mono text-fs-xs tracking-flat-kavan text-t-xlo lowercase">
                     {area.table}
                   </span>
@@ -100,10 +103,10 @@ export async function DashboardShell({ children }: DashboardShellProps) {
                 */
                 <p
                   className="flex items-baseline justify-between gap-3 px-3 py-2.5 text-fs-sm tracking-tight-kavan text-t-xlo uppercase"
-                  title="Not built yet"
+                  title={tr('Not built yet')}
                 >
-                  {area.label}
-                  <span className="text-fs-xs tracking-flat-kavan lowercase">soon</span>
+                  {tr(area.label)}
+                  <span className="text-fs-xs tracking-flat-kavan lowercase">{tr('soon')}</span>
                 </p>
               )}
             </li>
@@ -114,22 +117,27 @@ export async function DashboardShell({ children }: DashboardShellProps) {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex flex-wrap items-center justify-between gap-4 border-b border-rule px-6 py-4 md:px-10">
           <p className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">
-            Signed in as <span className="text-t-md">administrator</span>
+            {tr('Signed in as')} <span className="text-t-md">{tr('administrator')}</span>
           </p>
 
-          {/*
-            A native form posting a Server Action. No `onClick`, no client component, no
-            fetch — it works with JavaScript disabled and cannot double-fire, and the cookie
-            write happens where cookie writes are legal.
-          */}
-          <form action={logoutAction}>
-            <button
-              type="submit"
-              className="cursor-pointer border border-rule-md px-4 py-2 text-fs-xs tracking-mid-kavan text-t-md uppercase transition-colors duration-[var(--d-xs)] ease-out-kavan hover:border-rule-hi hover:text-t-hi focus-visible:outline-1 focus-visible:outline-offset-[3px] focus-visible:outline-a-1"
-            >
-              Sign out
-            </button>
-          </form>
+          <div className="flex items-center gap-4">
+            <DashboardLanguageSwitch current={locale} label={tr('Language')} />
+
+            {/*
+              A native form posting a Server Action. No `onClick`, no client component, no
+              fetch — it works with JavaScript disabled and cannot double-fire, and the cookie
+              write happens where cookie writes are legal. The language switch beside it is
+              built the same way.
+            */}
+            <form action={logoutAction}>
+              <button
+                type="submit"
+                className="cursor-pointer border border-rule-md px-4 py-2 text-fs-xs tracking-mid-kavan text-t-md uppercase transition-colors duration-[var(--d-xs)] ease-out-kavan hover:border-rule-hi hover:text-t-hi focus-visible:outline-1 focus-visible:outline-offset-[3px] focus-visible:outline-a-1"
+              >
+                {tr('Sign out')}
+              </button>
+            </form>
+          </div>
         </header>
 
         <main id="main" className="min-w-0 flex-1 px-6 py-8 md:px-10 md:py-10">

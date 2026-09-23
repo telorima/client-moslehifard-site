@@ -144,6 +144,21 @@ export {
   type MessageDetailScreenProps,
 } from './components/MessageDetailScreen';
 
+/* ── Interface language (2026-09-19) ───────────────────────────────────────────── */
+export {
+  DashboardIntlProvider,
+  useDashboardIntl,
+  type DashboardIntlProviderProps,
+} from './i18n/DashboardIntlProvider';
+export { getDashboardIntl, getDashboardLocale } from './i18n/server';
+export { createDashboardIntl, type DashboardIntl, type DashboardLocale } from './i18n/translate';
+export { nodes } from './i18n/interpolate';
+export {
+  DashboardLanguageSwitch,
+  type DashboardLanguageSwitchProps,
+} from './components/DashboardLanguageSwitch';
+export { setDashboardLocaleAction } from './actions/locale-actions';
+
 /* ── The page-level gate ───────────────────────────────────────────────────────── */
 /**
  * Called at the TOP of every dashboard page, before its service call. The layout's check
@@ -190,6 +205,9 @@ export {
   deleteContactMessageAction,
   markContactMessageReadAction,
 } from './actions/contact-message-actions';
+
+/* ── The bulk importer's JSON API (`scripts/bulk-import/`) ─────────────────────── */
+export { apiCreateProject, apiListProjects, apiListTaxonomy, apiLogin } from './api/import-api';
 
 /* ── Query parsing, for the list route ─────────────────────────────────────────── */
 export {

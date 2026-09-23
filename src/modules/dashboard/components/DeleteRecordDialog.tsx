@@ -27,6 +27,7 @@ import { useState, useTransition } from 'react';
 import { Button, Dialog } from '@/common/components/ds';
 import { mapError, type NormalizedError } from '@/common/errors';
 import type { ActionResult } from '@/common/services/action-result';
+import { useDashboardIntl } from '../i18n/DashboardIntlProvider';
 import { ResultRegion } from './ResultRegion';
 
 export interface DeleteRecordDialogProps {
@@ -62,6 +63,7 @@ export function DeleteRecordDialog({
   trigger,
   resolveRefusal,
 }: DeleteRecordDialogProps) {
+  const { tr } = useDashboardIntl();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<NormalizedError | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -119,22 +121,26 @@ export function DeleteRecordDialog({
         if (!pending) setOpen(next);
       }}
       size="sm"
-      title={`Delete ${recordName}?`}
-      description={`This removes the ${recordKind} from the database and from the public site immediately. It cannot be undone.`}
+      title={tr('Delete {name}?', { name: recordName })}
+      description={tr(
+        'This removes the {kind} from the database and from the public site immediately. It cannot be undone.',
+        { kind: recordKind },
+      )}
+      closeLabel={tr('Close')}
       trigger={
         trigger ?? (
           <Button variant="ghost" size="sm">
-            Delete
+            {tr('Delete')}
           </Button>
         )
       }
       footer={
         <>
           <Button variant="ghost" size="sm" onClick={() => setOpen(false)} disabled={pending}>
-            Cancel
+            {tr('Cancel')}
           </Button>
           <Button variant="danger" size="sm" onClick={confirm} loading={pending}>
-            Delete
+            {tr('Delete')}
           </Button>
         </>
       }

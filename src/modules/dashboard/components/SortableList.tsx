@@ -88,6 +88,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { mapError, type NormalizedError } from '@/common/errors';
 import type { ActionResult } from '@/common/services/action-result';
 import { ResultRegion } from './ResultRegion';
+import { useDashboardIntl } from '../i18n/DashboardIntlProvider';
 
 /* ────────────────────────────────────────────────────────────────────────────────
    The contract
@@ -202,6 +203,7 @@ export function SortableDragHandle() {
     );
   }
 
+  const { tr } = useDashboardIntl();
   const { attributes, listeners, setActivatorNodeRef, name, disabledReason } = handle;
   const disabled = Boolean(disabledReason);
 
@@ -212,8 +214,8 @@ export function SortableDragHandle() {
       ref={setActivatorNodeRef}
       type="button"
       disabled={disabled}
-      aria-label={`Reorder ${name}`}
-      title={disabledReason ?? `Reorder ${name}`}
+      aria-label={tr('Reorder {name}', { name })}
+      title={disabledReason ?? tr('Reorder {name}', { name })}
       className="flex size-7 cursor-grab items-center justify-center border border-rule text-t-lo transition-colors duration-[var(--d-xs)] ease-out-kavan hover:border-rule-md hover:text-t-hi focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-a-1 active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-disabled disabled:hover:border-rule disabled:hover:text-t-lo"
     >
       {/* Decoration: the button is already named, and a braille glyph read aloud is noise. */}
@@ -236,6 +238,7 @@ export function SortableList<Id extends UniqueIdentifier>({
   id,
 }: SortableListProps<Id>) {
   const router = useRouter();
+  const { tr } = useDashboardIntl();
   /**
    * `useTransition` rather than a boolean, exactly as the arrow control used it and for the same
    * reason: `isPending` stays true until the SERVER has re-rendered the list after
@@ -307,10 +310,14 @@ export function SortableList<Id extends UniqueIdentifier>({
   const positionOf = (itemId: UniqueIdentifier) =>
     orderedRef.current.findIndex(item => item.id === itemId) + 1;
   const nameOf = (itemId: UniqueIdentifier) =>
-    orderedRef.current.find(item => item.id === itemId)?.name ?? `this ${itemNoun}`;
+    orderedRef.current.find(item => item.id === itemId)?.name ??
+    tr('this {noun}', { noun: itemNoun });
 
   const screenReaderInstructions: ScreenReaderInstructions = {
-    draggable: `To reorder a ${itemNoun}, press space or enter on its reorder button. While moving, use the arrow keys to change its position, space or enter to drop it there, and escape to cancel.`,
+    draggable: tr(
+      'To reorder a {noun}, press space or enter on its reorder button. While moving, use the arrow keys to change its position, space or enter to drop it there, and escape to cancel.',
+      { noun: itemNoun },
+    ),
   };
 
   /**
@@ -321,7 +328,14 @@ export function SortableList<Id extends UniqueIdentifier>({
    */
   const announcements: Announcements = {
     onDragStart: ({ active }) =>
-      `Picked up ${nameOf(active.id)}. It is at position ${positionOf(active.id)} of ${orderedRef.current.length}. Use the arrow keys to move it, space to drop it, escape to cancel.`,
+      tr(
+        'Picked up {name}. It is at position {position} of {total}. Use the arrow keys to move it, space to drop it, escape to cancel.',
+        {
+          name: nameOf(active.id),
+          position: positionOf(active.id),
+          total: orderedRef.current.length,
+        },
+      ),
     /*
      * Silent while the row is over ITSELF, which is the state a keyboard pick-up starts in
      * and the state a pointer passes back through constantly. Announcing it would repeat the
@@ -329,14 +343,28 @@ export function SortableList<Id extends UniqueIdentifier>({
      */
     onDragOver: ({ active, over }) =>
       over && over.id !== active.id
-        ? `${nameOf(active.id)} would move to position ${positionOf(over.id)} of ${orderedRef.current.length}.`
+        ? tr('{name} would move to position {position} of {total}.', {
+            name: nameOf(active.id),
+            position: positionOf(over.id),
+            total: orderedRef.current.length,
+          })
         : undefined,
     onDragEnd: ({ active, over }) =>
       over
-        ? `${nameOf(active.id)} dropped at position ${positionOf(over.id)} of ${orderedRef.current.length}. Saving the new order.`
-        : `${nameOf(active.id)} was returned to position ${positionOf(active.id)}.`,
+        ? tr('{name} dropped at position {position} of {total}. Saving the new order.', {
+            name: nameOf(active.id),
+            position: positionOf(over.id),
+            total: orderedRef.current.length,
+          })
+        : tr('{name} was returned to position {position}.', {
+            name: nameOf(active.id),
+            position: positionOf(active.id),
+          }),
     onDragCancel: ({ active }) =>
-      `Reordering cancelled. ${nameOf(active.id)} is back at position ${positionOf(active.id)}.`,
+      tr('Reordering cancelled. {name} is back at position {position}.', {
+        name: nameOf(active.id),
+        position: positionOf(active.id),
+      }),
   };
 
   const handleDragEnd = ({ active, over }: DragEndEvent) => {

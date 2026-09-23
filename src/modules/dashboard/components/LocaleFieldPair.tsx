@@ -52,6 +52,7 @@
 'use client';
 import { useFormContext, useWatch, type FieldValues, type Path } from 'react-hook-form';
 import { FormInput, FormTextarea } from '@/common/components/form';
+import { useDashboardIntl } from '../i18n/DashboardIntlProvider';
 
 export interface LocaleFieldPairProps<TValues extends FieldValues> {
   /** The human name of the field — "Title", "Description". Suffixed per side. */
@@ -83,6 +84,9 @@ export function LocaleFieldPair<TValues extends FieldValues>({
   description,
 }: LocaleFieldPairProps<TValues>) {
   const { control } = useFormContext<TValues>();
+  const { tr } = useDashboardIntl();
+  const inEnglish = `${label} · ${tr('English')}`;
+  const inPersian = `${label} · ${tr('Persian')}`;
   /**
    * `useWatch` with a name, never `form.watch()` with none: the latter re-renders the whole
    * form on every keystroke anywhere in it (`references/07-forms.md` §4), and this pair is
@@ -130,15 +134,10 @@ export function LocaleFieldPair<TValues extends FieldValues>({
       <div className="grid gap-4 md:grid-cols-2">
         {multiline ? (
           <>
-            <FormTextarea<TValues>
-              name={en}
-              label={`${label} · English`}
-              required={isRequired}
-              rows={rows}
-            />
+            <FormTextarea<TValues> name={en} label={inEnglish} required={isRequired} rows={rows} />
             <FormTextarea<TValues>
               name={fa}
-              label={`${label} · Persian`}
+              label={inPersian}
               required={isRequired}
               rows={rows}
               dir="rtl"
@@ -148,10 +147,10 @@ export function LocaleFieldPair<TValues extends FieldValues>({
           </>
         ) : (
           <>
-            <FormInput<TValues> name={en} label={`${label} · English`} required={isRequired} />
+            <FormInput<TValues> name={en} label={inEnglish} required={isRequired} />
             <FormInput<TValues>
               name={fa}
-              label={`${label} · Persian`}
+              label={inPersian}
               required={isRequired}
               dir="rtl"
               lang="fa"

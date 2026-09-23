@@ -13,11 +13,12 @@
  */
 import type { Metadata } from 'next';
 import { listTaxonomyRows } from '@/common/services/taxonomy-service';
-import { ProjectForm, requireDashboardSession } from '@/modules/dashboard';
+import { getDashboardIntl, ProjectForm, requireDashboardSession } from '@/modules/dashboard';
 
-export const metadata: Metadata = {
-  title: 'New project',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { tr } = await getDashboardIntl();
+  return { title: tr('New project') };
+}
 
 export default async function NewProjectPage() {
   // The gate FIRST, and before the read — see `requireDashboardSession`. This page reads the

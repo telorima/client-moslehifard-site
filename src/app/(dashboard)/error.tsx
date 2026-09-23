@@ -13,9 +13,10 @@
  * — that is `global-error.tsx`'s job, and it is the single most common reason a boundary
  * "isn't firing".
  *
- * It renders in ENGLISH with no dictionary lookup, unlike `(site)/error.tsx` which has to
- * read the locale out of the pathname. That is the interface-language decision paying off in
- * the smallest possible way: there is one language here, so there is nothing to resolve.
+ * It renders in ENGLISH. Since the dashboard became bilingual (2026-09-19) the SCREENS are
+ * guarded first by `dashboard/(shell)/error.tsx`, which sits inside the language provider and
+ * speaks the chosen language. What reaches this one is what that one cannot catch: the
+ * `(shell)` layout itself and the sign-in page, both outside the provider.
  */
 'use client';
 import { useEffect } from 'react';
