@@ -29,14 +29,10 @@ export interface ProjectCardProps {
 }
 
 export function ProjectCard({ project, dictionary }: ProjectCardProps) {
-  const { t, num, term, locale } = dictionary;
+  const { num, term, locale } = dictionary;
 
   return (
-    <Link
-      className="card magnet"
-      href={localeHref(locale, `/projects/${project.slug}`)}
-      data-cursor={t('ui.view')}
-    >
+    <Link className="card magnet" href={localeHref(locale, `/projects/${project.slug}`)}>
       {/* The uploaded cover, or an empty frame — 76 projects have no photograph today, and
           since prompt 14 that is what an empty frame means rather than a drawing. */}
       <CardPlate image={project.cover} />

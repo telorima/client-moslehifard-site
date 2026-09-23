@@ -30,7 +30,7 @@ const twMerge = extendTailwindMerge({
   extend: {
     classGroups: {
       // Without this entry, `text-fs-*` is swallowed by the built-in TEXT-COLOR group,
-      // so `cn('text-fs-xl', 'text-a-1')` drops the size and renders body-sized gold
+      // so `cn('text-fs-xl', 'text-a-1')` drops the size and renders body-sized accent
       // text. Verified against tailwind-merge directly: it is wrong by default and
       // correct once the font sizes are their own group.
       'font-size': [{ text: ['fs-xs', 'fs-sm', 'fs-md', 'fs-lg', 'fs-xl', 'fs-2xl', 'fs-3xl'] }],

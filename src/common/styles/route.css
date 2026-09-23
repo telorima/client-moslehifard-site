@@ -127,7 +127,6 @@
    real buttons and `panel.css` stays a verbatim port. */
 .fopt[aria-current="true"] { color: var(--a-1); }
 .fopt[aria-current="true"] .fopt__n { color: var(--a-2); }
-.lang__b[aria-current="true"] { color: var(--a-1); }
 
 /* Filter options are anchors; give them the button's box back. */
 a.fopt,
@@ -213,7 +212,7 @@ details > .fgroup__body { grid-template-rows: 1fr; }
   .railbar__b:hover { color: var(--t-md); }
   .railbar__b[aria-expanded="true"] { color: var(--t-hi); }
   /* A dot, not only a colour: the state has to survive a reader who cannot tell
-     champagne from grey. The button is also described by the count beside it. */
+     the platinum accent from the grey text. The button is also described by the count beside it. */
   .railbar__b[data-active="true"] { color: var(--a-1); }
   .railbar__dot {
     inline-size: 4px;
@@ -396,15 +395,56 @@ details > .fgroup__body { grid-template-rows: 1fr; }
    `opacity: 1` there was nothing left for the hover to do. `shell.css:211` rests it at
    `opacity: 0` and `:217-218` reveals it, at every width, again. */
 
-/* The caption's `display` override SURVIVES, and it is independent of the opacity above.
-   `shell.css:320` sets `display: none` below 860px, where a stacked column is a row rather
-   than a full-height column; that is a rule about whether the element EXISTS in the layout,
-   and `opacity` is a rule about whether it is visible. Keeping this one leaves the caption
-   reachable in the stacked layout — revealed by the same hover and focus as everywhere
-   else — where dropping it too would hide it outright below 860px. */
-@media (max-width: 860px) {
-  .col__caption { display: block; }
+/* --------------------------------------------------------------------------
+   THE PICTURE AND THE DESCRIPTION ARE DESKTOP-ONLY (2026-09-19)
+   --------------------------------------------------------------------------
+   Both are revealed BY A HOVER, and a small or touch screen has no hover to reveal them
+   with: `motion/shell.ts` binds `pointerover` unconditionally, so a tap ran `hoverIn` and
+   the first tap on a column appeared to do nothing but light it up while the navigation it
+   also started was still in flight. At the owner's request the reveal is now simply absent
+   where it cannot be performed — a column there is its number, its title and its rule, and
+   ONE TAP NAVIGATES, with nothing on screen suggesting it did something else.
+
+   `display: none`, not `opacity: 0`: the element must be out of the layout, not merely
+   invisible, or a stacked row still reserves space for a caption nobody can see. It also
+   keeps the browser from fetching a banner the reader will never be shown.
+
+   The two conditions are one decision, not two. `max-width: 860px` is where the columns
+   stop being columns and stack (`shell.css:306`); `hover: none` catches the wide tablet,
+   which is roomy enough for five columns and still cannot hover. A pointer-driven window
+   narrowed past 860px loses them too, which is correct — the stacked row is the layout the
+   pictures do not fit.
+
+   This supersedes the prompt-15 note above for the small end only: with a real pointer
+   above 860px, `.col__art` still rests at `opacity: 0` and rises on hover exactly as that
+   note describes. `shell.css:320` already drops the caption below 860px and the override
+   that put it back is gone with this change. */
+@media (max-width: 860px), (hover: none) {
+  .col__art,
+  .col__caption {
+    display: none;
+  }
 }
+
+/* The caption WRAPS (2026-09-19). `shell.css:201` sets it `white-space: nowrap`, which was
+   fine for the legacy three-word captions and is wrong for an editable one: in a narrow
+   column on a laptop or a tablet, a long caption ran straight out of its column and off the
+   screen. `max-content` keeps a short caption on one line exactly as before; `max-width`
+   holds a long one inside its column, and `balance` evens out the lines it breaks into.
+   The box stays centred by `shell.css`'s own `left: 50%` + `translate(-50%)`.
+
+   It applies above 860px only in practice — below that the rule above removes the caption
+   altogether — so this is about a five-column layout on a small laptop, not about phones. */
+.col__caption {
+  width: max-content;
+  max-width: calc(100% - 2 * var(--sp-5));
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+  text-wrap: balance;
+  line-height: 1.5;
+}
+
 
 /* --------------------------------------------------------------------------
    The footer bar carries one thing (prompt 12)
@@ -465,7 +505,11 @@ a.detail__back { text-decoration: none; }
 }
 .card:hover .card__frame > img { transform: scale(1); }
 
-.detail__plate > img { object-fit: cover; }
+/* A DESCENDANT, not a child, since prompt 16: a real photograph sits inside the
+   `LightboxTrigger` button that opens it larger, and only the placeholder is still the
+   plate's direct child. The button is `absolute inset-0`, so the image's box is the plate's
+   either way. */
+.detail__plate img { object-fit: cover; }
 
 /* --------------------------------------------------------------------------
    THE DETAIL HEAD NOW SIZES ITSELF (prompt 14)
@@ -566,6 +610,35 @@ a.detail__back { text-decoration: none; }
   .gband { grid-template-columns: 1fr; }
 }
 
+/* "See more photos" (prompt 16): the band's photographs past ten wait behind this button.
+   A CLASS rule here, not the `ds/Button` utilities, because `base.css`'s UNLAYERED
+   `button { background: none; border: 0; padding: 0; color: inherit }` beats every Tailwind
+   utility on the public site; a class selector outranks the element one. The type is
+   `.detail__back`'s (small, tracked, uppercase, `--t-lo` turning `--a-1`), inside a hairline
+   frame in the band's own rule colour, centred under the grid. */
+.gband__more {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--sp-5);
+}
+
+.gband__more-btn {
+  padding: var(--sp-3) var(--sp-5);
+  border: 1px solid var(--rule);
+  font-size: var(--fs-xs);
+  letter-spacing: var(--tr-mid);
+  text-transform: uppercase;
+  color: var(--t-lo);
+  transition:
+    color var(--d-xs) var(--e-out),
+    border-color var(--d-xs) var(--e-out);
+}
+
+.gband__more-btn:hover {
+  color: var(--a-1);
+  border-color: var(--a-1);
+}
+
 /* The five index columns took a photograph in prompt 13, into the same `.col__art` box the
    generated drawing has always used. These two rules mirror `shell.css:148` and `:155`
    exactly — the same resting `scale(1.06)`, the same relaxation to `scale(1)` under the
@@ -584,7 +657,7 @@ a.detail__back { text-decoration: none; }
    `fill` image needs a positioned ancestor or it escapes to the nearest one, which
    on the studio page is the whole document. One additive property. */
 .person__plate { position: relative; }
-.person__plate > img { object-fit: cover; }
+.person__plate img { object-fit: cover; } /* descendant: see `.detail__plate img` */
 
 /* Same two additive properties for the related-project thumbnail on a media page, which
    took a photograph in prompt 14 where it had a drawing. `.relate__f` is a fixed-width
@@ -605,6 +678,12 @@ a.detail__back { text-decoration: none; }
    is what the SVGs did; `cover` is the bitmap spelling of it. */
 .band__photo,
 .cmap__photo { object-fit: cover; }
+
+/* The scrim is a picture of a shadow, not a control. Since prompt 16 a band's photograph is
+   a `LightboxTrigger` button, and `panel.css:573`'s `::after` covers the whole band — so
+   without this every click on the photograph landed on the scrim and opened nothing. The
+   port is not edited; this is additive. */
+.band::after { pointer-events: none; }
 
 /* --------------------------------------------------------------------------
    TWO PORTED RULES THAT USE A PHYSICAL EDGE (prompt 15)
@@ -649,4 +728,49 @@ a.detail__back { text-decoration: none; }
   .card__frame { clip-path: inset(0 0 0 0); }
   .preload,
   .cursor { display: none; }
+}
+
+/* ─── The brand logo in the masthead ──────────────────────────────────────────
+   `public/assets/Moslehi LOGO-3.png`, shown as the file is. The file is 457 × 468
+   and its black tile is the 313 × 313 square at (39, 65); the rest is transparent
+   margin. The box is that square, and the image is scaled and shifted so the tile
+   fills it exactly (the box is square, so every percentage is over 313px of
+   file). `left` is physical on purpose: the crop is of the file, not the text. No
+   rotation when a column opens and no RTL mirror — those `.wordmark__glyph`
+   rules belong to a drawn symbol, and a logo keeps its shape. */
+.wordmark__logo {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  overflow: hidden;
+}
+.wordmark__logo > img {
+  position: absolute;
+  left: calc(-39 / 313 * 100%);
+  top: calc(-65 / 313 * 100%);
+  width: calc(457 / 313 * 100%);
+  max-width: none;
+  height: auto;
+}
+
+/* ─── About: the portrait beside the profile ──────────────────────────────────
+   `.person` / `.person__plate` from `panel.css`, laid out as two columns. The
+   plate takes the photograph's own 2:3 portrait ratio instead of the founders'
+   5:4, so the portrait is not cropped to a landscape strip. */
+.about-profile {
+  display: grid;
+  grid-template-columns: minmax(12rem, 22rem) 1fr;
+  gap: var(--sp-6);
+  align-items: start;
+}
+.about-profile .person__plate {
+  aspect-ratio: 2 / 3;
+  margin-bottom: 0;
+}
+.about-profile .person__bio { max-width: 60ch; }
+@media (max-width: 900px) {
+  .about-profile { grid-template-columns: 1fr; }
+  .about-profile .person__plate { max-width: 26rem; }
 }

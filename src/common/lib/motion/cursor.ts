@@ -71,6 +71,16 @@ export function initCursor(): CursorHandle {
     // One read here, on a discrete event — not on every frame.
     targetRect = el ? el.getBoundingClientRect() : null;
 
+    /**
+     * NOTHING SETS `data-cursor` ANY MORE (2026-09-20). Prompt 16 took the label off the
+     * index columns; this removes the last four — the "View" on a project, media and design
+     * card, and on a media page's related project — at the owner's request. The ring still
+     * magnetises to every element in `MAGNET_SEL` and grows over it, it just says nothing.
+     *
+     * The machinery is LEFT IN PLACE rather than torn out, exactly as prompt 16 left it:
+     * `text` is now always empty, so the label stays hidden and the ring takes its
+     * no-label scale (1.55). One attribute brings the label back if it is ever wanted.
+     */
     const text = el?.dataset.cursor || '';
     label.textContent = text;
     root.classList.toggle('has-label', Boolean(text));

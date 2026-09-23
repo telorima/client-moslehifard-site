@@ -42,10 +42,11 @@
  *  - NEITHER slot renders an `<svg>`. The drawings did not come back.
  */
 import { describe, expect, it } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { CardPlate } from '../CardPlate';
 import { DetailPlates, HEAD_PLATE_COUNT } from '../DetailPlates';
-import { GalleryBand } from '../GalleryBand';
+import { GALLERY_INITIAL_COUNT, GalleryBand } from '../GalleryBand';
 import { PLACEHOLDER_IMAGE_PATH } from '@/common/constants/uploads';
 import type { LocaleImage } from '@/common/schemas/image';
 
@@ -143,7 +144,11 @@ describe('GalleryBand — the truncation prompt 14 lifted', () => {
     // eight photographs, watch the save succeed, and find five of them on no page at all.
     const images = Array.from({ length: 8 }, (_, i) => image(i + 1));
     const { container } = render(
-      <GalleryBand images={images.slice(HEAD_PLATE_COUNT)} heading="Photographs" />,
+      <GalleryBand
+        images={images.slice(HEAD_PLATE_COUNT)}
+        heading="Photographs"
+        moreLabel="See more photos"
+      />,
     );
 
     const rendered = [...container.querySelectorAll('img')].map(img => img.getAttribute('alt'));
@@ -158,16 +163,56 @@ describe('GalleryBand — the truncation prompt 14 lifted', () => {
 
   it('renders nothing when there is nothing left over', () => {
     // Which is every record today, and must not leave an empty heading on the page.
-    const { container } = render(<GalleryBand images={[]} heading="Photographs" />);
+    const { container } = render(
+      <GalleryBand images={[]} heading="Photographs" moreLabel="See more photos" />,
+    );
     expect(container.firstChild).toBeNull();
   });
 
   it('names the section with its own heading, so it is a real landmark', () => {
-    const { container } = render(<GalleryBand images={[image(4)]} heading="Photographs" />);
+    const { container } = render(
+      <GalleryBand images={[image(4)]} heading="Photographs" moreLabel="See more photos" />,
+    );
     const section = container.querySelector('section');
     const headingId = section?.getAttribute('aria-labelledby');
 
     expect(headingId).not.toBeNull();
     expect(container.querySelector(`#${headingId}`)?.textContent).toBe('Photographs');
+  });
+});
+
+describe('GalleryBand — ten, then "See more photos" (prompt 16)', () => {
+  /** Distinct 32-hex paths at any count; `image()` above repeats a digit, so 1 and 11 collide. */
+  const many = (count: number): LocaleImage[] =>
+    Array.from({ length: count }, (_, i) => ({
+      path: `2026/09/${(i + 1).toString(16).padStart(32, '0')}.webp`,
+      alt: `Photograph ${i + 1}`,
+    }));
+  const alts = (root: ParentNode) =>
+    [...root.querySelectorAll('img')].map(img => img.getAttribute('alt'));
+
+  it('shows every photograph, and no button, at exactly ten', () => {
+    const { container } = render(
+      <GalleryBand images={many(GALLERY_INITIAL_COUNT)} heading="Photographs" moreLabel="More" />,
+    );
+    expect(alts(container)).toHaveLength(GALLERY_INITIAL_COUNT);
+    expect(screen.queryByRole('button', { name: 'More' })).toBeNull();
+  });
+
+  it('shows the first ten and does not MOUNT the rest until the button is pressed', async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <GalleryBand images={many(14)} heading="Photographs" moreLabel="See more photos" />,
+    );
+
+    // Not hidden: absent. A hidden image would still download and join the lightbox set.
+    expect(alts(container)).toEqual(many(10).map(image => image.alt));
+    await user.click(screen.getByRole('button', { name: 'See more photos' }));
+
+    expect(alts(container)).toEqual(many(14).map(image => image.alt));
+    expect(screen.queryByRole('button', { name: 'See more photos' })).toBeNull();
+    // All fourteen are in ONE grid, in stored order, so the layout does not change.
+    expect(container.querySelectorAll('.gband')).toHaveLength(1);
+    expect(container.querySelectorAll('.gband > .gband__f')).toHaveLength(14);
   });
 });

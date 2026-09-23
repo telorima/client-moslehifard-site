@@ -1,3 +1,4 @@
+// src/app/[locale]/(site)/media/loading.tsx
 /**
  * This segment reads `searchParams`, so it needs its own boundary rather than inheriting
  * the group's spinner. Fourteen entries in four kinds — see `design/loading.tsx` for why

@@ -45,6 +45,7 @@
  * with the founders' drawing; `TEAM_RATIO` is still what the twenty-two are drawn at.
  */
 import Image from 'next/image';
+import { LightboxTrigger } from '@/common/components/lightbox';
 import { GalleryBand } from '@/common/components/collection';
 import { portrait } from '@/common/lib/art';
 import { PLACEHOLDER_IMAGE_PATH, mediaUrl } from '@/common/constants/uploads';
@@ -139,13 +140,15 @@ export function StudioScreen({ studio, seeds, dictionary }: StudioScreenProps) {
           <section className="band" id="s-practice">
             <div className="band__art">
               {bandImage ? (
-                <Image
-                  src={mediaUrl(bandImage.path)}
-                  alt={bandImage.alt}
-                  fill
-                  sizes={BAND_SIZES}
-                  className="band__photo"
-                />
+                <LightboxTrigger src={mediaUrl(bandImage.path)} alt={bandImage.alt}>
+                  <Image
+                    src={mediaUrl(bandImage.path)}
+                    alt={bandImage.alt}
+                    fill
+                    sizes={BAND_SIZES}
+                    className="band__photo"
+                  />
+                </LightboxTrigger>
               ) : (
                 <Image
                   src={PLACEHOLDER_IMAGE_PATH}
@@ -205,13 +208,18 @@ export function StudioScreen({ studio, seeds, dictionary }: StudioScreenProps) {
                 */}
                 {seeds.founderImages[i] && founder.imageAlt.trim() ? (
                   <span className="person__plate">
-                    <Image
+                    <LightboxTrigger
                       src={mediaUrl(seeds.founderImages[i] ?? '')}
                       alt={founder.imageAlt}
-                      fill
-                      sizes={FOUNDER_SIZES}
-                      className="person__photo"
-                    />
+                    >
+                      <Image
+                        src={mediaUrl(seeds.founderImages[i] ?? '')}
+                        alt={founder.imageAlt}
+                        fill
+                        sizes={FOUNDER_SIZES}
+                        className="person__photo"
+                      />
+                    </LightboxTrigger>
                   </span>
                 ) : (
                   <span className="person__plate">
@@ -303,7 +311,11 @@ export function StudioScreen({ studio, seeds, dictionary }: StudioScreenProps) {
 
           {/* Everything past the hero band. Renders nothing when the gallery is empty or
               holds one image, which is its state until somebody uploads. */}
-          <GalleryBand images={restOfGallery} heading={t('ui.photographs')} />
+          <GalleryBand
+            images={restOfGallery}
+            heading={t('ui.photographs')}
+            moreLabel={t('ui.morePhotos')}
+          />
         </div>
       </div>
     </div>

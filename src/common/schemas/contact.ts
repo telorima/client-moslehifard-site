@@ -130,9 +130,14 @@ export const contactUpdateSchema = z
     /** Digits and a leading `+` only — it is a `tel:` target, not a display string. */
     phoneHref: z.string().regex(/^\+?\d+$/, 'digits only, optionally leading +'),
     email: z.email(),
-    press: z.email(),
-    lat: z.string().regex(/^-?\d+(\.\d+)?$/, 'expected a decimal'),
-    lng: z.string().regex(/^-?\d+(\.\d+)?$/, 'expected a decimal'),
+    /**
+     * `press`, `lat` and `lng` may be EMPTY: the studio's own card (public/assets) gives one
+     * email and no address, and the contact page hides whatever is blank rather than making
+     * an editor invent a second inbox or a coordinate.
+     */
+    press: z.union([z.literal(''), z.email()]),
+    lat: z.union([z.literal(''), z.string().regex(/^-?\d+(\.\d+)?$/, 'expected a decimal')]),
+    lng: z.union([z.literal(''), z.string().regex(/^-?\d+(\.\d+)?$/, 'expected a decimal')]),
 
     addressEn: z.string(),
     addressFa: z.string(),

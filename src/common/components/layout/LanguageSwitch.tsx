@@ -18,11 +18,22 @@
  * in `@/common/i18n/routing`, instead of by a second string-splitting helper that has to
  * be kept in step with the middleware's idea of a URL.
  *
- * `aria-current="true"` rather than the legacy `aria-pressed`: these are links now, and a
- * link that is the current page announces itself as such. The ported CSS keys the active
- * colour off `.lang__b[aria-current]`, added in `route.css` beside the original
- * `aria-pressed` rule rather than instead of it — prompt 5's contact form still uses
- * buttons.
+ * `aria-current="true"` rather than the legacy `aria-pressed`: these are links, and a link
+ * that is the current page announces itself as such.
+ *
+ * ═══ A TAB SWITCH SINCE PROMPT 16, BUILT FROM `ds/TabSwitch` ═════════════════════
+ * It was two bare words with a slash between them, coloured by the ported `.lang` rules.
+ * It is now the design system's segmented switch: a hairline track with the current
+ * language FILLED, so which one you are reading is visible at a glance rather than by a
+ * change of text colour. The links, the hrefs and `aria-current` are exactly what they
+ * were; only the look moved — out of ported CSS and into `variants/tab-switch.ts`, per the
+ * architecture's "style lives in variants" rule.
+ *
+ * The `.lang*` classes are therefore gone from the markup. The ported rules that styled
+ * them are still in `i18n.css` and stay there byte-identical (that file may not be edited
+ * outside its written block), matching nothing — which is also why the switch no longer
+ * carries `.lang` at all: those rules are UNLAYERED, and an unlayered `gap: 0.5em` would
+ * silently beat the track's utilities.
  *
  * IT SITS AT THE END OF THE MASTHEAD ROW IN BOTH LANGUAGES, and nothing here says which
  * end that is. `.masthead` is a flex row and the document carries `dir`, so "last child"
@@ -34,7 +45,7 @@
  * `useSearchParams`, which forces a Suspense boundary onto every consumer of this
  * component — and it sits in the masthead, so that is every route in the site.
  */
-import { Fragment } from 'react';
+import { TabSwitch, TabSwitchItem } from '@/common/components/ds';
 import { localeValues, type Locale } from '@/common/schemas/locale';
 import { Link, usePathname } from '@/common/i18n/navigation';
 
@@ -44,34 +55,22 @@ export interface LanguageSwitchProps {
   current: Locale;
   /** `t('ui.language')` — the group's accessible name, passed in from the server. */
   label: string;
+  /** Where the caller places it — the masthead pushes it to the end of its row. */
+  className?: string;
 }
 
-export function LanguageSwitch({ current, label }: LanguageSwitchProps) {
+export function LanguageSwitch({ current, label, className }: LanguageSwitchProps) {
   const pathname = usePathname();
 
   return (
-    <span className="lang" role="group" aria-label={label}>
-      {/* A Fragment, not a wrapper element: `.lang` is a flex row with a `gap`, so an
-          extra box around each pair would collapse the separator's spacing. */}
-      {localeValues.map((locale, i) => (
-        <Fragment key={locale}>
-          {i > 0 && (
-            <span className="lang__sep" aria-hidden="true">
-              /
-            </span>
-          )}
-          <Link
-            className="lang__b magnet"
-            href={pathname}
-            locale={locale}
-            hrefLang={locale}
-            lang={locale}
-            aria-current={locale === current ? 'true' : undefined}
-          >
+    <TabSwitch aria-label={label} className={className}>
+      {localeValues.map(locale => (
+        <TabSwitchItem key={locale} asChild active={locale === current}>
+          <Link className="magnet" href={pathname} locale={locale} hrefLang={locale} lang={locale}>
             {LABEL[locale]}
           </Link>
-        </Fragment>
+        </TabSwitchItem>
       ))}
-    </span>
+    </TabSwitch>
   );
 }

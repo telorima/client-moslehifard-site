@@ -49,12 +49,15 @@ export function markTargets(
   isRTL: boolean,
   count: number,
 ): MarkTarget[] {
-  const rest = Array.from({ length: count }, (_, k) => (k / MARK_SECTIONS) * width);
+  // One mark per column rule, so `count - 1` columns. Derived rather than read from
+  // `MARK_SECTIONS` so the geometry follows NAV when sections are hidden or restored.
+  const sections = Math.max(1, count - 1);
+  const rest = Array.from({ length: count }, (_, k) => (k / sections) * width);
 
   if (activeIndex == null) return Array.from({ length: count }, () => ({ x: 0, s: 1 }));
 
-  const start = (width - MARK_GAP * (MARK_SECTIONS - 1)) / 2;
-  const active = isRTL ? MARK_SECTIONS - 1 - activeIndex : activeIndex;
+  const start = (width - MARK_GAP * (sections - 1)) / 2;
+  const active = isRTL ? sections - 1 - activeIndex : activeIndex;
 
   return Array.from({ length: count }, (_, k) => {
     if (k === 0) return { x: 0, s: 1 }; // the lead mark holds its position

@@ -76,7 +76,11 @@ export function ProjectDetail({ project, dictionary }: ProjectDetailProps) {
 
           {/* Everything past the head, in stored order. Renders nothing when there is
               nothing left, which is every project today. */}
-          <GalleryBand images={images.slice(HEAD_PLATE_COUNT)} heading={t('ui.photographs')} />
+          <GalleryBand
+            images={images.slice(HEAD_PLATE_COUNT)}
+            heading={t('ui.photographs')}
+            moreLabel={t('ui.morePhotos')}
+          />
         </article>
       </div>
     </div>

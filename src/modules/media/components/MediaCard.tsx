@@ -36,14 +36,10 @@ export interface MediaCardProps {
 }
 
 export function MediaCard({ entry, dictionary }: MediaCardProps) {
-  const { t, num, term, locale } = dictionary;
+  const { num, term, locale } = dictionary;
 
   return (
-    <Link
-      className="card magnet"
-      href={localeHref(locale, `/media/${entry.slug}`)}
-      data-cursor={t('ui.view')}
-    >
+    <Link className="card magnet" href={localeHref(locale, `/media/${entry.slug}`)}>
       {/* The entry's own cover, or the shipped placeholder. There is still no DRAWING to
           fall back to — prompt 14 removed that and prompt 15 did not bring it back. */}
       <CardPlate image={entry.cover} />

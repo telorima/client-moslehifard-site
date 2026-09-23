@@ -2,7 +2,7 @@
 import { cva, type VariantProps } from 'class-variance-authority';
 
 /**
- * A square hairline box that fills with champagne when checked — the same
+ * A square hairline box that fills with the platinum grey when checked — the same
  * `--a-1` the shell uses for its marks, so a checked box reads as the same
  * "this one" signal as an active column.
  *

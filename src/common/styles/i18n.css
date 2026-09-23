@@ -40,21 +40,19 @@
       size to sit comfortably next to the same layout.
    -------------------------------------------------------------------------- */
 
-/* `--f-vazirmatn` is set by `next/font/google` on the <html> element of the
-   PERSIAN document only (`src/app/[locale]/layout.tsx`). Before prompt 8 the
-   stack below named "Vazirmatn" as a plain family, so it rendered only for a
-   reader who happened to have it installed locally and fell through to Tahoma
-   for everyone else; the variable is the loaded copy, and next/font's own
-   adjusted fallback is folded into it.
+/* `--f-morabba` is set by `next/font/local` on the <html> element of the
+   PERSIAN document only (`src/app/[locale]/layout.tsx`, font defined in
+   `common/styles/fonts.ts`). Morabba replaced Vazirmatn on 2026-09-19; the
+   variable is the self-hosted copy, with next/font's adjusted fallback folded in.
 
-   The rest of the stack is unchanged and stays BEHIND it on purpose: if the
-   font file fails to arrive, Persian must land on IRANSansX or Tahoma, never on
-   a browser serif default. `var(--f-vazirmatn, "Vazirmatn")` also keeps the
-   locally-installed copy working if the request is blocked outright. */
+   The rest of the stack stays BEHIND it on purpose: if the font file fails to
+   arrive, Persian must land on IRANSansX or Tahoma, never on a browser serif
+   default. `var(--f-morabba, "Morabba")` also keeps a locally-installed copy
+   working if the request is blocked outright. */
 html.is-fa {
-  --f-sans: var(--f-vazirmatn, "Vazirmatn"), "IRANSansX", "IRANSans", "Shabnam", "Geeza Pro",
+  --f-sans: var(--f-morabba, "Morabba"), "IRANSansX", "IRANSans", "Shabnam", "Geeza Pro",
             "Nadeem", "Al Bayan", "Noto Naskh Arabic", Tahoma, sans-serif;
-  --f-serif: var(--f-vazirmatn, "Vazirmatn"), "IRANSansX", "Geeza Pro", "Al Bayan",
+  --f-serif: var(--f-morabba, "Morabba"), "IRANSansX", "Geeza Pro", "Al Bayan",
              "Noto Naskh Arabic", Tahoma, serif;
 
   --tr-wide: 0;
@@ -150,24 +148,16 @@ html.is-fa .lat {
 .lang__b[aria-pressed="true"] { color: var(--a-1); }
 .lang__sep { opacity: 0.4; }
 
-/* NOT PORTED — rewritten in prompt 8, when the closer was deleted and the
-   masthead's switch took its slot, and simplified again in prompt 12.
+/* NOT PORTED — the written block, now EMPTY (prompt 16).
 
-   `margin-inline-start: auto` in a flex row, not `position: absolute` against a
-   physical edge. `.marks` is the masthead's only other child and is itself out
-   of flow, so the switch is simply pushed to the END of the row — which `dir`
-   then mirrors on its own. That is the whole reason the closer needed
-   `[dir="rtl"] .closer { right: auto; left: 0 }` and this needs no RTL rule at
-   all: a logical margin has no wrong corner.
+   Prompt 8 wrote `.masthead .lang { margin-inline-start: auto }` here when the
+   switch took the deleted closer's slot, and prompt 12 cut the block down to
+   that one declaration. Prompt 16 rebuilt the switch as `ds/TabSwitch`, which
+   carries no `.lang` class — the four PORTED rules above are unlayered, and
+   their `gap` and `color` would beat its utilities — so the rule matched
+   nothing. The same logical margin is now `ms-auto`, passed by `Masthead.tsx`:
+   still logical, still mirrored by `dir` with no RTL rule.
 
-   THE VISIBILITY RULES ARE GONE (prompt 12), and their absence is the feature.
-   Prompt 8 inherited the closer's contract — hidden by default, shown under
-   `.stage.is-open`, shown unconditionally below 860px — because the FOOTER
-   carried the switch on the wide index. Prompt 12 emptied the footer down to the
-   city and the clock, so that default would have left `/en` and `/fa` at any
-   width above 860px with no language switch anywhere in the document. There is
-   one switch now, in the masthead, at every width and every stage state, and it
-   needs no rule to say so. */
-.masthead .lang {
-  margin-inline-start: auto;
-}
+   The ported `.lang`, `.lang__b` and `.lang__sep` rules above are left exactly
+   as ported, matching nothing, because nothing outside this block may be
+   edited. */
