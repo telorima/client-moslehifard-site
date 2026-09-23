@@ -53,3 +53,9 @@ yarn-error.log*
 # there — the generated route types do not exist yet and tsc reports confident nonsense
 # about page props without them.
 next-env.d.ts
+
+# bulk importer output (scripts/bulk-import): request previews and resume state
+.bulk-import/
+
+# database backups taken before destructive maintenance
+backups/
