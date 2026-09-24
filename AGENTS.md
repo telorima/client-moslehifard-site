@@ -3492,6 +3492,11 @@ out, fullscreen and close**. Current state, `LightboxGroup`:
   after the second request: Download, Share, Slideshow, and the thumbnail and caption
   toggles. `Inline` and `Video` were never loaded: one replaces the modal with an in-page
   carousel, the other renders video slides, and there are none.
+- **AMENDED IN PROMPT 19: the strip is hidden at ≥80rem when a detail page has registered a
+  sidebar** (`.lbx--aside .yarl__thumbnails_container { display: none }`), because the
+  sidebar's grid replaces it. The plugin is still loaded and its options are unchanged;
+  every other viewer (studio, about, contact, the dashboard) keeps its strip at every width,
+  and below 80rem nothing changed. See "Detail order and the viewer's sidebar (prompt 19)".
 - **One picture:** no strip and no counter (no strip of one, no "1 of 1").
 - **Toolbar order is the plugin array REVERSED.** Each plugin puts its button in front of
   the ones already there, so the array lists Zoom last.
@@ -3519,7 +3524,8 @@ sizes are the evidence. Now:
   `naturalHeight`. A picture not yet loaded gets a single 1920 copy.
 - Measured live: a slide opens at 1080w, and zooming in loads the 3840w copy. The lightbox
   fetched **zero** originals across 80 fast flicks.
-- **Thumbnails** are the optimizer's 192w copy (2× the 96 × 64 frame).
+- **Thumbnails** are the optimizer's 192w copy (2× the 96 × 64 frame). Since prompt 19 the
+  sidebar's grid shows the same `thumbnail` URL, so it adds no request for an original either.
 - The option objects are module constants, so a layout re-render hands the open lightbox
   the same objects.
 
@@ -4153,6 +4159,243 @@ ratio)`. Below 900px they stack, full width, each at its ratio. `panel.css`'s `2
   - The standalone trace lists `src/common/services/*.ts` for the three public section
     routes now, as it already did for `/api/media`, `/api/session` and the dashboard.
     Standalone output is the union of every trace, so its size is unchanged.
+
+## Detail order and the viewer's sidebar (prompt 19)
+
+The last of the three pargar.studio prompts (17, 18, 19). The owner wants the site to read
+like https://pargar.studio/ with all of this site's own content kept. This one changed the
+detail pages of `/projects`, `/design` and `/media` in two ways: the ORDER of their blocks,
+and what the photograph viewer shows on a large screen. Three commits (detail order, the
+viewer's sidebar, the grid view) and this record.
+
+```
+  src/modules/{projects,design,media}/components/*Detail.tsx   the new order; one LightboxAside each
+  src/modules/{projects,design,media}/components/*Facts.tsx    new — the one facts list per module
+  src/common/components/lightbox/LightboxAside.tsx             new — a page registers its sidebar
+  src/common/components/lightbox/LightboxSide.tsx              new — the rail and the panel, in the portal
+  src/common/components/lightbox/LightboxGrid.tsx              new — every photograph, as thumbnails
+  src/common/components/lightbox/LightboxFold.tsx              new — the More / Less toggle
+  src/common/components/lightbox/side-context.ts               new — what the sidebar reads from the group
+  src/common/components/lightbox/LightboxGroup.tsx             the aside, the view, the controlled index
+  src/common/icons/outline/{Details,Grid}.tsx                  new — the rail's two icons
+  src/common/styles/route.css                                  every CSS change (the ports are untouched)
+  src/app/[locale]/(site)/layout.tsx                           `sideLabels` for the rail
+```
+
+### 19.1 — the detail order, and why nothing was removed
+
+Every project, design and media detail page now reads: back link, title (with what each
+already showed under it), the DESCRIPTION, the first three photographs, the facts TABLE, then
+the rest of the photographs.
+
+- **Projects and design:** title, blurb, description (`.prose`), `DetailPlates`, facts,
+  `GalleryBand`.
+- **Media:** eyebrow, title, the excerpt quote, then the note (its "media.note" heading and its
+  `.prose`, in `.detail__note`), `DetailPlates`, facts, the related-project block (heading and
+  link, in `.detail__related`), `GalleryBand`.
+- **Nothing shown before is gone.** The owner's words were "title, description, 3 images,
+  then the table and other images", and they also said no explanation is to be removed, so
+  the blurb (projects, design) and the eyebrow and quote (media) stay directly under the title
+  rather than being read as "not the description" and dropped.
+- **`.detail__cols` no longer wraps anything on these pages.** The wrapper was removed, not
+  left as a one-child grid. Its rule is still in `panel.css`, a port.
+- **The measure.** The description is now full content width under the title, and `.prose`
+  has no max-width: at 1440px a line ran past 100 characters. `route.css` gives
+  `.detail > .prose`, `.detail > .spec`, `.detail__note` and `.detail__related`
+  `max-inline-size: 68ch`, with `font-size: var(--fs-md)` so `ch` means the same on the
+  table as on the prose (the table's rows set their own type; that `font-size` sizes no
+  text). Measured at 1440: 562px for both the description and the table, 478px on `/fa`.
+- **`HEAD_PLATE_COUNT` and the lightbox order are unchanged.** The head still takes three and
+  `GalleryBand` gets `images.slice(HEAD_PLATE_COUNT)`; the viewer orders by document order
+  (16.2), and the plates still come before the band.
+- **`ProjectFacts`, `DesignFacts`, `MediaFacts`** (one per module, Server Components) hold each
+  page's `SpecRow` list, because the viewer's sidebar prints the same list. The page and the
+  sidebar render the SAME element; the rows exist once. The design and media components keep
+  rendering their custom `facts` pairs from the record (both halves are translated).
+
+### 19.2 — the viewer's sidebar at ≥1280px
+
+At 80rem (Tailwind's `xl`) and wider, opening a photograph on one of those three pages opens
+the viewer with pargar's layout: an icon rail and a sidebar at the inline START (left on `/en`,
+right on `/fa`, by logical properties alone), with the photograph contained in the rest.
+Below 80rem, and on every other surface, the viewer is what it was.
+
+**THE REGISTRATION CONTRACT (`LightboxAside`).** `LightboxGroup` lives in the site LAYOUT and
+knows nothing about the record, so each detail page renders one `LightboxAside`. It is a
+client leaf that renders NOTHING in place, and on mount registers its content with
+`LightboxContext.registerAside` (a new member; `register` and `open` are unchanged).
+
+- It takes `title`, `facts` (the page's own `XFacts` element), `moreLabel` / `lessLabel`, and
+  `children` (the page's own description paragraphs). The facts and the description arrive
+  server-rendered and opaque, so the sidebar holds no hand-written copy of either. **This is
+  slightly wider than the prompt's sketch** (`<LightboxAside title>` around an `<h2>`, the
+  facts and a `.prose`): the aside builds the heading, the More/Less fold and the `.prose`
+  wrapper itself, so the three pages cannot build them three different ways.
+- **One sidebar at a time. The last mount wins, and an unmount clears only its own**
+  (`setAside(current => current === entry ? null : current)`), so the page that is leaving
+  cannot clear the one arriving. Soft navigation was checked in the browser: project → studio,
+  then a studio photograph opens with no sidebar; back to the project and it is there again.
+- Only the three detail pages render it. Studio, about, contact and the dashboard register
+  none; with none registered, `LightboxSide` renders nothing and the root has no class.
+
+**WHERE IT RENDERS: `render.controls`, not a plugin.** The library renders `render.controls`
+inside its portal, in the carousel's `.yarl__container`, so the sidebar is inside the dialog:
+its `inert` on the rest of the page, its Escape, its fade. The function is a module constant
+(`renderSide`), in both render objects, and reads what it shows from a context
+(`side-context.ts`), so the option objects are still the same objects on every layout render
+(16.2's reason). The fallback the prompt named, a plugin wrapping `MODULE_CONTROLLER` with
+`addParent`, was not needed; it would also have put the sidebar outside the container, where
+Escape and the arrow keys (the container's sensors) do not reach.
+
+**HOW THE CAROUSEL IS NARROWED.** While a sidebar is registered the viewer root carries
+`lbx--aside` (the library's `className` prop), and from 80rem `route.css` gives
+`.lbx--aside .yarl__container` `padding-inline-start: var(--lbx-side)`. The library measures
+its container's CONTENT box (client width less both paddings) and sizes every slide from it,
+so each photograph is contained in exactly the area beside the sidebar, and it re-measures on
+resize. `--lbx-side` is the rail (2.5rem) plus the aside (`clamp(18rem, 22vw, 26rem)`); 357px
+at 1440, 328px at 1280. What else had to move, because it is positioned from the container's
+PADDING box:
+
+- the counter, through the library's own `--yarl__counter_left` / `--yarl__counter_rtl_right`;
+- the previous button, by `inset-inline-start` in a three-class selector (the library's own
+  `[dir=rtl] .yarl__navigation_prev` has two, and the order of the two stylesheets is not
+  ours to rely on);
+- **the sidebar is opaque** (`var(--s-0)`, the backdrop). The container clips at its padding
+  box and the carousel keeps its neighbours laid out beside the current slide, so without it
+  the edge of the next slide showed through the rail's column on `/fa` (measured: x 1424–1440).
+
+A CSS media query, not `matchMedia`: no hydration mismatch, no flash on open. The toolbar
+and the next button are at the inline end and needed nothing.
+
+**WHAT THE SIDEBAR MUST NOT PASS TO THE CAROUSEL.** The container's sensors swipe, zoom and
+navigate from pointer, wheel and key events.
+
+- **Pointer down is stopped** on the sidebar (a React handler, like the sensors). Measured: a
+  300px drag that starts in the text moves nothing; before, it would have swiped.
+- **The wheel is stopped NATIVELY**, on the sidebar element. With `scrollToZoom` the Zoom plugin
+  sets `preventDefaultWheelY`, and the container's own native listener then calls
+  `preventDefault()` on every vertical wheel: the sidebar could not scroll, and the photograph
+  zoomed under a wheel over the text. Measured after the fix: a wheel over the details scrolls
+  them 0 → 300px and the photograph does not zoom.
+- **Keys are not stopped.** Escape closes and the arrow keys step through the set with focus
+  in the sidebar, as they do from the toolbar.
+- The container sets `user-select: none`; the sidebar sets `text` back, since a drag there
+  can no longer swipe.
+
+**THE CONTENT** (class rules in `route.css`, because the sidebar has buttons and `base.css`'s
+unlayered button reset beats Tailwind utilities, 16.1 and 16.6):
+
+- The column is `0 0.9vw` inline (pargar's `.padding-content-box-minor`) and, block-wise,
+  `var(--head-h)` above and `var(--foot-h)` below: pargar's column runs between its 15vh
+  header and 7vh footer, which are exactly those tokens (prompt 18). The prompt said `0 0.9vw`;
+  with no vertical padding the title touched the top of the viewport. A `var(--rule)` hairline
+  on its inline-end edge, its own scroll, `overscroll-behavior: contain`.
+- Title: `var(--fs-md)`, `var(--t-hi)`, 3vh below. Uppercase with `--tr-tight`, like the card
+  titles.
+- Facts: the page's `XFacts`, restyled in `.lbx-aside .spec` only: `var(--fs-sm)`, keys
+  `var(--t-md)` over values `var(--t-lo)` (pargar's inversion: lighter keys), one row a line,
+  no rules between rows and no uppercase (pargar draws one hairline under the list).
+- **The fold (`LightboxFold`)**: clipped to five rows, computed from the row itself
+  (`--lbx-row-lh: 1.5`, `--lbx-row-pad: 0.2em`; the `em` resolves on the fold box, whose
+  font size is the rows'), not from pargar's 109px. The More / Less toggle is `var(--fs-xs)` at
+  the inline end, `aria-expanded` and `aria-controls`, and it RENDERS ONLY WHEN THE LIST
+  OVERFLOWS: `scrollHeight > clientHeight` after mount, and again from a `ResizeObserver` (below
+  80rem the box is `display: none`, both heights are 0, and a window widened past 80rem while
+  open re-measures). Measured: a project (seven rows) and a design work show "More"; a media
+  entry with three rows shows none.
+- A hairline under the facts: `border-bottom var(--rule)`, 5px padding, 3vh margin.
+- Description: `var(--fs-sm)`, `var(--t-lo)`, `text-align: justify`, and `hyphens: auto` under
+  `:lang(en)` only. Justified English without hyphenation leaves rivers in a column this
+  narrow; Persian must not be hyphenated (measured: `auto` on `/en`, `manual` on `/fa`).
+
+### 19.3 — the grid view, and the controlled index
+
+- **The rail**: Details, then All photographs, each an icon button with `aria-pressed`,
+  `aria-controls` on the panel, and a label from the catalogs (`lightbox.details`,
+  `lightbox.allPhotos`, passed by the site layout as `LightboxGroup`'s new `sideLabels`;
+  English stands in if omitted). The view (`'details' | 'grid'`) is state in `LightboxGroup` and
+  **resets to Details every time the viewer opens.** `--t-lo` at rest, `--t-hi` pressed or
+  hovered, pargar's grey and white. No colour transition: only transform, opacity and
+  clip-path animate. **No share icon**, as the owner asked. The icons are `DetailsIcon` (four
+  lines, the last short) and `GridIcon` (3 × 3 squares), on the 24px, 1.5-stroke convention.
+- **The grid** replaces the details in the same panel (keyed on the view, so each starts
+  scrolled to the top): three a row, 0.5rem gap, each cell a real `<button>` holding the slide's
+  `thumbnail`, `object-fit: cover` in a 4:3 box (a grid of thumbnails is the one place cropping
+  is right: the photograph is beside it, whole), named "{n} {lightbox.of} {total}" (assembled in
+  code; the catalogs may not contain `{`/`}`), with `aria-current` on the photograph shown. The
+  current cell is full opacity with a `var(--a-1)` 1px outline; the rest rest at 0.55 and lift
+  on hover or focus; the focus ring moves 3px out so a focused current cell still shows focus.
+  Its digits are Latin, like the counter's.
+- **THE THUMBNAIL RULE.** Each cell is a plain `<img>` of the slide's `thumbnail`, the
+  optimizer's 192w copy from `thumbnailUrl` (`slides.ts`), the URL the strip already uses, with
+  `loading="lazy"`. **Never the original** (16.2, "THE CRASH ON A FAST SWIPE"), and not
+  `next/image` either, which would optimize the optimizer's output. The one `no-img-element`
+  disable says so. Measured: **zero** requests for `/api/media/…` across opening, 25
+  keyboard steps, and scrolling the grid, on both locales.
+- **THE CONTROLLED INDEX.** `LightboxGroup` passed `index={view.index}` and never learned when
+  the reader moved. It now passes `on.view`, which writes the landed index back into `view`
+  (a no-op when equal), and a cell sets `view.index` directly. The library re-reads `index`
+  when it changes: its state provider dispatches `update` when the prop differs from what it
+  last saw, and an index equal to the current slide changes nothing. So a direct jump needs no
+  controller ref, `finite: false` included. Measured in the browser: cell 7 → "7 of 13"; then
+  ArrowRight → 8, and the mark follows; a mouse swipe → 9, and the mark follows.
+- **The strip is hidden at ≥80rem under `.lbx--aside`** (amended in 16.2 above); the plugin's
+  flex column hands its `flex: 1` wrapper the whole height (measured: the slide is 900px tall at
+  1440 × 900, where it was 802px with the strip). The plugin stays loaded: its option objects
+  are module constants, and swapping the plugin list by width would need JavaScript to know the
+  width. Hiding it also takes its thumbnails out of the Tab order at that width.
+
+### The decisions
+
+- **(i) Modal viewer with a sidebar, not pargar's inline stage.** As recommended. One viewer
+  for the whole site with its keyboard, Escape and swipe behaviour, and the page keeps its
+  reading order for screen readers. The detail pages are still documents; the sidebar only
+  exists while the viewer is open.
+- **(ii) The grid keeps the stage visible**, beside it, as pargar does and as the owner's
+  screenshot shows. As recommended.
+- **(iii) The toolbar is unchanged** at ≥80rem: zoom in, zoom out, fullscreen, close, at the top
+  inline-end corner. As recommended; the owner already cut it down once (16.2).
+- **Assumptions, taken as written:** the blurb, eyebrow and quote stay under the title; the
+  sidebar shows the same facts as the page table and invents no field pargar has and this site
+  does not (credits and lead architects are not in the schema); only project, design and media
+  detail pages register a sidebar.
+- **The single-photograph viewer also shows the sidebar.** The facts and the description are
+  worth as much beside one photograph as beside twelve; its grid has one cell.
+
+### Verified, and what could not be
+
+- `npm run typecheck && npm run lint && npm run build && npm run test`: all pass (60 files,
+  657 tests). New tests: the three facts components and the new order (description before the
+  first plate, the table after the last), the sidebar's registration, the last-mount rule,
+  the absent sidebar, the More/Less toggle (absent when it fits; `aria-expanded` and
+  `aria-controls`), the rail in Persian, a button per slide with optimizer URLs, a cell moving
+  the carousel, the mark following Next, the reset on reopen, and nothing new without a
+  sidebar. jest-axe clean on every dialog state tested.
+- **In a browser** (headless Chromium over Playwright, the dev server): against a COPY of the
+  dev database with generated photographs at every stored path, plus one design work and one
+  media entry added to the copy (the dev database has none). Nothing touched `kavan.db`; the
+  copy was deleted afterwards.
+  - `/en` and `/fa` project, design and media pages: title, lead, description, three plates,
+    table, band, in that order, right to left on `/fa`.
+  - At 1440 (both locales, light theme) and 1280 (English light; both locales dark), with the
+    full rail, grid, keyboard and focus pass at 1440 in both locales: rail and sidebar at the
+    inline start; the slide exactly the rest of the width; the counter and previous button past the sidebar;
+    More / Less present or absent as above; the grid; a cell jumps and is marked; arrow keys,
+    mouse swipe, zoom (toolbar), the fullscreen button's presence, and Escape (one press closes
+    and stays on the page); Tab reaches both rail buttons, every cell and the toggle, each with
+    the 1px ring, and focus stays in the dialog (`inert` on the page; the only other stop is
+    Next's dev-only overlay). Reopening shows Details.
+  - At 1279 and 390: no sidebar, no padding, the strip, the counter where it was.
+  - At 1440: `/en/studio`, `/en/about` and a dashboard project form's upload preview open the
+    viewer with no class, no rail and no padding (the dashboard with its strip).
+- **Not verified:** real photographs (none reachable from this machine); `/en/contact`'s
+  photographs (the dev data has none uploaded); entering fullscreen (the button is there; the
+  headless browser's fullscreen was not exercised); touch swipes and pinch (mouse drags only);
+  Safari, Firefox and a real phone.
+- **Seen, not fixed (outside this prompt's scope):** `DesignDetail` keys its paragraphs by their
+  first 32 characters, so two paragraphs that start alike collide (React warns). The test
+  record exposed it; no live record is known to. An index key would do, since the list is
+  static.
 
 ## Deviations from the architecture playbook
 
