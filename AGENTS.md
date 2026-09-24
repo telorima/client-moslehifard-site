@@ -1973,13 +1973,22 @@ that state unreachable through the application, so reaching it needs a row edite
 and the honest answer is now an empty slot rather than a published image no screen reader can
 describe.
 
-### `fill`, not intrinsic dimensions — and what that buys
+### ~~`fill`, not intrinsic dimensions — and what that buys~~ REVERSED IN PROMPT 18 for projects, design and media
 
-`.card__frame` is a fixed 4:3 box with `overflow: hidden`, and the SVGs inside it are drawn
+**Read "Pargar's margins, two-up cards and true aspect ratios (prompt 18)" first.** The cards,
+the detail plates and the gallery band on those three sections no longer crop a photograph to
+a fixed 4:3 box: a picture whose size is known renders with its own `width` / `height`, and
+the size is read back from the FILE, in the cached content services, not stored. What stands
+from this section: the reveal is still the frame's `clip-path`, `content-visibility` still
+works (with a re-measured intrinsic size), and studio, contact and the index columns still
+use `fill`. What is struck through below is the argument that no render needs an intrinsic
+size.
+
+~~`.card__frame` is a fixed 4:3 box with `overflow: hidden`, and the SVGs inside it are drawn
 `preserveAspectRatio="xMidYMid slice"` — they COVER the frame and are cropped. `next/image`'s
 `fill` plus `object-fit: cover` is the identical behaviour for a bitmap, so swapping a
 drawing for a photograph moves nothing on the page. Intrinsic `width`/`height` would either
-letterbox or distort inside that frame.
+letterbox or distort inside that frame.~~
 
 Three consequences worth stating:
 
@@ -1992,14 +2001,17 @@ Three consequences worth stating:
   by the same `.is-in` class `CardReveal` adds. The `@media (scripting: none)` unclip covers a
   photograph for free. AGENTS.md:529's warning is why the frame element was left untouched and
   only its child differs.
-- **The endpoint reports intrinsic dimensions and nothing persists them.** No render needs
+- **The endpoint reports intrinsic dimensions and nothing persists them.** ~~No render needs
   them, so a stored pair would be a second copy of a fact the file already carries and nothing
-  reads. The uploader shows them beside the preview.
+  reads.~~ Since prompt 18 renders on three sections DO need them, and they are still not
+  persisted: `readStoredImageSize` reads them from the file inside the cached services
+  (decision (i) of prompt 18). The uploader shows them beside the preview.
 
-`sizes` is DERIVED from the real column widths, not guessed: `.grid` is
+`sizes` is DERIVED from the real column widths, not guessed: ~~`.grid` is
 `repeat(auto-fill, minmax(15rem, 1fr))`, dropping to `minmax(9rem, 1fr)` below 860px, and
 `auto-fill` means a column can never reach twice its minimum — hence
-`(max-width: 860px) 18rem, 30rem`. The detail plates and the founders' `.duo` are derived the
+`(max-width: 860px) 18rem, 30rem`.~~ (prompt 18 re-derived all three strings from the new
+geometry; the arithmetic is in each component's header.) The detail plates and the founders' `.duo` are derived the
 same way, each from its own rule.
 
 The `img` rules live in `common/styles/route.css`, not `panel.css`: that file is a
@@ -3893,6 +3905,254 @@ root layouts import, now styles `::-webkit-scrollbar` globally: 3px, a transpare
 - **Harmless and pre-existing:** after a soft navigation the previous route stays mounted
   and hidden, so for a while there are two masthead switches in the DOM. They read the same
   attribute and cannot disagree.
+
+## Pargar's margins, two-up cards and true aspect ratios (prompt 18)
+
+The owner wants the site to read like https://pargar.studio/ in shape and spacing while
+keeping every piece of its own content. Prompt 17 did type, themes and the scrollbar; this
+one did the shell's margins, the list cards on `/projects`, `/design` and `/media`, and how
+every photograph on those three sections is framed. Prompt 19 does the order of blocks on a
+detail page and the lightbox. Three commits, one per change, plus this record.
+
+```
+  src/app/globals.css                                    --head-h, --foot-h, --stage-x, the card tokens
+  src/common/styles/route.css                            EVERY css change (the ports are untouched)
+  src/common/components/collection/CardFacts.tsx         new — pargar's bullet-less fact list
+  src/common/components/collection/CardPlate.tsx         three branches: measured, unmeasured, placeholder
+  src/common/components/collection/DetailPlates.tsx      the justified row, `--ar`, per-plate `sizes`
+  src/common/components/collection/GalleryBand.tsx       CSS columns, natural-ratio figures
+  src/common/components/collection/GridSkeleton.tsx      the split card, 8:5 frames
+  src/modules/{projects,design,media}/components/*Card.tsx   text half first, then the picture
+  src/modules/projects/components/ProjectsScreenSkeleton.tsx
+  src/common/schemas/image.ts                            LocaleImage.width / height (nullable)
+  src/common/services/upload-store.ts                    readStoredImageSize
+  src/common/services/image-sizes.ts                     new — withImageSizes / withCoverSizes
+  src/common/services/{project,design-work,media}-service.ts   call it inside 'use cache'
+  src/common/lib/images/sniff.ts                         jpegOrientation, displayedSize
+  src/common/constants/uploads.ts                        PLACEHOLDER_IMAGE_SIZE
+```
+
+**`shell.css`, `panel.css`, `chrome.css`, `base.css` and `i18n.css` are byte-identical.**
+Every rule is in `route.css`, after `panel.css` and before `i18n.css`, winning on source
+order. No `!important`, no `[dir="rtl"]` rule, no colour, radius, duration or z-index literal
+outside `globals.css`, and the only inline style is `--ar` on a detail plate.
+
+### 18.1 — the shell has pargar's margins, on EVERY page
+
+Pargar's `assets/css/style.css`: container `padding: 0 9.5%`, header 15vh, columns 78vh,
+footer 7vh at ≥992px; `0 8vw`, 10vh and 5vh below. Those are now `--stage-x`, `--head-h`
+and `--foot-h` in `globals.css` (a `max-width: 991.98px` block switches them), and
+`route.css` restates `.stage { --shell-x: var(--stage-x) }`. `vw`, not `%`: the stage is
+`position: fixed; inset: 0`, so they are the same number, and `vw` does not depend on the
+containing block. The heights keep rem floors with `max()` (`4.5rem` / `3rem` wide, `3.75rem`
+/ `2.5rem` narrow) so a short landscape phone does not squash the logo. The coarse-pointer
+`--head-h: 3.75rem` override is gone: the masthead follows the width like pargar's, and
+3.75rem survives as the narrow floor.
+
+**THE GUTTER CHANGE IS SITE-WIDE, AND THAT IS DELIBERATE.** `.stage` is one element for the
+whole public site (`[locale]/(site)/layout.tsx` renders masthead, page and footer inside
+`<Stage>`), so the margins of `/projects`, every detail page, `/about` and `/contact` moved
+too. That is what pargar does, and doing it for `/` alone would make the masthead jump
+sideways on every navigation out of the index. The narrow-screen drawer
+(`.raildrawer { inset-block: var(--head-h) var(--foot-h) }`) reads the same tokens and still
+spans exactly the content region.
+
+**The column pictures are inset and contained.** Pargar's hover image is `width: 90%; left:
+5%; background-size: contain`. `.col__art { inset-inline: 5% }` and `.col__photo {
+object-fit: contain }`. The rules (`.col__rule`, `.cols::after`) stay on the column edges.
+Measured at 1440: art 11.7px in from each rule of a 233px column, both locales.
+
+**The vignette had to be restated, and the prompt's "check it" is why.** `shell.css:158-167`
+darkens `.col__art::after` with `rgba(12, 11, 10, 0.62)`. It follows the art to its inset box,
+and over a CONTAINED photograph that box is mostly empty: on the light theme it painted a grey
+panel with a hard edge 5% in from each rule. `route.css` restates it with
+`color-mix(in srgb, var(--s-0) 62%, transparent)`, the same colour on the dark theme (the
+literal WAS the old canvas) and canvas-over-canvas on the light one. Sampled from screenshots:
+the art box differs from the column around it by 1–2 levels of 255 in both themes. No line.
+
+**The gutter exposed a masthead overflow, fixed here.** `.stage` declares rows only, so its
+one column was an implicit `auto` track sized to its widest child's min-content. On a phone
+that is the masthead: logo + name (149px), theme switch (106px), language switch (88px) =
+343px of `nowrap` content, in the 315px that 8vw leaves at 375px. Measured on `/en` at
+375 × 667: the whole page ran 27px into the right gutter, 3px from the edge (7px with the old
+~20px gutter, so it predates this prompt). `.stage { grid-template-columns: minmax(0, 1fr) }`
+pins the column, and below 992px `.wordmark { white-space: normal }` lets "MOSLEHI FARD"
+break onto two lines when the row has no room. After: the content is exactly 30px from both
+edges at 375 in both locales.
+
+**Rows, measured, not added.** Below 860px the columns stack and `.col { flex: 1 1 20% }`
+divides the rest: 17vh at 768 × 1024, 16.8vh at 375 × 667 (the footer's 2.5rem floor takes
+the difference). Pargar's is 17vh, and the prompt's floor was 15vh. No rule needed.
+
+### 18.2 — two cards a row, split text | picture
+
+Pargar's `/projects` is `.each-project.col-md-6 > .row > .project-desc.col-6 +
+.project-image.col-6`. `.grid` is restated in `route.css`: `repeat(2, minmax(0, 1fr))`, 2vw
+between columns, `max(1.2vw, 0.75rem)` between rows, one column below 768px, `align-items:
+start`. The unconditional rule also beats `panel.css`'s `≤860px` auto-fill rule on source
+order. The row gap's 0.75rem floor is ours: pargar's 1.2vw is 4.5px on a phone and one card
+a row read as one block. It only binds below 1000px.
+
+Each `.card` is a two-column grid (`minmax(0, 1fr)` twice, `--card-split: 1.5rem` apart). The
+body is FIRST in source order and the frame second, so the text is on the left in `/en` and
+the right in `/fa` with no RTL rule. The body is a `<div>` now, because it holds a `<ul>`.
+
+- **Projects:** title, then type, status, scale, year, one a line. That is pargar's list and
+  its order. The old "year beside the title, type — status under it" is gone.
+- **Design:** title, category, status, year, then the blurb (`.card__note`) under the list.
+- **Media:** title, outlet (`<Lat auto>`, as before), kind, year, then the blurb. A media
+  entry has no status and no scale, so the outlet leads.
+- **`CardFacts`** (new, `collection/`) renders the list for all three and drops a fact that
+  comes out empty, so a record with no type has no blank line.
+- **Type:** title `--fs-md` in `--t-hi` (pargar's titles are white), `--card-title-gap`
+  below it (1vw, 0.9vw from 992 to 1199px); the list `--fs-sm` in `--t-lo`, `--fs-xs` from
+  992 to 1199px (pargar's 0.8rem → 0.7rem). Uppercase and tracking are `panel.css`'s. A word
+  longer than its half gets `hyphens: auto` before `overflow-wrap: anywhere`.
+- **New class names**, `.card__list` / `.card__li`. `.card__meta` and `.card__year` are no
+  longer rendered; their rules stay in `panel.css`, which is a port.
+- **`contain-intrinsic-size: auto 9rem`**, re-measured at 1440: a card is 402px, its frame
+  189px wide, 118px tall for the placeholder, 127px for a 3:2 photograph, 282px for a 2:3
+  portrait, beside 117–162px of text.
+- **Skeletons** follow `.grid` with nothing of their own and now draw the split card with an
+  8:5 frame, the placeholder's shape.
+- **`CardPlate`'s `sizes`** is re-derived band by band in its header: `(max-width: 767px)
+42vw, (max-width: 900px) 21vw, (max-width: 991px) 13vw, 15vw`. At 1440 a frame is 188.8px
+  = 14.5vw − 1.25rem.
+
+### 18.3 — a portrait photograph is shown as a portrait
+
+**The finding.** Every frame on these three sections was a fixed box with the photograph
+cropped to cover it: `.card__frame` 4:3, `.detail__plate` 4:3 (3:2 alone), `.gband__f` 4:3,
+all `object-fit: cover`. A portrait was rendered as a landscape slice of itself. That was a
+recorded decision (`image.ts`: "every render box in this design is a fixed-aspect frame … so
+no render needs an intrinsic size"), and **this REVERSES it for projects, design and media.**
+It is struck through in `image.ts` and in "`fill`, not intrinsic dimensions" above.
+
+**The data: read from the file, in the cached service.**
+
+- `upload-store.ts` gained `readStoredImageSize(path)`. The path goes through
+  `resolveStoredPath` (the traversal defence, the symlink check and the extension
+  allowlist are `/api/media`'s), only the first `SNIFF_BYTES` are read, and every failure
+  (missing, unreadable, a directory, an unknown format, a path that escapes) is `null`. The
+  `open()` carries `turbopackIgnore` for the reason `openStoredImage` records.
+- **It returns the DISPLAYED size, not the frame's.** A phone stores a portrait as a
+  landscape frame plus EXIF orientation 6; the browser and the optimizer
+  (`image-optimizer.js` calls sharp's `.rotate()`) both show it upright. So `sniff.ts`
+  gained `jpegOrientation` (a bounds-checked walk to IFD0's `0x0112`, both byte orders) and
+  `displayedSize`, which turns the size a quarter for orientations 5–8. The prompt asked for
+  `sniffImage`'s width/height; without this, exactly the photographs this prompt is about
+  would be reserved as landscape boxes. `/api/uploads` still reports the raw frame, which is
+  what its decompression-bomb cap is about.
+- `LocaleImage` gained `width: number | null` and `height: number | null`. `toLocaleImage`
+  and `toLocaleGallery` stay pure and synchronous and always answer `null`.
+- `common/services/image-sizes.ts` fills them in: `withImageSizes(record)` for a detail
+  record (cover + gallery), `withCoverSizes(records)` for a list (covers only, because the
+  grids render nothing else). ONE helper for all three services. Every read starts at once
+  (`Promise.all`), never a loop of awaits; a unit test pins that all reads have started
+  before any resolves.
+- `listProjects` / `getProject`, `listDesignWorks` / `getDesignWork` and `listMedia` /
+  `getMediaEntry` call it **inside** their existing `'use cache'` + `cacheLife('max')`
+  functions. So each file is read once per cache entry, per locale, and again only when a
+  dashboard save purges the tag, which is the same purge that refreshes the record whose
+  picture changed. No new tag. The cost is one `open` + one 128KB read per cover on a cold
+  list (32 covers in the dev database today), paid at build time for the prerendered pages.
+- **A copy of the database with no upload volume (a dev machine, CI's fixture) has no files,
+  so every size is `null`,** and the build does not fail: verified by building against CI's
+  fixture with an empty `UPLOAD_DIR`.
+
+**Rendering, three branches everywhere:**
+
+|              | Size known                                                            | Size unknown (`null`)                               | Placeholder             |
+| ------------ | --------------------------------------------------------------------- | --------------------------------------------------- | ----------------------- |
+| Card         | `width`/`height`, no `fill`; `.card__frame--natural` releases the 4:3 | 4:3 frame, `fill`, `contain`                        | 1080 × 675, `--natural` |
+| Detail plate | `--ar: w / h` on the plate; image fills it exactly                    | fallback `4 / 3` (`3 / 2` alone), `fill`, `contain` | `--ar: 1080 / 675`      |
+| Band figure  | `.gband__f--natural`, image in flow at `height: auto`                 | 4:3 frame, `fill`, `contain`                        | n/a (no band)           |
+
+- **The detail head is a justified row** (decision iii): `flex: calc(var(--ar)) 1 0` plus
+  `aspect-ratio: var(--ar)` gives every plate the same height and each the width its ratio
+  needs, so nothing is cropped or letterboxed. One plate is capped at `min(100%, 80vh ×
+ratio)`. Below 900px they stack, full width, each at its ratio. `panel.css`'s `2fr 1fr`
+  and spanning first plate are inert under `display: flex`. `sizes` is exact per plate,
+  because the ratios are known on the server: `content × rᵢ / Σr` (81vw at ≥992px, 84vw
+  below), and the solo plate's 80vh cap is a `min-aspect-ratio` condition.
+- **The band is CSS columns**, `columns: 2 18rem` with `break-inside: avoid`, one column
+  below 700px. A measured figure's `LightboxTrigger` is put back in flow
+  (`.gband__f--natural > button { position: relative }`): its variant is `absolute inset-0`,
+  right for a frame with a size of its own and wrong for a figure sized by its content.
+- **Columns flow down, then across, and that is accepted.** The lightbox orders by document
+  order (16.2), so "next" from the foot of column one is the head of column two. Measured:
+  the first band photograph opens as "4 of 13" and "next" is the one below it.
+- **The five index columns** need no size: `contain` reads the natural ratio as it loads.
+
+### The decisions
+
+- **(i) Sizes are read from the file in the cached service, not stored in columns.** As
+  recommended. No migration, no backfill, it covers every existing upload, and `cacheLife('max')`
+  makes the read once per entry. **Switch to width/height columns** (plus a migration and a
+  backfill from the files) **the day uploads move off local disk** (`NEXT_PUBLIC_MEDIA_URL`,
+  "`NEXT_PUBLIC_MEDIA_URL` stays unset" above): a remote object store turns a 128KB header
+  read into a network round trip per picture per cache miss.
+- **(ii) This site's hover stays; pargar's 0.3 → 0.7 opacity was not implemented.** As
+  recommended. A 0.3 photograph on prompt 17's light theme reads as disabled. The frame's
+  exposure change (`panel.css:160-168`) and the image's `scale(1.04)` → `scale(1)` stand.
+  Implement pargar's only if the owner asks again after seeing this.
+- **(iii) The detail head is a justified row,** not three equal columns with `contain`. As
+  recommended. It is the only option where no plate is letterboxed.
+- **Assumptions, all taken as written:** the "landing padding" is the whole stage (above);
+  "two cards in each line" is ≥768px, and a phone shows one card per row, still split; the
+  media card's first fact is its outlet.
+
+### Verified, and what could not be
+
+- `npm run typecheck && npm run lint && npm run build && npm run test`: all pass (57 files,
+  637 tests). The build also passes against CI's fixture (`scripts/ci-fixture.ts`) with an
+  empty `UPLOAD_DIR`, which is the all-`null` path.
+- **There are no uploaded files on this machine** (`UPLOAD_DIR` in `.env.local` does not
+  exist, and the deployed host does not resolve from here). So the browser checks ran
+  against a COPY of the dev database and a scratch upload directory holding generated
+  photographs, 57 files written at the paths the copy references: portraits, landscapes,
+  squares, a 2.1:1, and a JPEG stored 1800 × 1200 with EXIF orientation 6. Each had a red
+  border at its edge, so a crop would show. Three design works and three media entries were
+  added to the copy (one media entry with no cover). Nothing touched `kavan.db`.
+- Headless Chromium over CDP, the dev server, `/en` and `/fa`, light and dark:
+  - `/` at 1440, 1024, 768, 375: gutter 136.8 / 97.3 / 61.4 / 30px (9.5vw, 9.5vw, 8vw, 8vw);
+    head 15vh, 15vh, 10vh, 10vh; foot 7vh, 7vh, 5vh, 6vh (the 2.5rem floor); columns 78vh;
+    stacked rows 17vh and 16.8vh. A hovered column's photograph sits 5% in from both rules,
+    `contain`, uncropped, in both locales. (Headless Chromium reports `hover: none`, which
+    hides the art; `--blink-settings=primaryHoverType=2,…` gave it a real hover.)
+  - `/en/projects` at 1440, 1024, 768: two cards a row, text left, then type, status,
+    scale and year one per line; `/fa/projects` text right with Persian terms; 375: one a row,
+    still split. `/en/design` and `/en/media` the same with the blurb under the list, and
+    `/fa` for both.
+  - A portrait cover is a 189 × 282 frame (0.669) on the card, a 0.667 plate in the detail
+    head, and a 0.667 figure in the band; a landscape stays 1.5. The EXIF-rotated JPEG, as a
+    design cover, renders as 1200 × 1800. The media entry with no cover shows the placeholder
+    at 1080 × 675 (1.59). An unmeasured plate (a gallery path whose file is missing) falls
+    back to a 4:3 frame with `fill`.
+  - The reveal opens a portrait card (`clip-path: inset(0px)`).
+  - CLS ≤ 0.0006 on every page measured, all of it from the footer clock and the preloader,
+    none from a card, plate or figure.
+  - `scrollWidth === innerWidth` at every width measured, in both locales.
+  - The lightbox opens from a head plate ("1 of 13") and from a band photograph ("4 of 13"),
+    and "next" follows document order.
+- **Not verified:** real photographs from the live site (none reachable); Safari and Firefox;
+  a real phone; the Performance panel's own CLS readout (a `PerformanceObserver` for
+  `layout-shift` was used instead, which is the same data).
+- **Seen, not fixed (outside this prompt's scope):**
+  - **At 320px the masthead still overhangs the right gutter by about 27px.** The name
+    already wraps; the two switches alone are 194px. 375 is clean. The fix belongs to the
+    masthead (a narrower switch, or the switches on their own row), not to the gutter.
+  - `ColumnShell`'s `sizes` (`20vw`) is now looser than the column: 16.2vw of stage, 14.6vw
+    of art. It over-hints, which only costs bytes; the file was out of scope unless its
+    markup had to change.
+  - **CI cannot pass as written:** `.github/workflows/ci.yml` sets no `UPLOAD_DIR`, and
+    `server-env.ts` requires it at import, so the fixture step throws "Invalid server
+    environment variables: UPLOAD_DIR". Reproduced here. It predates this prompt (the key
+    arrived in prompt 10; the workflow is prompt 7's). The fix is one line in the job's
+    `env:`, an absolute path to an empty directory.
+  - The standalone trace lists `src/common/services/*.ts` for the three public section
+    routes now, as it already did for `/api/media`, `/api/session` and the dashboard.
+    Standalone output is the union of every trace, so its size is unchanged.
 
 ## Deviations from the architecture playbook
 
