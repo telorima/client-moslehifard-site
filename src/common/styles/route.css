@@ -1045,3 +1045,30 @@ html[data-theme='light'] .band__v { color: var(--t-on-image); }
   padding-inline: 0.625rem;
   line-height: 1;
 }
+
+/* --------------------------------------------------------------------------
+   THE DETAIL ORDER'S MEASURE (prompt 19)
+   --------------------------------------------------------------------------
+   Projects, design and media now read title, description, three photographs, facts,
+   the rest of the photographs — pargar's order. `.detail__cols` (`panel.css`, a
+   `1fr 1.4fr` grid) no longer wraps anything on those pages, so the description is
+   FULL CONTENT WIDTH straight under the title, and `.prose` has no measure of its own:
+   at 1440px a line ran well past 100 characters. 68ch is the nearest equivalent to
+   pargar's narrow text column without a sidebar on the page.
+
+   The facts table and media's two blocks get the SAME measure, so the table is not an
+   1100px row of "key … value". `ch` is relative to the element's own font, and the
+   table sets its type on `.spec__row`, not on `.spec`: the `font-size` below only makes
+   `68ch` mean what it means on `.prose` (`--fs-md`). It sizes no text. The same goes for
+   the note and related blocks, whose heading sets its own size too.
+
+   `.detail > .prose` also takes a gap above it: it follows the blurb now, not a plate. */
+.detail > .prose,
+.detail > .spec,
+.detail__note,
+.detail__related {
+  max-inline-size: 68ch;
+  font-size: var(--fs-md);
+}
+
+.detail > .prose { margin-block-start: var(--sp-5); }
