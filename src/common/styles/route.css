@@ -1081,6 +1081,27 @@ html[data-theme='light'] .theme-switch__icon--to-dark { display: block; }
 .detail > .prose { margin-block-start: var(--sp-5); }
 
 /* --------------------------------------------------------------------------
+   THE FACTS TABLE'S KEYS ARE BOLD (prompt 20)
+   --------------------------------------------------------------------------
+   `SpecRow` renders `.spec__k`; `panel.css:317` colours it and sets no weight. This applies
+   on the page (`.spec__k`) and inside the viewer's sidebar, which renders the same
+   component (`.lbx-aside .spec__k`, below) — one rule reaches both, because neither of the
+   more specific selectors sets `font-weight` itself, so nothing there competes with it.
+
+   ENGLISH NEEDS `font-synthesis-weight: auto` TO SHOW IT. `base.css:37` sets
+   `font-synthesis-weight: none` globally, and Futura Bk BT ships Book (400) only — no
+   licensed Bold file — so `font-weight: 700` alone would compute correctly and render
+   identically to 400. Persian does not need the override: Morabba's own Bold (700) file
+   covers it (`common/styles/fonts.ts`), so this simply has no effect there. Scoped to
+   `.spec__k` rather than lifted globally, because the ban on synthesized weight elsewhere
+   on the English site is deliberate (AGENTS.md) and this is the one place the owner asked
+   for bold with no bold file to back it. */
+.spec__k {
+  font-weight: 700;
+  font-synthesis-weight: auto;
+}
+
+/* --------------------------------------------------------------------------
    THE VIEWER'S SIDEBAR AT ≥1280px (prompt 19) — pargar's detail layout
    --------------------------------------------------------------------------
    Pargar splits a detail page into a narrow sidebar (title, facts, description) and a wide
