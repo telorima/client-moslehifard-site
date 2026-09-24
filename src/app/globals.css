@@ -50,10 +50,10 @@
   --color-t-lo: #8a8a8a;
   --color-t-xlo: #7a7a7a;
 
-  /* accent */
-  --color-a-1: #c4c6bc;
+  /* accent — #d0d3c0, the studio's business card grey exactly (prompt 20); see `:root` */
+  --color-a-1: #d0d3c0;
   --color-a-2: #8e9288;
-  --color-a-glow: rgba(196, 198, 188, 0.14);
+  --color-a-glow: rgba(208, 211, 192, 0.14);
 
   /* hairlines — usable as `border-rule`, `bg-rule-hi` */
   --color-rule: rgba(245, 245, 245, 0.09);
@@ -63,7 +63,7 @@
   --color-row-hover: rgba(244, 239, 231, 0.022);
   /* text over a darkened photograph — the same in both themes; see `:root` */
   --color-t-on-image: #f5f5f5;
-  --color-a-on-image: #c4c6bc;
+  --color-a-on-image: #d0d3c0;
 
   /* Type families. These DO deliberately shadow Tailwind's defaults — replacing
      `--font-sans` is how a v4 app sets its own font, and `font-sans` should mean
@@ -188,15 +188,17 @@
   --t-xlo: #7a7a7a; /* spec keys, decorative           ~4.6:1 (was 2.0)   */
 
   /* ---- accent --------------------------------------------------------- */
-  /* Black, white and one luxury grey (2026-09-19). The champagne and burnt amber
-     that were here are gone. The grey is platinum with a faint sage cast, taken
-     from the studio's own business card (`public/assets/mansoure FINAL-0*.png`,
-     #d0d3c0 and #969b8f), so the site and the printed brand share it. It is
-     lighter than `--t-md`, so an active state still reads by lightness without
-     a hue. */
-  --a-1: #c4c6bc; /* platinum grey — marks, active, focus  ~11.5:1      */
-  --a-2: #8e9288; /* pewter grey — secondary, hover        ~6.2:1       */
-  --a-glow: rgba(196, 198, 188, 0.14);
+  /* Black, white and one luxury grey. The champagne and burnt amber that were
+     here before 2026-09-19 are gone. The grey is platinum with a faint sage
+     cast, taken from the studio's own business card
+     (`public/assets/mansoure FINAL-0*.png`, #d0d3c0 and #969b8f). Since
+     prompt 20 `--a-1` IS that card's grey exactly, #d0d3c0 — the earlier
+     #c4c6bc was a nearby platinum, not the card's own value. It is lighter
+     than `--t-md`, so an active state still reads by lightness without a
+     hue. */
+  --a-1: #d0d3c0; /* the business card's grey — marks, active, focus  ~13.0:1 */
+  --a-2: #8e9288; /* pewter grey — secondary, hover                   ~6.2:1  */
+  --a-glow: rgba(208, 211, 192, 0.14);
 
   /* ---- hairlines ------------------------------------------------------ */
   --rule: rgba(245, 245, 245, 0.09);
@@ -214,7 +216,7 @@
      below deliberately does NOT redefine them. `route.css` points the band caption
      at them under the light theme, where `--t-hi` would be ink on a dark scrim. */
   --t-on-image: #f5f5f5;
-  --a-on-image: #c4c6bc;
+  --a-on-image: #d0d3c0;
 
   /* ---- type ----------------------------------------------------------- */
   /* Futura Bk BT first — the face pargar.studio sets, self-hosted and preloaded
@@ -416,7 +418,12 @@ html[data-theme='light'] {
      would have been fainter than its own hover (`--t-md`) and barely darker than
      its rest (`--t-lo`). So `--a-1` sits one step BEYOND `--t-md`, as it does in
      the dark theme (L* 16 vs 26 here; 80 vs 67 there), and `--a-2` between
-     `--t-md` and `--t-lo`, again as there. */
+     `--t-md` and `--t-lo`, again as there.
+
+     KEPT AT #262922 IN PROMPT 20, deliberately not the dark theme's own #d0d3c0 (the
+     business card's grey; see `:root` above). Measured: #d0d3c0 on this canvas
+     (#f7f7f5) is 1.4:1 — the marks, the active states and the focus ring would be
+     almost invisible on paper. #262922 stays the dark-ink mirror it always was. */
   --a-1: #262922; /* sage ink — marks, active, focus       ~13.8:1      */
   --a-2: #4a4e44; /* pewter ink — secondary, hover         ~7.9:1       */
   --a-glow: rgba(38, 41, 34, 0.14);
