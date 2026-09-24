@@ -1,7 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { LightboxAside } from '../LightboxAside';
 import { LightboxGroup } from '../LightboxGroup';
 import { LightboxTrigger } from '../LightboxTrigger';
 
@@ -156,5 +157,163 @@ describe('LightboxGroup', () => {
     await user.click(screen.getByRole('button', { name: 'Only' }));
     expect(await screen.findByRole('dialog', { name: 'نمایشگر تصویر' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'بستن' })).toBeInTheDocument();
+  });
+});
+
+/* A detail page's sidebar, as the three detail pages hand it over: the facts are the page's
+   own table component and the description its own paragraphs. */
+function Aside({ title = 'Adib Apartment' }: { title?: string }) {
+  return (
+    <LightboxAside
+      title={title}
+      moreLabel="More"
+      lessLabel="Less"
+      facts={
+        <div className="spec">
+          <div className="spec__row">
+            <span className="spec__k">Status</span>
+            <span className="spec__v">Completed</span>
+          </div>
+        </div>
+      }
+    >
+      <p>A courtyard cut through the block.</p>
+    </LightboxAside>
+  );
+}
+
+async function openFirst() {
+  const user = userEvent.setup();
+  await user.click(screen.getByRole('button', { name: 'First' }));
+  return { user, dialog: await screen.findByRole('dialog') };
+}
+
+describe('LightboxAside', () => {
+  it('renders nothing in the page, and its content inside the viewer', async () => {
+    render(
+      <LightboxGroup>
+        <Photo src="/1.webp" alt="First" />
+        <Photo src="/2.webp" alt="Second" />
+        <Aside />
+      </LightboxGroup>,
+    );
+    // Nothing in place: the page has no second heading before the viewer opens.
+    expect(screen.queryByRole('heading', { name: 'Adib Apartment' })).toBeNull();
+
+    const { dialog } = await openFirst();
+    const region = within(dialog).getByRole('region', { name: 'Adib Apartment' });
+    expect(within(region).getByRole('heading', { name: 'Adib Apartment' })).toBeInTheDocument();
+    expect(region.querySelector('.spec')).toHaveTextContent('Completed');
+    expect(region.querySelector('.prose')).toHaveTextContent('A courtyard cut through the block.');
+    // The class every narrowing rule is scoped under.
+    expect(dialog).toHaveClass('lbx--aside');
+    expect(await axe(dialog)).toHaveNoViolations();
+  });
+
+  it('adds nothing to a viewer whose page registered no sidebar', async () => {
+    render(
+      <LightboxGroup>
+        <Photo src="/1.webp" alt="First" />
+        <Photo src="/2.webp" alt="Second" />
+      </LightboxGroup>,
+    );
+    const { dialog } = await openFirst();
+    expect(dialog.querySelector('.lbx-side')).toBeNull();
+    expect(dialog).not.toHaveClass('lbx--aside');
+    // The strip is still there: nothing about this viewer changed.
+    expect(dialog.querySelector('.yarl__thumbnails_track')).not.toBeNull();
+  });
+
+  it('keeps the LAST sidebar mounted, and an unmount clears only its own', async () => {
+    function Page({ first, second }: { first: boolean; second: boolean }) {
+      return (
+        <LightboxGroup>
+          <Photo src="/1.webp" alt="First" />
+          {first && <Aside title="Leaving" />}
+          {second && <Aside title="Arriving" />}
+        </LightboxGroup>
+      );
+    }
+    const { rerender } = render(<Page first second={false} />);
+    // The next page mounts while the previous one is still there, then the previous leaves.
+    rerender(<Page first second />);
+    rerender(<Page first={false} second />);
+
+    const { dialog } = await openFirst();
+    expect(within(dialog).getByRole('region', { name: 'Arriving' })).toBeInTheDocument();
+    expect(within(dialog).queryByRole('region', { name: 'Leaving' })).toBeNull();
+  });
+
+  it('shows the single-photograph viewer its sidebar too', async () => {
+    render(
+      <LightboxGroup>
+        <Photo src="/1.webp" alt="First" />
+        <Aside />
+      </LightboxGroup>,
+    );
+    const { dialog } = await openFirst();
+    expect(within(dialog).getByRole('region', { name: 'Adib Apartment' })).toBeInTheDocument();
+  });
+});
+
+describe('LightboxFold (the More / Less toggle)', () => {
+  const restore: (() => void)[] = [];
+  afterEach(() => {
+    while (restore.length) restore.pop()!();
+  });
+
+  /** jsdom lays nothing out; give the fold's clipped box the heights a browser would. */
+  function measureFold(scroll: number, client: number) {
+    for (const [key, value] of [
+      ['scrollHeight', scroll],
+      ['clientHeight', client],
+    ] as const) {
+      // jsdom declares both on `Element.prototype`; this shadows them one level down.
+      const original = Object.getOwnPropertyDescriptor(Element.prototype, key)!;
+      Object.defineProperty(HTMLElement.prototype, key, {
+        configurable: true,
+        get(this: HTMLElement) {
+          return this.classList.contains('lbx-fold__body') ? value : original.get!.call(this);
+        },
+      });
+      restore.push(() => delete (HTMLElement.prototype as Partial<HTMLElement>)[key]);
+    }
+  }
+
+  it('is absent when the facts fit', async () => {
+    measureFold(80, 80);
+    render(
+      <LightboxGroup>
+        <Photo src="/1.webp" alt="First" />
+        <Aside />
+      </LightboxGroup>,
+    );
+    const { dialog } = await openFirst();
+    expect(within(dialog).queryByRole('button', { name: 'More' })).toBeNull();
+  });
+
+  it('appears when they overflow, and opens and closes the list', async () => {
+    measureFold(240, 110);
+    render(
+      <LightboxGroup>
+        <Photo src="/1.webp" alt="First" />
+        <Aside />
+      </LightboxGroup>,
+    );
+    const { user, dialog } = await openFirst();
+    const more = within(dialog).getByRole('button', { name: 'More' });
+    const body = dialog.querySelector('.lbx-fold__body')!;
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    expect(more).toHaveAttribute('aria-controls', body.id);
+
+    await user.click(more);
+    const less = within(dialog).getByRole('button', { name: 'Less' });
+    expect(less).toHaveAttribute('aria-expanded', 'true');
+    expect(body).toHaveAttribute('data-open');
+
+    await user.click(less);
+    expect(within(dialog).getByRole('button', { name: 'More' })).toBeInTheDocument();
+    expect(body).not.toHaveAttribute('data-open');
+    expect(await axe(dialog)).toHaveNoViolations();
   });
 });

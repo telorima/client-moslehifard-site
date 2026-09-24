@@ -49,7 +49,9 @@
     "filter": "فیلتر",
     "close": "بستن",
     "photographs": "تصاویر",
-    "morePhotos": "نمایش تصاویر بیشتر"
+    "morePhotos": "نمایش تصاویر بیشتر",
+    "more": "بیشتر",
+    "less": "کمتر"
   },
   "lightbox": {
     "label": "نمایشگر تصویر",

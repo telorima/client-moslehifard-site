@@ -45,6 +45,13 @@
  * With ONE picture the set has no sequence, so the strip and the counter are left out
  * rather than showing a strip of one and "1 of 1".
  *
+ * ═══ THE SIDEBAR AT ≥1280px (prompt 19) ═══════════════════════════════════════════
+ * A project, design or media detail page registers its title, facts and description with
+ * `LightboxAside`, and while one is registered the viewer shows them at the inline start,
+ * beside the photograph, from 80rem up (`LightboxSide`). Everywhere else nothing registers,
+ * `LightboxSide` renders nothing, the root carries no `lbx--aside` class, and the viewer is
+ * byte for byte what it was.
+ *
  * ═══ SLIDES ARE BUILT ON OPEN, FROM OPTIMIZER URLS ════════════════════════════════
  * See `slides.ts`: handing the carousel the original uploads (up to 9449 px wide) is what
  * made fast swiping crash a phone. `open` builds each slide at the moment of the click,
@@ -70,6 +77,8 @@ import Fullscreen from 'yet-another-react-lightbox/plugins/fullscreen';
 import Thumbnails from 'yet-another-react-lightbox/plugins/thumbnails';
 import Zoom from 'yet-another-react-lightbox/plugins/zoom';
 import { lightboxStyles, lightboxThumbnails } from '../variants/lightbox';
+import { LightboxSide } from './LightboxSide';
+import { LightboxSideContext, type AsideEntry, type LightboxSideValue } from './side-context';
 import { buildSlide } from './slides';
 
 /**
@@ -103,10 +112,23 @@ const CONTROLLER: LightboxOptions['controller'] = { closeOnBackdropClick: true }
 /** One picture has no previous and no next: no arrows, and no swipe that wraps around. */
 const SINGLE_CAROUSEL: LightboxOptions['carousel'] = { finite: true };
 const SEQUENCE_CAROUSEL: LightboxOptions['carousel'] = { finite: false };
+/**
+ * The sidebar, rendered inside the portal. It reads what it shows from context, so this
+ * function and the two objects that hold it stay module constants; with no sidebar
+ * registered it renders nothing.
+ */
+const renderSide = () => <LightboxSide />;
+const SEQUENCE_RENDER: LightboxOptions['render'] = { controls: renderSide };
 const SINGLE_RENDER: LightboxOptions['render'] = {
   buttonPrev: () => null,
   buttonNext: () => null,
+  controls: renderSide,
 };
+/**
+ * On the viewer's root while a sidebar is registered. Every rule that narrows the carousel
+ * for it is scoped under this class (`route.css`), so a viewer with no sidebar matches none.
+ */
+const ASIDE_CLASS = 'lbx--aside';
 
 interface Entry {
   node: HTMLElement;
@@ -120,6 +142,12 @@ export interface LightboxContextValue {
   register: (id: string, entry: Entry) => () => void;
   /** Open the lightbox on the picture registered under `id`. */
   open: (id: string) => void;
+  /**
+   * Show a detail page's title, facts and description beside the photograph (prompt 19).
+   * One at a time: the last call wins. Returns the matching unregister, which clears the
+   * sidebar only if it is still this one. See `LightboxAside`.
+   */
+  registerAside: (aside: AsideEntry) => () => void;
 }
 
 export const LightboxContext = createContext<LightboxContextValue | null>(null);
@@ -149,6 +177,9 @@ function byDocumentOrder(a: Entry, b: Entry): number {
 export function LightboxGroup({ children, labels, counterSeparator = '/' }: LightboxGroupProps) {
   const entries = useRef(new Map<string, Entry>());
   const [view, setView] = useState<{ slides: SlideImage[]; index: number } | null>(null);
+  // State, not a ref like the pictures: the sidebar is rendered, and a page registers one
+  // once, so this is one render per detail page.
+  const [aside, setAside] = useState<AsideEntry | null>(null);
 
   const register = useCallback((id: string, entry: Entry) => {
     entries.current.set(id, entry);
@@ -171,30 +202,42 @@ export function LightboxGroup({ children, labels, counterSeparator = '/' }: Ligh
     });
   }, []);
 
+  const registerAside = useCallback((entry: AsideEntry) => {
+    setAside(entry);
+    return () => setAside(current => (current === entry ? null : current));
+  }, []);
+
   const close = useCallback(() => setView(null), []);
-  const context = useMemo(() => ({ register, open }), [register, open]);
+  const context = useMemo(
+    () => ({ register, open, registerAside }),
+    [register, open, registerAside],
+  );
+  const side = useMemo<LightboxSideValue>(() => ({ aside }), [aside]);
   const single = (view?.slides.length ?? 0) <= 1;
   const counter = useMemo(() => ({ separator: counterSeparator }), [counterSeparator]);
 
   return (
     <LightboxContext value={context}>
       {children}
-      <Lightbox
-        open={view !== null}
-        close={close}
-        slides={view?.slides ?? []}
-        index={view?.index ?? 0}
-        labels={labels}
-        styles={lightboxStyles}
-        carousel={single ? SINGLE_CAROUSEL : SEQUENCE_CAROUSEL}
-        render={single ? SINGLE_RENDER : undefined}
-        controller={CONTROLLER}
-        plugins={single ? SINGLE_PLUGINS : PLUGINS}
-        zoom={ZOOM}
-        thumbnails={lightboxThumbnails}
-        captions={CAPTIONS}
-        counter={counter}
-      />
+      <LightboxSideContext value={side}>
+        <Lightbox
+          open={view !== null}
+          close={close}
+          slides={view?.slides ?? []}
+          index={view?.index ?? 0}
+          labels={labels}
+          styles={lightboxStyles}
+          carousel={single ? SINGLE_CAROUSEL : SEQUENCE_CAROUSEL}
+          render={single ? SINGLE_RENDER : SEQUENCE_RENDER}
+          className={aside ? ASIDE_CLASS : undefined}
+          controller={CONTROLLER}
+          plugins={single ? SINGLE_PLUGINS : PLUGINS}
+          zoom={ZOOM}
+          thumbnails={lightboxThumbnails}
+          captions={CAPTIONS}
+          counter={counter}
+        />
+      </LightboxSideContext>
     </LightboxContext>
   );
 }

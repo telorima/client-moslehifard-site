@@ -49,7 +49,9 @@
     "filter": "Filter",
     "close": "Close",
     "photographs": "Photographs",
-    "morePhotos": "See more photos"
+    "morePhotos": "See more photos",
+    "more": "More",
+    "less": "Less"
   },
   "lightbox": {
     "label": "Image viewer",

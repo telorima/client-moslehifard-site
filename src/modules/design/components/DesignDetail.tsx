@@ -29,6 +29,7 @@ import {
   GalleryBand,
   HEAD_PLATE_COUNT,
 } from '@/common/components/collection';
+import { LightboxAside } from '@/common/components/lightbox';
 import type { Dictionary } from '@/common/i18n';
 import { localeHref } from '@/common/i18n/navigation';
 import type { DesignWork } from '@/common/schemas/design-work';
@@ -45,6 +46,9 @@ export function DesignDetail({ work, dictionary }: DesignDetailProps) {
   // Cover first, then the gallery — see `ProjectDetail` for why the split uses the shared
   // constant rather than a literal.
   const images = [...(work.cover ? [work.cover] : []), ...work.gallery];
+  // Rendered twice: on the page, and in the viewer's sidebar (`LightboxAside`).
+  const description = paragraphs.map(paragraph => <p key={paragraph.slice(0, 32)}>{paragraph}</p>);
+  const facts = <DesignFacts work={work} dictionary={dictionary} />;
 
   return (
     <div className="route route--solo" id="main">
@@ -56,21 +60,27 @@ export function DesignDetail({ work, dictionary }: DesignDetailProps) {
           <p className="detail__blurb">{work.blurb}</p>
 
           {/* Description, three photographs, then the facts — see `ProjectDetail`. */}
-          <div className="prose">
-            {paragraphs.map(paragraph => (
-              <p key={paragraph.slice(0, 32)}>{paragraph}</p>
-            ))}
-          </div>
+          <div className="prose">{description}</div>
 
           <DetailPlates images={images} />
 
-          <DesignFacts work={work} dictionary={dictionary} />
+          {facts}
 
           <GalleryBand
             images={images.slice(HEAD_PLATE_COUNT)}
             heading={t('ui.photographs')}
             moreLabel={t('ui.morePhotos')}
           />
+
+          {/* Renders nothing here; see `ProjectDetail`. */}
+          <LightboxAside
+            title={work.title}
+            facts={facts}
+            moreLabel={t('ui.more')}
+            lessLabel={t('ui.less')}
+          >
+            {description}
+          </LightboxAside>
         </article>
       </div>
     </div>

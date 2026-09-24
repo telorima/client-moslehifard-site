@@ -1072,3 +1072,160 @@ html[data-theme='light'] .band__v { color: var(--t-on-image); }
 }
 
 .detail > .prose { margin-block-start: var(--sp-5); }
+
+/* --------------------------------------------------------------------------
+   THE VIEWER'S SIDEBAR AT ≥1280px (prompt 19) — pargar's detail layout
+   --------------------------------------------------------------------------
+   Pargar splits a detail page into a narrow sidebar (title, facts, description) and a wide
+   picture stage, each slide `contain`ed. Here that is the viewer, not the page (decision
+   i, AGENTS.md): while a detail page has registered a sidebar (`LightboxAside`), the
+   viewer's root carries `.lbx--aside`, and from 80rem up the sidebar sits at the inline
+   START (left on /en, right on /fa, by logical properties alone) and the carousel is
+   narrowed to the rest.
+
+   HOW THE CAROUSEL IS NARROWED: `padding-inline-start` on `.yarl__container`. The library
+   measures its container's CONTENT box (clientWidth less both paddings) and sizes every
+   slide from that, so a photograph is contained in exactly the area beside the sidebar,
+   and re-measures on resize. The sidebar is rendered by the library inside that same
+   container (`render.controls`), absolutely positioned over the padding. Three things
+   inside the container are positioned from its PADDING box and so have to be moved past
+   the sidebar by hand: the counter (through its own custom properties), the previous
+   button, and nothing else — the toolbar and the next button are at the inline end.
+
+   A CSS media query, not `matchMedia`: no hydration mismatch, no flash on open. Below
+   80rem the sidebar is `display: none` and the container has no padding, so the viewer is
+   exactly what it was. The library's classes are fixed, which is why these are class
+   rules; every colour is still a token.
+
+   The sidebar sits inside the portal, so it needs no z-index of its own. */
+.lbx-side { display: none; }
+
+@media (min-width: 80rem) {
+  .lbx--aside {
+    /* The rail at the far inline start, pargar's sidebar column beside it. */
+    --lbx-rail: 2.5rem;
+    --lbx-aside: clamp(18rem, 22vw, 26rem);
+    --lbx-side: calc(var(--lbx-rail) + var(--lbx-aside));
+    --yarl__counter_left: var(--lbx-side);
+    --yarl__counter_rtl_right: var(--lbx-side);
+  }
+
+  .lbx--aside .yarl__container { padding-inline-start: var(--lbx-side); }
+
+  /* Three classes, because the library's own `[dir=rtl] .yarl__navigation_prev` has two
+     and the order of the two stylesheets is not ours to rely on. */
+  .lbx--aside .yarl__container .yarl__navigation_prev {
+    inset-inline-start: var(--lbx-side);
+  }
+
+  .lbx-side {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    display: flex;
+    inline-size: var(--lbx-side);
+    /* The rail's column. */
+    padding-inline-start: var(--lbx-rail);
+    /* OPAQUE, in the backdrop's own colour. The container clips at its PADDING box, not
+       its content box, and the carousel keeps its neighbouring slides laid out beside the
+       current one: without this, the edge of the next slide showed through the rail's
+       column on /fa (measured at 1440: x 1424–1440), and every swipe slid under the
+       text. The sidebar is later in the container than the carousel, so it paints over
+       it with no z-index. */
+    background: var(--s-0);
+  }
+}
+
+/* THE SIDEBAR COLUMN. Pargar's `.padding-content-box-minor` is `0 0.9vw`; its column
+   starts under a 15vh header and ends above a 7vh footer, and those are this site's
+   `--head-h` / `--foot-h` (prompt 18), so the column runs between the same two lines. A
+   hairline on its inline-end edge is pargar's column rule. It scrolls on its own, and
+   `overscroll-behavior: contain` keeps a wheel that reaches its end from scrolling
+   anything behind the dialog (the wheel never reaches the carousel: `LightboxSide` stops
+   it). The container sets `user-select: none` for the carousel's drag; the text here is
+   text, and selecting it cannot drag anything, since `LightboxSide` stops the pointer. */
+.lbx-aside {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--head-h) 0.9vw var(--foot-h);
+  border-inline-end: 1px solid var(--rule);
+  text-align: start;
+  user-select: text;
+}
+
+/* The title: pargar's 1rem in white, 3vh above the facts. */
+.lbx-aside__title {
+  margin-block-end: 3vh;
+  font-size: var(--fs-md);
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: var(--tr-tight);
+  text-transform: uppercase;
+  color: var(--t-hi);
+}
+
+/* THE FACTS: the page's own `XFacts` component, restyled in this scope only. Pargar's
+   0.9rem with the keys LIGHTER than the values (its #B7B4B5 over #9C9895): the page's
+   table does the opposite. One row a line, no rules between rows: pargar draws one
+   hairline under the whole list, below. The row's height is spelled out once, as
+   `--lbx-row-*`, so the fold can clip to five of them without a pixel count. */
+.lbx-aside {
+  --lbx-row-lh: 1.5;
+  --lbx-row-pad: 0.2em;
+}
+.lbx-aside .spec { border-block-start: 0; }
+.lbx-aside .spec__row {
+  padding-block: var(--lbx-row-pad);
+  border-block-end: 0;
+  font-size: var(--fs-sm);
+  line-height: var(--lbx-row-lh);
+  letter-spacing: normal;
+  text-transform: none;
+}
+.lbx-aside .spec__k { color: var(--t-md); }
+.lbx-aside .spec__v { color: var(--t-lo); }
+
+/* THE FOLD: about five rows (pargar's `max-height: 109px`), computed from the row. `em`
+   inside the custom properties resolves HERE, against this box's own font size, which is
+   the rows' size. The toggle (`LightboxFold`) only renders when the list overflows. The
+   hairline under it is pargar's: 5px below the list, 3vh above the description. */
+.lbx-fold {
+  margin-block-end: 3vh;
+  padding-block-end: 5px;
+  border-block-end: 1px solid var(--rule);
+}
+.lbx-fold__body {
+  overflow: hidden;
+  max-block-size: calc(5 * (var(--lbx-row-lh) * 1em + 2 * var(--lbx-row-pad)));
+  font-size: var(--fs-sm);
+}
+.lbx-fold__body[data-open] { max-block-size: none; }
+
+/* The toggle: pargar's 0.8rem at the inline end. A class rule, because `base.css`'s
+   UNLAYERED `button` reset beats every Tailwind utility (AGENTS.md 16.1, 16.6). No colour
+   transition: only transform, opacity and clip-path animate on this site. */
+.lbx-fold__foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-block-start: var(--sp-1);
+}
+.lbx-fold__toggle {
+  padding: var(--sp-1) 0;
+  font-size: var(--fs-xs);
+  letter-spacing: var(--tr-mid);
+  text-transform: uppercase;
+  color: var(--t-lo);
+}
+.lbx-fold__toggle:hover { color: var(--t-hi); }
+
+/* THE DESCRIPTION: pargar's 0.9rem, justified. Justified text with no hyphenation leaves
+   rivers in a column this narrow, so English hyphenates; Persian must not be hyphenated,
+   and `:lang(en)` leaves it alone. */
+.lbx-aside .prose {
+  font-size: var(--fs-sm);
+  color: var(--t-lo);
+  text-align: justify;
+}
+.lbx-aside .prose:lang(en) { hyphens: auto; }

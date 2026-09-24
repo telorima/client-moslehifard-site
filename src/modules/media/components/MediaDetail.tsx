@@ -46,6 +46,7 @@ import {
 import Image from 'next/image';
 import { Lat } from '@/common/components/layout';
 import { PLACEHOLDER_IMAGE_PATH, mediaUrl } from '@/common/constants/uploads';
+import { LightboxAside } from '@/common/components/lightbox';
 import type { Dictionary } from '@/common/i18n';
 import { localeHref } from '@/common/i18n/navigation';
 import type { Media } from '@/common/schemas/media';
@@ -72,6 +73,10 @@ export function MediaDetail({ entry, project, dictionary }: MediaDetailProps) {
   // Cover first, then the gallery this table gained in prompt 14 — one list, split by the
   // head's own capacity so nothing is shown twice. See `ProjectDetail`.
   const images = [...(entry.cover ? [entry.cover] : []), ...entry.gallery];
+  // Rendered twice: on the page, and in the viewer's sidebar (`LightboxAside`). The note
+  // is this entry's description.
+  const note = <p>{entry.context}</p>;
+  const facts = <MediaFacts entry={entry} dictionary={dictionary} />;
 
   return (
     <div className="route route--solo" id="main">
@@ -99,14 +104,12 @@ export function MediaDetail({ entry, project, dictionary }: MediaDetailProps) {
               `ProjectDetail`. The eyebrow and the quote stay directly under the title. */}
           <div className="detail__note">
             <h2 className="sheet__h sheet__h--flush">{t('media.note')}</h2>
-            <div className="prose">
-              <p>{entry.context}</p>
-            </div>
+            <div className="prose">{note}</div>
           </div>
 
           <DetailPlates images={images} />
 
-          <MediaFacts entry={entry} dictionary={dictionary} />
+          {facts}
 
           {project && (
             <div className="detail__related">
@@ -165,6 +168,16 @@ export function MediaDetail({ entry, project, dictionary }: MediaDetailProps) {
             heading={t('ui.photographs')}
             moreLabel={t('ui.morePhotos')}
           />
+
+          {/* Renders nothing here; see `ProjectDetail`. */}
+          <LightboxAside
+            title={entry.title}
+            facts={facts}
+            moreLabel={t('ui.more')}
+            lessLabel={t('ui.less')}
+          >
+            {note}
+          </LightboxAside>
         </article>
       </div>
     </div>
