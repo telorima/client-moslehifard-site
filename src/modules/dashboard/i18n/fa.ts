@@ -452,6 +452,58 @@ export const FA: Readonly<Record<string, string>> = {
   'Server error. Please try again.': 'خطای سرور. لطفاً دوباره امتحان کنید.',
   'The service is temporarily unavailable. Please try again.':
     'سرویس موقتاً در دسترس نیست. لطفاً دوباره امتحان کنید.',
+  /* ── Fact labels and fact rows (prompt 21) ────────────────────────────────────── */
+  'Fact labels': 'برچسب‌های مشخصات',
+  'The labels of the extra rows in a detail page’s facts table — Lead Architect, Photographer, Structure — in both languages.':
+    'برچسب ردیف‌های افزودهٔ جدول مشخصات در صفحهٔ هر رکورد — معمار ارشد، عکاس، سازه — به هر دو زبان.',
+  'The labels of the extra rows in a detail page’s facts table — Lead Architect, Photographer, Structure. A project, design work or media entry picks a label here and gives it a value in its own form, under Facts. Renaming a label changes every page that uses it.':
+    'برچسب ردیف‌های افزودهٔ جدول مشخصات در صفحهٔ هر رکورد — معمار ارشد، عکاس، سازه. هر پروژه، اثر طراحی یا مدخل رسانه در فرم خودش، در بخش مشخصات، یکی از این برچسب‌ها را برمی‌گزیند و مقدارش را می‌نویسد. تغییر نام یک برچسب همهٔ صفحه‌هایی را که از آن استفاده می‌کنند تغییر می‌دهد.',
+  '{count} label': '{count} برچسب',
+  '{count} labels': '{count} برچسب',
+  label: 'برچسب',
+  Label: 'برچسب',
+  'fact label': 'برچسب مشخصات',
+  'Add a fact label': 'افزودن برچسب مشخصات',
+  'Add label': 'افزودن برچسب',
+  'Added. It is selectable on the record forms straight away.':
+    'اضافه شد. هم‌اکنون در فرم‌های رکوردها قابل انتخاب است.',
+  'No fact labels yet. Add the first one above.':
+    'هنوز برچسبی نیست. نخستین برچسب را در بالا اضافه کنید.',
+  'On the site': 'در سایت',
+  'Saved. Every page using it already shows the new text.':
+    'ذخیره شد. همهٔ صفحه‌هایی که از آن استفاده می‌کنند هم‌اکنون متن تازه را نشان می‌دهند.',
+  'Used by {count} record, so it cannot be deleted. Hide it instead: clear “On the site” and its rows leave every page while the record keeps its value.':
+    '{count} رکورد از این برچسب استفاده می‌کند، پس حذف نمی‌شود. به‌جای حذف پنهانش کنید: تیک «در سایت» را بردارید تا ردیف‌هایش از همهٔ صفحه‌ها برداشته شوند و مقدار رکورد سر جایش بماند.',
+  'Used by {count} records, so it cannot be deleted. Hide it instead: clear “On the site” and its rows leave every page while the records keep their values.':
+    '{count} رکورد از این برچسب استفاده می‌کنند، پس حذف نمی‌شود. به‌جای حذف پنهانش کنید: تیک «در سایت» را بردارید تا ردیف‌هایش از همهٔ صفحه‌ها برداشته شوند و مقدار رکوردها سر جایش بماند.',
+  'Keep a label under 64 characters.': 'برچسب را کوتاه‌تر از ۶۴ نویسه نگه دارید.',
+  'Another fact label already has this English text.': 'برچسب دیگری همین متن انگلیسی را دارد.',
+  'Another fact label already has this Persian text.': 'برچسب دیگری همین متن فارسی را دارد.',
+  'Fact rows': 'ردیف‌های مشخصات',
+  'Extra rows for the facts table on the public page, under its fixed rows and in this order — “Lead Architect: Mansoureh Moslehi”. Pick a label and give the value in both languages. The labels themselves are managed under Fact labels.':
+    'ردیف‌های افزوده برای جدول مشخصات در صفحهٔ عمومی، زیر ردیف‌های ثابت و به همین ترتیب — «معمار ارشد: منصوره مصلحی». یک برچسب برگزینید و مقدار را به هر دو زبان بنویسید. خود برچسب‌ها در «برچسب‌های مشخصات» مدیریت می‌شوند.',
+  'No facts yet. The table shows only its fixed rows until one is added.':
+    'هنوز ردیفی نیست. تا ردیفی اضافه نشود، جدول فقط ردیف‌های ثابتش را نشان می‌دهد.',
+  fact: 'مشخصه',
+  'fact {number}': 'مشخصهٔ {number}',
+  'Fact {number}': 'مشخصهٔ {number}',
+  'Remove fact {number}': 'حذف مشخصهٔ {number}',
+  'Add fact': 'افزودن مشخصه',
+  'Choose a fact label': 'یک برچسب برگزینید',
+  'Choose a fact label.': 'یک برچسب برگزینید.',
+  '{label} (hidden)': '{label} (پنهان)',
+  'Missing label #{id}': 'برچسب ناموجود #{id}',
+  'Value · English': 'مقدار · انگلیسی',
+  'Value · Persian': 'مقدار · فارسی',
+  'An English value is required.': 'مقدار انگلیسی الزامی است.',
+  'A Persian value is required — a fact row is shown in both languages.':
+    'مقدار فارسی الزامی است — هر ردیف مشخصات به هر دو زبان نمایش داده می‌شود.',
+  'Other facts': 'مشخصات دیگر',
+  'Other facts · English': 'مشخصات دیگر · انگلیسی',
+  'Other facts · Persian': 'مشخصات دیگر · فارسی',
+  'Free-text rows typed separately in each language, shown after the fact rows above. Prefer the fact rows: their labels are shared and translated once.':
+    'ردیف‌هایی با متن آزاد که برای هر زبان جدا نوشته می‌شوند و پس از ردیف‌های مشخصات بالا نمایش داده می‌شوند. ردیف‌های مشخصات را ترجیح دهید: برچسب‌هایشان مشترک است و یک بار ترجمه می‌شود.',
+
   'Something went wrong. Please try again.': 'مشکلی پیش آمد. لطفاً دوباره امتحان کنید.',
   'Something went wrong': 'مشکلی پیش آمد',
   Error: 'خطا',
@@ -499,6 +551,16 @@ export const FA_PATTERNS: ReadonlyArray<readonly [RegExp, (...groups: string[]) 
   [
     /^Describe (.+)'s portrait — an undescribed photograph is not rendered at all\.$/,
     name => `پرترهٔ ${name} را توضیح دهید — عکسی که توضیح ندارد اصلاً نمایش داده نمی‌شود.`,
+  ],
+  [
+    /^Fact label #(\d+) does not exist\. Add it under Fact labels first, or remove the row\.$/,
+    id =>
+      `برچسب مشخصات #${id} وجود ندارد. نخست آن را در «برچسب‌های مشخصات» اضافه کنید، یا ردیف را حذف کنید.`,
+  ],
+  [
+    /^Fact labels (.+) do not exist\. Add them under Fact labels first, or remove the rows\.$/,
+    ids =>
+      `برچسب‌های مشخصات ${ids} وجود ندارند. نخست آن‌ها را در «برچسب‌های مشخصات» اضافه کنید، یا ردیف‌ها را حذف کنید.`,
   ],
   /* Zod's own English, for a check the schemas left to its defaults. */
   [/^Invalid input/, () => 'مقدار نامعتبر است.'],

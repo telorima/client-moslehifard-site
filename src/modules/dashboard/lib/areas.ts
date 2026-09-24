@@ -73,6 +73,19 @@ export const DASHBOARD_AREAS = [
     summary: 'Publications, awards, lectures and exhibitions.',
     available: true,
   },
+  /**
+   * PROMPT 21. The labels of the extra rows in a detail page's facts table — shared by
+   * projects, design works and media, so it sits after the three of them rather than inside
+   * one, and before the two areas that are not about a record's content.
+   */
+  {
+    segment: 'fact-labels',
+    label: 'Fact labels',
+    table: 'fact_labels',
+    summary:
+      'The labels of the extra rows in a detail page’s facts table — Lead Architect, Photographer, Structure — in both languages.',
+    available: true,
+  },
   // HIDDEN FOR NOW (2026-09-18): Studio is switched off on the site, so its editor is too.
   // Uncomment to bring it back (the route file says how).
   // {
