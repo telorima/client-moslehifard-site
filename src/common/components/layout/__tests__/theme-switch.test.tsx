@@ -1,14 +1,16 @@
 /**
- * THE THEME SWITCH: two toggle buttons over one attribute and one storage key.
+ * THE THEME BUTTON: one button over one attribute and one storage key (prompt 20).
  *
  * What is pinned here, and why each matters:
- *  - they are BUTTONS with `aria-pressed`, in a named group — not links, not a tablist;
+ *  - ONE button, not a group of two — the tab-shaped switch this replaced is gone;
+ *  - its accessible name NAMES THE THEME IT SWITCHES TO, and flips after a press;
  *  - a press writes `data-theme` on <html> AND the storage key the head script reads, or
  *    the choice would not survive a reload;
  *  - the OS preference is followed only until the visitor chooses;
+ *  - both locales' labels;
  *  - jest-axe is clean in both directions.
- * What jsdom cannot show — the colours, the no-flash first paint, the prerendered pages —
- * was checked in a real browser and a production build; see AGENTS.md, prompt 17.
+ * What jsdom cannot show — the two icons, the no-flash first paint, the prerendered pages —
+ * was checked in a real browser and a production build; see AGENTS.md, prompt 20.
  */
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -17,8 +19,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { THEME_STORAGE_KEY } from '@/common/lib/theme';
 import { ThemeSwitch } from '../ThemeSwitch';
 
-const EN = { label: 'Theme', labels: { light: 'Light', dark: 'Dark' } };
-const FA = { label: 'پوسته', labels: { light: 'روشن', dark: 'تیره' } };
+const EN = {
+  label: 'Theme',
+  labels: { toLight: 'Switch to light theme', toDark: 'Switch to dark theme' },
+};
+const FA = {
+  label: 'پوسته',
+  labels: { toLight: 'رفتن به پوستهٔ روشن', toDark: 'رفتن به پوستهٔ تیره' },
+};
 
 const originalMatchMedia = window.matchMedia;
 
@@ -61,46 +69,35 @@ afterEach(() => {
 });
 
 describe('ThemeSwitch', () => {
-  it('is a named group of two toggle buttons, the current theme pressed', () => {
+  it('is a single button, named for the theme it switches to', () => {
     render(<ThemeSwitch {...EN} />);
 
-    expect(screen.getByRole('group', { name: 'Theme' })).toBeInTheDocument();
+    expect(screen.queryByRole('group')).toBeNull();
     expect(screen.queryByRole('tablist')).toBeNull();
-    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.queryAllByRole('button')).toHaveLength(1);
 
-    const light = screen.getByRole('button', { name: 'Light' });
-    const dark = screen.getByRole('button', { name: 'Dark' });
-    expect(light).toHaveAttribute('aria-pressed', 'false');
-    expect(dark).toHaveAttribute('aria-pressed', 'true');
-    // Pressed, not current: a theme is not a page you are on.
-    expect(dark).not.toHaveAttribute('aria-current');
+    // The stored theme is dark, so pressing goes light.
+    expect(screen.getByRole('button', { name: 'Switch to light theme' })).toBeInTheDocument();
   });
 
-  it('fills the pressed segment, on the span that paints', () => {
-    render(<ThemeSwitch {...EN} />);
-    const dark = screen.getByRole('button', { name: 'Dark' });
-    expect(dark.parentElement?.className).toContain('bg-a-1');
-    expect(screen.getByRole('button', { name: 'Light' }).parentElement?.className).not.toContain(
-      'bg-a-1',
-    );
-  });
-
-  it('writes the attribute and the storage key on press, and follows it', async () => {
+  it('writes the attribute and the storage key on press, and the name flips', async () => {
     const user = userEvent.setup();
     render(<ThemeSwitch {...EN} />);
 
-    await user.click(screen.getByRole('button', { name: 'Light' }));
+    await user.click(screen.getByRole('button', { name: 'Switch to light theme' }));
 
     expect(document.documentElement.dataset.theme).toBe('light');
     expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('light');
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Light' })).toHaveAttribute('aria-pressed', 'true'),
+      expect(screen.getByRole('button', { name: 'Switch to dark theme' })).toBeInTheDocument(),
     );
-    expect(screen.getByRole('button', { name: 'Dark' })).toHaveAttribute('aria-pressed', 'false');
 
-    await user.click(screen.getByRole('button', { name: 'Dark' }));
+    await user.click(screen.getByRole('button', { name: 'Switch to dark theme' }));
     expect(document.documentElement.dataset.theme).toBe('dark');
     expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark');
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Switch to light theme' })).toBeInTheDocument(),
+    );
   });
 
   it('follows the OS until the visitor chooses, and ignores it after', async () => {
@@ -111,7 +108,10 @@ describe('ThemeSwitch', () => {
     setOsLight(true);
     expect(document.documentElement.dataset.theme).toBe('light');
 
-    await user.click(screen.getByRole('button', { name: 'Dark' }));
+    // The name depends on `current`, read through the MutationObserver subscription, which
+    // notifies asynchronously — unlike the old two-segment switch, where both labels were
+    // always present regardless of which was current.
+    await user.click(await screen.findByRole('button', { name: 'Switch to dark theme' }));
     setOsLight(false);
     setOsLight(true);
     expect(document.documentElement.dataset.theme).toBe('dark');
@@ -133,11 +133,11 @@ describe('ThemeSwitch', () => {
     document.documentElement.setAttribute('dir', 'rtl');
     const { container } = render(<ThemeSwitch {...FA} className="ms-auto" />);
 
-    expect(screen.getByRole('group', { name: 'پوسته' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'تیره' })).toHaveAttribute('aria-pressed', 'true');
+    // The stored theme is still dark (set in `beforeEach`), so pressing goes light.
+    expect(screen.getByRole('button', { name: 'رفتن به پوستهٔ روشن' })).toBeInTheDocument();
     // Placed with a LOGICAL margin, so it sits at the row's end in both directions.
-    expect(screen.getByRole('group').className).toContain('ms-auto');
-    expect(screen.getByRole('group').className).not.toMatch(/\bm[lr]-auto\b/);
+    expect(container.querySelector('.theme-switch')?.className).toContain('ms-auto');
+    expect(container.querySelector('.theme-switch')?.className).not.toMatch(/\bm[lr]-auto\b/);
     expect(await axe(container)).toHaveNoViolations();
   });
 });

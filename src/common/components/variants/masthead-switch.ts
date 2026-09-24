@@ -1,0 +1,34 @@
+import { cva } from 'class-variance-authority';
+
+/**
+ * The masthead's two single-button switches (prompt 20) — the theme button and the
+ * language button. Both replaced a `ds/TabSwitch` of two segments with one square hairline
+ * button that names or draws the OTHER state: the language button reads the language it
+ * switches TO, the theme button shows the icon of the theme it switches TO.
+ *
+ * ═══ WHY THE BOX IS ON A WRAPPING `<span>`, NOT ON THE CONTROL ════════════════════
+ * The same wall `variants/tab-switch.ts` documents: the public site's ported `base.css`
+ * resets `button` UNLAYERED (`color: inherit; background: none; border: 0; padding: 0;
+ * font: inherit`) and sets `a { color: inherit }` UNLAYERED too, and an unlayered
+ * declaration beats every Tailwind utility — utilities live in `@layer utilities` —
+ * whatever the specificity. A `border-rule` or `text-t-lo` on the `<button>` or the `<a>`
+ * itself would simply lose. So the border, the size and the colour are on the span; the
+ * control inside it only lays out (`inline-flex size-full items-center justify-center`,
+ * none of which `base.css` resets) and inherits the span's colour through the very same
+ * `color: inherit` rule that would otherwise have erased it.
+ *
+ * `rounded-control` is `0` (`globals.css`): square, like every other control in this
+ * design. `h-7 min-w-9` is the old `ds/TabSwitch` track's own size, kept so the masthead's
+ * row height does not change.
+ */
+export const mastheadSwitchVariants = cva([
+  'relative inline-flex h-7 min-w-9 shrink-0 items-center justify-center',
+  'rounded-control border border-rule text-t-lo',
+  'transition-colors duration-[var(--d-xs)] ease-out-kavan hover:text-t-hi',
+]);
+
+export const mastheadSwitchControlVariants = cva([
+  'inline-flex size-full items-center justify-center gap-1',
+  'text-fs-xs tracking-mid-kavan uppercase',
+  'outline-none focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-a-1',
+]);

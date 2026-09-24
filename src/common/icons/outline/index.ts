@@ -8,3 +8,5 @@ export { Minus as MinusIcon } from './Minus';
 export { Close as CloseIcon } from './Close';
 export { Details as DetailsIcon } from './Details';
 export { Grid as GridIcon } from './Grid';
+export { Sun as SunIcon } from './Sun';
+export { Moon as MoonIcon } from './Moon';

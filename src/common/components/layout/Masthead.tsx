@@ -89,10 +89,14 @@ export function Masthead({ locale }: MastheadProps) {
       */}
       <ThemeSwitch
         label={t('ui.theme')}
-        labels={{ light: t('ui.themeLight'), dark: t('ui.themeDark') }}
+        labels={{ toLight: t('ui.themeToLight'), toDark: t('ui.themeToDark') }}
         className="ms-auto"
       />
-      <LanguageSwitch current={locale} label={t('ui.language')} className="ms-2" />
+      <LanguageSwitch
+        current={locale}
+        names={{ en: t('ui.langEn'), fa: t('ui.langFa') }}
+        className="ms-2"
+      />
     </header>
   );
 }
