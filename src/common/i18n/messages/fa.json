@@ -65,7 +65,9 @@
     "fullscreenEnter": "تمام‌صفحه",
     "fullscreenExit": "خروج از تمام‌صفحه",
     "thumbnails": "تصاویر کوچک",
-    "caption": "توضیح"
+    "caption": "توضیح",
+    "details": "مشخصات",
+    "allPhotos": "همه‌ی عکس‌ها"
   },
   "error": {
     "title": "خطایی رخ داد",

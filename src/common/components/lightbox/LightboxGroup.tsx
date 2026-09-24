@@ -52,6 +52,15 @@
  * `LightboxSide` renders nothing, the root carries no `lbx--aside` class, and the viewer is
  * byte for byte what it was.
  *
+ * The sidebar has two views, held here: the record's details, and a grid of every
+ * photograph in the set (`LightboxGrid`). It is back on details every time the viewer
+ * opens. Pressing a cell moves the carousel, so THE INDEX IS CONTROLLED: `on.view` keeps
+ * `view.index` current as the reader swipes, clicks or keys through, and the grid sets it.
+ * The library reads `index` again whenever it changes and jumps there (its state provider
+ * dispatches an `update` when the prop differs from what it last saw; an `index` equal to
+ * the slide already shown is a no-op), so no controller ref is needed, `finite: false`
+ * included.
+ *
  * ═══ SLIDES ARE BUILT ON OPEN, FROM OPTIMIZER URLS ════════════════════════════════
  * See `slides.ts`: handing the carousel the original uploads (up to 9449 px wide) is what
  * made fast swiping crash a phone. `open` builds each slide at the moment of the click,
@@ -78,7 +87,13 @@ import Thumbnails from 'yet-another-react-lightbox/plugins/thumbnails';
 import Zoom from 'yet-another-react-lightbox/plugins/zoom';
 import { lightboxStyles, lightboxThumbnails } from '../variants/lightbox';
 import { LightboxSide } from './LightboxSide';
-import { LightboxSideContext, type AsideEntry, type LightboxSideValue } from './side-context';
+import {
+  LightboxSideContext,
+  type AsideEntry,
+  type LightboxSideValue,
+  type SideLabels,
+  type SideView,
+} from './side-context';
 import { buildSlide } from './slides';
 
 /**
@@ -129,6 +144,7 @@ const SINGLE_RENDER: LightboxOptions['render'] = {
  * for it is scoped under this class (`route.css`), so a viewer with no sidebar matches none.
  */
 const ASIDE_CLASS = 'lbx--aside';
+const NO_SLIDES: SlideImage[] = [];
 
 interface Entry {
   node: HTMLElement;
@@ -166,6 +182,11 @@ export interface LightboxGroupProps {
    * by the bidi algorithm, and "12 / 3" is too easy to misread. "۳ از ۱۲" is not.
    */
   counterSeparator?: string;
+  /**
+   * The sidebar rail's two buttons, translated by the caller (prompt 19). English stands
+   * in for a key left out; a surface that registers no sidebar never shows them.
+   */
+  sideLabels?: Partial<Pick<SideLabels, 'details' | 'allPhotos'>>;
 }
 
 /** `Node.compareDocumentPosition` as a sort comparator: earlier in the page sorts first. */
@@ -174,12 +195,18 @@ function byDocumentOrder(a: Entry, b: Entry): number {
   return a.node.compareDocumentPosition(b.node) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
 }
 
-export function LightboxGroup({ children, labels, counterSeparator = '/' }: LightboxGroupProps) {
+export function LightboxGroup({
+  children,
+  labels,
+  counterSeparator = '/',
+  sideLabels,
+}: LightboxGroupProps) {
   const entries = useRef(new Map<string, Entry>());
   const [view, setView] = useState<{ slides: SlideImage[]; index: number } | null>(null);
   // State, not a ref like the pictures: the sidebar is rendered, and a page registers one
   // once, so this is one render per detail page.
   const [aside, setAside] = useState<AsideEntry | null>(null);
+  const [sideView, setSideView] = useState<SideView>('details');
 
   const register = useCallback((id: string, entry: Entry) => {
     entries.current.set(id, entry);
@@ -196,6 +223,7 @@ export function LightboxGroup({ children, labels, counterSeparator = '/' }: Ligh
       .sort(([, a], [, b]) => byDocumentOrder(a, b));
     const index = ordered.findIndex(([key]) => key === id);
     if (index < 0) return;
+    setSideView('details');
     setView({
       slides: ordered.map(([, entry]) => buildSlide(entry.src, entry.alt, entry.node)),
       index,
@@ -207,12 +235,40 @@ export function LightboxGroup({ children, labels, counterSeparator = '/' }: Ligh
     return () => setAside(current => (current === entry ? null : current));
   }, []);
 
+  /** Move the open viewer to `index`: the grid's cells call this. */
+  const show = useCallback(
+    (index: number) => setView(current => (current ? { ...current, index } : current)),
+    [],
+  );
+  // The carousel reports every slide it lands on, so `view.index` is never stale when the
+  // grid marks the current photograph or the next jump is computed from it.
+  const on = useMemo<LightboxOptions['on']>(
+    () => ({
+      view: ({ index }) =>
+        setView(current => (current && current.index !== index ? { ...current, index } : current)),
+    }),
+    [],
+  );
+
   const close = useCallback(() => setView(null), []);
   const context = useMemo(
     () => ({ register, open, registerAside }),
     [register, open, registerAside],
   );
-  const side = useMemo<LightboxSideValue>(() => ({ aside }), [aside]);
+  const details = sideLabels?.details ?? 'Details';
+  const allPhotos = sideLabels?.allPhotos ?? 'All photographs';
+  const side = useMemo<LightboxSideValue>(
+    () => ({
+      aside,
+      view: sideView,
+      setView: setSideView,
+      slides: view?.slides ?? NO_SLIDES,
+      index: view?.index ?? 0,
+      show,
+      labels: { details, allPhotos, of: counterSeparator },
+    }),
+    [aside, sideView, view, show, details, allPhotos, counterSeparator],
+  );
   const single = (view?.slides.length ?? 0) <= 1;
   const counter = useMemo(() => ({ separator: counterSeparator }), [counterSeparator]);
 
@@ -236,6 +292,7 @@ export function LightboxGroup({ children, labels, counterSeparator = '/' }: Ligh
           thumbnails={lightboxThumbnails}
           captions={CAPTIONS}
           counter={counter}
+          on={on}
         />
       </LightboxSideContext>
     </LightboxContext>

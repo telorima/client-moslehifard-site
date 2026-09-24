@@ -12,6 +12,7 @@
  * reaches the sidebar through this context instead.
  */
 import { createContext, type ReactNode } from 'react';
+import type { SlideImage } from 'yet-another-react-lightbox';
 
 /** The sidebar content one detail page registers. See `LightboxAside`. */
 export interface AsideEntry {
@@ -21,9 +22,28 @@ export interface AsideEntry {
   content: ReactNode;
 }
 
+/** What the sidebar shows: the record's details, or a grid of every photograph. */
+export type SideView = 'details' | 'grid';
+
+/** The rail's two buttons and the grid cells' "3 of 12", translated by the layout. */
+export interface SideLabels {
+  details: string;
+  allPhotos: string;
+  /** The word between two numbers — the counter's own separator. */
+  of: string;
+}
+
 export interface LightboxSideValue {
   /** The registered sidebar, or `null` when the page registered none. */
   aside: AsideEntry | null;
+  view: SideView;
+  setView: (view: SideView) => void;
+  /** The open set, as the carousel holds it, and the slide it is showing. */
+  slides: readonly SlideImage[];
+  index: number;
+  /** Move the carousel to `index`. */
+  show: (index: number) => void;
+  labels: SideLabels;
 }
 
-export const LightboxSideContext = createContext<LightboxSideValue>({ aside: null });
+export const LightboxSideContext = createContext<LightboxSideValue | null>(null);

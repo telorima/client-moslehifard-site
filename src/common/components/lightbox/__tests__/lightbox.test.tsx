@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitForElementToBeRemoved, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -315,5 +315,117 @@ describe('LightboxFold (the More / Less toggle)', () => {
     expect(within(dialog).getByRole('button', { name: 'More' })).toBeInTheDocument();
     expect(body).not.toHaveAttribute('data-open');
     expect(await axe(dialog)).toHaveNoViolations();
+  });
+});
+
+describe('the sidebar rail and its grid', () => {
+  function Set3({ lang }: { lang?: 'fa' }) {
+    const fa = lang === 'fa';
+    return (
+      <div dir={fa ? 'rtl' : 'ltr'} lang={fa ? 'fa' : 'en'}>
+        <LightboxGroup
+          counterSeparator={fa ? 'از' : 'of'}
+          labels={fa ? { Close: 'بستن', Lightbox: 'نمایشگر تصویر' } : undefined}
+          sideLabels={fa ? { details: 'مشخصات', allPhotos: 'همه‌ی عکس‌ها' } : undefined}
+        >
+          <Photo src="/api/media/1.webp" alt="First" />
+          <Photo src="/api/media/2.webp" alt="Second" />
+          <Photo src="/api/media/3.webp" alt="Third" />
+          <Aside />
+        </LightboxGroup>
+      </div>
+    );
+  }
+
+  it('has two labelled buttons, Details pressed, and speaks Persian on /fa', async () => {
+    render(<Set3 lang="fa" />);
+    const { dialog } = await openFirst();
+    const details = within(dialog).getByRole('button', { name: 'مشخصات' });
+    const grid = within(dialog).getByRole('button', { name: 'همه‌ی عکس‌ها' });
+    expect(details).toHaveAttribute('aria-pressed', 'true');
+    expect(grid).toHaveAttribute('aria-pressed', 'false');
+    // Details first, then All photographs; no share button of any kind.
+    const rail = [...dialog.querySelectorAll('.lbx-rail button')].map(b =>
+      b.getAttribute('aria-label'),
+    );
+    expect(rail).toEqual(['مشخصات', 'همه‌ی عکس‌ها']);
+    expect(details).toHaveAttribute('aria-controls', dialog.querySelector('.lbx-aside')!.id);
+    expect(await axe(dialog)).toHaveNoViolations();
+  });
+
+  it('shows a button per photograph, each a thumbnail, never the original', async () => {
+    render(<Set3 />);
+    const { user, dialog } = await openFirst();
+    await user.click(within(dialog).getByRole('button', { name: 'All photographs' }));
+
+    const panel = within(dialog).getByRole('region', { name: 'All photographs' });
+    const cells = within(panel).getAllByRole('button');
+    expect(cells.map(cell => cell.getAttribute('aria-label'))).toEqual([
+      '1 of 3',
+      '2 of 3',
+      '3 of 3',
+    ]);
+    for (const cell of cells) {
+      const src = cell.querySelector('img')!.getAttribute('src')!;
+      expect(src).toMatch(/^\/_next\/image\?url=/);
+      expect(src).not.toMatch(/^\/api\/media/);
+    }
+    expect(cells[0]).toHaveAttribute('aria-current', 'true');
+    // The details are swapped out, not stacked under the grid.
+    expect(panel.querySelector('.spec')).toBeNull();
+    expect(await axe(dialog)).toHaveNoViolations();
+  });
+
+  it('moves the carousel to the photograph a cell names, and marks it', async () => {
+    render(<Set3 />);
+    const { user, dialog } = await openFirst();
+    await user.click(within(dialog).getByRole('button', { name: 'All photographs' }));
+    // Inside the grid: the strip's own buttons (hidden by CSS at this width) share the names.
+    const grid = within(within(dialog).getByRole('region', { name: 'All photographs' }));
+    await user.click(grid.getByRole('button', { name: '3 of 3' }));
+
+    expect(dialog.querySelector('.yarl__slide_current')).toHaveAttribute('aria-label', '3 of 3');
+    expect(dialog.querySelector('.yarl__counter')).toHaveTextContent(/3\s*of\s*3/);
+    expect(grid.getByRole('button', { name: '3 of 3' })).toHaveAttribute('aria-current', 'true');
+    expect(grid.getByRole('button', { name: '1 of 3' })).not.toHaveAttribute('aria-current');
+  });
+
+  it('follows the carousel: a step with the Next button moves the mark', async () => {
+    render(<Set3 />);
+    const { user, dialog } = await openFirst();
+    await user.click(within(dialog).getByRole('button', { name: 'All photographs' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Next' }));
+    const grid = within(within(dialog).getByRole('region', { name: 'All photographs' }));
+    expect(await grid.findByRole('button', { name: '2 of 3', current: true })).toBeInTheDocument();
+  });
+
+  it('is back on Details every time the viewer opens', async () => {
+    render(<Set3 />);
+    const { user, dialog } = await openFirst();
+    await user.click(within(dialog).getByRole('button', { name: 'All photographs' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }));
+    await waitForElementToBeRemoved(() => screen.queryByRole('dialog'));
+
+    await user.click(screen.getByRole('button', { name: 'Second' }));
+    const reopened = await screen.findByRole('dialog');
+    expect(within(reopened).getByRole('button', { name: 'Details' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(reopened.querySelector('.lbx-grid')).toBeNull();
+    expect(within(reopened).getByRole('region', { name: 'Adib Apartment' })).toBeInTheDocument();
+  });
+
+  it('renders no rail and no grid without a sidebar', async () => {
+    render(
+      <LightboxGroup sideLabels={{ details: 'Details', allPhotos: 'All photographs' }}>
+        <Photo src="/1.webp" alt="First" />
+        <Photo src="/2.webp" alt="Second" />
+      </LightboxGroup>,
+    );
+    const { dialog } = await openFirst();
+    expect(within(dialog).queryByRole('button', { name: 'Details' })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: 'All photographs' })).toBeNull();
+    expect(dialog.querySelector('.lbx-rail, .lbx-grid')).toBeNull();
   });
 });

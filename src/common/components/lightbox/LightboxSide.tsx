@@ -1,8 +1,9 @@
 // src/common/components/lightbox/LightboxSide.tsx
 'use client';
 /**
- * The viewer's sidebar at ≥1280px: the record's title, facts and description at the
- * inline start, the photograph contained in the rest (prompt 19, pargar's detail layout).
+ * The viewer's sidebar at ≥1280px: an icon rail at the far inline start, and beside it
+ * either the record's title, facts and description or a grid of every photograph, with the
+ * photograph contained in the rest (prompt 19, pargar's detail layout).
  *
  * ═══ WHERE IT RENDERS ═════════════════════════════════════════════════════════════
  * Through the library's `render.controls`, which renders arbitrary children inside its
@@ -12,6 +13,12 @@
  * container's content box, so every slide is contained in what is left, exactly as
  * pargar's stage is. Below 80rem this is `display: none` and the padding is 0: a CSS media
  * query, not `matchMedia`, so there is no hydration mismatch and nothing flashes on open.
+ *
+ * ═══ THE RAIL ═════════════════════════════════════════════════════════════════════
+ * Pargar's `.controler-icons-holder`, less its share icon (the owner does not want one):
+ * Details, then All photographs, each an icon button with `aria-pressed`, a label from the
+ * catalogs and `aria-controls` on the panel it swaps. The view is held by the group and is
+ * back on Details every time the viewer opens.
  *
  * ═══ WHAT IT MUST NOT PASS TO THE CAROUSEL ═════════════════════════════════════════
  * The container listens for pointer, wheel and key events (its "sensors") to swipe, zoom
@@ -25,7 +32,9 @@
  * KEYS ARE NOT STOPPED: Escape closes and the arrow keys step through the set from inside
  * the sidebar too, as they do from the toolbar.
  */
-import { use, useCallback, type PointerEvent } from 'react';
+import { use, useCallback, useId, type PointerEvent } from 'react';
+import { DetailsIcon, GridIcon } from '@/common/icons/outline';
+import { LightboxGrid } from './LightboxGrid';
 import { LightboxSideContext } from './side-context';
 
 function stopPropagation(event: Event | PointerEvent) {
@@ -33,7 +42,8 @@ function stopPropagation(event: Event | PointerEvent) {
 }
 
 export function LightboxSide() {
-  const { aside } = use(LightboxSideContext);
+  const side = use(LightboxSideContext);
+  const panel = useId();
 
   const holdWheel = useCallback((node: HTMLDivElement | null) => {
     if (!node) return;
@@ -41,12 +51,41 @@ export function LightboxSide() {
     return () => node.removeEventListener('wheel', stopPropagation);
   }, []);
 
-  if (!aside) return null;
+  if (!side?.aside) return null;
+  const { aside, view, setView, labels } = side;
 
   return (
     <div ref={holdWheel} className="lbx-side" onPointerDown={stopPropagation}>
-      <section className="lbx-aside" aria-label={aside.title}>
-        {aside.content}
+      <div className="lbx-rail">
+        <button
+          type="button"
+          className="lbx-rail__btn"
+          aria-label={labels.details}
+          aria-pressed={view === 'details'}
+          aria-controls={panel}
+          onClick={() => setView('details')}
+        >
+          <DetailsIcon />
+        </button>
+        <button
+          type="button"
+          className="lbx-rail__btn"
+          aria-label={labels.allPhotos}
+          aria-pressed={view === 'grid'}
+          aria-controls={panel}
+          onClick={() => setView('grid')}
+        >
+          <GridIcon />
+        </button>
+      </div>
+      {/* Keyed on the view, so the panel's scroll starts at the top in each. */}
+      <section
+        key={view}
+        id={panel}
+        className="lbx-aside"
+        aria-label={view === 'grid' ? labels.allPhotos : aside.title}
+      >
+        {view === 'grid' ? <LightboxGrid /> : aside.content}
       </section>
     </div>
   );

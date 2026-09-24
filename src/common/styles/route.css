@@ -1229,3 +1229,78 @@ html[data-theme='light'] .band__v { color: var(--t-on-image); }
   text-align: justify;
 }
 .lbx-aside .prose:lang(en) { hyphens: auto; }
+
+/* --------------------------------------------------------------------------
+   THE VIEWER'S RAIL AND ITS GRID (prompt 19)
+   --------------------------------------------------------------------------
+   PARGAR'S `.controler-icons-holder`: a 23px column 40px off its sidebar's edge, the icons
+   vertically centred and 0.9rem apart, grey at rest and white when active or hovered.
+   Here the column is `--lbx-rail` (2.5rem) at the far inline start of `.lbx-side`, in the
+   padding that rule reserves, with the icons centred in it. `--t-lo` at rest, `--t-hi`
+   pressed or hovered: pargar's grey and white, in both themes. No colour transition; only
+   transform, opacity and clip-path animate here. The share icon is not drawn: the owner
+   does not want one. Class rules, because the buttons meet `base.css`'s unlayered reset. */
+.lbx-rail {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: var(--lbx-rail);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+}
+.lbx-rail__btn {
+  display: flex;
+  padding: var(--sp-1);
+  color: var(--t-lo);
+}
+.lbx-rail__btn:hover,
+.lbx-rail__btn[aria-pressed='true'] { color: var(--t-hi); }
+
+/* THE GRID: pargar's `.owl-thumb-item.col-xl-4`, three a row (the sidebar only exists
+   from 1280px, so there is no two-a-row band here). Each cell is the slide's own 192w
+   thumbnail in a 4:3 box, `cover`: a grid of thumbnails is the one place on this site
+   where cropping is right, because the photograph itself is beside it, whole. The cells
+   rest at reduced opacity and lift under the pointer, like pargar's; the current one is
+   full and framed in the accent. The focus ring (`base.css`) moves 3px out, so a focused
+   current cell still shows that it has focus. */
+.lbx-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.lbx-grid__cell {
+  display: block;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: var(--s-1);
+  opacity: 0.55;
+  transition: opacity var(--d-xs) var(--e-out);
+}
+.lbx-grid__cell:hover,
+.lbx-grid__cell:focus-visible,
+.lbx-grid__cell[aria-current='true'] { opacity: 1; }
+.lbx-grid__cell[aria-current='true'] {
+  outline: 1px solid var(--a-1);
+  outline-offset: -1px;
+}
+.lbx-grid__cell:focus-visible { outline-offset: 3px; }
+.lbx-grid__cell img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+/* THE STRIP IS REDUNDANT WITH THE GRID at this width, so it is hidden, and the carousel
+   takes its height back: the Thumbnails plugin's container is a flex column of the strip
+   and a `flex: 1` wrapper around the carousel, so removing the strip gives the wrapper
+   everything. Only under `.lbx--aside`: every other viewer keeps its strip at every
+   width, and below 80rem nothing changes. The plugin stays loaded — its option objects
+   are module constants (AGENTS.md 16.2) and swapping the plugin list by width would need
+   JavaScript to know the width. */
+@media (min-width: 80rem) {
+  .lbx--aside .yarl__thumbnails_container { display: none; }
+}
