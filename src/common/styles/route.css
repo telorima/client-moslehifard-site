@@ -445,6 +445,82 @@ details > .fgroup__body { grid-template-rows: 1fr; }
   line-height: 1.5;
 }
 
+/* --------------------------------------------------------------------------
+   PARGAR'S MARGINS (prompt 18)
+   --------------------------------------------------------------------------
+   The owner wants the shell to read like https://pargar.studio/ in shape and spacing.
+   Pargar's stylesheet (`assets/css/style.css`) pads its container `0 9.5%` at ≥992px and
+   `0 8vw` below, and sits the five columns between a 15vh header and a 7vh footer (10vh
+   and 5vh below 992px). This site had `clamp(1.25rem, 4.5vw, 5rem)` of gutter
+   (`shell.css:32`) and a fixed 4.5rem / 3rem head and foot, and its column pictures ran
+   edge to edge — the "stuck to the corners and sides" the owner saw.
+
+   ─── THE GUTTER IS SITE-WIDE, AND THAT IS DELIBERATE ─────────────────────────────
+   `.stage` is ONE element for the whole public site: `[locale]/(site)/layout.tsx` renders
+   the masthead, the page and the footer inside `<Stage>`, and `.stage` owns both the
+   gutter and the head/foot rows. So this moves the margins of `/projects`, a detail page
+   and `/contact` as well as of `/` — which is what pargar does too, whose container padding
+   is the same on every page. Changing it for `/` alone would make the masthead jump
+   sideways on every navigation out of the index.
+
+   `vw`, not `%`: the stage is `position: fixed; inset: 0`, so 9.5% of its width IS 9.5vw,
+   and `vw` does not depend on which box is the containing block. The values are tokens
+   (`--stage-x`, and `--head-h` / `--foot-h`, which `shell.css:30` already reads) in
+   `globals.css`, where the 992px switch lives. The narrow-screen drawer (`.raildrawer`,
+   above) reads the same two row tokens, so it still spans exactly the content region.
+
+   ─── AND THE GUTTER MUST HOLD ─────────────────────────────────────────────────────
+   `.stage` declares rows only, so its one column is an implicit `auto` track, and an
+   `auto` track grows to its widest child's min-content. On a phone that is the masthead:
+   the logo and the name (149px), the theme switch (106px) and the language switch (80px
+   + 8px) are 343px of `nowrap` content in the 315px that 8vw leaves at 375px. Measured on
+   `/en` at 375 × 667: the whole page, masthead, rail and cards, ran 27px into the right
+   gutter, 3px from the edge (7px with the old ~20px gutter, so the fault is older than
+   this change; the wider gutter made it visible). `minmax(0, 1fr)` pins the column to the
+   width between the gutters, and below 992px the name may break onto two lines when the
+   row has no room for it on one — `shell.css:54` holds it `nowrap`. Where the row has
+   room, which is every width but the narrowest, it stays on one line; `/fa`'s shorter
+   name never breaks. */
+.stage {
+  --shell-x: var(--stage-x);
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 991.98px) {
+  .wordmark { white-space: normal; }
+}
+
+/* THE COLUMN PICTURE IS INSET, NOT EDGE TO EDGE. Pargar's hover image is
+   `.img-background { width: 90%; left: 5%; height: 100%; background-size: contain }`:
+   90% of the column, centred, and never cropped. Written as `inset-inline`, a logical
+   property, although the value is symmetric: the art sits 5% in from BOTH column rules
+   in either direction, and `/fa`'s reversed columns need no rule of their own. The
+   rules themselves (`.col__rule`, `.cols::after`) are siblings of the art, positioned on
+   the column's edges, and do not move. `contain` is the `.col__photo` rule further down. */
+.col__art { inset-inline: 5%; }
+
+/* THE VIGNETTE, RESTATED IN THE PAGE'S OWN COLOUR. `shell.css:158-167` darkens the edges
+   of `.col__art` with `rgba(12, 11, 10, 0.62)` — the dark theme's old canvas — and the
+   `::after` has `inset: 0`, so it follows the art to its new, inset box. Over a picture
+   that COVERED the box that was invisible at the box's edge. Over a CONTAINED one it is
+   not: the box is mostly empty around a landscape photograph in a tall column, and on the
+   light theme the haze painted a grey panel with a hard vertical edge 5% in from each
+   rule. Fading to `--s-0` instead is the same vignette on the dark theme (the literal WAS
+   that colour) and, on the light theme, paints the canvas over the canvas wherever there
+   is no photograph — so the art still fades into the page and there is no line at 5%. */
+.col__art::after {
+  background:
+    linear-gradient(to bottom,
+      var(--s-0) 0%, transparent 22%, transparent 78%, var(--s-0) 100%),
+    radial-gradient(ellipse at 50% 50%,
+      transparent 0%, color-mix(in srgb, var(--s-0) 62%, transparent) 82%);
+}
+
+/* BELOW 860px NOTHING HERE NEEDS A RULE. The columns stack (`shell.css:306-326`) and
+   `.col { flex: 1 1 20% }` divides whatever the head and foot leave into five: at 375×667
+   that is 667 − 66.7 (10vh) − 40 (the 2.5rem floor) = 560px, five rows of 112px, 16.8vh
+   each — pargar's 17vh. The column art is `display: none` at that width (the block above),
+   so the inset only ever applies to a five-column row. */
+
 
 /* --------------------------------------------------------------------------
    The footer bar carries one thing (prompt 12)
@@ -644,10 +720,15 @@ a.detail__back { text-decoration: none; }
    exactly — the same resting `scale(1.06)`, the same relaxation to `scale(1)` under the
    pointer, the same duration and easing tokens — so a photographed column and a drawn one
    move identically, and the vignette at `shell.css:158` sits over both. `next/image`'s
-   `fill` supplies the absolute positioning inline; `object-fit: cover` is what reproduces
-   the SVG's `preserveAspectRatio="xMidYMid slice"`. */
+   `fill` supplies the absolute positioning inline.
+
+   ~~`object-fit: cover` is what reproduces the SVG's `preserveAspectRatio="xMidYMid
+   slice"`.~~ `contain` SINCE PROMPT 18: pargar's `background-size: contain`, so a
+   column's photograph is shown whole, at its own shape, inside the inset box above,
+   rather than cropped to a tall strip of itself. No size is needed for it — `contain`
+   reads the photograph's natural ratio as it loads. */
 .col__art > .col__photo {
-  object-fit: cover;
+  object-fit: contain;
   transform: scale(1.06);
   transition: transform var(--d-xl) var(--e-expo);
 }

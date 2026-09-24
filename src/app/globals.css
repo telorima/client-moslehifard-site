@@ -268,8 +268,16 @@
   --sp-10: 8rem;
 
   /* ---- shell geometry -------------------------------------------------- */
-  --head-h: 4.5rem;
-  --foot-h: 3rem;
+  /* PARGAR'S ROWS AND MARGINS (prompt 18). pargar.studio's stylesheet sets, at
+     ≥992px, a 15vh header, a 7vh footer and `padding: 0 9.5%` on its container;
+     below 992px, 10vh, 5vh and 8vw (the media block after `:root`). The rem floors
+     are ours: a short landscape phone would otherwise squash the masthead below the
+     logo's 2rem box and the footer below its line of text. `.stage` reads
+     `--stage-x` in `route.css`, and the stage is ONE element for every page, so
+     this is the gutter of the whole site, not of the index alone. */
+  --head-h: max(15vh, 4.5rem);
+  --foot-h: max(7vh, 3rem);
+  --stage-x: 9.5vw;
   --gutter: clamp(1rem, 3.2vw, 3.5rem);
   --nav-w: 21vw; /* left pane of an opened panel */
   --nav-w-min: 15rem;
@@ -318,11 +326,22 @@
   --z-cursor: 100;
 }
 
-/* Coarse pointers get no custom cursor and slightly tighter tracking. */
+/* Pargar's narrow geometry, below its 992px (Bootstrap `lg`) breakpoint. */
+@media (max-width: 991.98px) {
+  :root {
+    --head-h: max(10vh, 3.75rem);
+    --foot-h: max(5vh, 2.5rem);
+    --stage-x: 8vw;
+  }
+}
+
+/* Coarse pointers get no custom cursor and slightly tighter tracking. They used to
+   get a fixed 3.75rem masthead as well; since prompt 18 the masthead follows the
+   viewport's width the way pargar's does, and 3.75rem survives as the narrow floor
+   above, so a tablet held landscape gets the same 15vh head a laptop does. */
 @media (pointer: coarse) {
   :root {
     --tr-wide: 0.3em;
-    --head-h: 3.75rem;
   }
 }
 
