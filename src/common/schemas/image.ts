@@ -96,6 +96,17 @@ export interface LocaleImage {
   path: string;
   /** Never empty — see the header. */
   alt: string;
+  /**
+   * The photograph's size AS DISPLAYED, or `null` when it is not known (prompt 18).
+   *
+   * The mappers below always answer `null`: they are pure and synchronous, and a size is a
+   * fact about a FILE, not about the row. The content services fill it in after mapping,
+   * inside their cached functions (`common/services/image-sizes.ts`), for the three sections
+   * whose frames follow a photograph's shape — projects, design and media. Everywhere else
+   * it stays `null`, and a `null` size means "a fixed frame, the photograph contained".
+   */
+  width: number | null;
+  height: number | null;
 }
 
 /** A cover column trio -> one usable image, or `null`. */
@@ -107,7 +118,7 @@ export function toLocaleImage(
 ): LocaleImage | null {
   if (!path) return null;
   const alt = pickLocale(locale, altEn, altFa).trim();
-  return alt ? { path, alt } : null;
+  return alt ? { path, alt, width: null, height: null } : null;
 }
 
 /**
@@ -126,7 +137,7 @@ export function toLocaleGallery(
 ): LocaleImage[] {
   return pickLocale(locale, galleryEn, galleryFa).flatMap(item => {
     const alt = item.alt.trim();
-    return item.path && alt ? [{ path: item.path, alt }] : [];
+    return item.path && alt ? [{ path: item.path, alt, width: null, height: null }] : [];
   });
 }
 
@@ -143,12 +154,22 @@ export function toLocaleGallery(
  * Both ends import it from here, which is what makes the two halves of that request one
  * contract instead of two guesses.
  *
- * The DIMENSIONS are reported and not persisted. Every render box in this design is a
+ * ~~The DIMENSIONS are reported and not persisted. Every render box in this design is a
  * fixed-aspect frame with the image covering it — `next/image`'s `fill`, matching what the
  * generated SVGs already do with `preserveAspectRatio="slice"` — so no render needs an
  * intrinsic size, and a stored pair would be a second copy of a fact the file itself
- * carries and nothing reads. The uploader shows them beside the preview so a person can see
- * what the server thinks arrived. See AGENTS.md.
+ * carries and nothing reads.~~ The uploader shows them beside the preview so a person can
+ * see what the server thinks arrived. See AGENTS.md.
+ *
+ * REVERSED IN PROMPT 18 for projects, design and media, and only the first half: those
+ * sections no longer crop a photograph to a fixed 4:3 box — a portrait is shown as a
+ * portrait — so their renders DO need the intrinsic size, before the image loads, or the
+ * page shifts when it arrives. The second half stands: the dimensions are still NOT
+ * PERSISTED. `LocaleImage.width` / `height` are read back from the file itself, in the
+ * cached content services (`readStoredImageSize`), because the file is where the fact
+ * lives and a column would be a second copy needing a migration and a backfill (AGENTS.md,
+ * prompt 18, decision i). Studio, contact and the index columns still render fixed frames
+ * and still need no size.
  */
 export interface UploadedImage {
   /** The stored path, relative to `UPLOAD_DIR`. This is what goes in the column. */

@@ -55,6 +55,8 @@ const u32be = (b: Uint8Array, i: number) =>
   ((b[i] << 24) | (b[i + 1] << 16) | (b[i + 2] << 8) | b[i + 3]) >>> 0;
 const u16le = (b: Uint8Array, i: number) => b[i] | (b[i + 1] << 8);
 const u24le = (b: Uint8Array, i: number) => b[i] | (b[i + 1] << 8) | (b[i + 2] << 16);
+const u32le = (b: Uint8Array, i: number) =>
+  (b[i] | (b[i + 1] << 8) | (b[i + 2] << 16) | (b[i + 3] << 24)) >>> 0;
 
 /** ASCII compare at an offset, bounds-checked. */
 function ascii(bytes: Uint8Array, offset: number, text: string): boolean {
@@ -215,4 +217,87 @@ export function sniffImage(bytes: Uint8Array): SniffedImage | null {
     width: size.width,
     height: size.height,
   };
+}
+
+/* ── the size a photograph is SHOWN at (prompt 18) ─────────────────────────────── */
+
+/**
+ * The EXIF orientation of a JPEG, 1–8, or `null` when it carries none.
+ *
+ * A phone stores a portrait photograph as a LANDSCAPE bitmap with a tag saying "turn me a
+ * quarter": the `SOFn` frame says 4032 × 3024 and the picture is 3024 × 4032. The browser
+ * honours the tag (`image-orientation: from-image` is the default) and so does the image
+ * optimizer — `next/dist/server/image-optimizer.js` calls sharp's `.rotate()`, which
+ * auto-orients — so every copy the site serves is upright. A size read from the frame
+ * alone would therefore be the WRONG WAY ROUND for exactly the photographs prompt 18 is
+ * about: a portrait reserved as a landscape box.
+ *
+ * The walk is `jpegSize`'s: marker segments until the first `APP1` that says `Exif`, then
+ * the TIFF header (either byte order) and IFD0's entries for tag `0x0112`. It stops at the
+ * start of scan, because EXIF can only come before the image data. Every read is
+ * bounds-checked against the segment, and anything malformed answers `null` — which is
+ * "upright", the same answer as no tag at all.
+ */
+export function jpegOrientation(b: Uint8Array): number | null {
+  if (!startsWith(b, [0xff, 0xd8])) return null;
+  let i = 2; // past SOI
+  while (i + 4 <= b.length) {
+    if (b[i] !== 0xff) return null;
+    const marker = b[i + 1];
+    if (marker === 0xd8 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
+      i += 2;
+      continue;
+    }
+    // Start of scan or end of image: the header is over and there was no EXIF in it.
+    if (marker === 0xda || marker === 0xd9) return null;
+    const length = u16be(b, i + 2);
+    if (length < 2) return null;
+    if (marker === 0xe1 && ascii(b, i + 4, 'Exif\0\0')) {
+      return exifOrientation(b, i + 10, Math.min(b.length, i + 2 + length));
+    }
+    i += 2 + length;
+  }
+  return null;
+}
+
+/** IFD0's orientation tag, reading the TIFF block that starts at `tiff` and ends at `end`. */
+function exifOrientation(b: Uint8Array, tiff: number, end: number): number | null {
+  if (tiff + 8 > end) return null;
+  const little = ascii(b, tiff, 'II');
+  if (!little && !ascii(b, tiff, 'MM')) return null;
+  const u16 = (at: number) => (little ? u16le(b, at) : u16be(b, at));
+  const u32 = (at: number) => (little ? u32le(b, at) : u32be(b, at));
+  if (u16(tiff + 2) !== 42) return null;
+
+  const ifd = tiff + u32(tiff + 4);
+  if (ifd + 2 > end) return null;
+  const count = u16(ifd);
+  for (let n = 0; n < count; n += 1) {
+    const entry = ifd + 2 + n * 12;
+    if (entry + 12 > end) return null;
+    // Tag, type (3 = SHORT), count, then the value inline in the first two value bytes.
+    if (u16(entry) === 0x0112) {
+      const value = u16(entry + 8);
+      return value >= 1 && value <= 8 ? value : null;
+    }
+  }
+  return null;
+}
+
+/**
+ * How big a file is AS DISPLAYED: `sniffImage`'s width and height, turned a quarter when a
+ * JPEG's EXIF orientation is 5–8 (the four that include a 90° rotation). `null` when the
+ * file is not one `sniffImage` recognizes.
+ *
+ * This is what a render reserves space from, so it must describe the picture the reader
+ * is served, not the bitmap on disk. `/api/uploads` keeps reporting the RAW frame, which is
+ * the number its decompression-bomb cap is about.
+ */
+export function displayedSize(bytes: Uint8Array): { width: number; height: number } | null {
+  const sniffed = sniffImage(bytes);
+  if (!sniffed) return null;
+  const turned = sniffed.type === 'image/jpeg' && (jpegOrientation(bytes) ?? 1) >= 5;
+  return turned
+    ? { width: sniffed.height, height: sniffed.width }
+    : { width: sniffed.width, height: sniffed.height };
 }

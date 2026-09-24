@@ -550,140 +550,190 @@ details > .fgroup__body { grid-template-rows: 1fr; }
 a.detail__back { text-decoration: none; }
 
 /* --------------------------------------------------------------------------
-   Uploaded photographs (prompt 10)
+   Uploaded photographs (prompt 10) — at their own shape since prompt 18
    --------------------------------------------------------------------------
-   A record may now carry a real photograph in a frame that has only ever held a
-   generated SVG. These rules make the two indistinguishable to the layout, and
-   they live HERE rather than in `panel.css` for the reason this file exists:
-   `panel.css` is a byte-identical port of `legacy/css/` and additions go beside
-   it, not into it.
+   A record may carry a real photograph in a frame that has only ever held a generated
+   SVG. These rules live HERE rather than in `panel.css` for the reason this file exists:
+   `panel.css` is a byte-identical port of `legacy/css/` and additions go beside it, not
+   into it.
 
-   `next/image`'s `fill` emits `position: absolute; inset: 0` inline, so each
-   rule below adds only what the SVG's own rule already gave its element:
+   ~~`object-fit: cover` reproduces `preserveAspectRatio="xMidYMid slice"`. The drawings
+   COVER their frame and are cropped; a photograph must do the same or a 4:3 box would
+   letterbox a 3:2 photograph and the grid would gain grey bands the drawings never had.~~
+   REVERSED IN PROMPT 18 for projects, design and media. Every frame there was a fixed
+   box with the photograph cropped to cover it — `.card__frame` 4:3, `.detail__plate` 4:3
+   (3:2 alone), `.gband__f` 4:3 — so a portrait photograph was rendered as a landscape
+   slice of itself. Now:
 
-    - `object-fit: cover` reproduces `preserveAspectRatio="xMidYMid slice"`. The
-      drawings COVER their frame and are cropped; a photograph must do the same
-      or a 4:3 box would letterbox a 3:2 photograph and the grid would gain grey
-      bands the drawings never had.
-    - The card's `scale(1.04)` -> `scale(1)` on hover is the same exposure gesture
-      `.card__frame > svg` gets, so a photographed card and a drawn one behave
-      identically under the pointer.
+    - A photograph whose size the content service READ from the file renders with that
+      width and height and no `fill`, and its frame takes the photograph's shape: the card
+      and band frames by releasing their ratio (`--natural`) and letting a `width: 100%;
+      height: auto` image set the height, the detail plates from `--ar` (below). The
+      browser reserves the box from the attributes, so nothing shifts on load.
+    - A photograph whose size is NOT known (no upload volume: a dev copy of the database,
+      CI's fixture) keeps its old fixed frame, `fill`, with `object-fit: contain` on the
+      frame's `--s-1` ground instead of `cover` — so a portrait is still a portrait,
+      pillarboxed, never cropped.
 
-   NOTHING HERE TOUCHES THE FRAME. `clip-path`, `content-visibility` and
-   `contain-intrinsic-size` are all properties of `.card__frame` and `.card`, so
-   the reveal animation and the offscreen-skipping behaviour apply to a
-   photograph exactly as they do to a drawing — see `CardPlate`. */
+   The card's `scale(1.04)` -> `scale(1)` on hover is the same exposure gesture
+   `.card__frame > svg` gets, and it stays: this site's hover, not pargar's 0.3 -> 0.7
+   opacity (AGENTS.md, prompt 18, decision ii). The frame's `overflow: hidden` trims the
+   4% at rest, whatever the frame's shape.
+
+   NOTHING HERE TOUCHES THE REVEAL. `clip-path` is a property of `.card__frame`, so the wipe
+   opens a tall portrait frame exactly as it opens a landscape one — see `CardPlate`. */
 
 .card__frame > img {
-  object-fit: cover;
+  object-fit: contain;
   transform: scale(1.04);
   transition: transform var(--d-xl) var(--e-expo);
 }
 .card:hover .card__frame > img { transform: scale(1); }
 
+/* The frame follows the photograph: its 4:3 (`panel.css:155`) is released and the image,
+   in flow, sets the height from its own `width` / `height` attributes. `display: block`
+   drops the inline image's descender gap, which would otherwise show as a strip of
+   `--s-1` under every photograph. */
+.card__frame--natural { aspect-ratio: auto; }
+.card__frame--natural > img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
 /* A DESCENDANT, not a child, since prompt 16: a real photograph sits inside the
    `LightboxTrigger` button that opens it larger, and only the placeholder is still the
    plate's direct child. The button is `absolute inset-0`, so the image's box is the plate's
-   either way. */
-.detail__plate img { object-fit: cover; }
-
-/* --------------------------------------------------------------------------
-   THE DETAIL HEAD NOW SIZES ITSELF (prompt 14)
-   --------------------------------------------------------------------------
-   TWO THINGS CHANGED HERE AND THE SECOND IS EASY TO MISS.
-
-   1. A HEAD CAN HOLD FEWER THAN THREE PLATES. `panel.css` gives `.detail__plates` a
-      `2fr 1fr` grid whose first child spans both rows — geometry drawn for exactly
-      three boxes, which was always exactly what it got, because the head used to fill
-      every empty slot with a generated drawing. A slot with no photograph renders
-      nothing now, so one or two photographs would leave a hole: a lone plate in a
-      two-thirds column beside an empty third, or two plates with the bottom-right
-      corner missing.
-
-   2. `.detail__plate` HAS NO HEIGHT OF ITS OWN, AND NEVER DID. It has no
-      `aspect-ratio` and no `height` in the port; the box was sized by its CHILD. The
-      generated `<svg>` carried an intrinsic ratio from its `viewBox`, so
-      `width: 100%` gave it a real height and the plate grew to fit. `next/image`'s
-      `fill` is `position: absolute` and contributes nothing to layout, so with the
-      drawings gone the plates collapse to a couple of pixels — a page that renders,
-      passes every gate command, and shows four slivers where three photographs are.
-      Measured in a browser at 1440px before this rule existed: 853×20 and 426×2.
-
-   So every plate gets an explicit ratio. `4 / 3` matches `PLATE_RATIO` (0.75) in
-   `common/constants/site.ts` — the ratio the drawings were emitted at — so a
-   three-plate head keeps exactly the proportions the ported layout produced.
-
-   A ONE-PLATE HEAD IS THE EXCEPTION at `3 / 2`: it is the full content width rather
-   than two thirds of it, and a 4:3 box that wide is taller than most viewports.
-
-   `data-count` is written by `DetailPlates`, which already knows the number, rather
-   than being inferred with `:has(> :last-child:nth-child(2))`. The component states the
-   fact and the stylesheet reads it; the selector version makes the rule unfindable from
-   either file.
-
-   These live here and not in `panel.css` for the reason this whole file exists: that one
-   is a byte-identical port and additions go beside it. */
-.detail__plate { aspect-ratio: 4 / 3; }
-
-/* The first plate spans two rows plus the gap between them, so its own ratio must not
-   fight the height the grid gives it. */
-.detail__plates[data-count="3"] .detail__plate:first-child { aspect-ratio: auto; }
-
-.detail__plates[data-count="1"] { grid-template-columns: 1fr; }
-.detail__plates[data-count="1"] .detail__plate:first-child { grid-row: auto; }
-.detail__plates[data-count="1"] .detail__plate { aspect-ratio: 3 / 2; }
-
-.detail__plates[data-count="2"] { grid-template-columns: 1fr 1fr; }
-.detail__plates[data-count="2"] .detail__plate:first-child { grid-row: auto; }
-
-/* Below 900px `panel.css` collapses the grid to one column and un-spans the first plate,
-   so every plate is the full content width and takes the single-plate ratio. */
-@media (max-width: 900px) {
-  .detail__plates .detail__plate,
-  .detail__plates[data-count="3"] .detail__plate:first-child { aspect-ratio: 3 / 2; }
+   either way. A measured plate IS the photograph's shape, so `contain` fills it exactly; an
+   unmeasured one is the fallback frame and `contain` pillarboxes the photograph in it.
+   `width` / `height` are for the measured image, which is not `fill` and arrives with its
+   own attributes; a `fill` image already carries both inline. */
+.detail__plate img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 /* --------------------------------------------------------------------------
-   THE GALLERY BAND (prompt 14)
+   THE DETAIL HEAD — ~~SIZES ITSELF (prompt 14)~~ A JUSTIFIED ROW (prompt 18)
    --------------------------------------------------------------------------
-   Everything past the three photographs the head takes. Until this prompt a longer
-   gallery was silently truncated — `DetailPlates`' header recorded that as a known
-   limit and said the fix needed "a second band below the specs with its own geometry".
-   This is that geometry, and it is new rather than ported, which is why it is here.
+   ~~`panel.css` gives `.detail__plates` a `2fr 1fr` grid whose first child spans both
+   rows~~ — geometry drawn for exactly three LANDSCAPE boxes, and each photograph was cropped
+   to fit its box. Prompt 14 kept that grid and gave every plate an explicit `4 / 3` (3:2
+   alone), because `.detail__plate` HAS NO HEIGHT OF ITS OWN: the generated `<svg>` used to
+   size it, and a `fill` image contributes nothing to layout (measured before that fix: plates
+   of 853×20 and 426×2). That second fact still holds and every rule below still gives the
+   plate its height explicitly — from the photograph now, rather than from a constant.
 
-   `auto-fill` with an 18rem minimum, matching how `.grid` is built one file over: the
-   number of columns comes from the width available rather than from a breakpoint, so
-   the band holds two photographs on a laptop and four on a wide screen with no rule per
-   size. `GalleryBand`'s `sizes` string is derived from exactly these two numbers, and
-   its header shows the arithmetic — change one here and that string is wrong.
+   THE ROW: the plates share ONE height and each is exactly as wide as its ratio needs.
+   `DetailPlates` puts each photograph's `w / h` on its plate as `--ar` (the one inline style
+   prompt 18 allows); `flex-grow` equal to the ratio at a zero basis makes the widths
+   proportional to the ratios, and `aspect-ratio: var(--ar)` then gives every plate the same
+   height. No plate is letterboxed and none is cropped (AGENTS.md, prompt 18, decision iii).
+   `align-items: flex-start`, because a stretched cross size is definite and would override
+   `aspect-ratio`. `min-inline-size: 0` lets a plate shrink below its image's own width.
 
-   Below 700px it is one column, because a 18rem cell in a ~92vw content region on a
-   phone is already the whole width and `auto-fill` would otherwise leave a ragged
-   trailing gap.
+   An unmeasured plate has no `--ar` and falls back to the old frame: `4 / 3` in a row,
+   `3 / 2` alone, with the photograph contained (the rule above).
+
+   ONE PLATE is capped at the content width AND at 80vh tall — `min(100%, 80vh × ratio)` —
+   so a portrait hero does not run off the bottom of the screen. It sits at the inline
+   start, like the title above it.
+
+   `data-count` is written by `DetailPlates`, which already knows the number, rather than
+   being inferred with `:has()`: the component states the fact and the stylesheet reads it.
+
+   The `2fr 1fr` columns and the spanning first plate are still in `panel.css` (a port) and
+   are simply inert under `display: flex`. */
+.detail__plates {
+  display: flex;
+  align-items: flex-start;
+}
+
+.detail__plate {
+  flex: calc(var(--ar, 4 / 3)) 1 0%;
+  aspect-ratio: var(--ar, 4 / 3);
+  min-inline-size: 0;
+}
+
+.detail__plates[data-count="1"] .detail__plate {
+  flex: none;
+  inline-size: min(100%, calc(80vh * var(--ar, 3 / 2)));
+  aspect-ratio: var(--ar, 3 / 2);
+}
+
+/* Below 900px the plates stack, each the full content width at its own ratio. The one-plate
+   cap above is more specific and still applies, so a portrait stays within 80vh here too. */
+@media (max-width: 900px) {
+  .detail__plates {
+    flex-direction: column;
+  }
+  .detail__plates .detail__plate {
+    flex: none;
+    inline-size: 100%;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   THE GALLERY BAND (prompt 14) — in columns, at each photograph's shape (prompt 18)
+   --------------------------------------------------------------------------
+   Everything past the three photographs the head takes. Until prompt 14 a longer gallery
+   was silently truncated — `DetailPlates`' header recorded that as a known limit and said
+   the fix needed "a second band below the specs with its own geometry". This is that
+   geometry, and it is new rather than ported, which is why it is here.
+
+   ~~`auto-fill` with an 18rem minimum~~ and a 4:3 frame per cell, the photograph cropped
+   to cover it. SINCE PROMPT 18 it is CSS columns: `columns: 2 18rem` is at most two
+   columns, each at least 18rem, and every figure is as tall as its own photograph, so a
+   portrait stands beside a landscape with neither cropped. `break-inside: avoid` keeps a
+   figure whole; the gap below each one is the gap between columns. `GalleryBand`'s `sizes`
+   string is derived from exactly these numbers, and its header shows the arithmetic —
+   change one here and that string is wrong.
+
+   The columns fill DOWN, then across, and the lightbox walks the band in document order —
+   so "next" from the foot of the first column is the head of the second. Accepted, and
+   stated in `GalleryBand`.
+
+   Below 700px it is one column, as before.
 
    `.gband__f` mirrors `.detail__plate` (`panel.css:281`) rather than restating its
-   colours: positioned for `fill`, clipped, on the same `--s-1` ground with the same
-   hairline. The aspect ratio is 4:3, the ratio every other frame on the site uses. */
+   colours: positioned, clipped, on the same `--s-1` ground with the same hairline. It keeps
+   its 4:3 for a photograph whose size is unknown; `--natural` releases it. */
 .gband__wrap { margin-top: var(--sp-6); }
 
 .gband {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
-  gap: var(--sp-4);
+  columns: 2 18rem;
+  column-gap: var(--sp-4);
 }
 
 .gband__f {
   position: relative;
   aspect-ratio: 4 / 3;
   overflow: hidden;
+  margin-bottom: var(--sp-4);
+  break-inside: avoid;
   background: var(--s-1);
   border: 1px solid var(--rule);
 }
 
-.gband__photo { object-fit: cover; }
+.gband__photo { object-fit: contain; }
+
+/* A measured photograph sets its figure's height, and for that the lightbox trigger has to
+   be IN FLOW: its variant is `absolute inset-0` (`variants/lightbox.ts`), right for a frame
+   with a size of its own and wrong for a figure whose size comes from what is inside it.
+   An unlayered class rule beats the utility layer; the unmeasured figure keeps its 4:3 box
+   and its absolute trigger, untouched. */
+.gband__f--natural { aspect-ratio: auto; }
+.gband__f--natural > button { position: relative; }
+.gband__f--natural img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
 
 @media (max-width: 700px) {
-  .gband { grid-template-columns: 1fr; }
+  .gband { columns: 1; }
 }
 
 /* "See more photos" (prompt 16): the band's photographs past ten wait behind this button.
@@ -825,9 +875,13 @@ a.detail__back { text-decoration: none; }
 
    ─── `contain-intrinsic-size`, RE-MEASURED ────────────────────────────────────────
    `panel.css:147` gives 17rem, which was a full-width card: a 4:3 frame over its text.
-   The card is now about half as wide and the frame is half of THAT — at 1440px a card is
-   402px and its 4:3 frame 189 × 142px, beside about 110px of text — so the card is the
-   frame's height, 9rem. `auto` keeps each card's real size once it has rendered. */
+   The card is now about half as wide and the frame is half of THAT, and since the frame
+   follows its photograph the card's height does too. Measured at 1440px: a card is 402px
+   wide and its frame 189px, so 118px tall for the 8:5 placeholder, 127px for a 3:2
+   photograph, 189px square and 282px for a 2:3 portrait, beside 117–162px of text (a
+   title on one line or three). 9rem is the common card, a landscape photograph or the
+   placeholder beside a two-line title; `auto` then keeps each card's real size once it
+   has rendered, so a portrait card that has been on screen is remembered as tall. */
 .card {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

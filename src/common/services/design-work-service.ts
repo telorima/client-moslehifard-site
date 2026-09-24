@@ -17,6 +17,7 @@ import { optionsForAxis } from '@/common/utils/taxonomy';
 import { planReorder } from '@/common/utils/reorder';
 import * as designWorkRepo from './design-work-repository';
 import { getPublicTerms } from './taxonomy-service';
+import { withCoverSizes, withImageSizes } from './image-sizes';
 import { CACHE_TAGS, designWorkTag } from './cache-tags';
 
 export async function listDesignWorks(locale: Locale): Promise<DesignWork[]> {
@@ -25,7 +26,8 @@ export async function listDesignWorks(locale: Locale): Promise<DesignWork[]> {
   cacheTag(CACHE_TAGS.designWorks);
 
   const rows = await designWorkRepo.list();
-  return rows.map(row => toLocaleDesignWork(row, locale));
+  // The grid shows covers only, so only covers are measured — see `./image-sizes`.
+  return withCoverSizes(rows.map(row => toLocaleDesignWork(row, locale)));
 }
 
 export async function getDesignWork(slug: string, locale: Locale): Promise<DesignWork | null> {
@@ -34,7 +36,7 @@ export async function getDesignWork(slug: string, locale: Locale): Promise<Desig
   cacheTag(CACHE_TAGS.designWorks, designWorkTag(slug));
 
   const row = await designWorkRepo.bySlug(slug);
-  return row ? toLocaleDesignWork(row, locale) : null;
+  return row ? withImageSizes(toLocaleDesignWork(row, locale)) : null;
 }
 
 /**

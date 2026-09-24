@@ -28,15 +28,30 @@
  * in a `LightboxTrigger` that opens it larger, with previous and next across the head
  * plates and this band as one set. There is still no carousel.
  *
- * ═══ `sizes`, DERIVED FROM THE BAND'S REAL COLUMN COUNT ═══════════════════════════
- * `.gband` in `route.css` is `repeat(auto-fill, minmax(18rem, 1fr))`, collapsing to a
- * single column below 700px. The band sits in `.route__main`, which on a `route--solo`
- * detail page is the full stage width — about 92vw.
+ * ═══ EACH PHOTOGRAPH AT ITS OWN SHAPE, IN COLUMNS (prompt 18) ═════════════════════
+ * Until prompt 18 the band was a grid of 4:3 frames with every photograph cropped to cover
+ * one, so a portrait was a landscape slice. It is now CSS columns (`columns: 2 18rem` in
+ * `route.css`): each figure is as tall as its photograph, from the size the service read
+ * off the file (`LocaleImage.width` / `height`), rendered with those numbers and no `fill`
+ * so the browser reserves the box before the image arrives. A figure whose size could not
+ * be read keeps a 4:3 frame and CONTAINS the photograph in it.
  *
- * The arithmetic, the same way `CardPlate` does it: with `auto-fill` and a 18rem minimum a
- * column can never reach TWICE its minimum, because at that width the grid fits another
- * column instead. So above 700px a cell is at most just under 36rem, and 36rem is the
- * number. Below 700px there is one column and a cell is the content width, 92vw.
+ * COLUMNS FLOW DOWN, THEN ACROSS, AND THAT IS ACCEPTED. The lightbox orders its set by
+ * DOCUMENT order (`LightboxGroup`, AGENTS.md 16.2), and in a multi-column box document order
+ * runs down the first column before the second — so "next" from the bottom of column one is
+ * the top of column two, which is also the order a reader's eye takes through it. A grid
+ * that read across would need every figure in a row to share a height, which is the crop
+ * this change removes.
+ *
+ * ═══ `sizes`, DERIVED FROM THE BAND'S REAL COLUMN COUNT ═══════════════════════════
+ * The band sits in `.route__main`, which on a `route--solo` detail page is the whole stage:
+ * the viewport less `--stage-x` on both sides — 81vw at ≥992px, 84vw below. `columns: 2
+ * 18rem` is AT MOST two columns, each at least 18rem, with a 1rem gap:
+ *
+ *   ≥992px    two columns of (81vw − 1rem) / 2, under 40.5vw           → 41vw
+ *   706–991   two columns once 84vw holds 2 × 18rem + 1rem = 37rem (at 705px); under 42vw
+ *             → 42vw
+ *   ≤705      one column, the whole 84vw (`route.css` also forces one below 700px) → 84vw
  *
  * Getting it wrong is not cosmetic in either direction: too small serves a soft image on a
  * wide screen, too large hands a phone a desktop-sized download for every photograph in the
@@ -56,7 +71,7 @@ import { mediaUrl } from '@/common/constants/uploads';
 import type { LocaleImage } from '@/common/schemas/image';
 import { GalleryReveal } from './GalleryReveal';
 
-const BAND_IMAGE_SIZES = '(max-width: 700px) 92vw, 36rem';
+const BAND_IMAGE_SIZES = '(max-width: 705px) 84vw, (max-width: 991px) 42vw, 41vw';
 /** How many photographs the band shows before "See more photos". */
 export const GALLERY_INITIAL_COUNT = 10;
 
@@ -80,19 +95,36 @@ export function GalleryBand({ images, heading, moreLabel }: GalleryBandProps) {
 
   // Keyed on the PATH — 16 random bytes per upload, unique within a record and stable across
   // a reorder, which an index is not.
-  const figures = images.map(image => (
-    <figure className="gband__f" key={image.path}>
-      <LightboxTrigger src={mediaUrl(image.path)} alt={image.alt}>
-        <Image
-          src={mediaUrl(image.path)}
-          alt={image.alt}
-          fill
-          sizes={BAND_IMAGE_SIZES}
-          className="gband__photo"
-        />
-      </LightboxTrigger>
-    </figure>
-  ));
+  const figures = images.map(image => {
+    const src = mediaUrl(image.path);
+    const { width, height } = image;
+    const sized = width !== null && height !== null;
+    return (
+      /* `--natural` releases the frame's 4:3 and lets the photograph set the height. */
+      <figure className={sized ? 'gband__f gband__f--natural' : 'gband__f'} key={image.path}>
+        <LightboxTrigger src={src} alt={image.alt}>
+          {width !== null && height !== null ? (
+            <Image
+              src={src}
+              alt={image.alt}
+              width={width}
+              height={height}
+              sizes={BAND_IMAGE_SIZES}
+              className="gband__photo"
+            />
+          ) : (
+            <Image
+              src={src}
+              alt={image.alt}
+              fill
+              sizes={BAND_IMAGE_SIZES}
+              className="gband__photo"
+            />
+          )}
+        </LightboxTrigger>
+      </figure>
+    );
+  });
 
   return (
     /*

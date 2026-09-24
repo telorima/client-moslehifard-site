@@ -124,13 +124,25 @@ export function mediaUrl(storedPath: string): string {
  * A static file under `public/`, so `next/image` optimises it with no `remotePatterns`
  * entry — `mediaRemotePatterns()` in `next.config.ts` only gates fetching from elsewhere.
  *
- * ═══ 1080 × 675 IS 8:5, AND EVERY FRAME ON THIS SITE IS 4:3 ═══════════════════════
- * `.card__frame` (`panel.css:155`), `.gband__f` (`route.css`) and `.detail__plate`
+ * ═══ 1080 × 675 IS 8:5 ═══════════════════════════════════════════════════════════
+ * ~~`.card__frame` (`panel.css:155`), `.gband__f` (`route.css`) and `.detail__plate`
  * (`panel.css:281`) are all `aspect-ratio: 4 / 3`, and every call site renders this with
  * `fill` + `object-fit: cover`, so it is cropped top and bottom exactly as an uploaded
- * photograph of the same shape would be. No frame's ratio was changed to suit it.
+ * photograph of the same shape would be.~~ SINCE PROMPT 18 the card and the detail head
+ * render it at its own 8:5, from `PLACEHOLDER_IMAGE_SIZE` below, the way they render any
+ * photograph whose size is known. The studio and contact slots still `fill` + `cover`.
  */
 export const PLACEHOLDER_IMAGE_PATH = '/placeholder.webp';
+
+/**
+ * The placeholder's own size, which the file's header states (a lossless WebP, 1080 × 675).
+ *
+ * Since prompt 18 the projects, design and media frames follow a picture's shape instead of
+ * cropping it to 4:3, and a picture whose size is known renders with `width` / `height`
+ * rather than `fill`. This one is always known — it is a file in the repository — so it
+ * renders at 8:5 like any 1080 × 675 photograph would. Change the file and change these.
+ */
+export const PLACEHOLDER_IMAGE_SIZE = { width: 1080, height: 675 } as const;
 
 /**
  * The shape a stored path may take, and the ONLY shape `/api/uploads` generates:

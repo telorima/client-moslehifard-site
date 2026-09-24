@@ -13,6 +13,7 @@ import { optionsForAxis } from '@/common/utils/taxonomy';
 import { planReorder } from '@/common/utils/reorder';
 import * as mediaRepo from './media-repository';
 import { getPublicTerms } from './taxonomy-service';
+import { withCoverSizes, withImageSizes } from './image-sizes';
 import { CACHE_TAGS, mediaTag, projectTag } from './cache-tags';
 
 export async function listMedia(locale: Locale): Promise<Media[]> {
@@ -21,7 +22,8 @@ export async function listMedia(locale: Locale): Promise<Media[]> {
   cacheTag(CACHE_TAGS.media);
 
   const rows = await mediaRepo.list();
-  return rows.map(row => toLocaleMedia(row, locale));
+  // The grid shows covers only, so only covers are measured — see `./image-sizes`.
+  return withCoverSizes(rows.map(row => toLocaleMedia(row, locale)));
 }
 
 export async function getMediaEntry(slug: string, locale: Locale): Promise<Media | null> {
@@ -30,7 +32,7 @@ export async function getMediaEntry(slug: string, locale: Locale): Promise<Media
   cacheTag(CACHE_TAGS.media, mediaTag(slug));
 
   const row = await mediaRepo.bySlug(slug);
-  return row ? toLocaleMedia(row, locale) : null;
+  return row ? withImageSizes(toLocaleMedia(row, locale)) : null;
 }
 
 /**

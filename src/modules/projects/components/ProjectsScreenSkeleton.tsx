@@ -42,7 +42,9 @@ export function ProjectsScreenSkeleton() {
                 <Skeleton className="mb-2 h-2 w-1/3" />
                 <Skeleton className="h-2 w-8" />
               </div>
-              <Skeleton className="aspect-[4/3] w-full" />
+              {/* 8:5, the shipped placeholder's shape (prompt 18): most cards show it, and a
+                  frame follows its picture now rather than being a fixed 4:3. */}
+              <Skeleton className="aspect-[8/5] w-full" />
             </div>
           ))}
         </div>

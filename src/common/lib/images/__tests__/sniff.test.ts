@@ -13,7 +13,7 @@
  * itself into the very directory the sweep is supposed to keep empty.
  */
 import { describe, expect, it } from 'vitest';
-import { sniffImage } from '../sniff';
+import { displayedSize, jpegOrientation, sniffImage } from '../sniff';
 
 /** `89 50 4E 47 0D 0A 1A 0A` + a length + `IHDR` + two big-endian 32-bit dimensions. */
 function png(width: number, height: number): Uint8Array {
@@ -157,5 +157,82 @@ describe('sniffImage — the bomb', () => {
     const bomb = png(60_000, 60_000);
     expect(bomb.byteLength).toBeLessThan(64);
     expect(sniffImage(bomb)).toMatchObject({ width: 60_000, height: 60_000 });
+  });
+});
+
+/**
+ * SOI, an APP1 `Exif` segment holding a big-endian ("MM") TIFF header whose IFD0 has ONE
+ * entry, tag 0x0112 = `orientation`, then the same SOF0 as `jpeg()`. `upload-store.test.ts`
+ * covers a real little-endian file written by an encoder; this is the other byte order.
+ */
+function jpegWithOrientation(width: number, height: number, orientation: number): Uint8Array {
+  const tiff = [
+    0x4d,
+    0x4d,
+    0x00,
+    0x2a, // 'MM', 42
+    0x00,
+    0x00,
+    0x00,
+    0x08, // IFD0 at offset 8
+    0x00,
+    0x01, // one entry
+    0x01,
+    0x12,
+    0x00,
+    0x03,
+    0x00,
+    0x00,
+    0x00,
+    0x01, // tag 0x0112, SHORT, count 1
+    0x00,
+    orientation,
+    0x00,
+    0x00, // the value, inline
+    0x00,
+    0x00,
+    0x00,
+    0x00, // no next IFD
+  ];
+  const exif = [0x45, 0x78, 0x69, 0x66, 0x00, 0x00, ...tiff]; // 'Exif\0\0'
+  const app1 = [0xff, 0xe1, 0x00, exif.length + 2, ...exif];
+  const frame = jpeg(width, height);
+  const bytes = new Uint8Array(2 + app1.length + frame.length - 2);
+  bytes.set([0xff, 0xd8], 0);
+  bytes.set(app1, 2);
+  bytes.set(frame.subarray(2), 2 + app1.length); // the frame without its own SOI
+  return bytes;
+}
+
+describe('displayedSize — the size a photograph is SHOWN at (prompt 18)', () => {
+  it('reads the EXIF orientation of a JPEG', () => {
+    expect(jpegOrientation(jpegWithOrientation(4032, 3024, 6))).toBe(6);
+    expect(jpegOrientation(jpeg(4032, 3024))).toBeNull();
+    expect(jpegOrientation(png(10, 10))).toBeNull();
+  });
+
+  it('turns the size a quarter for orientations 5–8, which include a 90° rotation', () => {
+    // What a phone writes for a portrait: a landscape frame and "turn me" in the EXIF.
+    for (const orientation of [5, 6, 7, 8]) {
+      expect(displayedSize(jpegWithOrientation(4032, 3024, orientation))).toEqual({
+        width: 3024,
+        height: 4032,
+      });
+    }
+  });
+
+  it('leaves it alone for 1–4 (upright, or only flipped) and for no tag at all', () => {
+    for (const orientation of [1, 2, 3, 4]) {
+      expect(displayedSize(jpegWithOrientation(4032, 3024, orientation))).toEqual({
+        width: 4032,
+        height: 3024,
+      });
+    }
+    expect(displayedSize(jpeg(4032, 3024))).toEqual({ width: 4032, height: 3024 });
+    expect(displayedSize(png(6, 4))).toEqual({ width: 6, height: 4 });
+  });
+
+  it('answers null where `sniffImage` does', () => {
+    expect(displayedSize(new TextEncoder().encode('not an image'))).toBeNull();
   });
 });

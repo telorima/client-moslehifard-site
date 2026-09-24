@@ -19,6 +19,10 @@
  * The tags come from `./cache-tags`, never as literals — a purge under a string that was
  * never set is a no-op, and a no-op purge is invisible.
  *
+ * Since prompt 18 the two public reads also measure their photographs (`./image-sizes`),
+ * INSIDE the cached function: each file's header is read once per cache entry, and again
+ * only when a dashboard save purges the tag. The design and media services do the same.
+ *
  * ─── LOCALE ───────────────────────────────────────────────────────────────────────
  * `locale` is a cache-key argument, so `en` and `fa` are cached separately. That is the
  * point of collapsing the bilingual row HERE rather than in a component: a page receives
@@ -40,6 +44,7 @@ import { optionsForAxis } from '@/common/utils/taxonomy';
 import { planReorder } from '@/common/utils/reorder';
 import * as projectRepo from './project-repository';
 import { getPublicTerms } from './taxonomy-service';
+import { withCoverSizes, withImageSizes } from './image-sizes';
 import { CACHE_TAGS, projectTag } from './cache-tags';
 
 /** The whole archive, newest year first and by `sort_order` within a year (the repository's order). */
@@ -49,7 +54,8 @@ export async function listProjects(locale: Locale): Promise<Project[]> {
   cacheTag(CACHE_TAGS.projects);
 
   const rows = await projectRepo.list();
-  return rows.map(row => toLocaleProject(row, locale));
+  // The grid shows covers only, so only covers are measured — see `./image-sizes`.
+  return withCoverSizes(rows.map(row => toLocaleProject(row, locale)));
 }
 
 /**
@@ -66,7 +72,7 @@ export async function getProject(slug: string, locale: Locale): Promise<Project 
   cacheTag(CACHE_TAGS.projects, projectTag(slug));
 
   const row = await projectRepo.bySlug(slug);
-  return row ? toLocaleProject(row, locale) : null;
+  return row ? withImageSizes(toLocaleProject(row, locale)) : null;
 }
 
 /**

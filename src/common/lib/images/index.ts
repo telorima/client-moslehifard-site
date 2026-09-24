@@ -7,4 +7,10 @@
  * filesystem or a request. Nothing here touches `node:fs`, `next/*` or `process.env` — the
  * module that does is `common/services/upload-store.ts`, behind `server-only`.
  */
-export { sniffImage, SNIFF_BYTES, type SniffedImage } from './sniff';
+export {
+  displayedSize,
+  jpegOrientation,
+  sniffImage,
+  SNIFF_BYTES,
+  type SniffedImage,
+} from './sniff';
