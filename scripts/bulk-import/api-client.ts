@@ -8,6 +8,7 @@
  */
 import { readFile } from 'node:fs/promises';
 import { extname } from 'node:path';
+import type { FactLabel } from './credits';
 
 export interface TaxonomyTerm {
   axis: string;
@@ -123,6 +124,13 @@ export class ApiClient {
   listTaxonomy(subject: 'project' | 'design' | 'media'): Promise<TaxonomyTerm[]> {
     return this.withRetry(() =>
       this.call<TaxonomyTerm[]>('Reading the taxonomy', `api/taxonomy?subject=${subject}`),
+    );
+  }
+
+  /** Every fact label (prompt 21), so a sheet's credit lines can be matched to ids. */
+  listFactLabels(): Promise<FactLabel[]> {
+    return this.withRetry(() =>
+      this.call<FactLabel[]>('Reading the fact labels', 'api/fact-labels'),
     );
   }
 

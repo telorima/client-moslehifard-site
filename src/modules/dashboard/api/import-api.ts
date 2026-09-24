@@ -9,8 +9,9 @@
  *
  *  - THE SESSION FIRST, before a byte of the body is read — the same argument
  *    `/api/uploads` makes, because `src/proxy.ts` never runs in front of `api`.
- *  - THE SAME WRITE SCHEMA (`projectSubmissionSchema`) and THE SAME TAXONOMY CHECK
- *    (`checkTaxonomy`) as `createProjectAction`, so a body this endpoint accepts is exactly
+ *  - THE SAME WRITE SCHEMA (`projectSubmissionSchema`), THE SAME TAXONOMY CHECK
+ *    (`checkTaxonomy`) and — since prompt 21 — THE SAME FACT-LABEL CHECK
+ *    (`checkFactLabels`) as `createProjectAction`, so a body this endpoint accepts is exactly
  *    a body the dashboard form could have saved.
  *  - THE `ActionResult` ENVELOPE, with the HTTP status matching it.
  *
@@ -25,9 +26,11 @@ import { CACHE_TAGS, projectTag } from '@/common/services/cache-tags';
 import { toActionResult, type ActionResult } from '@/common/services/action-result';
 import { createProject, getProjectRow, listProjectRows } from '@/common/services/project-service';
 import { listTaxonomyRows } from '@/common/services/taxonomy-service';
+import { listFactLabelRows } from '@/common/services/fact-label-service';
 import { taxonomySubjectEnum } from '@/common/schemas/taxonomy';
 import { createSession, readSession, verifyAdminPassword } from '@/common/services/session';
 import { checkTaxonomy } from '../lib/taxonomy-guard';
+import { checkFactLabels } from '../lib/fact-label-guard';
 import { canAttemptLogin, clearLoginFailures, recordLoginFailure } from '../lib/login-rate-limit';
 import { projectSubmissionSchema, toProjectColumns } from '../schemas/project-form';
 
@@ -122,6 +125,25 @@ export async function apiListTaxonomy(request: Request): Promise<Response> {
 }
 
 /* ────────────────────────────────────────────────────────────────────────────────
+   GET /api/fact-labels — the live labels, so a sheet's credits can be matched (prompt 21)
+   ──────────────────────────────────────────────────────────────────────────────── */
+
+/**
+ * Every fact label, hidden ones included, as `{ id, labelEn, labelFa }`. The importer
+ * matches a sheet's "Lead Architect:" against `labelEn` and "معمار ارشد:" against `labelFa`
+ * and posts the ids it found; it never creates a label (AGENTS.md, prompt 21, decision ii).
+ * Session-checked like `apiListTaxonomy`, because nothing gates `api` in front of it.
+ */
+export async function apiListFactLabels(): Promise<Response> {
+  if (!(await isAuthorized())) return answer({ ok: false, status: 401 });
+
+  const result = await toActionResult(async () =>
+    (await listFactLabelRows()).map(({ id, labelEn, labelFa }) => ({ id, labelEn, labelFa })),
+  );
+  return answer(result);
+}
+
+/* ────────────────────────────────────────────────────────────────────────────────
    GET /api/projects — every existing slug, so a re-run skips what is already there
    ──────────────────────────────────────────────────────────────────────────────── */
 
@@ -160,6 +182,10 @@ export async function apiCreateProject(request: Request): Promise<Response> {
     { field: 'scale', axis: 'scale', values: [parsed.data.scale] },
   ]);
   if (invalid) return answer(invalid);
+
+  // The fact rows' label ids (prompt 21) — the same check `createProjectAction` runs.
+  const unknownLabel = await checkFactLabels(parsed.data.credits);
+  if (unknownLabel) return answer(unknownLabel);
 
   if (await getProjectRow(parsed.data.slug)) {
     return answer({ ok: false, status: 409, body: { slug: ['A project with this slug exists.'] } });
