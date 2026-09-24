@@ -1,7 +1,8 @@
 // src/modules/design/components/DesignFacts.tsx
 /**
  * A design work's facts table: category, year, status, client, scope, materials, team,
- * then the record's own `facts` pairs.
+ * then the record's fact rows (prompt 21 — labels from `fact_labels`, resolved by
+ * `getDesignWork`; see `ProjectFacts`), then the record's own free-text `facts` pairs.
  *
  * ONE COMPONENT, TWO PLACES (prompt 19): the detail page and the viewer's sidebar
  * (`LightboxAside`) both render this, so the sidebar never carries a hand-written copy.
@@ -32,6 +33,9 @@ export function DesignFacts({ work, dictionary }: DesignFactsProps) {
       <SpecRow label={t('spec.scope')} value={work.scope} />
       <SpecRow label={t('spec.materials')} value={work.materials} />
       <SpecRow label={t('spec.team')} value={list(work.team)} />
+      {work.credits.map((row, index) => (
+        <SpecRow key={`c-${index}`} label={row.label} value={row.value} />
+      ))}
       {work.facts.map(fact => (
         <SpecRow key={fact.k} label={fact.k} value={fact.v} />
       ))}

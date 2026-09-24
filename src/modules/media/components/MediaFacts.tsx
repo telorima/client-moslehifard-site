@@ -1,7 +1,8 @@
 // src/modules/media/components/MediaFacts.tsx
 /**
- * A media entry's facts table: outlet, year, kind, author, then the record's own `facts`
- * pairs.
+ * A media entry's facts table: outlet, year, kind, author, then the record's fact rows
+ * (prompt 21 — resolved by `getMediaEntry`; see `ProjectFacts`), then the record's own
+ * free-text `facts` pairs.
  *
  * ONE COMPONENT, TWO PLACES (prompt 19): the detail page and the viewer's sidebar
  * (`LightboxAside`) both render this. See `ProjectFacts`.
@@ -28,6 +29,9 @@ export function MediaFacts({ entry, dictionary }: MediaFactsProps) {
       <SpecRow label={t('spec.year')} value={num(entry.year)} />
       <SpecRow label={t('filter.kind')} value={term('kind', entry.type)} />
       <SpecRow label={t('spec.author')} value={entry.author} />
+      {entry.credits.map((row, index) => (
+        <SpecRow key={`c-${index}`} label={row.label} value={row.value} />
+      ))}
       {/* Both halves of a fact are translated — see `DesignFacts`. */}
       {entry.facts.map(fact => (
         <SpecRow key={fact.k} label={fact.k} value={fact.v} />

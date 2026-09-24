@@ -33,6 +33,7 @@ const project: Project = {
   client: '',
   cover: photo(0),
   gallery: [photo(1), photo(2), photo(3), photo(4)],
+  credits: [],
 };
 
 /** `a` comes before `b` in the document. */
@@ -46,6 +47,31 @@ describe('ProjectFacts', () => {
     const keys = [...container.querySelectorAll('.spec__k')].map(k => k.textContent);
     expect(keys).toEqual(['Type', 'Status', 'Scale', 'Year', 'Location', 'Area']);
     expect(container.querySelector('.spec')).toHaveTextContent('4,180 m²');
+  });
+
+  it('prints the fact rows (prompt 21) AFTER the fixed rows, in the record’s order', () => {
+    // The rows arrive resolved: `getProject` has already attached the label in this locale
+    // and dropped any whose label is hidden or whose value is empty (`credit.test.ts`).
+    const withCredits: Project = {
+      ...project,
+      credits: [
+        { label: 'Lead Architect', value: 'Mansoureh Moslehi' },
+        { label: 'Structure', value: 'Arup' },
+      ],
+    };
+    const { container } = render(<ProjectFacts project={withCredits} dictionary={getIntl('en')} />);
+    const keys = [...container.querySelectorAll('.spec__k')].map(k => k.textContent);
+    expect(keys).toEqual([
+      'Type',
+      'Status',
+      'Scale',
+      'Year',
+      'Location',
+      'Area',
+      'Lead Architect',
+      'Structure',
+    ]);
+    expect(container.querySelector('.spec')).toHaveTextContent('Mansoureh Moslehi');
   });
 
   it('speaks Persian on the Persian page', () => {

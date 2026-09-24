@@ -31,6 +31,7 @@ const entry: Media = {
   facts: [{ k: 'Issue', v: '1087' }],
   cover: photo(0),
   gallery: [photo(1), photo(2), photo(3)],
+  credits: [],
 };
 
 function precedes(a: Element, b: Element): boolean {
@@ -43,6 +44,17 @@ describe('MediaFacts', () => {
     const keys = [...container.querySelectorAll('.spec__k')].map(k => k.textContent);
     expect(keys).toHaveLength(5);
     expect(keys.at(-1)).toBe('Issue');
+  });
+
+  it('prints the fact rows (prompt 21) after the fixed rows and before the free-text pairs', () => {
+    const withCredits: Media = {
+      ...entry,
+      credits: [{ label: 'Photographer', value: 'Parham Taghioff' }],
+    };
+    const { container } = render(<MediaFacts entry={withCredits} dictionary={getIntl('fa')} />);
+    const keys = [...container.querySelectorAll('.spec__k')].map(k => k.textContent);
+    expect(keys).toHaveLength(6);
+    expect(keys.slice(-2)).toEqual(['Photographer', 'Issue']);
   });
 
   it('drops the author row for an entry with no author', () => {

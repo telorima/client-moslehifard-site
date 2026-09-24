@@ -31,6 +31,7 @@ const work: DesignWork = {
   facts: [{ k: 'Finish', v: 'Brushed' }],
   cover: photo(0),
   gallery: [photo(1), photo(2), photo(3)],
+  credits: [],
 };
 
 function precedes(a: Element, b: Element): boolean {
@@ -44,6 +45,18 @@ describe('DesignFacts', () => {
     expect(keys.at(-1)).toBe('Finish');
     expect(keys).toContain('Materials');
     expect(container.querySelector('.spec')).toHaveTextContent('Brushed');
+  });
+});
+
+describe('DesignFacts — the fact rows (prompt 21)', () => {
+  it('prints them after the fixed rows and BEFORE the free-text facts', () => {
+    const withCredits: DesignWork = {
+      ...work,
+      credits: [{ label: 'Lead Architect', value: 'Mansoureh Moslehi' }],
+    };
+    const { container } = render(<DesignFacts work={withCredits} dictionary={getIntl('en')} />);
+    const keys = [...container.querySelectorAll('.spec__k')].map(k => k.textContent);
+    expect(keys.slice(-3)).toEqual(['Team', 'Lead Architect', 'Finish']);
   });
 });
 
