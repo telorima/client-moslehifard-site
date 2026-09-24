@@ -3452,6 +3452,16 @@ track with the current locale FILLED (`bg-a-1 text-s-0`). Style lives in
   emptied and says why; the same logical margin is `ms-auto`, passed by `Masthead`. The
   prompt-4 rule `.lang__b[aria-current]` in `route.css` is deleted.
 
+**~~THE SWITCH IS A `ds/TabSwitch`~~ THE SITE'S SWITCH IS NOT ONE, AS OF PROMPT 20.** Both
+masthead controls became single buttons (see "Index cards, Morabba, the primary grey and
+single-button toggles" below): `LanguageSwitch` is one `<Link>`, `ThemeSwitch` is one
+`<button>`, and neither renders a `ds/TabSwitch` or a `TabSwitchItem` any more. `ds/TabSwitch`
+and `variants/tab-switch.ts` themselves are untouched and still serve the dashboard's
+language switch (`DashboardLanguageSwitch`) and the sign-in form — this section's argument
+for painting colour on a wrapping span, not the control, is exactly the argument the new
+`variants/masthead-switch.ts` makes too, so read it as the origin of that pattern rather
+than as a description of the site's current markup.
+
 ### 16.2 — every real photograph opens in a lightbox, with previous and next
 
 `common/components/lightbox/`: `LightboxGroup` (mounted ONCE per surface, in the site layout
@@ -3726,7 +3736,7 @@ licensed file. It arrived as `Futura Bk BT Book.woff2` and was renamed, not conv
 - Measured with `CSS.getPlatformFontsForNode` on a production build: every English node
   checked renders in `Futura Bk BT` (web font), prose included.
 
-### 17.2 — Persian is B Nazanin
+### ~~17.2 — Persian is B Nazanin~~ REVERSED IN PROMPT 20
 
 Morabba (which had replaced Vazirmatn on 2026-09-19) is gone. The nine `Morabba-*.woff2`
 files are deleted, and `grep -rni morabba src public` returns nothing. The owner supplied
@@ -4090,6 +4100,16 @@ ratio)`. Below 900px they stack, full width, each at its ratio. `panel.css`'s `2
   the first band photograph opens as "4 of 13" and "next" is the one below it.
 - **The five index columns** need no size: `contain` reads the natural ratio as it loads.
 
+**A PORTRAIT CARD COVER IS CROPPED AGAIN, ON THE GRID ONLY, AS OF PROMPT 20.** The reversal
+above still stands for `DetailPlates` and `GalleryBand` — a detail page and the gallery band
+still show a portrait as a portrait — but `CardPlate` gained a fourth branch: a measured
+photograph with `height > width` now renders `.card__frame card__frame--crop` (the fixed
+4:3 frame, `fill`, `object-fit: cover`) instead of `--natural`, at the owner's request. It is
+a NARROWER reversal than the one prompt 17 struck through in `image.ts`, not a return to it:
+only the three grids crop a portrait cover; every other render box in this design still
+follows the photograph. See "Index cards, Morabba, the primary grey and single-button
+toggles" below.
+
 ### The decisions
 
 - **(i) Sizes are read from the file in the cached service, not stored in columns.** As
@@ -4396,6 +4416,242 @@ unlayered button reset beats Tailwind utilities, 16.1 and 16.6):
   first 32 characters, so two paragraphs that start alike collide (React warns). The test
   record exposed it; no live record is known to. An index key would do, since the list is
   static.
+
+## Index cards, Morabba, the primary grey and single-button toggles (prompt 20)
+
+The look-and-feel prompt: the front page's cards lose their description and their darkened
+artwork; Persian moves from B Nazanin back to Morabba; the primary grey brightens to the
+studio's actual business-card colour; the masthead's two switches become single buttons;
+a portrait cover crops on the three grids; and a detail page's facts keys go bold. Six
+commits, one per change, plus this record.
+
+```
+  src/common/components/layout/ColumnShell.tsx      caption and numeral gone from the markup
+  src/common/components/layout/MarkStepper.tsx      the two outer marks hidden at rest
+  src/common/lib/motion/shell.ts, preload.ts        every JS reference to the removed elements
+  src/common/styles/route.css                       every CSS change (the ports are untouched)
+  src/common/styles/fonts.ts                         Morabba replaces B Nazanin
+  src/app/globals.css, common/styles/i18n.css        the Morabba stacks, --a-1 -> #d0d3c0
+  src/common/components/layout/ThemeSwitch.tsx       one button, the icon it switches to
+  src/common/components/layout/LanguageSwitch.tsx    one link, the language it switches to
+  src/common/components/variants/masthead-switch.ts  new — the shared box both buttons paint
+  src/common/icons/outline/Sun.tsx, Moon.tsx         new
+  src/common/components/collection/CardPlate.tsx     a fourth branch: a known portrait crops
+  src/common/components/collection/SpecRow.tsx       unchanged; its `.spec__k` is now bold
+  src/modules/dashboard/components/IndexCardForm.tsx, IndexCardListScreen.tsx   caption field gone
+```
+
+### 20.1 — the index cards show a title and a picture, nothing else
+
+Three things removed together, because the owner asked for all three and they share one
+component: **the description** (the CAPTION — `ColumnShell.tsx` no longer resolves or
+renders `.col__caption`), **the colour gradient** (the `.col__art::after` vignette, killed
+in `route.css` with `content: none` rather than recoloured, which is what prompt 18 had
+done to it), and **the square dot of the first and last card** (the masthead's two OUTER
+marks, `MarkStepper`'s marks 0 and `NAV.length`, which sit at `--x: 0%` and `--x: 100%` —
+the outer edges of the first and last column at rest).
+
+- **The caption.** `cap.<id>` stays in both catalogs — every page's meta description reads
+  it (`[locale]/layout.tsx`, `projects` / `design` / `media` / `contact` `page.tsx`, and the
+  dashboard's index-card routes) — but nothing on the front page renders it. Every JS
+  reference to `.col__caption` is deleted rather than left null-guarded: `shell.ts`'s
+  `setTitles()` and the caption fade in `runOpen`. `route.css`'s written rules for it
+  (the `display: none` half of a shared selector, and a standalone wrap rule) are gone;
+  `shell.css`'s own `.col__caption` rules are UNTOUCHED (see "Bans" and the architecture
+  non-negotiables above) and now match nothing, which is the accepted state for a ported
+  file whose markup moved on.
+- **The vignette.** `route.css`'s `.col__art::after` used to restate the scrim in the page's
+  own colour (prompt 18); it now sets `content: none`, which is the CSS that makes a
+  generated-content pseudo-element produce no box at all, so nothing is left for
+  `shell.css`'s `background` to paint. The artwork's own hover/focus fade
+  (`opacity: 0 -> 0.62`, `shell.css:137-146`) is untouched — only the extra darkening layer
+  on top of it is gone.
+- **The numeral.** `ColumnShell.tsx` no longer renders `.col__idx`. Every JS reference goes
+  with it: `shell.ts`'s `setTitles()`, the leaving/returning `.col__idx` staggers in
+  `runOpen` / `runClose`, and the intro stagger in `preload.ts`'s `revealShell()`. The
+  `num` locale-digit-shaping callback `createShell` took existed only to feed that numeral,
+  so it is removed from `ShellOptions` entirely rather than kept unused — `ShellTransition.tsx`
+  no longer passes it.
+- **The marks.** `MarkStepper.tsx`'s `place()` already set each mark's inline opacity for the
+  active dot; it now also sets `'0'` on marks 0 and `count - 1` when `activeIndex` is `null`
+  (the resting front page), leaving every other mark's opacity to CSS. A section route is
+  unchanged: all six marks show, because five sections need five steps plus the lead bar
+  (the assumption recorded below). `route.css` adds `.mark { transition: opacity var(--d-sm)
+var(--e-out) }` — `shell.css`'s own rule sets a bare `opacity: 0.85` with no transition —
+  so the new resting/open distinction fades rather than snaps, on an existing duration
+  token, so `prefers-reduced-motion` still collapses it. No `[dir="rtl"]` rule: the two
+  hidden marks sit at the container's own 0% and 100%, which are the outer edges of the row
+  whichever direction the browser lays the columns out in, so hiding index 0 and the last
+  index is direction-agnostic by construction.
+- **The dashboard.** `IndexCardForm.tsx` drops the Caption `LocaleFieldPair`, its help text,
+  and the `fallbackCaption` prop (and the "Words" section's help text no longer mentions an
+  optional caption). `IndexCardListScreen.tsx` drops the `caption` / `fallbackCaption` fields
+  and the caption line under each row. Neither dashboard page constructs those fields any
+  more. The `index_cards` table, its `caption_en` / `caption_fa` columns, the read/write
+  schemas and `toIndexCardColumns` are ALL UNCHANGED — a save still carries whatever caption
+  is already stored straight through, so nothing is lost and the field can come back by
+  re-adding the form control alone. `index-card-form.ts` needed no relaxation: `captionEn` /
+  `captionFa` were already `z.string()` with no `.min(1)`, so removing the UI field required
+  no schema change.
+
+### 20.2 — Persian is Morabba again
+
+`fonts.ts`'s `morabba` replaces `bNazanin`: the same nine files and nine weights (200–900
+plus Heavy at 950) prompt 17 deleted, restored from `git show de35a4d`, with `display:
+'swap'`, `preload: false` and `adjustFontFallback: false` kept for the same reason as
+before — next/font's generated Arial fallback has Latin glyphs, and a Latin run on a Persian
+page must reach Futura, not stop one step early.
+
+**MEASURED WITH `fonttools`, NOT `fc-query` ALONE:** `fc-query`'s charset dump prints one
+256-codepoint block per line and is easy to misread by eye, so `Morabba-Regular.woff2`'s
+`cmap` was read programmatically. Unlike B Nazanin, **Morabba's own files carry a full basic
+Latin alphabet** — `A`–`Z`, `a`–`z`, ASCII digits — alongside the Arabic glyphs. Left alone,
+a Latin run on a Persian page (a name, `M²`) would be set in Morabba's own Latin letters and
+never reach Futura, the exact failure `adjustFontFallback: false` exists to prevent one step
+further down the stack. So `morabba` is the first face in this codebase to use next/font's
+`declarations` option: a `unicode-range` of `U+0600-06FF, U+200C-200D, U+FB50-FDFF,
+U+FE70-FEFF` — the Arabic block (which covers every Arabic/Persian letter and both digit
+sets Morabba actually has glyphs for), ZWNJ/ZWJ (outside that block), and the Arabic
+presentation forms Morabba also carries. A Latin run matches none of it, so the browser
+skips the face entirely and falls through to Futura, verified in the production build: all
+nine generated `@font-face` rules carry the same `unicode-range`.
+
+The variable is renamed `--f-morabba` throughout: `fonts.ts`, both root layouts
+(`[locale]/layout.tsx`, `(dashboard)/layout.tsx`), the Persian stacks in `i18n.css` and
+`globals.css`'s `[data-dashboard-locale='fa']` block, and every comment that named the old
+face. `grep -rni nazanin src` returns nothing, including in comments — the earlier draft of
+this section named the retired face for historical contrast and was rewritten once that grep
+was run for real. The Persian size and line-height nudges (`i18n.css`, `globals.css`) are
+UNCHANGED: they were tuned for Morabba the first time it was here and were never retuned for
+B Nazanin, so they need no further adjustment now.
+
+The nine `Morabba-*.woff2` files and the deletion of `BNazanin.woff2` are staged in this
+commit.
+
+### 20.3 — the primary grey is the business card's own colour
+
+`--a-1` (dark theme only) moves from `#c4c6bc` to `#d0d3c0` — the studio business card's
+grey EXACTLY, where `#c4c6bc` was only a nearby platinum. `--a-glow` and `--a-on-image` move
+with it (`rgba(208, 211, 192, 0.14)` and `#d0d3c0`). Re-measured: `#d0d3c0` on the dark
+canvas `#0a0a0a` is **~13.0:1** (up from ~11.5:1). `--a-2` is unchanged. The light theme's
+`--a-1` (`#262922`) is UNCHANGED — see the decision below.
+
+### 20.4 — one button, not a tab-shaped track
+
+Both masthead controls stopped being a `ds/TabSwitch` of two segments and became one
+square hairline button apiece, sharing a new pair of CVA tables,
+`variants/masthead-switch.ts`. `ds/TabSwitch` itself is untouched — the dashboard's
+language switch and the sign-in form still use it, and `AGENTS.md` 16.1 is annotated to say
+so rather than rewritten, since its argument (paint colour on a wrapping span, because
+`base.css`'s unlayered `button`/`a` resets beat Tailwind utilities on the control itself) is
+exactly the argument the new variant file makes too.
+
+- **`ThemeSwitch`** is one `<button>` that switches to the OTHER theme and shows that
+  theme's icon: a sun on the dark theme (press for light), a moon on the light theme (press
+  for dark) — new `Sun.tsx` / `Moon.tsx` in `common/icons/outline`, hand-drawn like
+  `Grid.tsx` (24 viewBox, `stroke="currentColor"`, 1.5 stroke width, `aria-hidden`). BOTH
+  icons render always; `route.css` shows one, keyed on `html[data-theme]`, the same pattern
+  the masthead logo already uses — so the server markup is correct before hydration and
+  there is no flash and no swap. The accessible name is the generic `ui.theme` before
+  hydration (the store's `null` snapshot cannot know the theme) and the target theme's own
+  name (`ui.themeToLight` / `ui.themeToDark`) after. `ui.themeLight` / `ui.themeDark` are
+  removed from both catalogs — nothing else read them.
+- **`LanguageSwitch`** is one `<Link>` to the same page in the other locale, built the same
+  way the old segments built their hrefs (`href={pathname} locale={target}`). Visible text
+  is always Latin — `LABEL = { en: 'EN', fa: 'FA' }`, keyed by the TARGET locale, so `/en`
+  shows "FA" and `/fa` shows "EN", exactly as the owner wrote it. The accessible name is the
+  target language's own name in its own script: `ui.langEn` ("English") / `ui.langFa`
+  ("فارسی") — both were already in the catalogs, unused, since prompt 16 replaced the plain
+  two-word switch. `hrefLang` and `lang` are the target locale, as before. The `magnet`
+  class (the custom cursor) is kept.
+- **The shared shape** (`variants/masthead-switch.ts`): a wrapping `<span>` at the old
+  track's size (`h-7 min-w-9`), `rounded-control` (square), `border-rule`, `text-t-lo`
+  turning `text-t-hi` on hover — all painted on the span for the reason above. The control
+  inside (`<button>` or `<a>`) only lays out (`inline-flex size-full items-center
+justify-center`), inherits the span's colour through the very `color: inherit` rule that
+  would otherwise have erased a Tailwind colour utility on it, and carries the
+  `focus-visible` ring. `route.css`'s old `.theme-switch button` padding restatement is
+  gone — this shape needs none, since nothing is padded, only centred — replaced by the
+  icon-visibility rule above.
+- **Tests.** `theme-switch.test.tsx` is rewritten: one button, the accessible name flips
+  after a press (waited on, since — unlike the old two-segment switch — the name itself now
+  depends on the async `MutationObserver` read), a click writes the attribute and the
+  storage key, both locales' labels, `jest-axe` clean in both directions. A new
+  `language-switch.test.tsx` mocks `@/common/i18n/navigation` (next-intl's own `Link` /
+  `usePathname` have their own tests) and pins: `/en` renders "FA" linking to the `/fa`
+  version of the same path, named "فارسی"; `/fa` renders "EN" linking to `/en`, named
+  "English"; exactly one link, no group role; `jest-axe` clean in both.
+
+### 20.5 — a portrait card cover crops, everywhere else it still doesn't
+
+`CardPlate.tsx` gained a fourth branch, between the size-unknown branch and `--natural`: a
+MEASURED photograph with `height > width` renders `.card__frame card__frame--crop` — the
+fixed 4:3 `.card__frame` (`panel.css:151`), `fill`, and a new `route.css` rule,
+`.card__frame--crop > img { object-fit: cover }` (the size-unknown branch already CONTAINS
+its fixed frame; this is the same fixed frame, cropped instead, because here the read size
+says the photograph definitely is a portrait). Landscape and square covers, the placeholder
+(always landscape, 1080 × 675) and the unknown-size branch are all unchanged. `DetailPlates`
+and `GalleryBand` are unchanged too — a portrait still renders as a portrait on a detail page
+and in its gallery band; only the grid card's frame, which pargar fixes at 4:3, crops it.
+`plates.test.tsx` gained a case for each: a landscape cover still takes `--natural`, and a
+portrait cover now takes `--crop` with `fill`.
+
+### 20.6 — a detail page's facts keys are bold
+
+`route.css` adds `.spec__k { font-weight: 700; font-synthesis-weight: auto }`. One rule
+reaches the page AND the lightbox's sidebar (`.lbx-aside .spec__k`, `route.css:1187`ish):
+neither of those more specific selectors sets `font-weight` itself, so nothing competes with
+the plain `.spec__k` rule inside either scope. Persian gets a REAL bold: Morabba's own Bold
+(700) file. English does not — Futura Bk BT ships Book (400) only, no licensed Bold file —
+so `font-weight: 700` alone would compute correctly and render identically to 400 under
+`base.css`'s site-wide `font-synthesis-weight: none`. The override re-enables synthesis
+SCOPED to `.spec__k` alone; the ban on synthesized weight everywhere else on the English
+site (AGENTS.md, prompt 17) stands. `SpecRow.tsx` itself needed no change — it already
+rendered `.spec__k` as its own element.
+
+### The decisions
+
+- **(i) English bold is SYNTHESIZED, not deferred.** Recommended, chosen: `font-synthesis-
+weight: auto` scoped to `.spec__k`. Add a real Futura Bold file to the `futura` loader the
+  day the owner supplies one, and this override becomes a no-op rather than something to
+  undo.
+- **(ii) The dashboard's index-card caption FIELD is removed, the DATABASE COLUMN kept.**
+  Recommended, chosen — the site no longer shows the words, but the column (and its read/
+  write schemas) stay so the field can come back with no migration.
+- **(iii) The dashboard's language switch stays a `ds/TabSwitch`.** Recommended, chosen —
+  the owner asked about the site's masthead, and `DashboardLanguageSwitch` is untouched.
+- **(iv) The light theme's accent is UNCHANGED, still `#262922`, not the dark theme's new
+  `#d0d3c0`.** Measured: `#d0d3c0` on the light canvas `#f7f7f5` is **~1.4:1** — the marks,
+  the active states and the focus ring would be almost invisible on paper. `#262922` stays
+  the dark-ink mirror prompt 17 chose, at ~13.8:1.
+- **The two outer marks are hidden AT REST ONLY**, as recommended — a section route keeps
+  all six, because five sections need five steps plus the lead bar.
+- **"The description" is the caption line, "the colour gradient" is the `.col__art::after`
+  vignette, and "the square dot of the first and last index cards" is the pair of outermost
+  masthead marks** — there is no other 3px square in the CSS.
+- **Portrait means `height > width`**, and the crop frame is the existing fixed 4:3 frame,
+  as recommended.
+
+### Verified
+
+`npm run typecheck && npm run lint && npm run build && npm run test`: all four pass — 61
+test files, 661 tests (four new: two rewritten `ThemeSwitch` cases and a new
+`language-switch.test.tsx` with four). The build generates the same 126 static pages as the
+pre-change build. The production CSS and HTML were read directly to confirm what jsdom
+cannot show: all nine Morabba `@font-face` rules carry the `unicode-range`; `--a-1:
+#d0d3c0` in the dark block and `--a-1: #262922` in the light one; `.col__art:after{content:
+none}` (Lightning CSS's serialization of `::after`) after, and so overriding, `shell.css`'s
+scrim; `.card__frame--crop > img{object-fit:cover}`; `.mark{transition:opacity …}`;
+`.theme-switch__icon--to-dark,html[data-theme=light] .theme-switch__icon--to-light{display:
+none}` plus its light-theme complement; and the rendered masthead HTML on `/en` — one
+theme button with both icons inline, aria-label "Theme" before hydration, and one language
+link, "FA", `aria-label="فارسی"`, `hreflang="fa"`, `href="/fa"`.
+
+**Not verified:** a live browser or dev server — none was brought up in this environment, so
+the "no flash" claims for the theme icon and the Morabba unicode-range rest on the static
+HTML/CSS read above and on the same mechanism (`html[data-theme]`, set before paint) already
+verified live in prompt 17 for the logo swap, not on a fresh screenshot of this prompt's
+own change.
 
 ## Deviations from the architecture playbook
 
