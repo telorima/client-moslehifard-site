@@ -26,7 +26,7 @@ import { localeAlternates } from '@/common/i18n/navigation';
 import { localeValues } from '@/common/schemas/locale';
 import { env } from '@/common/config/env';
 import { THEME_SCRIPT } from '@/common/lib/theme';
-import { bNazanin, futura } from '@/common/styles/fonts';
+import { futura, morabba } from '@/common/styles/fonts';
 import { Providers } from '../providers';
 
 // `globals.css` stays at `src/app/globals.css`: Tailwind v4 resolves `@source` relative to
@@ -49,11 +49,11 @@ import '@/common/styles/route.css';
 import '@/common/styles/i18n.css';
 
 /**
- * TWO WEBFONTS, both in `common/styles/fonts.ts` (prompt 17). English loads ONE self-hosted
- * face, Futura Bk BT, preloaded, on both locales — it is the whole English design and the
- * Latin face inside Persian pages. Persian loads B Nazanin (the third Persian face; AGENTS.md
- * has the history), `preload: false`, on the Persian document only. Why each is
- * preloaded or not, and why both are exposed as variables, is recorded there.
+ * TWO WEBFONTS, both in `common/styles/fonts.ts`. English loads ONE self-hosted face,
+ * Futura Bk BT, preloaded, on both locales — it is the whole English design and the Latin
+ * face inside Persian pages. Persian loads Morabba (the fourth Persian face; AGENTS.md has
+ * the history), `preload: false`, on the Persian document only. Why each is preloaded or
+ * not, and why both are exposed as variables, is recorded there.
  */
 
 type LayoutProps = {
@@ -121,14 +121,14 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
       /**
        * THE PERSIAN FONT VARIABLE IS SET ON THE PERSIAN DOCUMENT ONLY. `next/font` emits
        * the `@font-face` alongside the class it returns, so an English page that never
-       * carries `bNazanin.variable` never references the family and the browser never
+       * carries `morabba.variable` never references the family and the browser never
        * fetches a Persian font file it would not render a glyph from. `is-fa` rides along
        * in the same attribute because `i18n.css` keys the Persian tracking collapse on it.
        *
        * `futura.variable` is on BOTH locales: it is the English face, and the Persian stack
        * falls through to it for every Latin run on a Persian page.
        */
-      className={rtl ? `${futura.variable} is-fa ${bNazanin.variable}` : futura.variable}
+      className={rtl ? `${futura.variable} is-fa ${morabba.variable}` : futura.variable}
       /**
        * `data-theme` is written by THEME_SCRIPT below before first paint, from storage or
        * the OS, so the server cannot know it and the client DOM always differs from the

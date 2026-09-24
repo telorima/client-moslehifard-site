@@ -25,7 +25,7 @@
  * and mirrors both onto `<html>` for what portals outside it.
  *
  * The fonts are `common/styles/fonts.ts`, shared with `app/[locale]/layout.tsx`. Futura Bk
- * BT is preloaded and is the face of every English screen. B Nazanin is loaded with
+ * BT is preloaded and is the face of every English screen. Morabba is loaded with
  * `preload: false`, and its variable only DEFINES a family: an English screen never names
  * it, so its file is fetched only when a Persian screen renders.
  *
@@ -48,7 +48,7 @@
  * reads go through the uncached half of `project-service.ts` for the same reason.
  */
 import type { Metadata, Viewport } from 'next';
-import { bNazanin, futura } from '@/common/styles/fonts';
+import { futura, morabba } from '@/common/styles/fonts';
 import { Providers } from '../providers';
 
 // Same path as the public root layout imports it from: Tailwind v4 resolves `@source`
@@ -83,7 +83,7 @@ export default function DashboardRootLayout({ children }: { children: React.Reac
     <html
       lang="en"
       dir="ltr"
-      className={`${futura.variable} ${bNazanin.variable}`}
+      className={`${futura.variable} ${morabba.variable}`}
       data-scroll-behavior="smooth"
     >
       <body className="bg-s-0 text-t-md">

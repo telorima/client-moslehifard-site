@@ -67,11 +67,11 @@
 
   /* Type families. These DO deliberately shadow Tailwind's defaults — replacing
      `--font-sans` is how a v4 app sets its own font, and `font-sans` should mean
-     this stack everywhere. Its first face is Futura Bk BT (prompt 17), the one
-     self-hosted English webfont, loaded through `next/font/local` with
-     `display: swap` and preloaded (`common/styles/fonts.ts`); `--f-futura` is set
-     on `<html>` by both root layouts. The system geometric stack behind it is the
-     fallback, not the design. Persian swaps this stack for B Nazanin; see
+     this stack everywhere. Its first face is Futura Bk BT, the one self-hosted
+     English webfont, loaded through `next/font/local` with `display: swap` and
+     preloaded (`common/styles/fonts.ts`); `--f-futura` is set on `<html>` by
+     both root layouts. The system geometric stack behind it is the fallback,
+     not the design. Persian swaps this stack for Morabba; see
      `common/styles/i18n.css` and the dashboard block at the end of this file. */
   --font-sans:
     var(--f-futura, 'Futura Bk BT'), 'Futura', 'Avenir Next', 'Avenir', 'Century Gothic',
@@ -218,23 +218,23 @@
 
   /* ---- type ----------------------------------------------------------- */
   /* Futura Bk BT first — the face pargar.studio sets, self-hosted and preloaded
-     through `next/font/local` (`common/styles/fonts.ts`, prompt 17). An English
-     document requests exactly ONE font file; `display: swap` paints it in the
-     fallback until then, with next/font's metric-adjusted fallback keeping the
-     swap from shifting the layout. The system geometric stack behind it
-     (Futura/Avenir ship with macOS, Century Gothic with Windows) is the fallback.
-     `i18n.css` REDEFINES `--f-sans` inside `html.is-fa` onto the B Nazanin stack,
-     which is loaded for the Persian document alone. */
+     through `next/font/local` (`common/styles/fonts.ts`). An English document
+     requests exactly ONE font file; `display: swap` paints it in the fallback
+     until then, with next/font's metric-adjusted fallback keeping the swap from
+     shifting the layout. The system geometric stack behind it (Futura/Avenir
+     ship with macOS, Century Gothic with Windows) is the fallback. `i18n.css`
+     REDEFINES `--f-sans` inside `html.is-fa` onto the Morabba stack, which is
+     loaded for the Persian document alone. */
   --f-sans:
     var(--f-futura, 'Futura Bk BT'), 'Futura', 'Avenir Next', 'Avenir', 'Century Gothic',
     'URW Gothic', 'Questrial', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  /* THE SERIF TOKEN IS FUTURA TOO (prompt 17). The ported CSS sets the English
-     reading copy — project and work descriptions, bios, blurbs, the timeline
-     (`panel.css`, nine rules) — in `--f-serif`. pargar.studio sets ONE face on
-     everything, and the brief is that every English text renders in Futura Bk BT,
-     so this token now leads with it as well; the serif stack behind it is only a
-     fallback. The name is kept because `panel.css` reads it by name and is a port.
-     Persian already did the same thing: `i18n.css` points both tokens at one face. */
+  /* THE SERIF TOKEN IS FUTURA TOO. The ported CSS sets the English reading copy
+     — project and work descriptions, bios, blurbs, the timeline (`panel.css`,
+     nine rules) — in `--f-serif`. pargar.studio sets ONE face on everything, and
+     the brief is that every English text renders in Futura Bk BT, so this token
+     leads with it as well; the serif stack behind it is only a fallback. The
+     name is kept because `panel.css` reads it by name and is a port. Persian
+     already does the same thing: `i18n.css` points both tokens at one face. */
   --f-serif:
     var(--f-futura, 'Futura Bk BT'), 'Iowan Old Style', 'Palatino Linotype', Palatino,
     'Book Antiqua', Georgia, ui-serif, serif;
@@ -581,13 +581,13 @@ body {
    `DashboardIntlProvider` renders `[data-dashboard-locale]` around the dashboard.
    The dashboard is built from Tailwind utilities, not the ported CSS, so this
    restates `i18n.css`'s `html.is-fa` block against the TAILWIND token names:
-   the B Nazanin stack (the dashboard's root layout loads the font and sets
-   `--f-bnazanin`, and Futura behind it for Latin runs), no letter-spacing
+   the Morabba stack (the dashboard's root layout loads the font and sets
+   `--f-morabba`, and Futura behind it for Latin runs), no letter-spacing
    (tracking pulls joined Persian letters apart), and the type scale nudged up,
    because Persian reads small at the same nominal size. */
 [data-dashboard-locale='fa'] {
   --font-sans:
-    var(--f-bnazanin, 'B Nazanin'), 'B Nazanin', var(--f-futura, 'Futura Bk BT'), 'IRANSansX',
+    var(--f-morabba, 'Morabba'), 'Morabba', var(--f-futura, 'Futura Bk BT'), 'IRANSansX',
     'IRANSans', 'Shabnam', 'Geeza Pro', 'Nadeem', 'Al Bayan', 'Noto Naskh Arabic', Tahoma,
     sans-serif;
   --tracking-wide-kavan: 0;
