@@ -33,10 +33,10 @@ import { CardFacts, CardPlate } from '@/common/components/collection';
 import { Lat } from '@/common/components/layout';
 import type { Dictionary } from '@/common/i18n';
 import { localeHref } from '@/common/i18n/navigation';
-import type { Media } from '@/common/schemas/media';
+import type { MediaSummary } from '@/common/schemas/media';
 
 export interface MediaCardProps {
-  entry: Media;
+  entry: MediaSummary;
   dictionary: Dictionary;
 }
 

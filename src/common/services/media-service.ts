@@ -5,7 +5,8 @@
  */
 import 'server-only';
 import { cacheLife, cacheTag } from 'next/cache';
-import { toLocaleMedia, type Media } from '@/common/schemas/media';
+import { toLocaleMedia, type Media, type MediaSummary } from '@/common/schemas/media';
+import { resolveCredits, withoutCredits } from '@/common/schemas/credit';
 import type { MediaCreate, MediaRow, MediaUpdate } from '@/common/schemas/media';
 import type { Locale } from '@/common/schemas/locale';
 import type { TermOption } from '@/common/schemas/taxonomy';
@@ -13,26 +14,33 @@ import { optionsForAxis } from '@/common/utils/taxonomy';
 import { planReorder } from '@/common/utils/reorder';
 import * as mediaRepo from './media-repository';
 import { getPublicTerms } from './taxonomy-service';
+import { getPublicFactLabels } from './fact-label-service';
 import { withCoverSizes, withImageSizes } from './image-sizes';
 import { CACHE_TAGS, mediaTag, projectTag } from './cache-tags';
 
-export async function listMedia(locale: Locale): Promise<Media[]> {
+/** Summaries: no card renders the fact rows. See `listProjects`. */
+export async function listMedia(locale: Locale): Promise<MediaSummary[]> {
   'use cache';
   cacheLife('max');
   cacheTag(CACHE_TAGS.media);
 
   const rows = await mediaRepo.list();
   // The grid shows covers only, so only covers are measured — see `./image-sizes`.
-  return withCoverSizes(rows.map(row => toLocaleMedia(row, locale)));
+  return withCoverSizes(rows.map(row => withoutCredits(toLocaleMedia(row, locale))));
 }
 
+/** Tagged `fact-labels` too, because it resolves the fact rows — see `getProject`. */
 export async function getMediaEntry(slug: string, locale: Locale): Promise<Media | null> {
   'use cache';
   cacheLife('max');
-  cacheTag(CACHE_TAGS.media, mediaTag(slug));
+  cacheTag(CACHE_TAGS.media, mediaTag(slug), CACHE_TAGS.factLabels);
 
   const row = await mediaRepo.bySlug(slug);
-  return row ? withImageSizes(toLocaleMedia(row, locale)) : null;
+  if (!row) return null;
+
+  const entry = toLocaleMedia(row, locale);
+  const labels = entry.credits.length > 0 ? await getPublicFactLabels() : [];
+  return withImageSizes({ ...entry, credits: resolveCredits(entry.credits, labels, locale) });
 }
 
 /**
@@ -42,13 +50,16 @@ export async function getMediaEntry(slug: string, locale: Locale): Promise<Media
  * it also stops being reachable when that project is deleted. Both purges must drop it, so
  * both tags are set.
  */
-export async function listMediaForProject(projectSlug: string, locale: Locale): Promise<Media[]> {
+export async function listMediaForProject(
+  projectSlug: string,
+  locale: Locale,
+): Promise<MediaSummary[]> {
   'use cache';
   cacheLife('max');
   cacheTag(CACHE_TAGS.media, projectTag(projectSlug));
 
   const rows = await mediaRepo.byProjectSlug(projectSlug);
-  return rows.map(row => toLocaleMedia(row, locale));
+  return rows.map(row => withoutCredits(toLocaleMedia(row, locale)));
 }
 
 /**

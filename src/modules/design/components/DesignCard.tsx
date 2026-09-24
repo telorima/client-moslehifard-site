@@ -19,10 +19,10 @@ import Link from 'next/link';
 import { CardFacts, CardPlate } from '@/common/components/collection';
 import type { Dictionary } from '@/common/i18n';
 import { localeHref } from '@/common/i18n/navigation';
-import type { DesignWork } from '@/common/schemas/design-work';
+import type { DesignWorkSummary } from '@/common/schemas/design-work';
 
 export interface DesignCardProps {
-  work: DesignWork;
+  work: DesignWorkSummary;
   dictionary: Dictionary;
 }
 

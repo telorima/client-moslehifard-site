@@ -23,6 +23,7 @@
  *   contact         (singleton — no instance tag)
  *   contact-messages (not cached at all — see below)
  *   taxonomy-terms  (one tag for every subject — see below)
+ *   fact-labels     (one tag for the whole list — prompt 21)
  *
  * A write then purges precisely: editing one project purges `projects` (the index and the
  * filter taxonomy, which are derived from every row) and `project:<slug>` (its detail
@@ -66,6 +67,13 @@ export const CACHE_TAGS = {
   contactMessages: 'contact-messages',
   /** Every editable taxonomy axis, for every subject. Purged in a PAIR — see above. */
   taxonomy: 'taxonomy-terms',
+  /**
+   * The fact labels (prompt 21). Set by `getPublicFactLabels` AND by every detail read that
+   * resolves a record's fact rows against it (`getProject`, `getDesignWork`,
+   * `getMediaEntry`), because nesting a cached read does not lift its tag onto the caller.
+   * So a rename purges every detail page that shows the label, and nothing else.
+   */
+  factLabels: 'fact-labels',
 } as const;
 
 export type CacheTag = (typeof CACHE_TAGS)[keyof typeof CACHE_TAGS];

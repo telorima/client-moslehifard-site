@@ -31,6 +31,7 @@ import {
   toLocaleImage,
 } from './image';
 import { projectTypeValues } from './enums';
+import { creditsColumn, creditWriteSchema, toLocaleCredits, type Credit } from './credit';
 
 /* ─────────────────────────────────────────────────────────────────────────────
    READ
@@ -83,6 +84,12 @@ export const projectRowSchema = z.object({
   galleryEn: galleryColumn,
   galleryFa: galleryColumn,
 
+  /**
+   * THE FACT ROWS (prompt 21). NULL on every project imported or edited before them, which
+   * `creditsColumn` reads as `[]` — see `./credit`.
+   */
+  credits: creditsColumn,
+
   createdAt: z.date(),
   updatedAt: z.date(),
 });
@@ -123,15 +130,27 @@ export function toLocaleProject(row: ProjectRow, locale: Locale) {
      */
     cover: toLocaleImage(locale, row.coverImage, row.coverAltEn, row.coverAltFa),
     gallery: toLocaleGallery(locale, row.galleryEn, row.galleryFa),
+    /**
+     * `{ labelId, value }` — the label is still an id here. The mapper stays pure; the cached
+     * detail read attaches the label text (`resolveCredits`), because that needs a table.
+     */
+    credits: toLocaleCredits(locale, row.credits),
   };
 }
 
 /**
+ * What a LIST carries: everything the mapper produces except the fact rows, which only a
+ * detail page renders. Leaving them off the list reads is what keeps a label rename from
+ * purging the index, the sitemap and every card for nothing.
+ *
  * Derived from the mapper rather than hand-written beside it, for the same reason wire
  * types are derived with `z.infer`: two declarations of one shape drift, and the compiler
  * validates the stale one.
  */
-export type Project = ReturnType<typeof toLocaleProject>;
+export type ProjectSummary = Omit<ReturnType<typeof toLocaleProject>, 'credits'>;
+
+/** What a DETAIL page carries: the summary plus its fact rows, labels resolved (prompt 21). */
+export type Project = ProjectSummary & { credits: Credit[] };
 
 /* ─────────────────────────────────────────────────────────────────────────────
    WRITE — exact. Consumed by the dashboard Server Actions in prompt 6.
@@ -214,6 +233,13 @@ export const projectCreateSchema = z.strictObject({
   coverAltFa: z.string().nullable(),
   galleryEn: z.array(galleryItemWriteSchema),
   galleryFa: z.array(galleryItemWriteSchema),
+
+  /**
+   * The fact rows (prompt 21), one list for both locales. Whether each `labelId` names a
+   * real label is a table lookup, so it is checked by the write ACTION after this parse —
+   * the same split `unknownTermErrors` makes for the taxonomy.
+   */
+  credits: z.array(creditWriteSchema),
 });
 
 export type ProjectCreate = z.infer<typeof projectCreateSchema>;

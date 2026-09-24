@@ -28,10 +28,10 @@ import Link from 'next/link';
 import { CardFacts, CardPlate } from '@/common/components/collection';
 import type { Dictionary } from '@/common/i18n';
 import { localeHref } from '@/common/i18n/navigation';
-import type { Project } from '@/common/schemas/project';
+import type { ProjectSummary } from '@/common/schemas/project';
 
 export interface ProjectCardProps {
-  project: Project;
+  project: ProjectSummary;
   dictionary: Dictionary;
 }
 

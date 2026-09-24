@@ -139,6 +139,27 @@ export const projects = sqliteTable(
     galleryEn: text('gallery_en'),
     galleryFa: text('gallery_fa'),
 
+    /**
+     * THE FACT ROWS (prompt 21): a JSON array of `{ labelId, valueEn, valueFa }`, rendered
+     * under the fixed rows of the detail page's facts table — "Lead Architect: Mansoureh
+     * Moslehi". `labelId` names a row of `fact_labels`, which carries the label in both
+     * languages; the VALUE is per-locale inside each item.
+     *
+     * ONE list for both locales, aligned by row — unlike `facts_en` / `facts_fa` on design
+     * works and media, which are two free-text lists translated separately. A row is one
+     * fact, so it is stored once and cannot exist in one language only.
+     *
+     * NULLABLE WITH NO DEFAULT, and every row that predates it holds NULL. `creditsColumn`
+     * in `@/common/schemas/credit` reads NULL, unparseable JSON and a malformed item as
+     * "no row", which is the ban at the foot of AGENTS.md; `common/schemas/__tests__/
+     * credit.test.ts` pins it for this table by name.
+     *
+     * NO FOREIGN KEY to `fact_labels`, for the reason `taxonomy_terms` has none: a row whose
+     * label was removed from a database shell must degrade (drop out of the table) rather
+     * than fail a read. The dashboard refuses to delete a label a record uses.
+     */
+    credits: text('credits'),
+
     ...timestamps,
   },
   table => [uniqueIndex('projects_slug_unique').on(table.slug)],
@@ -183,6 +204,8 @@ export const designWorks = sqliteTable(
     coverAltFa: text('cover_alt_fa'),
     galleryEn: text('gallery_en'),
     galleryFa: text('gallery_fa'),
+    /** The fact rows (prompt 21) — see `projects.credits`. NULL on every older row. */
+    credits: text('credits'),
 
     ...timestamps,
   },
@@ -258,6 +281,8 @@ export const media = sqliteTable(
     coverAltFa: text('cover_alt_fa'),
     galleryEn: text('gallery_en'),
     galleryFa: text('gallery_fa'),
+    /** The fact rows (prompt 21) — see `projects.credits`. NULL on every older row. */
+    credits: text('credits'),
 
     ...timestamps,
   },
@@ -557,5 +582,46 @@ export const taxonomyTerms = sqliteTable(
   },
   table => [
     uniqueIndex('taxonomy_terms_identity_unique').on(table.subject, table.axis, table.value),
+  ],
+);
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   fact_labels — the labels of the fact rows on a detail page (prompt 21)
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+/**
+ * "Lead Architect", "Photographer", "Structure", "Design Team" — the left-hand side of a
+ * fact row, in both languages. An unlimited list the editor manages in the dashboard's
+ * "Fact labels" area; a content row's `credits` column names one of these by `id`.
+ *
+ * Modelled on `taxonomy_terms` (a label pair, a position, a visible flag), with one
+ * difference: there is no canonical `value`. A content row stores the label's ID, not a
+ * string, so a rename is one write here and reaches every page through the
+ * `fact-labels` cache tag — there is no copy of the label on any content row to drift.
+ *
+ * ─── BOTH LABELS ARE UNIQUE ───────────────────────────────────────────────────────
+ * The bulk importer matches a spec sheet's "Lead Architect:" against `label_en` and
+ * "معمار ارشد:" against `label_fa`. Two labels with the same English would make that
+ * match ambiguous, so the index refuses the second one; the service checks first so the
+ * editor gets a message on the field instead of a constraint error.
+ *
+ * `visible = false` takes a label's rows off every public page without touching a record;
+ * it is what an in-use delete points at, as the taxonomy's toggle is.
+ */
+export const factLabels = sqliteTable(
+  'fact_labels',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    labelEn: text('label_en').notNull(),
+    labelFa: text('label_fa').notNull(),
+    /** The order the dashboard lists labels in. Renumbered by `planReorder`, like a term's. */
+    sortOrder: integer('sort_order').notNull().default(0),
+    visible: integer('visible', { mode: 'boolean' }).notNull().default(true),
+
+    ...timestamps,
+  },
+  table => [
+    uniqueIndex('fact_labels_label_en_unique').on(table.labelEn),
+    uniqueIndex('fact_labels_label_fa_unique').on(table.labelFa),
   ],
 );

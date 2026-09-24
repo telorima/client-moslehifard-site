@@ -19,7 +19,7 @@
  * every multi-type project from every type filter — silently, and only for the projects
  * that are hardest to notice missing.
  */
-import type { Project } from '@/common/schemas/project';
+import type { ProjectSummary } from '@/common/schemas/project';
 
 export const FILTER_KEYS = ['type', 'status', 'scale', 'year'] as const;
 
@@ -60,7 +60,7 @@ export function parseProjectFilters(searchParams: RawSearchParams): ProjectFilte
 }
 
 /** `legacy/data/projects.js:426` — the four `match` predicates, unchanged. */
-export function matchesFilters(project: Project, filters: ProjectFilters): boolean {
+export function matchesFilters(project: ProjectSummary, filters: ProjectFilters): boolean {
   if (filters.type !== undefined && !project.types.includes(filters.type)) return false;
   if (filters.status !== undefined && project.status !== filters.status) return false;
   if (filters.scale !== undefined && project.scale !== filters.scale) return false;
@@ -69,7 +69,10 @@ export function matchesFilters(project: Project, filters: ProjectFilters): boole
   return true;
 }
 
-export function filterProjects(projects: readonly Project[], filters: ProjectFilters): Project[] {
+export function filterProjects(
+  projects: readonly ProjectSummary[],
+  filters: ProjectFilters,
+): ProjectSummary[] {
   return projects.filter(project => matchesFilters(project, filters));
 }
 
@@ -105,7 +108,7 @@ export function toggleFilterHref(
 
 /** Counts for one axis, computed with that axis's own filter removed. */
 export function optionCount(
-  projects: readonly Project[],
+  projects: readonly ProjectSummary[],
   filters: ProjectFilters,
   key: FilterKey,
   value: string,

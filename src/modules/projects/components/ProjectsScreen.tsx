@@ -8,7 +8,7 @@
  */
 import { CardReveal } from '@/common/components/collection';
 import type { Dictionary } from '@/common/i18n';
-import type { Project } from '@/common/schemas/project';
+import type { ProjectSummary } from '@/common/schemas/project';
 import { filterProjects, type ProjectFilters } from '../lib/filters';
 import { ProjectCard } from './ProjectCard';
 import { ProjectFilterRail, type FilterTaxonomy } from './ProjectFilterRail';
@@ -16,7 +16,7 @@ import { ProjectFilterRail, type FilterTaxonomy } from './ProjectFilterRail';
 const GRID_ID = 'projects-grid';
 
 export interface ProjectsScreenProps {
-  projects: readonly Project[];
+  projects: readonly ProjectSummary[];
   taxonomy: FilterTaxonomy;
   filters: ProjectFilters;
   basePath: string;

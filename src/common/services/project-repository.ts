@@ -38,11 +38,12 @@ import {
 type ProjectInsert = typeof projects.$inferInsert;
 
 /**
- * The JSON columns. `types` since prompt 2, the two gallery columns since prompt 10 —
+ * The JSON columns. `types` since prompt 2, the two gallery columns since prompt 10,
+ * `credits` since prompt 21 —
  * adding one to the schema means adding it here in the same commit, or the array reaches
  * drizzle as an object and is written as `'[object Object]'`.
  */
-const JSON_FIELDS = ['types', 'galleryEn', 'galleryFa'] as const;
+const JSON_FIELDS = ['types', 'galleryEn', 'galleryFa', 'credits'] as const;
 
 /**
  * Encode the JSON columns on the way IN. The exact inverse of the `jsonArray` leaves in

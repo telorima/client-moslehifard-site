@@ -50,6 +50,7 @@ async function main() {
     coverAltFa: null,
     galleryEn: [],
     galleryFa: [],
+    credits: [],
   });
 
   await designWorkRepo.create({
@@ -79,6 +80,7 @@ async function main() {
     coverAltFa: null,
     galleryEn: [],
     galleryFa: [],
+    credits: [],
   });
 
   await mediaRepo.create({
@@ -106,6 +108,7 @@ async function main() {
     coverAltFa: null,
     galleryEn: [],
     galleryFa: [],
+    credits: [],
   });
 
   console.log('CI fixture rows written: 1 project, 1 design work, 1 media entry');

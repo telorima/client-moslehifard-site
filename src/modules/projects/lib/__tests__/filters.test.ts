@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import type { Project } from '@/common/schemas/project';
+import type { ProjectSummary } from '@/common/schemas/project';
 import {
   filterProjects,
   hasAnyFilter,
@@ -10,7 +10,7 @@ import {
   toggleFilterHref,
 } from '../filters';
 
-const project = (over: Partial<Project>): Project => ({
+const project = (over: Partial<ProjectSummary>): ProjectSummary => ({
   id: 1,
   slug: 'a',
   types: ['Residential'],
