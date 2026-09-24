@@ -16,6 +16,7 @@ import {
 } from '@/common/services/media-service';
 import { readSession } from '@/common/services/session';
 import { checkTaxonomy } from '../lib/taxonomy-guard';
+import { checkFactLabels } from '../lib/fact-label-guard';
 import { mediaSubmissionSchema, toMediaColumns } from '../schemas/media-form';
 import { reorderSubmissionSchema } from '../schemas/reorder';
 
@@ -50,6 +51,10 @@ export async function createMediaAction(input: unknown): Promise<ActionResult<{ 
   ]);
   if (invalid) return invalid;
 
+  // Every fact row names a real label (prompt 21) — a table lookup, like the taxonomy's.
+  const unknownLabel = await checkFactLabels(parsed.data.credits);
+  if (unknownLabel) return unknownLabel;
+
   const result = await toActionResult(() => createMediaEntry(toMediaColumns(parsed.data)));
   if (result.ok) purgeMedia(result.data.slug);
 
@@ -78,6 +83,10 @@ export async function updateMediaAction(
     { field: 'type', axis: 'type', values: [parsed.data.type] },
   ]);
   if (invalid) return invalid;
+
+  // Every fact row names a real label (prompt 21) — a table lookup, like the taxonomy's.
+  const unknownLabel = await checkFactLabels(parsed.data.credits);
+  if (unknownLabel) return unknownLabel;
 
   const result = await toActionResult(async () => {
     const before = await getMediaRowById(id);

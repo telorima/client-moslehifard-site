@@ -241,6 +241,7 @@ describe('a list translated in one language must be translated in both', () => {
     coverAltEn: '',
     coverAltFa: '',
     gallery: [],
+    credits: [],
     ...over,
   });
 

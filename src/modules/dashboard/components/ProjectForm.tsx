@@ -29,6 +29,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { FormInput, FormSelect } from '@/common/components/form';
 import type { ProjectRow } from '@/common/schemas/project';
 import type { TaxonomyTermRow } from '@/common/schemas/taxonomy';
+import type { FactLabelRow } from '@/common/schemas/fact-label';
 import { withCurrentValues } from '@/common/utils/taxonomy';
 import { axisOptions, toControlOptions } from '../lib/taxonomy-options';
 import {
@@ -48,6 +49,7 @@ import { RecordForm, RecordFormCancel } from './RecordForm';
 import { LocaleFieldPair } from './LocaleFieldPair';
 import { ImageUploadField } from './ImageUploadField';
 import { GalleryField } from './GalleryField';
+import { CreditRowsField } from './CreditRowsField';
 import { FormCheckboxGroup } from './FormCheckboxGroup';
 import { DeleteRecordDialog } from './DeleteRecordDialog';
 import { useDashboardIntl } from '../i18n/DashboardIntlProvider';
@@ -67,9 +69,14 @@ export interface ProjectFormProps {
    * nothing under `(dashboard)` is cached.
    */
   terms: readonly TaxonomyTermRow[];
+  /**
+   * Every fact label, hidden ones included, read by the ROUTE (prompt 21) — a client form
+   * cannot import a `server-only` service. The facts section's selects offer them.
+   */
+  factLabels: readonly FactLabelRow[];
 }
 
-export function ProjectForm({ project, terms }: ProjectFormProps) {
+export function ProjectForm({ project, terms, factLabels }: ProjectFormProps) {
   const router = useRouter();
   const intl = useDashboardIntl();
   const { tr, isRTL } = intl;
@@ -241,6 +248,23 @@ export function ProjectForm({ project, terms }: ProjectFormProps) {
               required={'required' in field ? field.required : false}
             />
           ))}
+        </section>
+
+        <section className="flex flex-col gap-6 border-t border-rule pt-8">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">{tr('Facts')}</h2>
+            <p className="text-fs-xs tracking-flat-kavan text-t-xlo">
+              {tr(
+                'Extra rows for the facts table on the public page, under its fixed rows and in this order — “Lead Architect: Mansoureh Moslehi”. Pick a label and give the value in both languages. The labels themselves are managed under Fact labels.',
+              )}
+            </p>
+          </div>
+
+          <CreditRowsField<ProjectFormValues>
+            name="credits"
+            labels={factLabels}
+            label={tr('Fact rows')}
+          />
         </section>
 
         <section className="flex flex-col gap-6 border-t border-rule pt-8">

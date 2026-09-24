@@ -2,6 +2,7 @@
 /** `/dashboard/design/new` — the create form. See `projects/new/page.tsx`. */
 import type { Metadata } from 'next';
 import { listTaxonomyRows } from '@/common/services/taxonomy-service';
+import { listFactLabelRows } from '@/common/services/fact-label-service';
 import { DesignWorkForm, getDashboardIntl, requireDashboardSession } from '@/modules/dashboard';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -12,6 +13,6 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function NewDesignWorkPage() {
   await requireDashboardSession();
 
-  const terms = await listTaxonomyRows('design');
-  return <DesignWorkForm terms={terms} />;
+  const [terms, factLabels] = await Promise.all([listTaxonomyRows('design'), listFactLabelRows()]);
+  return <DesignWorkForm terms={terms} factLabels={factLabels} />;
 }

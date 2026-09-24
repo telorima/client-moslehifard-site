@@ -13,6 +13,7 @@
  */
 import type { Metadata } from 'next';
 import { listTaxonomyRows } from '@/common/services/taxonomy-service';
+import { listFactLabelRows } from '@/common/services/fact-label-service';
 import { getDashboardIntl, ProjectForm, requireDashboardSession } from '@/modules/dashboard';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -25,8 +26,9 @@ export default async function NewProjectPage() {
   // taxonomy now, so the payload it protects is real rather than theoretical.
   await requireDashboardSession();
 
-  // A client form cannot import a `server-only` service, so the route reads the terms and
-  // hands them down. Uncached, so a term added a minute ago is selectable immediately.
-  const terms = await listTaxonomyRows('project');
-  return <ProjectForm terms={terms} />;
+  // A client form cannot import a `server-only` service, so the route reads the terms (and,
+  // since prompt 21, the fact labels) and hands them down. Uncached, so a term or a label
+  // added a minute ago is selectable immediately.
+  const [terms, factLabels] = await Promise.all([listTaxonomyRows('project'), listFactLabelRows()]);
+  return <ProjectForm terms={terms} factLabels={factLabels} />;
 }

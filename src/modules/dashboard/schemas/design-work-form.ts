@@ -29,6 +29,12 @@ import {
   toNullableAlt,
   toNullablePath,
 } from './image';
+import {
+  creditsFormField,
+  creditsSubmissionField,
+  toCreditColumns,
+  toCreditFormItems,
+} from './credit-form';
 
 /**
  * ─── THE TAXONOMY FIELDS ARE NOT ENUMS ANY MORE (prompt 9) ────────────────────────
@@ -84,6 +90,9 @@ export const designWorkFormSchema = z
     coverAltEn: z.string(),
     coverAltFa: z.string(),
     gallery: galleryField,
+
+    /** The fact rows (prompt 21) — see `./credit-form`. */
+    credits: creditsFormField,
   })
   .superRefine((values, ctx) => {
     requireAltWithImage(values, ctx);
@@ -118,6 +127,7 @@ export const DESIGN_WORK_FORM_FIELDS = [
   'coverAltEn',
   'coverAltFa',
   'gallery',
+  'credits',
 ] as const satisfies ReadonlyArray<keyof DesignWorkFormValues>;
 
 export const EMPTY_DESIGN_WORK_FORM: DesignWorkFormValues = {
@@ -147,6 +157,7 @@ export const EMPTY_DESIGN_WORK_FORM: DesignWorkFormValues = {
   coverAltEn: '',
   coverAltFa: '',
   gallery: [],
+  credits: [],
 };
 
 export function toDesignWorkFormValues(row: DesignWorkRow): DesignWorkFormValues {
@@ -179,6 +190,7 @@ export function toDesignWorkFormValues(row: DesignWorkRow): DesignWorkFormValues
     coverAltEn: row.coverAltEn,
     coverAltFa: row.coverAltFa,
     gallery: toGalleryFormItems(row.galleryEn, row.galleryFa),
+    credits: toCreditFormItems(row.credits),
   };
 }
 
@@ -217,6 +229,9 @@ export const designWorkSubmissionSchema = z
     coverAltEn: z.string(),
     coverAltFa: z.string(),
     gallery: galleryField,
+
+    /** The fact rows (prompt 21). Label ids are checked by the action after the parse. */
+    credits: creditsSubmissionField,
   })
   .superRefine((values, ctx) => {
     requireAltWithImage(values, ctx);
@@ -258,6 +273,7 @@ export function toDesignWorkColumns(
     coverAltEn: toNullableAlt(input.coverAltEn),
     coverAltFa: toNullableAlt(input.coverAltFa),
     ...toGalleryColumns(input.gallery),
+    credits: toCreditColumns(input.credits),
   };
 }
 

@@ -16,6 +16,7 @@ import Link from 'next/link';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { FormInput, FormSelect } from '@/common/components/form';
 import type { TaxonomyTermRow } from '@/common/schemas/taxonomy';
+import type { FactLabelRow } from '@/common/schemas/fact-label';
 import { withCurrentValues } from '@/common/utils/taxonomy';
 import { axisOptions, toControlOptions } from '../lib/taxonomy-options';
 import type { DesignWorkRow } from '@/common/schemas/design-work';
@@ -36,6 +37,7 @@ import { RecordForm, RecordFormCancel } from './RecordForm';
 import { LocaleFieldPair } from './LocaleFieldPair';
 import { ImageUploadField } from './ImageUploadField';
 import { GalleryField } from './GalleryField';
+import { CreditRowsField } from './CreditRowsField';
 import { RepeatableListField } from './RepeatableListField';
 import { RepeatableGroupField } from './RepeatableGroupField';
 import { DeleteRecordDialog } from './DeleteRecordDialog';
@@ -56,9 +58,14 @@ export interface DesignWorkFormProps {
    * cannot import a `server-only` service. See `ProjectForm` for the full note.
    */
   terms: readonly TaxonomyTermRow[];
+  /**
+   * Every fact label, hidden ones included, read by the ROUTE (prompt 21) — a client form
+   * cannot import a `server-only` service. The facts section's selects offer them.
+   */
+  factLabels: readonly FactLabelRow[];
 }
 
-export function DesignWorkForm({ designWork, terms }: DesignWorkFormProps) {
+export function DesignWorkForm({ designWork, terms, factLabels }: DesignWorkFormProps) {
   const router = useRouter();
   const intl = useDashboardIntl();
   const { tr, isRTL } = intl;
@@ -203,6 +210,23 @@ export function DesignWorkForm({ designWork, terms }: DesignWorkFormProps) {
 
         <section className="flex flex-col gap-6 border-t border-rule pt-8">
           <div className="flex flex-col gap-1">
+            <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">{tr('Facts')}</h2>
+            <p className="text-fs-xs tracking-flat-kavan text-t-xlo">
+              {tr(
+                'Extra rows for the facts table on the public page, under its fixed rows and in this order — “Lead Architect: Mansoureh Moslehi”. Pick a label and give the value in both languages. The labels themselves are managed under Fact labels.',
+              )}
+            </p>
+          </div>
+
+          <CreditRowsField<DesignWorkFormValues>
+            name="credits"
+            labels={factLabels}
+            label={tr('Fact rows')}
+          />
+        </section>
+
+        <section className="flex flex-col gap-6 border-t border-rule pt-8">
+          <div className="flex flex-col gap-1">
             <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">
               {tr('Photographs')}
             </h2>
@@ -256,18 +280,32 @@ export function DesignWorkForm({ designWork, terms }: DesignWorkFormProps) {
         </section>
 
         <section className="flex flex-col gap-6 border-t border-rule pt-8">
-          <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">{tr('Facts')}</h2>
+          {/*
+            THE FREE-TEXT FACTS, renamed "Other facts" in prompt 21 so the two sections do not
+            read alike. They stay beside the new rows (AGENTS.md, prompt 21, decision iii):
+            a key and a value typed per language, rendered after the fact rows.
+          */}
+          <div className="flex flex-col gap-1">
+            <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">
+              {tr('Other facts')}
+            </h2>
+            <p className="text-fs-xs tracking-flat-kavan text-t-xlo">
+              {tr(
+                'Free-text rows typed separately in each language, shown after the fact rows above. Prefer the fact rows: their labels are shared and translated once.',
+              )}
+            </p>
+          </div>
           <div className="grid gap-4 md:grid-cols-2">
             <RepeatableGroupField<DesignWorkFormValues>
               name="factsEn"
-              label={tr('Facts · English')}
+              label={tr('Other facts · English')}
               columns={FACT_COLUMNS}
               emptyRow={{ k: '', v: '' }}
               itemLabel={tr('Fact')}
             />
             <RepeatableGroupField<DesignWorkFormValues>
               name="factsFa"
-              label={tr('Facts · Persian')}
+              label={tr('Other facts · Persian')}
               columns={FACT_COLUMNS}
               emptyRow={{ k: '', v: '' }}
               itemLabel={tr('Fact')}
