@@ -597,6 +597,16 @@ a.detail__back { text-decoration: none; }
   height: auto;
 }
 
+/* A PORTRAIT COVER IS CROPPED, NOT SHOWN TALL (prompt 20, projects/design/media grids
+   only — the reversal above is for the DETAIL pages, which are unchanged). `CardPlate`
+   sends a measured photograph here instead of to `--natural` when its height exceeds its
+   width: the fixed 4:3 `.card__frame` (`panel.css:151`) with `fill`, same as the
+   size-unknown branch, but `cover` instead of that branch's `contain` — the owner asked for
+   a portrait to fill the landscape frame, cropped, not pillarboxed inside it. */
+.card__frame--crop > img {
+  object-fit: cover;
+}
+
 /* A DESCENDANT, not a child, since prompt 16: a real photograph sits inside the
    `LightboxTrigger` button that opens it larger, and only the placeholder is still the
    plate's direct child. The button is `absolute inset-0`, so the image's box is the plate's

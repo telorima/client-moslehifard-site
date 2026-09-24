@@ -43,10 +43,16 @@
  *
  * ═══ AND SINCE PROMPT 18, THE SHAPE ═══════════════════════════════════════════════
  * A photograph is no longer cropped to a fixed 4:3 box on projects, design and media. The
- * last block pins the new contract: a MEASURED photograph renders with its own width and
- * height and no `fill`, in a frame whose ratio is released (`--natural`, or `--ar` on a
- * detail plate); an UNMEASURED one keeps a fixed frame and `fill` (the CSS contains it);
- * the placeholder is always measured, at 1080 × 675.
+ * next block pins the contract: a MEASURED LANDSCAPE OR SQUARE photograph renders with its
+ * own width and height and no `fill`, in a frame whose ratio is released (`--natural`, or
+ * `--ar` on a detail plate); an UNMEASURED one keeps a fixed frame and `fill` (the CSS
+ * contains it); the placeholder is always measured, at 1080 × 675, and landscape.
+ *
+ * ═══ AND SINCE PROMPT 20, ONE NARROWER REVERSAL ════════════════════════════════════
+ * A measured PORTRAIT cover on a CARD (not a detail plate, not a band figure) is cropped
+ * to that same fixed 4:3 frame instead — `--crop`, not `--natural` — at the owner's
+ * request. `CardPlate`'s header has the full argument for why only the grid card's frame
+ * does this.
  */
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
@@ -242,18 +248,31 @@ describe('true aspect ratios (prompt 18)', () => {
   const isFill = (img: Element | null | undefined) => img?.getAttribute('data-nimg') === 'fill';
 
   describe('CardPlate', () => {
-    it('renders a MEASURED photograph at its own size, in a frame that follows it', () => {
+    it('renders a MEASURED LANDSCAPE photograph at its own size, in a frame that follows it', () => {
+      const { container } = render(<CardPlate image={sized(1, 3000, 2000)} />);
+      const frame = container.querySelector('.card__frame');
+      const img = frame?.querySelector('img');
+
+      // The frame's 4:3 is released, and the reveal's frame element is the same one it
+      // always was.
+      expect(frame?.classList.contains('card__frame--natural')).toBe(true);
+      expect(frame?.classList.contains('card__frame--crop')).toBe(false);
+      // The attributes are what the browser reserves the box from before the file arrives.
+      expect(img?.getAttribute('width')).toBe('3000');
+      expect(img?.getAttribute('height')).toBe('2000');
+      expect(isFill(img)).toBe(false);
+    });
+
+    it('CROPS a measured PORTRAIT photograph into the fixed 4:3 frame (prompt 20)', () => {
       const { container } = render(<CardPlate image={sized(1, 2000, 3000)} />);
       const frame = container.querySelector('.card__frame');
       const img = frame?.querySelector('img');
 
-      // The frame's 4:3 is released, so a portrait is a tall card, and the reveal's frame
-      // element is the same one it always was.
-      expect(frame?.classList.contains('card__frame--natural')).toBe(true);
-      // The attributes are what the browser reserves the box from before the file arrives.
-      expect(img?.getAttribute('width')).toBe('2000');
-      expect(img?.getAttribute('height')).toBe('3000');
-      expect(isFill(img)).toBe(false);
+      // The grid card's frame is fixed and pargar's, unlike the detail pages: a portrait
+      // is cropped to it (`route.css`'s `object-fit: cover`), not shown tall.
+      expect(frame?.classList.contains('card__frame--natural')).toBe(false);
+      expect(frame?.classList.contains('card__frame--crop')).toBe(true);
+      expect(isFill(img)).toBe(true);
     });
 
     it('keeps the fixed frame and `fill` for a photograph whose size is unknown', () => {

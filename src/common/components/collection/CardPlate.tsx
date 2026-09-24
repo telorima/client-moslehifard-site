@@ -43,19 +43,31 @@
  * ═══ ~~WHY `fill` AND NOT `width` / `height`~~ THE FRAME FOLLOWS THE PHOTOGRAPH (prompt 18) ═
  * Until prompt 18 `.card__frame` was a fixed 4:3 box and a photograph was `fill` +
  * `object-fit: cover` inside it, cropped to fit — so a portrait photograph was shown as a
- * landscape slice of itself. That is reversed. Three branches now:
+ * landscape slice of itself. That is reversed for a landscape or square cover. Four
+ * branches now:
  *
- *  - A photograph whose size the service READ from the file (`LocaleImage.width` /
- *    `height`, see `common/services/image-sizes.ts`) renders with those numbers and no
- *    `fill`, at `width: 100%; height: auto` in a `.card__frame--natural` whose own ratio is
- *    released. The attributes are what the browser reserves the box from before a byte
- *    arrives, so a portrait card is tall from first paint and nothing shifts on load.
+ *  - A LANDSCAPE OR SQUARE photograph whose size the service READ from the file
+ *    (`LocaleImage.width` / `height`, see `common/services/image-sizes.ts`) renders with
+ *    those numbers and no `fill`, at `width: 100%; height: auto` in a `.card__frame--natural`
+ *    whose own ratio is released. The attributes are what the browser reserves the box
+ *    from before a byte arrives, so nothing shifts on load.
+ *  - A PORTRAIT photograph (`height > width`) is CROPPED INSTEAD, at the owner's request
+ *    (prompt 20): the fixed 4:3 `.card__frame`, `fill`, `object-fit: cover`
+ *    (`.card__frame--crop`, `route.css`) — the same fixed frame the size-unknown branch
+ *    below uses, but cropped rather than pillarboxed. This is the ONE reversal in this
+ *    file of prompt 18's own reversal, and it is deliberately narrow: the detail pages
+ *    (`DetailPlates`) and the gallery band (`GalleryBand`) still show a portrait as a
+ *    portrait — only the grid card's frame, which pargar fixes at 4:3, crops it.
  *  - A photograph whose size is NOT known (the file could not be read: a dev copy of the
  *    database without its upload volume, CI's fixture) keeps the old 4:3 frame, `fill`, but
  *    `contain` instead of `cover` — so a portrait still shows as a portrait, pillarboxed on
- *    the `--s-1` ground, rather than being cropped.
+ *    the `--s-1` ground, rather than being cropped. (This is a DIFFERENT reason for a 4:3
+ *    frame than the portrait branch above, and the two use different modifiers precisely so
+ *    `route.css` can tell them apart: `contain` here, because nothing says this photograph
+ *    IS a portrait; `cover` there, because the read size says it definitely is.)
  *  - The placeholder has a known size — it is a file in the repository — and renders like
- *    any photograph of 1080 × 675 would (`PLACEHOLDER_IMAGE_SIZE`).
+ *    any photograph of 1080 × 675 would (`PLACEHOLDER_IMAGE_SIZE`), which is landscape and
+ *    so takes the `--natural` branch.
  *
  * ═══ AND `content-visibility: auto` STILL WORKS ════════════════════════════════════
  * `ProjectCard`'s header explains what `panel.css` buys: an offscreen card skips layout and
@@ -137,6 +149,16 @@ export function CardPlate({ image }: CardPlateProps) {
     return (
       // Size unknown: the fixed 4:3 frame, the photograph CONTAINED in it (`route.css`).
       <span className="card__frame">
+        <Image src={src} alt={image.alt} fill sizes={CARD_IMAGE_SIZES} className="card__photo" />
+      </span>
+    );
+  }
+
+  if (image.height > image.width) {
+    return (
+      // A known PORTRAIT: cropped to the fixed 4:3 frame, not shown tall (prompt 20). See
+      // the header for why this is the one place prompt 18's reversal is itself reversed.
+      <span className="card__frame card__frame--crop">
         <Image src={src} alt={image.alt} fill sizes={CARD_IMAGE_SIZES} className="card__photo" />
       </span>
     );
