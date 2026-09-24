@@ -58,11 +58,9 @@ function columnsMarkup(): string {
       <section class="col" data-id="${id}" data-i="${i}">
         <i class="col__rule"></i>
         <div class="col__art" data-art="plan" data-seed="kavan-${id}"></div>
-        <span class="col__idx">0${i + 1}</span>
         <h2 class="col__title">
           <a class="col__hit" href="/en/${id}" data-open="${id}"><span class="ch">A</span></a>
         </h2>
-        <p class="col__caption">caption</p>
       </section>`,
   ).join('');
 }
@@ -84,7 +82,6 @@ const options = (overrides: Partial<ShellOptions> = {}): ShellOptions => ({
   unmountPanel: () => {},
   nav: () => [],
   t: () => '',
-  num: value => value,
   isRTL: () => false,
   ...overrides,
 });

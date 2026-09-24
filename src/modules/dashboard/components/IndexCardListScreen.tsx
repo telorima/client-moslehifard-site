@@ -25,12 +25,8 @@ export interface IndexCardListRow {
   path: string;
   /** The English title as STORED — `''` when nobody has written one. */
   title: string;
-  /** The English caption as stored, `''` when empty. */
-  caption: string;
   /** `nav.<id>` in English — what the column shows when `title` is empty. */
   fallbackTitle: string;
-  /** `cap.<id>` in English. */
-  fallbackCaption: string;
   hasImage: boolean;
 }
 
@@ -99,9 +95,6 @@ export function IndexCardListScreen({ rows, intl }: IndexCardListScreenProps) {
                       {tr('has a picture')}
                     </span>
                   )}
-                </span>
-                <span className="text-fs-xs tracking-flat-kavan text-t-lo">
-                  {row.caption.trim() !== '' ? row.caption : row.fallbackCaption}
                 </span>
               </Link>
             </li>

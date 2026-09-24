@@ -71,8 +71,6 @@ export interface ShellOptions {
   nav: () => readonly ShellNavItem[];
   /** UI string lookup, e.g. `t('ui.escToClose')`. */
   t: (key: string) => string;
-  /** Locale digit shaping for the column index numerals. */
-  num: (s: string) => string;
   /** True in Persian — mirrors the mark stepper. */
   isRTL: () => boolean;
 
@@ -108,7 +106,7 @@ export interface ShellApi {
 }
 
 export function createShell(options: ShellOptions): ShellApi {
-  const { onChange, cursor, live, mountPanel, unmountPanel, nav, t, num, isRTL, drawArt } = options;
+  const { onChange, cursor, live, mountPanel, unmountPanel, nav, t, isRTL, drawArt } = options;
 
   const stageEl = document.getElementById('stage');
   const colsWrapEl = document.getElementById('cols');
@@ -192,11 +190,6 @@ export function createShell(options: ShellOptions): ShellApi {
               .join('')
           : `<span class="ch">${esc(item.label)}</span>`;
       }
-
-      const cap = col.querySelector<HTMLElement>('.col__caption');
-      if (cap) cap.textContent = item.caption;
-      const idx = col.querySelector<HTMLElement>('.col__idx');
-      if (idx) idx.textContent = num(String(Number(col.dataset.i) + 1).padStart(2, '0'));
     }
   }
 
@@ -417,11 +410,6 @@ export function createShell(options: ShellOptions): ShellApi {
       { duration: 420, step: 45, easing: EASE.out },
     );
     void stagger(
-      leaving.map(c => c.querySelector('.col__idx')),
-      [{ opacity: 1 }, { opacity: 0 }],
-      { duration: 320, step: 40, easing: EASE.out },
-    );
-    void stagger(
       leaving.map(c => c.querySelector('.col__rule')),
       [{ transform: 'scaleY(1)' }, { transform: 'scaleY(0)' }],
       { duration: 560, step: 45, easing: EASE.expo },
@@ -431,8 +419,6 @@ export function createShell(options: ShellOptions): ShellApi {
 
     // 4. THE SWAP. Layout moves in one frame; the glyphs fly the difference.
     const glyphs = [...col.querySelectorAll<HTMLElement>('.col__title .ch')];
-    const caption = col.querySelector('.col__caption');
-    animate(caption, [{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: EASE.out });
 
     void moveMarks(i);
 
@@ -505,15 +491,10 @@ export function createShell(options: ShellOptions): ShellApi {
       [{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }],
       { duration: 700, step: 50, easing: EASE.expo },
     );
-    void stagger(
+    await stagger(
       returning.map(c => c.querySelector('.col__title')),
       [{ opacity: 0 }, { opacity: 1 }],
       { duration: 520, step: 55, easing: EASE.out },
-    );
-    await stagger(
-      returning.map(c => c.querySelector('.col__idx')),
-      [{ opacity: 0 }, { opacity: 1 }],
-      { duration: 420, step: 50, easing: EASE.out },
     );
 
     openId = null;

@@ -44,7 +44,6 @@ export default async function EditIndexCardPage({ params }: PageProps) {
       card={card}
       path={entry.path}
       fallbackTitle={t(entry.labelKey)}
-      fallbackCaption={t(entry.captionKey)}
     />
   );
 }

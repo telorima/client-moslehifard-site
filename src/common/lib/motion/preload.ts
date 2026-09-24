@@ -200,14 +200,6 @@ export function revealShell(): Promise<unknown> {
     { ...opts, duration: 640, step: 58, delay: 200 },
   );
 
-  void stagger(q('.col__idx'), [{ opacity: 0 }, { opacity: 1 }], {
-    ...opts,
-    duration: 420,
-    step: 55,
-    delay: 320,
-    easing: EASE.out,
-  });
-
   return stagger(
     [
       document.querySelector<HTMLElement>('.wordmark'),

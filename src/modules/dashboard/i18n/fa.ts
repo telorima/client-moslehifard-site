@@ -253,13 +253,10 @@ export const FA: Readonly<Record<string, string>> = {
   'Back to the five': 'بازگشت به پنج ستون',
   Words: 'متن',
   Picture: 'تصویر',
-  'English on the left, Persian on the right. Nothing is filled in from the English — here the column falls back to its own translated wording instead, which is better Persian than the English word would be. The title is required in both languages; the caption is optional in both.':
-    'انگلیسی در یک سو و فارسی در سوی دیگر. چیزی از روی انگلیسی پر نمی‌شود — این‌جا ستون به متن ترجمه‌شدهٔ پیش‌فرض خودش برمی‌گردد که فارسی بهتری از واژهٔ انگلیسی است. عنوان در هر دو زبان الزامی و زیرنویس در هر دو اختیاری است.',
-  Caption: 'زیرنویس',
+  'English on the left, Persian on the right. Nothing is filled in from the English — here the column falls back to its own translated wording instead, which is better Persian than the English word would be. Required in both languages.':
+    'انگلیسی در یک سو و فارسی در سوی دیگر. چیزی از روی انگلیسی پر نمی‌شود — این‌جا ستون به متن ترجمه‌شدهٔ پیش‌فرض خودش برمی‌گردد که فارسی بهتری از واژهٔ انگلیسی است. در هر دو زبان الزامی است.',
   'The word on the column. Empty falls back to “{fallback}”.':
     'واژهٔ روی ستون. اگر خالی باشد «{fallback}» نمایش داده می‌شود.',
-  'The line under the title, shown on hover on a large screen only — phones and tablets show the title alone. Empty falls back to “{fallback}”.':
-    'سطر زیر عنوان، که فقط روی نمایشگر بزرگ و هنگام نگه‌داشتن نشانگر دیده می‌شود؛ روی گوشی و تبلت فقط عنوان نمایش داده می‌شود. اگر خالی باشد «{fallback}» نمایش داده می‌شود.',
   'Optional. A column with no picture shows its built-in banner, so the front page is never empty. Either one is shown on hover on a large screen only, never on a phone or a tablet. A description is required in both languages for a picture you do add: it is what a reader who cannot see it gets instead, and the Persian one is not filled in from the English, because a Persian screen reader would read out an English sentence.':
     'اختیاری. ستون بدون تصویر، بنر پیش‌فرض خودش را نشان می‌دهد تا صفحهٔ اصلی هیچ‌وقت خالی نماند. هر دو فقط روی نمایشگر بزرگ و با نگه‌داشتن نشانگر دیده می‌شوند، نه روی گوشی و تبلت. برای تصویری که اضافه می‌کنید توضیح به هر دو زبان الزامی است: این همان چیزی است که کاربری که تصویر را نمی‌بیند به‌جای آن دریافت می‌کند، و توضیح فارسی از روی انگلیسی پر نمی‌شود، چون صفحه‌خوان فارسی جملهٔ انگلیسی را می‌خواند.',
   'Column picture': 'تصویر ستون',
@@ -389,6 +386,7 @@ export const FA: Readonly<Record<string, string>> = {
   'Enter full screen': 'تمام‌صفحه',
   'Exit full screen': 'خروج از تمام‌صفحه',
   Thumbnails: 'تصاویر کوچک',
+  Caption: 'زیرنویس',
 
   /* ── Messages written by the schemas and Server Actions ─────────────────────────── */
   'A slug is required.': 'نامک الزامی است.',

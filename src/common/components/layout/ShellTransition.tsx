@@ -119,7 +119,6 @@ export function ShellTransition({ locale, isRTL, strings }: ShellTransitionProps
         if (key.startsWith('nav.')) return copy.sectionLabels[key.slice(4)] ?? '';
         return '';
       },
-      num: value => value,
       isRTL: () => isRTL,
     });
 

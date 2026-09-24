@@ -396,53 +396,37 @@ details > .fgroup__body { grid-template-rows: 1fr; }
    `opacity: 0` and `:217-218` reveals it, at every width, again. */
 
 /* --------------------------------------------------------------------------
-   THE PICTURE AND THE DESCRIPTION ARE DESKTOP-ONLY (2026-09-19)
+   THE PICTURE IS DESKTOP-ONLY (2026-09-19)
    --------------------------------------------------------------------------
-   Both are revealed BY A HOVER, and a small or touch screen has no hover to reveal them
-   with: `motion/shell.ts` binds `pointerover` unconditionally, so a tap ran `hoverIn` and
-   the first tap on a column appeared to do nothing but light it up while the navigation it
+   It is revealed BY A HOVER, and a small or touch screen has no hover to reveal it with:
+   `motion/shell.ts` binds `pointerover` unconditionally, so a tap ran `hoverIn` and the
+   first tap on a column appeared to do nothing but light it up while the navigation it
    also started was still in flight. At the owner's request the reveal is now simply absent
-   where it cannot be performed — a column there is its number, its title and its rule, and
-   ONE TAP NAVIGATES, with nothing on screen suggesting it did something else.
+   where it cannot be performed — a column there is its title and its rule, and ONE TAP
+   NAVIGATES, with nothing on screen suggesting it did something else.
 
    `display: none`, not `opacity: 0`: the element must be out of the layout, not merely
-   invisible, or a stacked row still reserves space for a caption nobody can see. It also
-   keeps the browser from fetching a banner the reader will never be shown.
+   invisible. It also keeps the browser from fetching a banner the reader will never be
+   shown.
 
    The two conditions are one decision, not two. `max-width: 860px` is where the columns
    stop being columns and stack (`shell.css:306`); `hover: none` catches the wide tablet,
    which is roomy enough for five columns and still cannot hover. A pointer-driven window
-   narrowed past 860px loses them too, which is correct — the stacked row is the layout the
-   pictures do not fit.
+   narrowed past 860px loses it too, which is correct — the stacked row is the layout the
+   picture does not fit.
 
    This supersedes the prompt-15 note above for the small end only: with a real pointer
    above 860px, `.col__art` still rests at `opacity: 0` and rises on hover exactly as that
-   note describes. `shell.css:320` already drops the caption below 860px and the override
-   that put it back is gone with this change. */
+   note describes.
+
+   THE CAPTION HALF OF THIS RULE IS GONE WITH THE CAPTION (prompt 20). `.col__caption` was
+   hidden here alongside `.col__art` and wrapped by a rule just below it; the description
+   line no longer renders at all — see `ColumnShell` — so neither rule has anything left to
+   address. */
 @media (max-width: 860px), (hover: none) {
-  .col__art,
-  .col__caption {
+  .col__art {
     display: none;
   }
-}
-
-/* The caption WRAPS (2026-09-19). `shell.css:201` sets it `white-space: nowrap`, which was
-   fine for the legacy three-word captions and is wrong for an editable one: in a narrow
-   column on a laptop or a tablet, a long caption ran straight out of its column and off the
-   screen. `max-content` keeps a short caption on one line exactly as before; `max-width`
-   holds a long one inside its column, and `balance` evens out the lines it breaks into.
-   The box stays centred by `shell.css`'s own `left: 50%` + `translate(-50%)`.
-
-   It applies above 860px only in practice — below that the rule above removes the caption
-   altogether — so this is about a five-column layout on a small laptop, not about phones. */
-.col__caption {
-  width: max-content;
-  max-width: calc(100% - 2 * var(--sp-5));
-  white-space: normal;
-  overflow-wrap: anywhere;
-  text-align: center;
-  text-wrap: balance;
-  line-height: 1.5;
 }
 
 /* --------------------------------------------------------------------------
@@ -498,21 +482,19 @@ details > .fgroup__body { grid-template-rows: 1fr; }
    the column's edges, and do not move. `contain` is the `.col__photo` rule further down. */
 .col__art { inset-inline: 5%; }
 
-/* THE VIGNETTE, RESTATED IN THE PAGE'S OWN COLOUR. `shell.css:158-167` darkens the edges
-   of `.col__art` with `rgba(12, 11, 10, 0.62)` — the dark theme's old canvas — and the
-   `::after` has `inset: 0`, so it follows the art to its new, inset box. Over a picture
-   that COVERED the box that was invisible at the box's edge. Over a CONTAINED one it is
-   not: the box is mostly empty around a landscape photograph in a tall column, and on the
-   light theme the haze painted a grey panel with a hard vertical edge 5% in from each
-   rule. Fading to `--s-0` instead is the same vignette on the dark theme (the literal WAS
-   that colour) and, on the light theme, paints the canvas over the canvas wherever there
-   is no photograph — so the art still fades into the page and there is no line at 5%. */
+/* THE VIGNETTE IS REMOVED (prompt 20). `shell.css:158-167` darkens the edges of `.col__art`
+   with a `::after` scrim — prompt 18 restated its colour (the block this replaces) rather
+   than removing it, but the owner has now asked for the darkening gone outright, on every
+   theme, not merely recoloured. `content: none` is what makes a generated-content
+   pseudo-element render NOTHING: unlike `display: none`, which some engines still box
+   before hiding, a `content` of `none` means the box is never generated at all, so nothing
+   here overrides `shell.css`'s `background` — there is no box left for it to paint.
+
+   The hover and focus fade of the artwork ITSELF still happens (`shell.css:137-146`,
+   `opacity: 0` at rest rising to `0.62` under `.is-hover` / `.is-focus`); only the extra
+   darkening layer on top of it is gone. */
 .col__art::after {
-  background:
-    linear-gradient(to bottom,
-      var(--s-0) 0%, transparent 22%, transparent 78%, var(--s-0) 100%),
-    radial-gradient(ellipse at 50% 50%,
-      transparent 0%, color-mix(in srgb, var(--s-0) 62%, transparent) 82%);
+  content: none;
 }
 
 /* BELOW 860px NOTHING HERE NEEDS A RULE. The columns stack (`shell.css:306-326`) and
@@ -520,6 +502,20 @@ details > .fgroup__body { grid-template-rows: 1fr; }
    that is 667 − 66.7 (10vh) − 40 (the 2.5rem floor) = 560px, five rows of 112px, 16.8vh
    each — pargar's 17vh. The column art is `display: none` at that width (the block above),
    so the inset only ever applies to a five-column row. */
+
+/* --------------------------------------------------------------------------
+   THE TWO OUTER MASTHEAD MARKS DROP AT REST (prompt 20)
+   --------------------------------------------------------------------------
+   `MarkStepper.tsx` sets each mark's opacity inline, in `place()` — the one function that
+   already owns both the resting distribution and the settled stepper, so the visibility
+   change lives there rather than fighting the inline value with a CSS rule keyed on some
+   parallel state. This rule only gives that change something to transition ON: `shell.css`
+   sets a bare `opacity: 0.85` with no `transition`, so the inline `0` / `''` MarkStepper
+   now writes at rest would otherwise snap instead of fade. `--d-sm`, an existing token, so
+   `prefers-reduced-motion` still collapses it like every other move on the page. */
+.mark {
+  transition: opacity var(--d-sm) var(--e-out);
+}
 
 
 /* --------------------------------------------------------------------------
