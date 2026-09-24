@@ -167,7 +167,7 @@ Non-negotiables, all machine-checkable:
 - Types are derived with `z.infer`. Read schemas tolerant at the leaves, strict at the
   shape; write schemas exact (`z.strictObject`).
 
-### The eight tables
+### The eight tables (nine since prompt 21)
 
 Defined in `src/common/services/schema.ts`; migrations are **generated and committed** to
 `drizzle/`. `drizzle-kit push` is not the deploy path and must not become one.
@@ -182,6 +182,7 @@ Defined in `src/common/services/schema.ts`; migrations are **generated and commi
 | `contact_messages` | —    | the INBOX: submissions from the public form                     |
 | `taxonomy_terms`   | 29   | every closed axis, for every subject — prompt 9                 |
 | `index_cards`      | 5    | the words and the picture on each front-page column — prompt 13 |
+| `fact_labels`      | 1+   | the labels of a detail page's extra facts rows — prompt 21      |
 
 `contact` and `contact_messages` are two different things that share a word, and both
 exist deliberately: one is page content an editor changes, the other is mail a stranger
@@ -224,19 +225,20 @@ a literal. **Prompts 6 and 7 purge these exact strings.** A tag set under one na
 purged under another is a no-op: the save succeeds, the toast is green, and the public page
 stays stale until the next deploy.
 
-| Tag                  | Set by                                                 |
-| -------------------- | ------------------------------------------------------ |
-| `projects`           | `listProjects`, `getProject`, `getProjectFilters`      |
-| `project:<slug>`     | `getProject`, `listMediaForProject`                    |
-| `design-works`       | `listDesignWorks`, `getDesignWork`                     |
-| `design-work:<slug>` | `getDesignWork`                                        |
-| `media`              | `listMedia`, `getMediaEntry`, `listMediaForProject`    |
-| `media:<slug>`       | `getMediaEntry`                                        |
-| `studio`             | `getStudio`                                            |
-| `contact`            | `getContact`                                           |
-| `index-cards`        | `listIndexCards`                                       |
-| `contact-messages`   | **nothing** — reserved, see below                      |
-| `taxonomy-terms`     | `getPublicTerms`, and every rail read that composes it |
+| Tag                  | Set by                                                                            |
+| -------------------- | --------------------------------------------------------------------------------- |
+| `projects`           | `listProjects`, `getProject`, `getProjectFilters`                                 |
+| `project:<slug>`     | `getProject`, `listMediaForProject`                                               |
+| `design-works`       | `listDesignWorks`, `getDesignWork`                                                |
+| `design-work:<slug>` | `getDesignWork`                                                                   |
+| `media`              | `listMedia`, `getMediaEntry`, `listMediaForProject`                               |
+| `media:<slug>`       | `getMediaEntry`                                                                   |
+| `studio`             | `getStudio`                                                                       |
+| `contact`            | `getContact`                                                                      |
+| `index-cards`        | `listIndexCards`                                                                  |
+| `contact-messages`   | **nothing** — reserved, see below                                                 |
+| `taxonomy-terms`     | `getPublicTerms`, and every rail read that composes it                            |
+| `fact-labels`        | `getPublicFactLabels`, `getProject`, `getDesignWork`, `getMediaEntry` (prompt 21) |
 
 Singletons have no instance tag: there is one record, so the collection tag already
 identifies it, and a second name is a second thing to forget to purge. **`index-cards` has
@@ -1824,6 +1826,7 @@ so each one answers the question the interception layer cannot:
 | `GET /api/media/[...path]` | **None, deliberately**                                                             | It serves the photograph on a public project page; gating it would 401 every card on `/en/projects` for every visitor. Its authorization is over the FILE NAMESPACE instead, and that is total                                     |
 | `POST /api/session`        | Password check + the login rate limiter, as `loginAction`                          | The bulk importer's sign-in (`scripts/bulk-import/`); sets the same signed cookie                                                                                                                                                  |
 | `GET /api/taxonomy`        | `readSession()` first                                                              | Lets the importer resolve a spec sheet's "Type: Residential" against the live terms                                                                                                                                                |
+| `GET /api/fact-labels`     | `readSession()` first                                                              | Prompt 21. `{ id, labelEn, labelFa }` for every fact label, so the importer can turn a sheet's "Lead Architect: …" into a fact row                                                                                                 |
 | `GET/POST /api/projects`   | `readSession()` first, before the body is read                                     | The importer's create path. Same `projectSubmissionSchema` + `checkTaxonomy` as `createProjectAction`; 409 on an existing slug; purges with `revalidateTag(tag, { expire: 0 })` because `updateTag` throws outside a Server Action |
 
 **`/api/uploads` validates in four steps, each refusing before the next costs anything:**
@@ -4377,7 +4380,9 @@ unlayered button reset beats Tailwind utilities, 16.1 and 16.6):
   inline-end corner. As recommended; the owner already cut it down once (16.2).
 - **Assumptions, taken as written:** the blurb, eyebrow and quote stay under the title; the
   sidebar shows the same facts as the page table and invents no field pargar has and this site
-  does not (credits and lead architects are not in the schema); only project, design and media
+  does not (credits and lead architects are not in the schema — _no longer true since prompt 21:
+  they are fact rows, and the sidebar prints them because it renders the same `*Facts`
+  component; see "Fact labels and fact rows (prompt 21)"_); only project, design and media
   detail pages register a sidebar.
 - **The single-photograph viewer also shows the sidebar.** The facts and the description are
   worth as much beside one photograph as beside twelve; its grid has one cell.
@@ -4652,6 +4657,194 @@ the "no flash" claims for the theme icon and the Morabba unicode-range rest on t
 HTML/CSS read above and on the same mechanism (`html[data-theme]`, set before paint) already
 verified live in prompt 17 for the logo swap, not on a fresh screenshot of this prompt's
 own change.
+
+## Fact labels and fact rows (prompt 21)
+
+The owner's item 9 of thirteen: "I want to add the type category in the dashboard, and the
+description should be added to the types table. I mean 'Lead Architect: Mansoureh Moslehi'
+should be added to the table… unlimited types… manageable… Handle it in the dashboard and
+the showing pages… Also fix the bulk import scripts for this." Confirmed with the owner:
+"types" means FACT LABELS, not the taxonomy's Type axis. Six commits (the table and
+migration, the dashboard area, the record forms, the pages, the importer, the move-credits
+script) and this record.
+
+```
+  src/common/services/schema.ts                    fact_labels + `credits` on projects, design_works, media
+  drizzle/0005_living_night_thrasher.sql           generated, plus the hand-written Lead Architect seed
+  src/common/schemas/fact-label.ts                 the label row and write contracts
+  src/common/schemas/credit.ts                     creditsColumn (read) · toLocaleCredits (mapper) · resolveCredits (service)
+  src/common/services/fact-label-{repository,service}.ts
+  src/modules/dashboard/actions/fact-label-actions.ts    five actions, four-tag purge
+  src/modules/dashboard/lib/fact-label-guard.ts          the write-time label-id check
+  src/modules/dashboard/schemas/{fact-label,credit}-form.ts
+  src/modules/dashboard/components/FactLabelListScreen.tsx   /dashboard/fact-labels
+  src/modules/dashboard/components/CreditRowsField.tsx       the rows field on three forms
+  src/modules/{projects,design,media}/components/*Facts.tsx  the rows, after the fixed ones
+  src/app/api/fact-labels/route.ts                 the importer's read
+  scripts/bulk-import/credits.ts                   pairCredits — the importer's matching, pure
+  scripts/move-credits.ts                          `npm run db:move-credits`, one-off
+```
+
+### The table and the column
+
+- **`fact_labels`**: `id`, `label_en`, `label_fa` (both NOT NULL), `sort_order`, `visible`, the
+  timestamps. **Both labels carry a UNIQUE index** so the importer's match is unambiguous; the
+  service also refuses a duplicate LOOSELY first (`factLabelKey`: trimmed, case-folded, spaces
+  collapsed), answering 409 on the field that collided. Unlike a taxonomy term there is no
+  stored `value`: a record names a label by ID, so a rename is just an update and needs no
+  transaction over content rows. No foreign key, for `taxonomy_terms`' reason.
+- **`credits`** on `projects`, `design_works`, `media`: TEXT holding ONE JSON array of
+  `{ labelId, valueEn, valueFa }` for both locales, aligned by row — unlike `facts_en` /
+  `facts_fa`, which are two free-text lists translated separately. Nullable with no default,
+  so every row that predates it holds NULL.
+- **The read tolerates NULL, junk JSON and a malformed item** (`creditsColumn`), and it is
+  tolerant PER ITEM — deliberately more forgiving than `jsonArray`, which would drop every
+  row when one fails. Pinned per table, by name, in `common/schemas/__tests__/credit.test.ts`,
+  the way `image.test.ts` pins the gallery columns (the ban at the foot of this file).
+- **Migration 0005** is generated (`npm run db:generate`), with one hand-written
+  `INSERT OR IGNORE` below it: `Lead Architect / معمار ارشد`, the only pair the repo
+  documented. Applied with `npm run db:migrate` to the dev `kavan.db` on 2026-09-24 (a copy
+  was taken first). `data/kavan.db` and production are the owner's to migrate.
+
+### Resolution, and the cache tag
+
+Three steps, each in one place: the repository parses (`creditsColumn`); the PURE locale
+mapper picks `valueEn`/`valueFa` (`toLocaleCredits` → `{ labelId, value }`); the cached DETAIL
+read attaches the label text from `getPublicFactLabels()` (`resolveCredits` →
+`{ label, value }`) and drops a row whose label is missing or hidden or whose value is empty in
+that locale. So the public types split:
+
+- `ProjectSummary` / `DesignWorkSummary` / `MediaSummary` — what the LIST reads return
+  (`withoutCredits`). No card renders a credit, so the lists neither resolve them nor carry
+  the ids to the browser, and a label rename does not purge the indexes.
+- `Project` / `DesignWork` / `Media` — the summary plus `credits: { label, value }[]`, from
+  `getProject` / `getDesignWork` / `getMediaEntry`. Cards, screens and the filter helpers take
+  the summary types; detail and facts components take the full ones.
+
+**`fact-labels`** is a new tag. `getPublicFactLabels` sets it, and so do the three detail reads,
+because nesting does not lift a tag onto the caller (the `getPublicTerms` lesson). Every label
+write purges `fact-labels` **plus** `projects`, `design-works` and `media` (belt and braces — any
+of the three can show a label); a reorder purges only `fact-labels`, since no page shows the
+list order. **A direct database write purges nothing**, which is why `move-credits` tells the
+owner to save once in the dashboard afterwards.
+
+### The dashboard
+
+- **"Fact labels"** (`/dashboard/fact-labels`, table `fact_labels`) sits between Media and
+  Contact in `DASHBOARD_AREAS`. `FactLabelListScreen`: a create form at the top, then one row
+  per label — English, Persian (`dir="rtl" lang="fa"`), the number of RECORDS using it, an
+  "On the site" checkbox, inline edit (`RecordForm`, both labels required), delete, and a drag
+  handle (`SortableList`, server commit, `fact-label-order`). Deleting a label records use is
+  refused **409 with `{ count }`**, and `DeleteRecordDialog.resolveRefusal` says "used by N
+  records; hide it instead".
+- **`CreditRowsField`**, a new form-tier field, in its own **"Facts"** section after Content on
+  the project, design-work and media forms. A row is a `ds/Select` of labels, an English
+  value, a Persian value, a remove button and a drag handle (`commit: { to: 'form', move }`).
+  It exists because `RepeatableGroupField` has no select column and no reordering; its header
+  says so. The select offers visible labels, plus a hidden one ONLY on a row that already
+  names it, marked "(hidden)" — so an open-and-save never rewrites a row. The form value
+  `labelId` is a number (0 = not chosen); the conversion happens at the select.
+- On design works and media the old free-text section is renamed **"Other facts"** and sits
+  below the new one.
+- **Validation**: a row needs a label and BOTH values (`requiredText`, so whitespace is empty).
+  The submission schemas carry `credits` as a strict array of strict rows; after the parse,
+  `checkFactLabels` answers 422 on `credits` for an id that names no label, like
+  `checkTaxonomy`. Hidden labels still validate, so a record using one stays saveable.
+- Every new `tr()` literal, the area's label and summary, and the new messages have Persian in
+  `i18n/fa.ts` (Facts = مشخصات, fact label = برچسب مشخصات).
+
+### The pages
+
+`ProjectFacts`, `DesignFacts` and `MediaFacts` render `credits` after their fixed rows and before
+the free-text facts, `<SpecRow key={`c-${index}`} …>` — keyed by position, since a record may
+use one label twice. The viewer's sidebar gets them because it renders the same component.
+Prompt 20's bold keys apply unchanged.
+
+### The importer
+
+- `GET /api/fact-labels` (session first) → `ApiClient.listFactLabels()`, fetched after sign-in
+  beside the taxonomy; an offline `--dry-run` falls back to `SEEDED_FACT_LABELS` (the
+  migration's one row).
+- `kinds/projects.ts`'s `describe()` no longer appends credits: the description is the
+  description field and the prose. `pairCredits` (`scripts/bulk-import/credits.ts`, pure) matches
+  each English credit against `labelEn` and each Persian one against `labelFa` through
+  `matchKey`, keys rows by label id, and orders them English-sheet first, then Persian-only.
+  A label repeated in one language joins into one row.
+- **An unknown label, or a label present in one language only, stops THAT folder** with a
+  report naming the fix; it is imported on a re-run. `--no-credits` now means "import no fact
+  rows". `apiCreateProject` accepts `credits` through `projectSubmissionSchema` and runs
+  `checkFactLabels`. The importer's README has the key-table row and a "Fact labels" section.
+- `vitest.config.mts` now also collects `scripts/**/*.test.ts`;
+  `scripts/bulk-import/__tests__/credits.test.ts` covers the pairing and the projects kind.
+
+### `move-credits` — the credits already in descriptions, and how the owner runs it
+
+Projects imported before this prompt carry their credits as the LAST paragraph of both
+descriptions (`Label: value` joined by `·`). `npm run db:move-credits` splits that paragraph on
+each side, matches every label with `pairCredits`, and moves it into `credits` **only if every
+segment matches on both sides** and the project has no rows yet; anything else is reported and
+left untouched. It is a DRY RUN by default, printing each project's before/after. The owner:
+
+```bash
+cp kavan.db kavan.db.bak                       # or the production database
+# add the labels the report names under /dashboard/fact-labels, then:
+npm run db:move-credits                        # read the report
+npm run db:move-credits -- --apply             # write
+# then save any one project in the dashboard (purges `projects`), or restart the server
+```
+
+Point it at another database with `TURSO_DATABASE_URL=… npm run db:move-credits`. **It was only
+ever run as a dry run here, on copies.** On a copy of the dev database (32 projects, all with a
+credit paragraph): with only Lead Architect defined, 1 would move and 31 were reported
+(labels used: Presentation Architect/معمار ارائه ×31, Supervision/نظارت, Construction
+Developer/ساخت, Mechanical Consultant/تاسیسات مکانیکی, Design Team/تیم طراحی, and one
+"Statue" beside "سازه" — a sheet typo for Structure). With those pairs added to the copy, 25 would
+move and 7 stay: their stored text has a Persian line with no English one (e.g. نظارت without
+Supervision), or the typo. Those seven need a hand edit in the dashboard.
+
+### The decisions
+
+- **(i) The column is `credits`** (the importer's word). Recommended, taken. The dashboard says
+  "Facts" / "Fact rows" and the list is "Fact labels".
+- **(ii) The importer stops a folder on an unknown or one-sided label** rather than creating a
+  label. Recommended, taken: an auto-created label would have no text in its other language,
+  and "required means required" would refuse the record anyway.
+- **(iii) The free-text `facts_en` / `facts_fa` on design works and media stay**, renamed "Other
+  facts" in the forms and rendered after the new rows. Recommended, taken — no migration. The
+  dev database has no design works or media, so "Other facts" can be retired in a later prompt
+  once the owner confirms nothing uses it.
+- **Assumptions, taken as written:** "types" means fact labels; rows exist on all three
+  subjects; a row needs both languages; only Lead Architect / معمار ارشد is seeded.
+- **Also decided here:** list reads return `*Summary` types without credits (above); the loose
+  duplicate check on labels; a hidden label is offered only on the row that already uses it.
+
+### Verified, and what could not be
+
+- `npm run typecheck && npm run lint && npm run build && npm run test`: all pass — 64 test files,
+  706 tests (661 after prompt 20). New: the credits read per table (NULL, junk, a malformed item
+  among good ones) and `resolveCredits` (locale, hidden, missing, empty); the label actions
+  (401 for every write, 422, strict keys, duplicate 409 on the field, in-use 409 with the count,
+  404, the four-tag purge, reorder purging one tag, the no-op); the project action refusing an
+  unknown label id, a one-language row and an unknown row key, and passing a valid row through;
+  the three facts components (rows after the fixed rows, before free-text facts); the
+  repository round trip of `credits`; the importer's pairing and the projects kind; fa-coverage.
+- **In a browser** (headless Chromium, the dev server on :3021, against a COPY of the migrated
+  dev database, deleted afterwards): `/dashboard/fact-labels` in English and Persian (`dir=rtl`,
+  heading برچسب‌های مشخصات, no sideways scroll at 390px); added Photographer / عکاس, a
+  loose duplicate ("lead ARCHITECT") refused on the English field, renamed it, moved it first
+  from the keyboard (persisted through a reload), hid it (then absent from the form's select);
+  added Lead Architect: Mansoureh Moslehi / منصوره مصلحی to `adib-apartment` and saved; deleting
+  Lead Architect was refused with "Used by 1 record…". `/en/projects/adib-apartment` shows the
+  row last in the table with a 700-weight key; `/fa` shows معمار ارشد / منصوره مصلحی; the viewer's
+  sidebar at 1440 shows it in both locales; renaming the label in the dashboard changed both
+  pages on reload (the tag purge); hiding it removed the row, and the form then showed
+  "(hidden)" on that row.
+- **The importer**, `--dry-run` against that server: a folder with a Lead Architect line in both
+  languages → no credit in either description, one fact row in the payload; a folder with an
+  unknown label → reported and not imported; `--no-credits` → no rows, both folders ready. A real
+  import of the first folder into the copy created the project with its row stored.
+- **Not verified:** the drag by POINTER (the keyboard path was used); Safari, Firefox, a real
+  phone; `move-credits --apply` (by instruction — the owner runs it).
 
 ## Deviations from the architecture playbook
 
