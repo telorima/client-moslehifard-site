@@ -793,6 +793,92 @@ a.detail__back { text-decoration: none; }
 .row { text-align: start; }
 
 /* --------------------------------------------------------------------------
+   TWO CARDS A ROW, EACH SPLIT TEXT | PICTURE — PARGAR'S /projects (prompt 18)
+   --------------------------------------------------------------------------
+   Pargar's markup is `.each-project.col-md-6 > .row > .project-desc.col-6 +
+   .project-image.col-6`: two cards a row from 768px (Bootstrap's `md`), and inside each
+   card the text on one half and the picture on the other. Its numbers are here as tokens
+   (`globals.css`): 2vw between two cards, 1.2vw under each, Bootstrap's 1.5rem between the
+   two halves, and 1vw under the title (0.9vw from 992 to 1199px).
+
+   `.grid` has exactly five users — the three screens and the two skeletons — so the
+   skeletons follow this rule with nothing of their own. It is restated here rather than
+   edited in `panel.css`, a byte-identical port. This rule has no media query, so it also
+   beats `panel.css:515-518`'s `≤860px` auto-fill rule on source order alone: that rule is
+   no more specific, and a media query adds no specificity.
+
+   `align-items: start`: a card's height now follows its photograph (a portrait cover makes
+   a taller card) and a row of two must not stretch the shorter one to match. */
+.grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--grid-gap-y) var(--grid-gap-x);
+  align-items: start;
+}
+@media (max-width: 767.98px) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* THE CARD IS A TWO-COLUMN GRID. The body comes FIRST in source order and the frame
+   second, so the text is on the inline-start half in both languages — left on `/en`,
+   right on `/fa` — with no `[dir="rtl"]` rule anywhere. `minmax(0, 1fr)`, not `1fr`, so a
+   long unbroken title cannot widen its half past the other.
+
+   ─── `contain-intrinsic-size`, RE-MEASURED ────────────────────────────────────────
+   `panel.css:147` gives 17rem, which was a full-width card: a 4:3 frame over its text.
+   The card is now about half as wide and the frame is half of THAT — at 1440px a card is
+   402px and its 4:3 frame 189 × 142px, beside about 110px of text — so the card is the
+   frame's height, 9rem. `auto` keeps each card's real size once it has rendered. */
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: var(--card-split);
+  align-items: start;
+  contain-intrinsic-size: auto 9rem;
+}
+
+/* `panel.css` lays the body out as a flex row for "title … year"; the year left the card
+   and the body is a column now. */
+.card__body {
+  display: block;
+  padding-top: 0;
+}
+
+/* Pargar's titles are white at 1rem: here `--t-hi` at `--fs-md`, whatever the pointer.
+   The uppercase and the tracking are `panel.css`'s and stay. */
+.card__title {
+  display: block;
+  margin-bottom: var(--card-title-gap);
+  font-size: var(--fs-md);
+  color: var(--t-hi);
+  /* A word longer than its half ("PHARMACEUTICAL" in a 146px column at 375px) is
+     hyphenated where the language allows it, and broken anywhere as the last resort. */
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+
+/* One fact a line, no bullets — pargar's `ul` of Type, Status, Scale, Year. New class
+   names rather than repurposed `.card__meta` / `.card__year`, whose rules stay in the
+   port with nothing rendering them. */
+.card__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.card__li {
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+  color: var(--t-lo);
+}
+/* Pargar steps its list from 0.8rem down to 0.7rem between 992 and 1199px, where two
+   cards and the rail share the least room. */
+@media (min-width: 992px) and (max-width: 1199.98px) {
+  .card__li { font-size: var(--fs-xs); }
+}
+
+/* The blurb on a design or media card stays, UNDER the facts. */
+.card__list + .card__note { padding-top: var(--sp-3); }
+
+/* --------------------------------------------------------------------------
    No JavaScript
    -------------------------------------------------------------------------- */
 

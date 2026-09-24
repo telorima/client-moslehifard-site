@@ -282,6 +282,17 @@
   --nav-w: 21vw; /* left pane of an opened panel */
   --nav-w-min: 15rem;
 
+  /* PARGAR'S CARD GRID (prompt 18): two cards a row, 1vw of gutter on each side of
+     a card (2vw between two) and 1.2vw under each; inside a card, Bootstrap's 1.5rem
+     between the text half and the picture half; 1vw under the title (0.9vw between
+     992 and 1199px, below). `route.css` reads all four by name. The row gap has a
+     0.75rem floor of ours: 1.2vw is 4.5px on a phone, where one card a row then
+     reads as one block; the floor only binds below 1000px. */
+  --grid-gap-x: 2vw;
+  --grid-gap-y: max(1.2vw, 0.75rem);
+  --card-split: 1.5rem;
+  --card-title-gap: 1vw;
+
   /* ---- motion ---------------------------------------------------------- */
   /* expo-out: the reference used anime's easeOutExpo. This bezier is a
      faithful stand-in and is compositor-friendly. */
@@ -324,6 +335,13 @@
      overlay painted over the cursor would leave no pointer at all. `variants/lightbox.ts`. */
   --z-lightbox: 90;
   --z-cursor: 100;
+}
+
+/* Pargar's `lg` band (992–1199px) tightens the space under a card's title. */
+@media (min-width: 992px) and (max-width: 1199.98px) {
+  :root {
+    --card-title-gap: 0.9vw;
+  }
 }
 
 /* Pargar's narrow geometry, below its 992px (Bootstrap `lg`) breakpoint. */

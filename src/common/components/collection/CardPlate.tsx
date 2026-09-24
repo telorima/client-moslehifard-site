@@ -61,18 +61,31 @@ import { PLACEHOLDER_IMAGE_PATH, mediaUrl } from '@/common/constants/uploads';
 import type { LocaleImage } from '@/common/schemas/image';
 
 /**
- * DERIVED FROM THE GRID, NOT GUESSED.
+ * DERIVED FROM THE GRID, NOT GUESSED — and re-derived in prompt 18, when the grid became
+ * pargar's two cards a row with the picture on one half of each card.
  *
- * `panel.css`'s `.grid` is `repeat(auto-fill, minmax(15rem, 1fr))`, dropping to
- * `minmax(9rem, 1fr)` below 860px. With `auto-fill`, a column can never reach TWICE its
- * minimum — at that width the grid fits another column instead — so the widest a card is
- * ever rendered is just under 30rem normally and just under 18rem on a narrow screen. Those
- * two numbers are the whole of this string.
+ * The frame is HALF A CARD: `.card` is `minmax(0, 1fr) minmax(0, 1fr)` with a 1.5rem gap
+ * (`--card-split`), so a frame is (card − 1.5rem) / 2. A card is half the content column
+ * less half the 2vw between two cards (`--grid-gap-x`). The content column is the viewport
+ * less the stage gutter on both sides (`--stage-x`: 9.5vw at ≥992px, 8vw below), less the
+ * rail (`route.css`: `minmax(15rem, 21vw)`, which grows to 21vw when there is room) and
+ * the 2rem route gap — until 900px, where the rail stacks and the content is the whole
+ * 84vw. Band by band, rounding UP (too small is a soft photograph, too large only wastes
+ * bytes):
+ *
+ *   ≥1143px   content 81vw − 21vw − 2rem = 60vw − 2rem; card 29vw − 1rem;
+ *             frame 14.5vw − 1.25rem                                     → 15vw
+ *   992–1142  the rail sits at its 15rem floor: content 81vw − 17rem; card 39.5vw − 8.5rem;
+ *             frame 19.75vw − 5rem, at most 146px = 12.8vw at 1142px    → 15vw covers it
+ *   901–991   content 84vw − 17rem; frame 20.5vw − 5rem, at most 12.4vw  → 13vw
+ *   768–900   the rail stacks: content 84vw; card 41vw; frame 20.5vw − 0.75rem → 21vw
+ *   <768      one card a row: card 84vw; frame 42vw − 0.75rem               → 42vw
  *
  * Getting it wrong is not cosmetic: too small serves a blurry image on a wide screen, and
- * too large hands every card in a 76-card grid a full-width variant to download.
+ * too large hands every card in a 76-card grid a variant several times its frame's size.
  */
-const CARD_IMAGE_SIZES = '(max-width: 860px) 18rem, 30rem';
+const CARD_IMAGE_SIZES =
+  '(max-width: 767px) 42vw, (max-width: 900px) 21vw, (max-width: 991px) 13vw, 15vw';
 
 export interface CardPlateProps {
   /** The record's photograph for this locale, or `null` — see `common/schemas/image.ts`. */

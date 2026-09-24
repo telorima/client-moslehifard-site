@@ -22,9 +22,14 @@
  * "ArchDaily"), and plain `<Lat>` FORCES `direction: ltr` — so a Persian outlet on a
  * Persian card was rendered left-to-right. `auto` reads the direction from the text and
  * keeps the isolation that stops a Latin run scrambling at a line boundary. See `Lat`.
+ *
+ * ─── PARGAR'S CARD (prompt 18) ────────────────────────────────────────────────────
+ * The text half first, then the picture — see `ProjectCard`. A media entry has no status
+ * and no scale, so its facts are outlet, kind and year, one a line; the outlet leads
+ * because it is what a reader scans a press list by. The blurb stays under them.
  */
 import Link from 'next/link';
-import { CardPlate } from '@/common/components/collection';
+import { CardFacts, CardPlate } from '@/common/components/collection';
 import { Lat } from '@/common/components/layout';
 import type { Dictionary } from '@/common/i18n';
 import { localeHref } from '@/common/i18n/navigation';
@@ -40,18 +45,22 @@ export function MediaCard({ entry, dictionary }: MediaCardProps) {
 
   return (
     <Link className="card magnet" href={localeHref(locale, `/media/${entry.slug}`)}>
+      <div className="card__body">
+        <span className="card__title">{entry.title}</span>
+        <CardFacts
+          facts={[
+            <Lat auto key="outlet">
+              {entry.outlet}
+            </Lat>,
+            term('kind', entry.type),
+            num(entry.year),
+          ]}
+        />
+        <span className="card__note">{entry.blurb}</span>
+      </div>
       {/* The entry's own cover, or the shipped placeholder. There is still no DRAWING to
           fall back to — prompt 14 removed that and prompt 15 did not bring it back. */}
       <CardPlate image={entry.cover} />
-      <span className="card__body">
-        <span className="card__title">{entry.title}</span>
-        <span className="card__year">{num(entry.year)}</span>
-      </span>
-      <span className="card__meta">
-        <Lat auto>{entry.outlet}</Lat>
-        {` — ${term('kind', entry.type)}`}
-      </span>
-      <span className="card__note">{entry.blurb}</span>
     </Link>
   );
 }

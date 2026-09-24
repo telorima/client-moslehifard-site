@@ -10,9 +10,13 @@
  * The picture is the work's uploaded cover, or an empty frame. It used to be a drawing
  * seeded by the slug and steered by the single category; prompt 14 reversed that, and
  * `CardPlate`'s header carries the argument. This file no longer calls the art layer.
+ *
+ * PARGAR'S CARD (prompt 18): the text half first, then the picture — see `ProjectCard`.
+ * The facts are category, status and year, one a line, and the blurb stays UNDER them:
+ * the owner asked that no explanation be removed from a card.
  */
 import Link from 'next/link';
-import { CardPlate } from '@/common/components/collection';
+import { CardFacts, CardPlate } from '@/common/components/collection';
 import type { Dictionary } from '@/common/i18n';
 import { localeHref } from '@/common/i18n/navigation';
 import type { DesignWork } from '@/common/schemas/design-work';
@@ -27,13 +31,14 @@ export function DesignCard({ work, dictionary }: DesignCardProps) {
 
   return (
     <Link className="card magnet" href={localeHref(locale, `/design/${work.slug}`)}>
-      <CardPlate image={work.cover} />
-      <span className="card__body">
+      <div className="card__body">
         <span className="card__title">{work.title}</span>
-        <span className="card__year">{num(work.year)}</span>
-      </span>
-      <span className="card__meta">{term('cat', work.category)}</span>
-      <span className="card__note">{work.blurb}</span>
+        <CardFacts
+          facts={[term('cat', work.category), term('status', work.status), num(work.year)]}
+        />
+        <span className="card__note">{work.blurb}</span>
+      </div>
+      <CardPlate image={work.cover} />
     </Link>
   );
 }

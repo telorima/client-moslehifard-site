@@ -11,6 +11,7 @@
  * seed arithmetic, the empty-value rule), not merely when its markup rhymes.
  */
 export { BackLink, type BackLinkProps } from './BackLink';
+export { CardFacts, type CardFactsProps } from './CardFacts';
 export { CardPlate, type CardPlateProps } from './CardPlate';
 export { CardReveal } from './CardReveal';
 export { DetailPlates, HEAD_PLATE_COUNT, type DetailPlatesProps } from './DetailPlates';
