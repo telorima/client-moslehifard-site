@@ -6047,6 +6047,320 @@ build && npm start`), against a COPY of the migrated dev database and a scratch
   prerendering" for `/dashboard/media/new`; nothing under `src/app/(dashboard)` changed in this
   prompt.
 
+## A PDF on design works (prompt 27)
+
+A design work can carry ONE PDF — a presentation, a set of drawings — and its public page draws
+that PDF in place, in the site's own viewer. The file lives on the VPS's disk under
+`UPLOAD_DIR`, uploaded and served exactly like prompt 26's videos: no third-party viewer, no
+CDN, no Google Docs embed. The viewer is react-pdf (pdf.js), loaded client-side only; its worker,
+cMaps, standard fonts and WebAssembly decoders all come from this app's own origin.
+
+```
+  src/common/constants/uploads.ts               ACCEPTED_PDF_TYPES, PDF_ACCEPT_ATTRIBUTE, 50 MB, STORED_PDF_PATH_PATTERN, SERVABLE_EXTENSIONS + pdf
+  src/common/lib/files/sniff.ts                 sniffPdf — `%PDF-` in the first 1024 bytes. PURE
+  src/common/services/upload-store.ts           pdf -> application/pdf; the sweep's listing sees PDFs
+  src/app/api/uploads/pdf/route.ts              POST — session, Content-Length, then storeStream + sniffPdf
+  src/app/api/media/[...path]/__tests__/        a stored .pdf: Accept-Ranges, and 206 for a Range
+  src/common/schemas/pdf.ts                     pdfPath (read, tolerant) / pdfPathWrite / toLocalePdf / UploadedPdf
+  src/common/services/schema.ts                 design_works.pdf_file — one nullable text column
+  drizzle/0010_design_pdf.sql                   ALTER TABLE `design_works` ADD `pdf_file` text
+  src/common/schemas/design-work.ts             pdfFile on the row and the write; `pdf` on DesignWork (not the summary)
+  scripts/copy-pdfjs-assets.mjs                 pdfjs-dist/{cmaps,standard_fonts,wasm} -> public/pdfjs/ on predev/prebuild
+  src/common/components/pdf/                    PdfViewer (the ONE export) · PdfDocument (react-pdf) · PdfFrame
+  src/modules/design/components/DesignPdf.tsx   the section, a Server Component
+  src/modules/dashboard/components/PdfUploadField.tsx   the uploader, a form-tier field
+  src/modules/dashboard/schemas/pdf.ts          pdfPathField — '' or a stored PDF path
+  src/common/styles/route.css                   "A PDF ON A DESIGN WORK (prompt 27)" — .detail__pdf, .pdfv
+```
+
+### The upload: `POST /api/uploads/pdf`, and why it is its own route
+
+The video route's twin, in the same order: `readSession()` first and 401 **before a byte is
+read**; `Content-Length` against `MAX_PDF_UPLOAD_BYTES` as a courtesy (413); then `storeStream`
+with `sniffPdf`, which enforces the cap on the running total (413 mid-stream, no file and no
+`.part` left) and the sniff (422, "That file is not a PDF."). Every 413/422 body is keyed `pdf`.
+It answers `UploadedPdf` — `{ path, bytes }`, in `common/schemas/pdf.ts` beside the column's
+schemas. A PDF is at most 50 MB and is STILL streamed: the store that never holds a body in
+memory already existed, and 50 MB per concurrent upload is what it was written to avoid.
+
+**Two short routes, not one helper** (the prompt asked for a helper if it made neither route
+harder to read). Everything with logic in it is already shared — `readSession`, `storeStream`,
+the envelope type. What is left in each route is the order of the checks, spelled top to
+bottom, and that order is the security argument each route's header makes. A helper taking a
+limit, a sniff, a field key and a map from refusals to sentences would be as long as the route,
+would move the order out of sight of the header that argues it, and would change prompt 26's
+tested route for no behaviour. So the two stay separate and deliberately alike.
+
+`src/app/api/uploads/pdf/__tests__/route.test.ts` runs against a real temporary `UPLOAD_DIR` with
+the cap mocked to 64 KB: 401 (body never pulled), 413 by header (never pulled), 413 mid-stream
+(nothing on disk, abandoned rather than drained), 422 for a JPEG labelled `application/pdf`,
+422 empty, 200 for a minimal one-page PDF whose `xref` offsets are real.
+
+### The sniff, and what it does not prove
+
+`sniffPdf` accepts a file when `%PDF-` appears anywhere in its first 1024 bytes
+(`PDF_SNIFF_BYTES`) and refuses everything else. The specification's file-header clause puts
+`%PDF-` first; Acrobat's implementation notes and pdf.js accept up to 1024 bytes of junk before
+it, and some generators and mail gateways really do prepend some — so the rule is "what readers
+open", no more. It proves the HEADER, not the document: a file that opens with `%PDF-` and is
+broken after it passes, and pdf.js on the public page then shows the viewer's error state with
+the download link still there. Tests: a real header, one at offset 100, one past 1024, a text
+file, a JPEG, an empty buffer and a truncated header.
+
+### Serving
+
+`pdf` joined `SERVABLE_EXTENSIONS` and `CONTENT_TYPE_BY_EXTENSION` (`application/pdf`); nothing
+else about `/api/media` changed — one 404 for every refusal, `immutable`, `nosniff`, and prompt
+26's Range support, which is what lets pdf.js fetch a large PDF in pieces. Seen in the browser:
+a 10 MB PDF loads as one 200 (streamed, then cancelled by pdf.js) followed by 206 range requests
+at several offsets. `listAllStoredPaths` lists PDFs too, so the documented sweep sees them.
+`src/app/api/media/[...path]/__tests__/route.test.ts` is the route's first test file: a stored
+`.pdf` is served whole as `application/pdf` with `Accept-Ranges: bytes`, and `bytes=0-7` is a 206
+with `Content-Range: bytes 0-7/<size>` and exactly those bytes.
+
+**What defends against a PDF's own content (A3)** — recorded beside the SVG note in
+`constants/uploads.ts`. Only the signed-in owner uploads. pdf.js parses the file in a Web Worker
+and draws it to a `<canvas>`; react-pdf does not load pdf.js's scripting sandbox, so a PDF's
+embedded JavaScript never runs. **pdfjs-dist 6 has no `isEvalSupported` option any more** (the
+prompt asked for `isEvalSupported: false` and to say so if it was gone): the option was removed
+with the code path it guarded, and `grep "new Function("` over `pdf.mjs`, `pdf.worker.mjs` and
+`pdf.worker.min.mjs` finds nothing — there is no eval path left to disable, so the option is not
+passed (react-pdf's `Options` type would refuse it). A PDF opened directly (the download link,
+"Open PDF") is `application/pdf` with `nosniff`, so the browser hands it to its own PDF viewer,
+never to its HTML parser. That is the whole of the defence.
+
+### `design_works.pdf_file`, and migration 0010
+
+One column, `pdf_file` TEXT, NULLABLE with no default, holding a stored path
+`YYYY/MM/<32 hex>.pdf`. One column, not an `_en`/`_fa` pair: the owner chose one PDF per work,
+the same file in both languages (A1). `drizzle/0010_design_pdf.sql` is a single
+``ALTER TABLE `design_works` ADD `pdf_file` text;`` — read before applying; no table rebuild.
+The dev database (`kavan.db`) was backed up to `kavan.db.bak-before-prompt-27` and migrated to
+0010 (11 rows in `__drizzle_migrations`). It holds no design works at all (and no media), so
+nothing was backfilled or needed to be.
+
+**The owner, for `data/kavan.db` (compose) and for production** — back the database up first;
+the build reads the database, so migrate BEFORE building against it:
+
+```bash
+cp data/kavan.db data/kavan.db.bak-before-prompt-27     # or the production database file
+npm run db:migrate                                       # compose's `migrate` service runs this on deploy anyway
+```
+
+No backfill: every existing row reads NULL as "no PDF".
+
+**The Bans rule, pinned by name.** Read side: `pdfFile: pdfPath` —
+`z.string().regex(STORED_PDF_PATH_PATTERN).nullable().catch(null)`, `imagePath`'s shape, so
+NULL and anything that is not a stored PDF path (an image path, a traversal, a number) read as
+"no PDF". `common/schemas/__tests__/pdf.test.ts` pins it through
+`designWorkRowSchema.shape.pdfFile` and through a whole row with `pdfFile: null`. Write side:
+`pdfPathWrite` — `.nullable()` with no catch, `imagePathWrite`'s shape — and the key is required
+by the `strictObject` (a submission without it is refused, not defaulted). `STORED_IMAGE_PATH_PATTERN`
+and `STORED_VIDEO_PATH_PATTERN` were NOT widened.
+
+Wired through `designWorkRowSchema`, `toLocaleDesignWork` (`pdf: row.pdfFile ? { src:
+mediaUrl(row.pdfFile) } : null`, via `toLocalePdf`), `DesignWork` (and NOT `DesignWorkSummary`:
+a card is a picture and a title, as `MediaSummary` leaves out its videos),
+`designWorkCreateSchema`, and `scripts/ci-fixture.ts` (`pdfFile: null`). It is a plain text
+column, so `design-work-repository.ts`'s `JSON_FIELDS` did not change. No new cache tag: the
+actions purge `design-works` and `design-work:<slug>` as before.
+
+### pdf.js's static files: `scripts/copy-pdfjs-assets.mjs`
+
+pdf.js fetches data files at run time: the **cMaps** (character-code-to-glyph maps for CJK and
+other text a PDF did not embed a mapping for), the **standard fonts** (the fourteen PDF base
+fonts a PDF may name without embedding) and the **WebAssembly decoders** (JPEG 2000, JBIG2,
+colour profiles). The script copies `pdfjs-dist/{cmaps,standard_fonts,wasm}` (4.1 MB) into
+`public/pdfjs/`, resolving `pdfjs-dist` through `require.resolve` rather than assuming its path,
+removing and re-copying each directory so a run after an upgrade leaves nothing stale, and
+failing if pdfjs-dist ever stops shipping one of them. It runs from **`predev` and
+`prebuild`**, so `npm run dev`, `npm run build` and the Dockerfile's `npm run build` (:113) all
+produce the files and the runner's `COPY /app/public` (:144) ships them. `/public/pdfjs/` is in
+`.gitignore` (a function of the installed version; committed copies would drift), in
+`.dockerignore` (the builder makes its own), and in ESLint's global ignores and
+`.prettierignore` (vendor output; ESLint otherwise reports four errors in the Emscripten glue).
+Verified: `rm -rf public/pdfjs && npm run build` restores it.
+
+The viewer's `OPTIONS` (a module constant, per the README): `cMapUrl: '/pdfjs/cmaps/'`,
+`standardFontDataUrl: '/pdfjs/standard_fonts/'`, `wasmUrl: '/pdfjs/wasm/'` — pdfjs-dist 6 names
+all three this way (`types/src/display/api.d.ts`). No `isEvalSupported` (above).
+
+**The worker is set in `PdfDocument.tsx`, the module that renders `<Document>`**, because
+react-pdf's README says it must be: assigned anywhere else, the library's own default can
+overwrite it depending on module evaluation order. It is
+`new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url)`, and **Turbopack (Next 16.3's default bundler) emits it as
+a same-origin asset** — `/_next/static/media/pdf.worker.min.<hash>.mjs`, 1.2 MB — which the
+browser's worker request loads, in `next dev` and under `next start` alike. So the fallback the
+prompt allowed (copying the worker into `public/pdfjs/`) was NOT needed and the script copies no
+worker.
+
+### The viewer: `common/components/pdf/`
+
+- **`PdfViewer`** (`'use client'`) is the folder's one export. It is
+  `next/dynamic(() => import('./PdfDocument'), { ssr: false, loading })` — Next 16 allows
+  `ssr: false` only inside a Client Component (the lazy-loading guide under
+  `node_modules/next/dist/docs/`), hence this thin shell that the Server Component `DesignPdf`
+  can render.
+  The server never evaluates pdf.js: no `GlobalWorkerOptions` in `.next/server`, and neither
+  `pdfjs-dist` nor `@napi-rs/canvas` is in the standalone trace. A page without a PDF requests
+  none of it (seen in the browser: zero pdf.js requests on a work with no PDF).
+- **The fallback is the page's shape.** `PdfFrame` — A4 portrait (`aspect-ratio: 1 / 1.414`) on
+  the `--s-1` ground with the loading label — is what the server renders and what
+  `PdfDocument` shows until its first page is drawn, so one box stands from the HTML to the first
+  page. `next/dynamic`'s `loading` receives no props from its caller, so the label reaches it
+  through a small context. `PdfFrame` has its own module because importing it from
+  `PdfDocument` would put pdf.js in the viewer's static graph.
+- **`PdfDocument`** imports `TextLayer.css` and `AnnotationLayer.css` (text selectable, links in
+  the PDF clickable) and renders a `<Document>` (`file={src}`, `options={OPTIONS}`,
+  `suspense={false}`, `loading`, `error`) with ONE `<Page pageNumber width>`. The width is the stage's, from a
+  `ResizeObserver` (re-fits on resize — measured 1166 → 724 px); `devicePixelRatio` is react-pdf's
+  default. While the next page renders the stage keeps the last page's height, so the bar does not
+  jump. An internal link in the PDF (`onItemClick`) turns to its page; an external one opens in a
+  new tab with `rel="noopener noreferrer"`.
+- **Controls:** previous and next (ds `Button`, outline, small; disabled at the ends), a counter
+  in an `aria-live="polite"` paragraph, and a download link. The viewer is focusable (`tabIndex=0`,
+  `role="group"`, `aria-roledescription="PDF"`, named by the work's title), and the left/right
+  arrow keys turn the page while focus is anywhere inside it (without modifiers).
+- **Direction.** The stage is `dir="ltr"` in both languages — the page is a picture of paper and
+  its text layer sits in the page's coordinates — so it is never mirrored (`transform: none` on
+  `/fa`). The bar follows the document: on `/fa` "previous" is at the inline start, the RIGHT
+  (measured x = 1239 vs next at 1120 at 1440 px). **The arrow keys follow the buttons they sit
+  beside**, so on `/fa` ArrowLeft is "next" and ArrowRight "previous" — a decision this prompt did
+  not spell out; flip the one line in `onKeyDown` if the owner reads it the other way.
+- **The error state** shows the error label in the same frame and keeps the download link, so a
+  PDF pdf.js cannot draw is still reachable.
+- **Styles:** `.pdfv` in `route.css`, tokens only, logical properties only. The page itself is
+  painted white by pdf.js in both themes, as the document is.
+- **Strings.** A client leaf takes no catalog (prompt 8), so every word arrives in `labels`;
+  digits go through `faDigits` when `locale` is `fa` ("۲ / ۱۲"). **`labels.page` is NOT a catalog
+  key**, contrary to the prompt: next-intl parses every message as ICU, where `{page}` is an
+  argument `t()` would try to fill, and `catalog.test.ts` ("contains no ICU-significant
+  characters it does not mean") forbids `{` and `}` for exactly that reason. The template
+  `{page} / {total}` holds no word to translate, so `DesignPdf` passes it as a constant.
+- **Two props beyond the prompt's list:** `title` (the viewer's accessible name — `VideoPlayer`
+  takes its `label` the same way) and `fileName` (`<slug>.pdf`), so the download saves
+  `brass-handle.pdf` rather than 32 hex characters. `download` is still the attribute (D3).
+
+### The PDF section — `DesignPdf`
+
+A Server Component in `modules/design`: when `work.pdf` is not null, a `section.detail__pdf` with
+`h2.sheet__h` "PDF" (catalog key `design.pdf`, "PDF" in both), then `PdfViewer` with labels from
+the dictionary. Nothing at all when there is no PDF, so a work without one renders exactly as
+before (seen: the article's children are unchanged). Mounted in `DesignDetail.tsx` after the
+prose and before `DetailPlates` (D1); the header's order line says so. `LightboxAside` does not
+include it. `DesignDetail.test.tsx` mocks `@/common/components/pdf` (pdf.js needs a worker and a
+canvas jsdom lacks) and asserts: no section and no viewer without a PDF; one viewer with the right
+`src` and title, after the prose and before the first plate; the Persian labels.
+
+### The dashboard: `PdfUploadField` and the PDF section
+
+`PdfUploadField` is `VideoUploadField`'s shape on `useUploadRequest` (endpoint
+`/api/uploads/pdf`, the 50 MB cap as feedback): the `sr-only` input and styled label as the
+keyboard path, the drop zone as an enhancement, the real progress bar, Cancel while uploading,
+Replace and Remove, failures through `ResultRegion`. `accept="application/pdf,.pdf"`. **The
+dashboard does not draw the PDF**: once stored, the preview is a PDF badge in an A4-shaped box,
+the size, and an "Open PDF" link to `/api/media/<path>` in a new tab (`rel="noopener"`). The size
+comes from the upload's answer, or — for a saved record opened again — from a one-byte ranged GET
+whose `Content-Range` names the whole size; a ranged GET rather than a HEAD, because
+`/api/media` answers HEAD by running GET, which opens a read stream a HEAD never consumes, while
+the one byte here is read to the end. Help: "Drop a PDF here, or use the button. Up to 50 MB.
+Shown on the work's page in a viewer, with a download link."
+
+`DesignWorkForm` has a **PDF** section between Facts and Photographs. `pdfFile` runs through
+`design-work-form.ts`: the form and submission schemas (`pdfPathField` in `schemas/pdf.ts` —
+`''` or a stored PDF path, "That is not an uploaded PDF path."), `DESIGN_WORK_FORM_FIELDS`,
+`EMPTY_DESIGN_WORK_FORM` (`''`), `toDesignWorkFormValues` (`?? ''`) and `toDesignWorkColumns`
+(the existing `toNullablePath`, `''` -> NULL). `design-work-actions.test.ts`: a traversal, an
+image path, a video path, a bare filename and a `.part` path are each a 422 on `pdfFile` with
+nothing written; a valid path is written through unchanged and purges the work; the stored path
+reads back into the form and NULL reads as `''`; `''` is written as NULL; a submission without the
+key is refused. Every new `tr()` literal, the schema message and the route's refusal have Persian
+in `i18n/fa.ts`.
+
+### The decisions
+
+- **A1 — react-pdf, one PDF per work, the same file in both languages.** As written.
+- **A2 — `MAX_PDF_UPLOAD_BYTES` = 50 MB**, a product limit in `constants/uploads.ts`. The route
+  test mocks it. A reverse proxy's body limit, if one is ever added, is already bounded by prompt
+  26's 500 MB note (A4 there).
+- **A3 — the PDF-content defence** is the owner-only upload, pdf.js drawing to a canvas with no
+  scripting, and `application/pdf` + `nosniff` when opened directly. `isEvalSupported: false`
+  could not be passed: pdfjs-dist 6 removed it along with its eval path (above).
+- **D1 — after the description, before the head photographs.** As recommended, matching
+  prompt 26's videos. The alternative (after the facts) is moving one line in `DesignDetail.tsx`.
+- **D2 — one page at a time.** As recommended: memory stays flat on a long presentation, and it
+  is a portfolio's "leaf through" reading. **Observed:** fitted to the column, a portrait page at
+  1440 px is 1166 px wide and ~1650 px tall, so the bar sits a full screen below the page's top
+  and turning a page with the mouse means scrolling down to the buttons and back up (the arrow
+  keys avoid it). Capping the page's height at the viewport's (a `max-block-size` fit) would keep
+  the page and its buttons on one screen; not done, because the prompt asked for the column
+  width — the owner's call.
+- **D3 — `download`.** The link saves the file (as `<slug>.pdf`). The alternative,
+  `target="_blank"`, opens the browser's own viewer instead — full-screen reading, its own search
+  and zoom — which the owner might prefer for long documents; it is a one-attribute change in
+  `PdfDocument.tsx`.
+
+### Authored Persian, owed a native reader
+
+Public catalog (`design.*`): "در حال بارگذاری PDF…", "نمایش PDF ممکن نشد.", "صفحهٔ قبل",
+"صفحهٔ بعد", "دانلود PDF" (and "PDF" for the heading). Dashboard (`i18n/fa.ts`): "فایل PDF",
+"باز کردن PDF", the PDF section's description, the field's help text, "این فایل PDF نیست." and
+"این مسیر یک PDF بارگذاری‌شده نیست.".
+
+### Orphaned PDF files — owed, as images and videos are
+
+A PDF is written when it is uploaded, before the record is saved; a replaced or removed PDF, an
+abandoned form or a deleted work leaves a file nothing references. `listAllStoredPaths()` lists
+PDFs, so the (still unbuilt) sweep must read `design_works.pdf_file` as referenced. This prompt's
+own verification left such files in its scratch upload directory.
+
+### Verified, and what could not be
+
+- `npm run typecheck && npm run lint && npm run build && npm run test`: all pass (85 files, 972
+  tests). `rm -rf public/pdfjs && npm run build`: `prebuild` restored it. The standalone trace
+  still carries only `src/common/services/*`; no pdf.js on the server.
+- **In a browser** (headless Chromium 1243 over Playwright; everything on `next dev`, and the
+  public page's checks again on `next start` for `/en` at 1440), against a COPY of the migrated dev database and a scratch `UPLOAD_DIR`, so
+  `kavan.db`'s content and `uploads/` were untouched. The test PDF was generated for the purpose:
+  12 pages, 10 MB (uncompressed noise images for size), a non-embedded Helvetica, a Japanese line
+  in a non-embedded CID font with the predefined `UniJIS-UCS2-H` CMap, a URI link and a link to
+  page 3.
+  - `/dashboard/design/new`, 1440 and 390: the upload throttled to 2 MB/s showed REAL progress
+    (0 → 4 → 10 … 94 → 98 over 35 s); "Open PDF" opened `/api/media/…pdf` in a new tab; created;
+    after a reload the field holds the path and shows "PDF · 10 MB". A JPEG renamed `.pdf`:
+    "That file is not a PDF." under the field (422). Remove + Save: the field reads "No PDF",
+    and `/en` and `/fa` of that work have no PDF section and request no pdf.js file.
+  - `/en/design/<work>` and `/fa/design/<work>` at 1440 and 390: the order is back link, title,
+    blurb, prose, **PDF**, plates, facts; the "Loading PDF…" / "در حال بارگذاری PDF…" frame first,
+    then page 1 fitted to the column (1166 px at 1440, 327 px at 390, no sideways scroll); next,
+    previous and the arrow keys work (disabled at the ends); the counter reads "2 / 12" and
+    "۲ / ۱۲"; the text layer is selectable ("Page 2 of 12 … 日本語のテキスト"); the URI link has
+    `target="_blank"`, the internal link turns to page 3; the download saves `<slug>.pdf`;
+    resizing re-fits; on `/fa` previous is at the right and the canvas is not transformed.
+  - **Network:** the worker from `/_next/static/media/pdf.worker.min.<hash>.mjs`, the cMaps
+    `UniJIS-UCS2-H.bcmap` and `Adobe-Japan1-UCS2.bcmap` from `/pdfjs/cmaps/`, nothing from any
+    other origin; the PDF as one 200 then 206 ranges (five to ten, at several offsets). **Zero
+    console warnings** — none about cMaps or `standardFontDataUrl`.
+- **Not verified:** no **standard font** or **WebAssembly** file was actually fetched —
+  Chromium's pdf.js drew the non-embedded Helvetica with a system font (its `useSystemFonts`
+  default) and the test PDF has no JPEG 2000 / JBIG2 image; `curl` shows `/pdfjs/standard_fonts/…`
+  and `/pdfjs/wasm/openjpeg.wasm` are served (200), and no warning appeared, but the path from
+  pdf.js to them was not observed. **Safari / WebKit and Firefox** (WebKit still will not launch
+  here without host libraries; Firefox was not run this time); a real phone; a real exported
+  presentation (a linearised PDF from InDesign or Keynote); drag-and-drop onto the zone (the input
+  path was used); the dark theme's viewer (the headless browser rendered the light theme).
+  **`/design`'s tiles and `/media`'s videos against real content:** the dev database holds no
+  design works and no media entries (32 projects only), so `/design` was seen with this prompt's
+  two test works and `/media` empty; no file under `modules/media` or the tile components
+  changed.
+- **Seen, not caused here:** the dev overlay's "Next.js encountered runtime data during
+  prerendering" for `/dashboard/login`, `/dashboard/design/new` and `/dashboard/design/[slug]`
+  (prompt 26 saw it for `/dashboard/media/new`); nothing under `src/app/(dashboard)` changed.
+- **`@napi-rs/canvas`** arrived as an OPTIONAL dependency of pdfjs-dist 6 (for rendering in
+  Node). Nothing here renders on the server, it is not in the standalone trace and the runner
+  never sees it, but `npm ci` installs its native binary (~34 MB on linux-x64) into the build
+  stages' `node_modules`.
+
 ## Deviations from the architecture playbook
 
 Each is deliberate. Re-enable conditions are stated so the next agent does not "fix" them.
@@ -6130,6 +6444,21 @@ Each is deliberate. Re-enable conditions are stated so the next agent does not "
   under Next 16.3. It ships no Persian
   translation. It is reached from exactly one folder, `common/components/video/`. See "Videos
   on media entries (prompt 26)".
+
+  **Prompt 27 is the fourth: `react-pdf` 11.0.0**, the owner's choice for drawing a design
+  work's PDF in place. It brings `pdfjs-dist` 6.3.289 (Mozilla's pdf.js) as its one real
+  dependency, and pdfjs-dist brings `@napi-rs/canvas` as an OPTIONAL one for rendering in Node,
+  which nothing here does. What was checked: nothing in `common/` or the design system renders a
+  PDF; the platform's built-in viewer (`<iframe>` / `<object>`) is inconsistent — iOS Safari
+  shows the first page only, Android usually offers a download instead — and cannot take the
+  site's tokens; and the owner chose react-pdf over it and over EmbedPDF (PDFium compiled to
+  WebAssembly, much heavier). Its peers are React 19 and react-dom 19 — 19.2.8 satisfies them
+  with no override — and pdfjs-dist declares `node: >=22.13.0 || >=24`, which the Dockerfile's
+  `node:24-alpine` and the dev machine's Node 24.21 meet. `npm run build` is clean under Next
+  16.3 with Turbopack, which emits the pdf.js worker as a same-origin asset. It is reached from
+  exactly one folder, `common/components/pdf/`, loaded client-side only through `next/dynamic`
+  with `ssr: false`, and its static files are copied into `public/pdfjs/` by a script rather
+  than fetched from a CDN. See "A PDF on design works (prompt 27)".
 
   **Prompt 11 is the first deliberate exception on record** — `@dnd-kit/*`, added at the request
   of the person who uses the tool, after checking that what `common/` and the design system
