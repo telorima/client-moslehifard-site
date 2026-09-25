@@ -1,6 +1,6 @@
 // src/modules/dashboard/components/ProjectListFilters.tsx
 /**
- * Search and the four filters, as a NATIVE GET FORM.
+ * Search and one filter per axis (four fixed ones until prompt 24), as a NATIVE GET FORM.
  *
  * ─── NO JAVASCRIPT, DELIBERATELY ──────────────────────────────────────────────────
  * A `<form method="get">` writes its own controls into the query string when it submits.
@@ -22,24 +22,16 @@
  */
 import Link from 'next/link';
 import { Button, Input } from '@/common/components/ds';
-import {
-  PROJECT_FILTER_KEYS,
-  type ProjectFilterKey,
-  type ProjectListQuery,
-} from '../lib/project-list';
+import type { FilterAxisRow } from '@/common/schemas/filter-axis';
+import type { ProjectListQuery } from '../lib/project-list';
 import type { DashboardIntl } from '../i18n/translate';
-
-const FILTER_LABELS: Record<ProjectFilterKey, string> = {
-  type: 'Type',
-  status: 'Status',
-  scale: 'Scale',
-  year: 'Year',
-};
 
 export interface ProjectListFiltersProps {
   action: string;
   query: ProjectListQuery;
-  facets: Record<ProjectFilterKey, string[]>;
+  /** Every axis of the subject, in axis order — one select each, labelled in the interface language. */
+  axes: readonly FilterAxisRow[];
+  facets: Record<string, string[]>;
   sort: { key: string | null; direction: 'asc' | 'desc' };
   /** Shown beside the controls: how many of how many. */
   matched: number;
@@ -53,6 +45,7 @@ export interface ProjectListFiltersProps {
 export function ProjectListFilters({
   action,
   query,
+  axes,
   facets,
   sort,
   matched,
@@ -61,7 +54,7 @@ export function ProjectListFilters({
   showClear,
   intl,
 }: ProjectListFiltersProps) {
-  const { tr } = intl;
+  const { tr, isRTL } = intl;
   return (
     <form method="get" action={action} className="flex flex-col gap-4">
       {/* Carry the sort across a filter submit — see the header. */}
@@ -85,13 +78,13 @@ export function ProjectListFilters({
           />
         </div>
 
-        {PROJECT_FILTER_KEYS.map(key => (
+        {axes.map(({ key, labelEn, labelFa }) => (
           <div key={key} className="flex min-w-[9rem] flex-col gap-1.5">
             <label
               htmlFor={`project-${key}`}
               className="text-fs-xs tracking-mid-kavan text-t-lo uppercase"
             >
-              {tr(FILTER_LABELS[key])}
+              {(isRTL && labelFa.trim()) || labelEn}
             </label>
             {/*
               A native `<select>`, NOT `ds/Select`. The design system's Select is a Radix
@@ -108,7 +101,7 @@ export function ProjectListFilters({
               className="h-control cursor-pointer rounded-control border border-rule bg-s-4 px-3 text-fs-sm tracking-tight-kavan text-t-hi outline-none focus:border-a-1"
             >
               <option value="">{tr('Any')}</option>
-              {facets[key].map(value => (
+              {(facets[key] ?? []).map(value => (
                 <option key={value} value={value}>
                   {value}
                 </option>

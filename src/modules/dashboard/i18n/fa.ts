@@ -153,15 +153,10 @@ export const FA: Readonly<Record<string, string>> = {
   Address: 'نشانی',
   Author: 'نویسنده',
   Blurb: 'معرفی کوتاه',
-  Careers: 'همکاری',
-  City: 'شهر',
   Client: 'کارفرما',
   Context: 'زمینه',
-  Country: 'کشور',
   Description: 'توضیحات',
-  District: 'محله',
   Excerpt: 'گزیده',
-  Hours: 'ساعت کاری',
   Location: 'مکان',
   Materials: 'مصالح',
   Outlet: 'رسانه',
@@ -198,10 +193,6 @@ export const FA: Readonly<Record<string, string>> = {
   Clear: 'پاک کردن',
   '{total} projects': '{total} پروژه',
   '{matched} of {total} projects': '{matched} از {total} پروژه',
-  'Free text, as it appears on the public page — “1,450 m²”.':
-    'متن آزاد، همان‌طور که در صفحهٔ عمومی دیده می‌شود — «۱٬۴۵۰ مترمربع».',
-  'A project can carry more than one. These drive the public filter rail, and the list of them is editable in the taxonomy panel above the project list.':
-    'هر پروژه می‌تواند بیش از یک نوع داشته باشد. فیلترهای سایت عمومی از همین‌ها ساخته می‌شوند و فهرستشان در بخش دسته‌بندی بالای فهرست پروژه‌ها قابل ویرایش است.',
   'Optional, and empty is a normal state — a project with no photographs simply shows none. A description is required in both languages for every image you do add: it is what a reader who cannot see the photograph gets instead, and the Persian one is not filled in from the English, because a Persian screen reader would read out an English sentence.':
     'اختیاری است و خالی بودن حالتی عادی است — پروژهٔ بدون عکس، عکسی نشان نمی‌دهد. برای هر تصویری که اضافه می‌کنید توضیح به هر دو زبان الزامی است: این همان چیزی است که کاربری که عکس را نمی‌بیند به‌جای آن دریافت می‌کند، و توضیح فارسی از روی انگلیسی پر نمی‌شود، چون صفحه‌خوان فارسی جملهٔ انگلیسی را می‌خواند.',
   'Shown on the project card and as the first plate on its page.':
@@ -270,15 +261,11 @@ export const FA: Readonly<Record<string, string>> = {
   'one record, saved as a whole': 'یک رکورد که یکجا ذخیره می‌شود',
   'Saved. /contact is already showing it, in both languages.':
     'ذخیره شد. صفحهٔ /contact هم‌اکنون آن را به هر دو زبان نشان می‌دهد.',
-  Postcode: 'کد پستی',
   Email: 'ایمیل',
-  'Press email': 'ایمیل رسانه‌ها',
-  Latitude: 'عرض جغرافیایی',
-  Longitude: 'طول جغرافیایی',
   'English on the left, Persian on the right. Nothing is filled in from the English any more: since prompt 14 a Persian field left empty is stored empty, and a field marked with an asterisk is required in both languages.':
     'انگلیسی در یک سو و فارسی در سوی دیگر. دیگر چیزی از روی انگلیسی پر نمی‌شود: فیلد فارسی خالی، خالی ذخیره می‌شود و فیلدی که ستاره دارد در هر دو زبان الزامی است.',
   Socials: 'شبکه‌های اجتماعی',
-  /* Prompt 23 — the lists `/contact` renders, and the fields it no longer shows. */
+  /* Prompt 23 — the lists `/contact` renders. */
   'Addresses and phones': 'نشانی‌ها و تلفن‌ها',
   'What /contact lists beside the form, in this order: Instagram, the addresses, the phones, the email. An address is a label (“Architecture studio”) and the address itself, in each language. A phone is one list for both languages: the number as it is shown, in Latin digits — the Persian page shows it in Persian digits — and the number to dial.':
     'آنچه صفحهٔ /contact کنار فرم فهرست می‌کند، به همین ترتیب: اینستاگرام، نشانی‌ها، تلفن‌ها، ایمیل. هر نشانی یک برچسب («آتلیه معماری») و خود نشانی است، به هر زبان. تلفن‌ها یک فهرست برای هر دو زبان‌اند: شماره همان‌طور که نمایش داده می‌شود، با رقم‌های لاتین — صفحهٔ فارسی آن را با رقم‌های فارسی نشان می‌دهد — و شماره‌ای که گرفته می‌شود.',
@@ -294,9 +281,6 @@ export const FA: Readonly<Record<string, string>> = {
     'نمایش: 09124274133 یا 021-22730054. شمارهٔ تماس: فقط رقم، با + در ابتدا در صورت نیاز — +989124274133.',
   'A social with a link is a link on /contact, opening in a new tab; without one it is shown as text. The link is the full address, starting with https://.':
     'شبکه‌ای که پیوند دارد در صفحهٔ /contact پیوندی است که در زبانهٔ تازه باز می‌شود؛ بدون پیوند به‌صورت متن نمایش داده می‌شود. پیوند نشانی کامل است و با https:// آغاز می‌شود.',
-  'Not shown on /contact': 'در /contact نمایش داده نمی‌شود',
-  'Kept on the record, but the contact page no longer shows them. All of them may be left empty.':
-    'در رکورد نگه داشته می‌شوند، ولی صفحهٔ تماس دیگر آن‌ها را نشان نمی‌دهد. همه را می‌توان خالی گذاشت.',
   'Every address needs its text. Fill it in or remove the empty row.':
     'هر نشانی به متن خود نیاز دارد. آن را بنویسید یا ردیف خالی را حذف کنید.',
   'Every phone needs a number to show and a number to dial, the second in digits only, optionally with a leading +.':
@@ -326,13 +310,10 @@ export const FA: Readonly<Record<string, string>> = {
   'the message from {sender}': 'پیام {sender}',
 
   /* ── Taxonomy ───────────────────────────────────────────────────────────────────── */
-  Taxonomy: 'دسته‌بندی',
   '{count} term': '{count} گزینه',
   '{count} terms': '{count} گزینه',
   'across {count} axis': 'در {count} محور',
   'across {count} axes': 'در {count} محور',
-  'the options this subject’s records and the public filter rail can use':
-    'گزینه‌هایی که رکوردهای این بخش و فیلترهای سایت عمومی می‌توانند به کار ببرند',
   'No terms on this axis yet. Records cannot be saved with a value until one exists.':
     'این محور هنوز گزینه‌ای ندارد. تا یک گزینه ساخته نشود، رکوردی با این مقدار ذخیره نمی‌شود.',
   'That did not save. Try again.': 'ذخیره نشد. دوباره امتحان کنید.',
@@ -354,6 +335,59 @@ export const FA: Readonly<Record<string, string>> = {
     'اضافه شد. هم‌اکنون در فرم رکورد قابل انتخاب است.',
   'What the records store, and what appears in a filter URL. Capitalized English, spaces allowed — “Interior Design”. It cannot be changed afterwards; the labels can.':
     'مقداری که رکوردها ذخیره می‌کنند و در نشانی فیلتر می‌آید. انگلیسی با حرف اول بزرگ، فاصله مجاز است — «Interior Design». بعداً قابل تغییر نیست؛ برچسب‌ها هستند.',
+
+  /* Prompt 24 — the filters (axes) themselves, and the Filters section of the record forms. */
+  Filters: 'فیلترها',
+  filter: 'فیلتر',
+  'the filters this subject’s records carry, and the public filter rail offers':
+    'فیلترهایی که رکوردهای این بخش دارند و فیلترهای سایت عمومی نشان می‌دهند',
+  'No filters yet. The public filter rail shows none until one is added.':
+    'هنوز فیلتری نیست. تا یکی اضافه نشود، سایت عمومی فیلتری نشان نمی‌دهد.',
+  required: 'الزامی',
+  '(hidden)': '(پنهان)',
+  'One term per record': 'یک گزینه برای هر رکورد',
+  'Several terms per record': 'چند گزینه برای هر رکورد',
+  'A year': 'یک سال',
+  '{count} record has a value on “{label}”, so it cannot be deleted without orphaning it. Clear the “show on site” checkbox instead — that takes the filter off the public site and leaves every record as it is.':
+    '{count} رکورد در «{label}» مقدار دارد و حذف آن، مقدار این رکورد را بی‌صاحب می‌گذارد. به‌جای حذف، تیک «نمایش در سایت» را بردارید — این کار فیلتر را از سایت عمومی برمی‌دارد و همهٔ رکوردها همان‌طور که هستند می‌مانند.',
+  '{count} records have a value on “{label}”, so it cannot be deleted without orphaning them. Clear the “show on site” checkbox instead — that takes the filter off the public site and leaves every record as it is.':
+    '{count} رکورد در «{label}» مقدار دارند و حذف آن، مقدار این رکوردها را بی‌صاحب می‌گذارد. به‌جای حذف، تیک «نمایش در سایت» را بردارید — این کار فیلتر را از سایت عمومی برمی‌دارد و همهٔ رکوردها همان‌طور که هستند می‌مانند.',
+  'Save filter': 'ذخیرهٔ فیلتر',
+  'Required on every record': 'برای هر رکورد الزامی است',
+  'A record cannot be saved without a value on a required filter. A hidden filter is never required.':
+    'رکوردی که در فیلتر الزامی مقدار نداشته باشد ذخیره نمی‌شود. فیلتر پنهان هیچ‌وقت الزامی نیست.',
+  'A year is not a term: the public rail offers the years the records carry, newest first.':
+    'سال گزینه نیست: فیلترهای سایت عمومی سال‌هایی را که رکوردها دارند نشان می‌دهند، جدیدترین در ابتدا.',
+  'Add a filter': 'افزودن فیلتر',
+  'Add filter': 'افزودن فیلتر',
+  'Added. It is on the record form straight away.': 'اضافه شد. هم‌اکنون در فرم رکورد هست.',
+  'URL key': 'کلید نشانی',
+  'The URL parameter — ?region=… — and the name the records store values under. Lowercase letters, digits and hyphens. It cannot be changed afterwards; the labels can.':
+    'پارامتر نشانی — ?region=… — و نامی که رکوردها مقدارها را زیر آن ذخیره می‌کنند. حروف کوچک انگلیسی، رقم و خط تیره. بعداً قابل تغییر نیست؛ برچسب‌ها هستند.',
+  Kind: 'گونه',
+  'How many values a record takes on it. It cannot be changed afterwards.':
+    'اینکه هر رکورد چند مقدار در آن می‌گیرد. بعداً قابل تغییر نیست.',
+  'Leave it off unless every record already has a value: a required filter refuses to save a record without one.':
+    'تیک نزنید مگر اینکه همهٔ رکوردها از قبل مقدار داشته باشند: فیلتر الزامی رکورد بدون مقدار را ذخیره نمی‌کند.',
+  'No filters yet. Add one in the filter editor above the list.':
+    'هنوز فیلتری نیست. آن را در ویرایشگر فیلترها بالای فهرست اضافه کنید.',
+  'A record can carry more than one.': 'هر رکورد می‌تواند بیش از یکی داشته باشد.',
+  'Clear {label}': 'پاک‌کردن {label}',
+  'One per filter of the public rail, in its order. They also head the facts table on the public page. The filters and their options are edited in the filter editor above the list.':
+    'برای هر فیلتر سایت عمومی یکی، به همان ترتیب. این‌ها در صفحهٔ عمومی بالای جدول مشخصات هم می‌آیند. خود فیلترها و گزینه‌هایشان در ویرایشگر فیلترها بالای فهرست ویرایش می‌شوند.',
+  'Rows for the facts table on the public page, after the filters and in this order — “Location: Tehran”, “Lead Architect: Mansoureh Moslehi”. Pick a label and give the value in English, in Persian or in both; a row with one language shows on that language’s page only. The labels themselves are managed under Fact labels.':
+    'ردیف‌های جدول مشخصات در صفحهٔ عمومی، پس از فیلترها و به همین ترتیب — «موقعیت: تهران»، «معمار ارشد: منصوره مصلحی». یک برچسب انتخاب کنید و مقدار را به انگلیسی، فارسی یا هر دو بنویسید؛ ردیفی که فقط یک زبان دارد فقط در صفحهٔ همان زبان دیده می‌شود. خود برچسب‌ها در «برچسب‌های مشخصات» مدیریت می‌شوند.',
+  'Shown in English only': 'فقط در صفحهٔ انگلیسی نمایش داده می‌شود',
+  'Shown in Persian only': 'فقط در صفحهٔ فارسی نمایش داده می‌شود',
+  'No facts yet. The table shows only the filters until one is added.':
+    'هنوز مشخصاتی نیست. تا یکی اضافه نشود، جدول فقط فیلترها را نشان می‌دهد.',
+  'Give the value in at least one language.': 'مقدار را دست‌کم به یک زبان بنویسید.',
+  'A key is required.': 'کلید الزامی است.',
+  'Keep a key under 32 characters.': 'کلید را کوتاه‌تر از ۳۲ نویسه نگه دارید.',
+  'Lowercase letters, digits and hyphens, starting with a letter — “region”.':
+    'حروف کوچک انگلیسی، رقم و خط تیره، با یک حرف در ابتدا — «region».',
+  'That key is taken by the list itself — q, sort, dir, title, slug, order, actions and project are reserved.':
+    'این کلید را خود فهرست به کار می‌برد — q، sort، dir، title، slug، order، actions و project رزرو شده‌اند.',
 
   /* ── Images, galleries, repeatable rows ─────────────────────────────────────────── */
   'That file is {size}. The limit is {limit}.': 'حجم این فایل {size} است. حد مجاز {limit} است.',
@@ -412,11 +446,6 @@ export const FA: Readonly<Record<string, string>> = {
     'کلمه‌های لاتین با حروف کوچک که با یک خط تیره از هم جدا شده‌اند — qeytarieh-08-residence.',
   'lowercase words separated by single hyphens':
     'کلمه‌های لاتین با حروف کوچک که با یک خط تیره از هم جدا شده‌اند',
-  'Choose at least one type.': 'دست‌کم یک نوع انتخاب کنید.',
-  'Choose a status.': 'یک وضعیت انتخاب کنید.',
-  'Choose a scale.': 'یک مقیاس انتخاب کنید.',
-  'Choose a category.': 'یک دسته انتخاب کنید.',
-  'Choose a kind.': 'یک نوع انتخاب کنید.',
   'expected a year': 'یک سال وارد کنید',
   'expected a number': 'یک عدد وارد کنید',
   'expected a decimal': 'یک عدد اعشاری وارد کنید',
@@ -433,7 +462,6 @@ export const FA: Readonly<Record<string, string>> = {
   'A Persian label is required.': 'برچسب فارسی الزامی است.',
   'Keep a value under 64 characters.': 'مقدار باید کمتر از 64 نویسه باشد.',
   'Enter a decimal, e.g. 35.8112.': 'یک عدد اعشاری وارد کنید، مثلاً 35.8112.',
-  'Enter a decimal, e.g. 51.4383.': 'یک عدد اعشاری وارد کنید، مثلاً 51.4383.',
   'No file was sent.': 'فایلی فرستاده نشد.',
   'The file was empty.': 'فایل خالی بود.',
   'That file is not a JPEG, PNG, WebP, AVIF or GIF image.':
@@ -493,10 +521,6 @@ export const FA: Readonly<Record<string, string>> = {
   'Another fact label already has this English text.': 'برچسب دیگری همین متن انگلیسی را دارد.',
   'Another fact label already has this Persian text.': 'برچسب دیگری همین متن فارسی را دارد.',
   'Fact rows': 'ردیف‌های مشخصات',
-  'Extra rows for the facts table on the public page, under its fixed rows and in this order — “Lead Architect: Mansoureh Moslehi”. Pick a label and give the value in both languages. The labels themselves are managed under Fact labels.':
-    'ردیف‌های افزوده برای جدول مشخصات در صفحهٔ عمومی، زیر ردیف‌های ثابت و به همین ترتیب — «معمار ارشد: منصوره مصلحی». یک برچسب برگزینید و مقدار را به هر دو زبان بنویسید. خود برچسب‌ها در «برچسب‌های مشخصات» مدیریت می‌شوند.',
-  'No facts yet. The table shows only its fixed rows until one is added.':
-    'هنوز ردیفی نیست. تا ردیفی اضافه نشود، جدول فقط ردیف‌های ثابتش را نشان می‌دهد.',
   fact: 'مشخصه',
   'fact {number}': 'مشخصهٔ {number}',
   'Fact {number}': 'مشخصهٔ {number}',
@@ -508,14 +532,7 @@ export const FA: Readonly<Record<string, string>> = {
   'Missing label #{id}': 'برچسب ناموجود #{id}',
   'Value · English': 'مقدار · انگلیسی',
   'Value · Persian': 'مقدار · فارسی',
-  'An English value is required.': 'مقدار انگلیسی الزامی است.',
-  'A Persian value is required — a fact row is shown in both languages.':
-    'مقدار فارسی الزامی است — هر ردیف مشخصات به هر دو زبان نمایش داده می‌شود.',
   'Other facts': 'مشخصات دیگر',
-  'Other facts · English': 'مشخصات دیگر · انگلیسی',
-  'Other facts · Persian': 'مشخصات دیگر · فارسی',
-  'Free-text rows typed separately in each language, shown after the fact rows above. Prefer the fact rows: their labels are shared and translated once.':
-    'ردیف‌هایی با متن آزاد که برای هر زبان جدا نوشته می‌شوند و پس از ردیف‌های مشخصات بالا نمایش داده می‌شوند. ردیف‌های مشخصات را ترجیح دهید: برچسب‌هایشان مشترک است و یک بار ترجمه می‌شود.',
 
   /* ── Team (prompt 23) ──────────────────────────────────────────────────────────── */
   'The people under the portrait on /about: name, role and photograph, in both languages.':
@@ -570,6 +587,27 @@ const word = (english: string): string => FA[english] ?? english;
  * match wins. Each replacement receives the regex's capture groups.
  */
 export const FA_PATTERNS: ReadonlyArray<readonly [RegExp, (...groups: string[]) => string]> = [
+  /* Prompt 24 — the filter check (`filterIssues`, `requireFilters`) and the axis actions. */
+  [/^Choose a value for “(.+)”\.$/, label => `برای «${word(label)}» مقداری انتخاب کنید.`],
+  [/^Only one value for “(.+)”\.$/, label => `«${word(label)}» فقط یک مقدار می‌پذیرد.`],
+  [
+    /^(.+) (?:is not a|are not) “(.+)” term\. Add it in the taxonomy editor above the list first\.$/,
+    (values, label) =>
+      `${values} در «${word(label)}» گزینه نیست. نخست آن را در ویرایشگر فیلترها بالای فهرست اضافه کنید.`,
+  ],
+  [
+    /^“(.+)” is not a filter of this record\. Add it in the filter editor above the list first\.$/,
+    key =>
+      `«${key}» فیلتری از این رکورد نیست. نخست آن را در ویرایشگر فیلترها بالای فهرست اضافه کنید.`,
+  ],
+  [
+    /^“(.+)” is already a filter of this subject\.$/,
+    key => `«${key}» از قبل یک فیلتر این بخش است.`,
+  ],
+  [
+    /^“(.+)” is not a term axis of this subject\.$/,
+    key => `«${key}» محوری با گزینه در این بخش نیست.`,
+  ],
   [
     /^Add the (.+) in Persian too\. It is no longer copied from the English list on save, so leaving this empty publishes a Persian page without it\.$/,
     subject =>

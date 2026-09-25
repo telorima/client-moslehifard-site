@@ -1,40 +1,37 @@
 // src/modules/dashboard/lib/project-list.ts
 /**
- * Search and the four filters for the dashboard's project list. Pure functions over rows —
+ * Search and the axis filters for the dashboard's project list. Pure functions over rows —
  * no React, no router, no database — so the whole thing is unit-testable in milliseconds.
  *
- * ─── WHY THIS IS NOT `modules/projects/lib/filters.ts` ────────────────────────────
- * The public list and this one filter the same table on the same four axes, and they are
+ * ─── WHY THIS IS NOT `common/utils/filters.ts` ────────────────────────────────────
+ * The public rails and this list filter the same records on the same axes, and they are
  * genuinely different functions rather than a missed opportunity to share:
  *
- *  - The public rail filters a `Project` — one locale, already collapsed. This filters a
+ *  - The public rail filters a summary — one locale, already collapsed. This filters a
  *    `ProjectRow`, bilingual, because the dashboard has to find a record by its PERSIAN
- *    title as readily as its English one. Searching only the collapsed locale would make
- *    half the archive unfindable in a tool whose entire job is finding a record to edit.
- *  - The public rail counts options excluding their own axis, so the number beside an option
- *    answers "how many would I get if I picked this" (`legacy/js/ui/panel.js:715`). A
- *    dashboard list wants the plain count of what is on screen.
+ *    title as readily as its English one.
+ *  - The public rail counts options excluding their own axis. A dashboard list wants the
+ *    plain count of what is on screen.
  *  - There is no free-text search on the public site at all.
  *
- * The cross-module import is banned anyway, and the honest reading of that ban is that it is
- * asking the right question here: what these two share is a table, not a behaviour. Sharing
- * the behaviour would mean a function with a locale mode and a counting mode.
+ * What they DO share is the axis match itself — `multi` with `includes`, `single` and `year`
+ * with equality — and that is reused from `common/utils/filters` (`matchesFilters`) rather
+ * than written twice.
  *
- * `type` MATCHES WITH `includes`, NOT EQUALITY — the one rule that IS carried across
- * verbatim, because a project carries more than one type and equality silently drops every
- * multi-type project from every type filter. Prompt 4 pinned that with a test on the public
- * side; it is pinned again here.
+ * ─── AXIS-DRIVEN SINCE PROMPT 24 ──────────────────────────────────────────────────
+ * It was `PROJECT_FILTER_KEYS = ['type', 'status', 'scale', 'year']` over four columns. The
+ * axes are rows now and the values are in `filters`, so every function takes the subject's
+ * axes, and a filter the owner adds is a select on this list as soon as it exists.
  */
 import type { ProjectRow } from '@/common/schemas/project';
-
-export const PROJECT_FILTER_KEYS = ['type', 'status', 'scale', 'year'] as const;
-
-export type ProjectFilterKey = (typeof PROJECT_FILTER_KEYS)[number];
+import type { FilterAxisSpec } from '@/common/schemas/filter-axis';
+import { matchesFilters, type FilterSelection } from '@/common/utils/filters';
 
 export interface ProjectListQuery {
   /** Free text, matched against slug and both locales' titles. */
   search: string;
-  filters: Record<ProjectFilterKey, string | null>;
+  /** One selected value per axis key, in axis order; absent = any. */
+  filters: FilterSelection;
 }
 
 /** What the URL carries. Next hands a repeated parameter as an array; only the first counts. */
@@ -47,25 +44,23 @@ const first = (value: string | string[] | undefined): string | null => {
 };
 
 /**
- * Read a query out of search parameters.
+ * Read a query out of search parameters — `q`, then one parameter per axis KEY.
  *
  * Nothing is validated against the taxonomy here, deliberately. A filter value that matches
  * no row yields an empty list, which is the honest answer and is visibly a filter problem;
  * silently dropping an unrecognized value would show the FULL list and look like the filter
- * was ignored. The options themselves are derived from the rows that exist
- * (`projectListFacets`), so an unreachable value can only come from a hand-edited URL or a
- * stale bookmark.
+ * was ignored.
  */
-export function parseProjectListQuery(params: RawSearchParams): ProjectListQuery {
-  return {
-    search: first(params.q) ?? '',
-    filters: {
-      type: first(params.type),
-      status: first(params.status),
-      scale: first(params.scale),
-      year: first(params.year),
-    },
-  };
+export function parseProjectListQuery(
+  params: RawSearchParams,
+  axes: readonly FilterAxisSpec[],
+): ProjectListQuery {
+  const filters: FilterSelection = {};
+  for (const axis of axes) {
+    const value = first(params[axis.key]);
+    if (value !== null) filters[axis.key] = value;
+  }
+  return { search: first(params.q) ?? '', filters };
 }
 
 /**
@@ -86,57 +81,56 @@ function matchesSearch(row: ProjectRow, search: string): boolean {
   );
 }
 
-export function matchesProjectFilters(row: ProjectRow, query: ProjectListQuery): boolean {
-  const { type, status, scale, year } = query.filters;
-  // `includes`, not `===`. See the header.
-  if (type !== null && !row.types.includes(type)) return false;
-  if (status !== null && row.status !== status) return false;
-  if (scale !== null && row.scale !== scale) return false;
-  if (year !== null && String(row.year) !== year) return false;
-  return matchesSearch(row, query.search);
+export function matchesProjectFilters(
+  row: ProjectRow,
+  query: ProjectListQuery,
+  axes: readonly FilterAxisSpec[],
+): boolean {
+  // `includes` on a multi axis, not `===` — see `common/utils/filters`.
+  return matchesFilters(row, query.filters, axes) && matchesSearch(row, query.search);
 }
 
 export function filterProjectRows(
   rows: readonly ProjectRow[],
   query: ProjectListQuery,
+  axes: readonly FilterAxisSpec[],
 ): ProjectRow[] {
-  return rows.filter(row => matchesProjectFilters(row, query));
+  return rows.filter(row => matchesProjectFilters(row, query, axes));
 }
 
 export function hasAnyProjectFilter(query: ProjectListQuery): boolean {
-  return query.search !== '' || PROJECT_FILTER_KEYS.some(key => query.filters[key] !== null);
+  return query.search !== '' || Object.keys(query.filters).length > 0;
 }
 
 /**
- * The four option lists, DERIVED from the rows that exist rather than hardcoded.
+ * The option list per axis, DERIVED from the rows that exist rather than hardcoded — the rule
+ * `getProjectFilters` follows on the public side: a hardcoded list offers a filter matching
+ * nothing, and hides a record the first time somebody introduces a value nobody listed.
  *
- * Same rule as `getProjectFilters` on the public side, and for the same reason: a hardcoded
- * list goes stale in both directions — it offers a filter matching nothing the first time a
- * category empties, and hides a project the first time somebody introduces a value nobody
- * listed. In a dashboard the second failure is worse, because the record that cannot be
- * filtered to is a record that cannot be found to be fixed.
- *
- * Order is NOT the canonical enum order here, unlike the public rail. These are `<select>`
- * options in an admin tool, so they are sorted the way a person scans a dropdown: years
- * newest-first, everything else alphabetically.
+ * Sorted the way a person scans a dropdown: a year newest-first, everything else
+ * alphabetically.
  */
-export function projectListFacets(rows: readonly ProjectRow[]): Record<ProjectFilterKey, string[]> {
-  const distinct = (values: readonly string[]) => [...new Set(values)].sort();
-  return {
-    type: distinct(rows.flatMap(row => row.types)),
-    status: distinct(rows.map(row => row.status)),
-    scale: distinct(rows.map(row => row.scale)),
-    year: [...new Set(rows.map(row => row.year))].sort((a, b) => b - a).map(String),
-  };
+export function projectListFacets(
+  rows: readonly ProjectRow[],
+  axes: readonly FilterAxisSpec[],
+): Record<string, string[]> {
+  const facets: Record<string, string[]> = {};
+  for (const axis of axes) {
+    const values = [...new Set(rows.flatMap(row => row.filters[axis.key] ?? []))];
+    facets[axis.key] =
+      axis.kind === 'year' ? values.sort((a, b) => Number(b) - Number(a)) : values.sort();
+  }
+  return facets;
 }
 
 /**
  * Build a list URL from a query plus a sort, dropping every empty parameter.
  *
- * Dropping them matters more than it looks: a URL carrying `?q=&type=&status=&scale=&year=`
- * is a different string from the bare path, so the "no filters" state would have two
- * spellings — and the two would cache separately, read differently in a bookmark, and make
- * `hasAnyProjectFilter` disagree with what the address bar shows.
+ * Dropping them matters more than it looks: a URL carrying `?q=&type=` is a different string
+ * from the bare path, so the "no filters" state would have two spellings — and the two would
+ * cache separately, read differently in a bookmark, and make `hasAnyProjectFilter` disagree
+ * with what the address bar shows. Filters are written in the query's order, which is axis
+ * order (`parseProjectListQuery` builds it that way).
  */
 export function projectListHref(
   base: string,
@@ -145,10 +139,7 @@ export function projectListHref(
 ): string {
   const params = new URLSearchParams();
   if (query.search !== '') params.set('q', query.search);
-  for (const key of PROJECT_FILTER_KEYS) {
-    const value = query.filters[key];
-    if (value !== null) params.set(key, value);
-  }
+  for (const [key, value] of Object.entries(query.filters)) params.set(key, value);
   if (sort?.key) {
     params.set('sort', sort.key);
     // `asc` is the default, so it is never written — one fewer parameter in every link, and

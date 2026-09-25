@@ -116,6 +116,16 @@ export async function createTaxonomyTermAction(
   const result = await toActionResult(() => createTaxonomyTerm({ ...parsed.data, visible: true }));
   if (!result.ok) return result;
 
+  if (result.data.status === 'no-axis') {
+    // The axis is a row since prompt 24: this subject has no axis with that key, or it is a
+    // `year` axis, whose values are not terms.
+    return {
+      ok: false,
+      status: 422,
+      body: { axis: [`“${parsed.data.axis}” is not a term axis of this subject.`] },
+    };
+  }
+
   if (result.data.status === 'duplicate') {
     // Named on `value`, so `RecordForm` binds it to the input that caused it rather than
     // dropping it into the form-level region.

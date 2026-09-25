@@ -1,7 +1,7 @@
 // @vitest-environment node
 /**
- * Search, the four filters, the derived facets and the sort — pure functions, no React, no
- * router, no database.
+ * Search, the axis filters (four fixed ones until prompt 24), the derived facets and the
+ * sort — pure functions, no React, no router, no database.
  *
  * The two rules worth pinning are the ones that fail SILENTLY. A `type` filter written with
  * equality still returns rows, just never the multi-type ones; a search that skips the
@@ -11,6 +11,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { ProjectRow } from '@/common/schemas/project';
+import type { FilterAxisSpec } from '@/common/schemas/filter-axis';
 import {
   filterProjectRows,
   hasAnyProjectFilter,
@@ -20,15 +21,35 @@ import {
 } from '../lib/project-list';
 import { parseSortState, sortRows, type RecordTableColumn } from '../components/RecordTable';
 
-const row = (overrides: Partial<ProjectRow>): ProjectRow =>
-  ({
+/** The project axes migration 0008 seeds, plus one the owner added. */
+const AXES: FilterAxisSpec[] = [
+  { key: 'type', kind: 'multi' },
+  { key: 'status', kind: 'single' },
+  { key: 'scale', kind: 'single' },
+  { key: 'year', kind: 'year' },
+  { key: 'region', kind: 'single' },
+];
+
+/** A row, its filter values given the way the test reads best. */
+const row = (
+  overrides: Partial<ProjectRow> & {
+    types?: string[];
+    status?: string;
+    scale?: string;
+    year?: number;
+  } = {},
+): ProjectRow => {
+  const {
+    types = ['Residential'],
+    status = 'Completed',
+    scale = 'Medium',
+    year = 2021,
+    ...rest
+  } = overrides;
+  return {
     id: 1,
     slug: 'a-house',
-    types: ['Residential'],
-    status: 'Completed',
-    scale: 'Medium',
-    year: 2021,
-    area: '',
+    filters: { type: types, status: [status], scale: [scale], year: [String(year)] },
     sortOrder: 0,
     titleEn: 'A House',
     titleFa: 'یک خانه',
@@ -36,14 +57,11 @@ const row = (overrides: Partial<ProjectRow>): ProjectRow =>
     blurbFa: '',
     descriptionEn: '',
     descriptionFa: '',
-    locationEn: '',
-    locationFa: '',
-    clientEn: '',
-    clientFa: '',
     createdAt: new Date('2024-01-01'),
     updatedAt: new Date('2024-01-01'),
-    ...overrides,
-  }) as ProjectRow;
+    ...rest,
+  } as ProjectRow;
+};
 
 const ROWS: ProjectRow[] = [
   row({
@@ -83,7 +101,7 @@ const ROWS: ProjectRow[] = [
 
 const query = (overrides: Partial<ReturnType<typeof parseProjectListQuery>> = {}) => ({
   search: '',
-  filters: { type: null, status: null, scale: null, year: null },
+  filters: {},
   ...overrides,
 });
 
@@ -91,19 +109,13 @@ describe('the type filter', () => {
   it('MATCHES WITH `includes`, so a multi-type project is not silently dropped', () => {
     // Written as equality this returns only `niavaran-office`'s single-type kin and drops
     // both multi-type projects from a filter they genuinely belong in. Nothing errors.
-    const matched = filterProjectRows(
-      ROWS,
-      query({ filters: { type: 'Residential', status: null, scale: null, year: null } }),
-    );
+    const matched = filterProjectRows(ROWS, query({ filters: { type: 'Residential' } }), AXES);
 
     expect(matched.map(r => r.slug)).toEqual(['qeytarieh-08-residence', 'darband-villa']);
   });
 
   it('matches a secondary type as readily as a primary one', () => {
-    const matched = filterProjectRows(
-      ROWS,
-      query({ filters: { type: 'Interior Design', status: null, scale: null, year: null } }),
-    );
+    const matched = filterProjectRows(ROWS, query({ filters: { type: 'Interior Design' } }), AXES);
     expect(matched.map(r => r.slug)).toEqual(['qeytarieh-08-residence']);
   });
 });
@@ -112,21 +124,21 @@ describe('search', () => {
   it('finds a record by its PERSIAN title', () => {
     // The reason this list reads `ProjectRow` rather than a locale-collapsed `Project`.
     // Searching only the English column makes half the archive unfindable.
-    const matched = filterProjectRows(ROWS, query({ search: 'نیاوران' }));
+    const matched = filterProjectRows(ROWS, query({ search: 'نیاوران' }), AXES);
     expect(matched.map(r => r.slug)).toEqual(['niavaran-office']);
   });
 
   it('finds a record by English title, case-insensitively, and by slug', () => {
-    expect(filterProjectRows(ROWS, query({ search: 'QEYTARIEH' })).map(r => r.slug)).toEqual([
+    expect(filterProjectRows(ROWS, query({ search: 'QEYTARIEH' }), AXES).map(r => r.slug)).toEqual([
       'qeytarieh-08-residence',
     ]);
-    expect(filterProjectRows(ROWS, query({ search: 'darband-v' })).map(r => r.slug)).toEqual([
+    expect(filterProjectRows(ROWS, query({ search: 'darband-v' }), AXES).map(r => r.slug)).toEqual([
       'darband-villa',
     ]);
   });
 
   it('returns everything for an empty search rather than nothing', () => {
-    expect(filterProjectRows(ROWS, query({ search: '' }))).toHaveLength(3);
+    expect(filterProjectRows(ROWS, query({ search: '' }), AXES)).toHaveLength(3);
   });
 
   it('combines with a filter rather than replacing it', () => {
@@ -134,8 +146,9 @@ describe('search', () => {
       ROWS,
       query({
         search: 'villa',
-        filters: { type: 'Residential', status: null, scale: null, year: null },
+        filters: { type: 'Residential' },
       }),
+      AXES,
     );
     expect(matched.map(r => r.slug)).toEqual(['darband-villa']);
   });
@@ -143,28 +156,39 @@ describe('search', () => {
 
 describe('parseProjectListQuery', () => {
   it('takes the first value of a repeated parameter and trims blanks to null', () => {
-    const parsed = parseProjectListQuery({ q: ' house ', type: ['Villa', 'Office'], status: '  ' });
+    const parsed = parseProjectListQuery(
+      { q: ' house ', type: ['Villa', 'Office'], status: '  ', nonsense: 'x' },
+      AXES,
+    );
     expect(parsed.search).toBe('house');
     expect(parsed.filters.type).toBe('Villa');
     // A blank parameter is "no filter", not "filter on the empty string" — otherwise a URL
     // with `?status=` matches nothing and looks like a broken page.
-    expect(parsed.filters.status).toBeNull();
+    expect(parsed.filters).not.toHaveProperty('status');
+    // A parameter that names no axis is not a filter.
+    expect(parsed.filters).not.toHaveProperty('nonsense');
   });
 
   it('reports whether anything is actually filtering', () => {
     expect(hasAnyProjectFilter(query())).toBe(false);
     expect(hasAnyProjectFilter(query({ search: 'x' }))).toBe(true);
-    expect(
-      hasAnyProjectFilter(
-        query({ filters: { type: 'Villa', status: null, scale: null, year: null } }),
-      ),
-    ).toBe(true);
+    expect(hasAnyProjectFilter(query({ filters: { type: 'Villa' } }))).toBe(true);
+  });
+});
+
+describe('an axis the owner added (prompt 24)', () => {
+  it('filters on it as soon as it exists, by its key', () => {
+    const rows = [row({ id: 1, slug: 'a' }), { ...row({ id: 2, slug: 'b' }) }];
+    rows[1]!.filters.region = ['north'];
+    const matched = filterProjectRows(rows, query({ filters: { region: 'north' } }), AXES);
+    expect(matched.map(r => r.slug)).toEqual(['b']);
+    expect(projectListFacets(rows, AXES).region).toEqual(['north']);
   });
 });
 
 describe('projectListFacets', () => {
   it('derives the options from the rows that exist, flattening multi-valued types', () => {
-    const facets = projectListFacets(ROWS);
+    const facets = projectListFacets(ROWS, AXES);
     expect(facets.type).toEqual(['Interior Design', 'Office', 'Residential', 'Villa']);
     expect(facets.status).toEqual(['Completed', 'Concept', 'Under Construction']);
     // Newest first — a year list is scanned from the top.
@@ -172,7 +196,7 @@ describe('projectListFacets', () => {
   });
 
   it('offers no options at all for an empty table, rather than a stale hardcoded list', () => {
-    const facets = projectListFacets([]);
+    const facets = projectListFacets([], AXES);
     expect(facets.type).toEqual([]);
     expect(facets.year).toEqual([]);
   });
@@ -197,7 +221,7 @@ describe('projectListHref', () => {
   it('carries the search and the filters alongside the sort', () => {
     const href = projectListHref(
       '/dashboard/projects',
-      query({ search: 'house', filters: { type: 'Villa', status: null, scale: null, year: null } }),
+      query({ search: 'house', filters: { type: 'Villa' } }),
       { key: 'title', direction: 'asc' },
     );
     expect(href).toBe('/dashboard/projects?q=house&type=Villa&sort=title');
@@ -205,9 +229,11 @@ describe('projectListHref', () => {
 });
 
 describe('sortRows', () => {
+  /** The year of a row, from its `year` axis value (prompt 24). */
+  const yearOf = (r: ProjectRow) => Number(r.filters.year?.[0] ?? 0);
   const columns: RecordTableColumn<ProjectRow>[] = [
     { key: 'title', header: 'Title', cell: () => null, sortValue: r => r.titleEn },
-    { key: 'year', header: 'Year', cell: () => null, sortValue: r => r.year },
+    { key: 'year', header: 'Year', cell: () => null, sortValue: yearOf },
     { key: 'types', header: 'Types', cell: () => null },
   ];
 
@@ -219,10 +245,10 @@ describe('sortRows', () => {
   });
 
   it('sorts numbers numerically, in both directions', () => {
-    expect(sortRows(ROWS, columns, { key: 'year', direction: 'asc' }).map(r => r.year)).toEqual([
+    expect(sortRows(ROWS, columns, { key: 'year', direction: 'asc' }).map(yearOf)).toEqual([
       2019, 2021, 2023,
     ]);
-    expect(sortRows(ROWS, columns, { key: 'year', direction: 'desc' }).map(r => r.year)).toEqual([
+    expect(sortRows(ROWS, columns, { key: 'year', direction: 'desc' }).map(yearOf)).toEqual([
       2023, 2021, 2019,
     ]);
   });
@@ -254,7 +280,7 @@ describe('sortRows', () => {
 
 describe('parseSortState', () => {
   const columns: RecordTableColumn<ProjectRow>[] = [
-    { key: 'year', header: 'Year', cell: () => null, sortValue: r => r.year },
+    { key: 'year', header: 'Year', cell: () => null, sortValue: r => r.filters.year?.[0] ?? '' },
     { key: 'types', header: 'Types', cell: () => null },
   ];
 

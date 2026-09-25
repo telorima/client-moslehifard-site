@@ -5,8 +5,10 @@
  */
 import Link from 'next/link';
 import type { MediaRow } from '@/common/schemas/media';
+import type { FilterAxisRow } from '@/common/schemas/filter-axis';
 import type { TaxonomyTermRow } from '@/common/schemas/taxonomy';
 import type { TaxonomyUsage } from '@/common/services/taxonomy-service';
+import type { FilterAxisUsage } from '@/common/services/filter-axis-service';
 import { Button } from '@/common/components/ds';
 import {
   parseSortState,
@@ -18,24 +20,36 @@ import {
 import { moveMediaAction } from '../actions/media-actions';
 import { MediaRowActions } from './MediaRowActions';
 import { TaxonomyEditor } from './TaxonomyEditor';
+import { filterColumns } from './FilterColumns';
 import type { DashboardIntl } from '../i18n/translate';
-import { termLabel } from '../lib/taxonomy-options';
 
 const LIST_PATH = '/dashboard/media';
 
 export interface MediaListScreenProps {
   rows: readonly MediaRow[];
   searchParams: Record<string, string | string[] | undefined>;
+  /** Every axis of this subject (prompt 24): the editor's and the columns'. */
+  axes: readonly FilterAxisRow[];
   /** Every taxonomy term for this subject, for the editor above the list. */
   terms: readonly TaxonomyTermRow[];
   /** How many records use each value, per axis. */
   usage: TaxonomyUsage;
+  /** How many records carry any value, per axis. */
+  axisUsage: FilterAxisUsage;
   intl: DashboardIntl;
 }
 
-export function MediaListScreen({ rows, searchParams, terms, usage, intl }: MediaListScreenProps) {
+export function MediaListScreen({
+  rows,
+  searchParams,
+  axes,
+  terms,
+  usage,
+  axisUsage,
+  intl,
+}: MediaListScreenProps) {
   const { tr } = intl;
-  const columns = buildColumns(intl, terms);
+  const columns = buildColumns(intl, axes, terms);
   const sort = parseSortState(
     columns,
     typeof searchParams.sort === 'string' ? searchParams.sort : undefined,
@@ -79,7 +93,13 @@ export function MediaListScreen({ rows, searchParams, terms, usage, intl }: Medi
       </header>
 
       {/* The term editor, above the list and collapsed — see `ProjectListScreen`. */}
-      <TaxonomyEditor subject="media" terms={terms} usage={usage} />
+      <TaxonomyEditor
+        subject="media"
+        axes={axes}
+        terms={terms}
+        usage={usage}
+        axisUsage={axisUsage}
+      />
 
       <RecordTable
         columns={columns}
@@ -104,9 +124,10 @@ export function MediaListScreen({ rows, searchParams, terms, usage, intl }: Medi
 
 function buildColumns(
   intl: DashboardIntl,
+  axes: readonly FilterAxisRow[],
   terms: readonly TaxonomyTermRow[],
 ): RecordTableColumn<MediaRow>[] {
-  const { tr, isRTL, num } = intl;
+  const { tr, isRTL } = intl;
   return [
     {
       key: 'title',
@@ -138,27 +159,12 @@ function buildColumns(
         <span className="font-mono text-fs-xs tracking-flat-kavan text-t-lo">{row.slug}</span>
       ),
     },
-    {
-      key: 'type',
-      header: tr('Type'),
-      sortValue: row => row.type,
-      cell: row => (
-        <span className="text-fs-xs tracking-tight-kavan text-t-md uppercase">
-          {termLabel(terms, 'type', row.type, intl)}
-        </span>
-      ),
-    },
+    // One column per visible axis, in axis order (prompt 24) — see `filterColumns`.
+    ...filterColumns<MediaRow>(axes, terms, intl),
     {
       key: 'project',
       header: tr('Project'),
       cell: row => <span className="font-mono text-fs-xs text-t-lo">{row.projectSlug ?? '—'}</span>,
-    },
-    {
-      key: 'year',
-      header: tr('Year'),
-      align: 'end',
-      sortValue: row => row.year,
-      cell: row => <span className="text-fs-xs text-t-md">{num(row.year)}</span>,
     },
     {
       key: 'order',

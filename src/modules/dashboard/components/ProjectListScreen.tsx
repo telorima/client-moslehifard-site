@@ -23,8 +23,10 @@
  */
 import Link from 'next/link';
 import type { ProjectRow } from '@/common/schemas/project';
+import type { FilterAxisRow } from '@/common/schemas/filter-axis';
 import type { TaxonomyTermRow } from '@/common/schemas/taxonomy';
 import type { TaxonomyUsage } from '@/common/services/taxonomy-service';
+import type { FilterAxisUsage } from '@/common/services/filter-axis-service';
 import { Button } from '@/common/components/ds';
 import {
   filterProjectRows,
@@ -45,33 +47,39 @@ import { moveProjectAction } from '../actions/project-actions';
 import { ProjectListFilters } from './ProjectListFilters';
 import { TaxonomyEditor } from './TaxonomyEditor';
 import { ProjectRowActions } from './ProjectRowActions';
+import { filterColumns } from './FilterColumns';
 import type { DashboardIntl } from '../i18n/translate';
-import { termLabel } from '../lib/taxonomy-options';
 
 const LIST_PATH = '/dashboard/projects';
 
 export interface ProjectListScreenProps {
   rows: readonly ProjectRow[];
   searchParams: RawSearchParams;
+  /** Every axis of this subject (prompt 24): the editor's, the columns' and the filters'. */
+  axes: readonly FilterAxisRow[];
   /** Every taxonomy term for this subject, for the editor above the list. */
   terms: readonly TaxonomyTermRow[];
   /** How many records use each value, per axis. */
   usage: TaxonomyUsage;
+  /** How many records carry any value, per axis. */
+  axisUsage: FilterAxisUsage;
   intl: DashboardIntl;
 }
 
 export function ProjectListScreen({
   rows,
   searchParams,
+  axes,
   terms,
   usage,
+  axisUsage,
   intl,
 }: ProjectListScreenProps) {
   const { tr } = intl;
-  const query = parseProjectListQuery(searchParams);
-  const filtered = filterProjectRows(rows, query);
+  const query = parseProjectListQuery(searchParams, axes);
+  const filtered = filterProjectRows(rows, query, axes);
 
-  const columns = buildColumns(intl, terms);
+  const columns = buildColumns(intl, axes, terms);
   const sort = parseSortState(
     columns,
     typeof searchParams.sort === 'string' ? searchParams.sort : undefined,
@@ -111,12 +119,19 @@ export function ProjectListScreen({
         it visible — the count beside each term is counted from the very rows in the table
         below, and "can I delete this?" is answerable without leaving the screen.
       */}
-      <TaxonomyEditor subject="project" terms={terms} usage={usage} />
+      <TaxonomyEditor
+        subject="project"
+        axes={axes}
+        terms={terms}
+        usage={usage}
+        axisUsage={axisUsage}
+      />
 
       <ProjectListFilters
         action={LIST_PATH}
         query={query}
-        facets={projectListFacets(rows)}
+        axes={axes}
+        facets={projectListFacets(rows, axes)}
         sort={sort}
         matched={filtered.length}
         total={rows.length}
@@ -157,9 +172,10 @@ export function ProjectListScreen({
  */
 function buildColumns(
   intl: DashboardIntl,
+  axes: readonly FilterAxisRow[],
   terms: readonly TaxonomyTermRow[],
 ): RecordTableColumn<ProjectRow>[] {
-  const { tr, isRTL, num, list } = intl;
+  const { tr, isRTL } = intl;
   return [
     {
       key: 'title',
@@ -197,34 +213,8 @@ function buildColumns(
         <span className="font-mono text-fs-xs tracking-flat-kavan text-t-lo">{row.slug}</span>
       ),
     },
-    {
-      key: 'year',
-      header: tr('Year'),
-      align: 'end',
-      sortValue: row => row.year,
-      cell: row => <span className="text-fs-xs text-t-md">{num(row.year)}</span>,
-    },
-    {
-      key: 'status',
-      header: tr('Status'),
-      sortValue: row => row.status,
-      cell: row => (
-        <span className="text-fs-xs tracking-tight-kavan text-t-md uppercase">
-          {termLabel(terms, 'status', row.status, intl)}
-        </span>
-      ),
-    },
-    {
-      key: 'types',
-      header: tr('Types'),
-      // Not sortable: a project carries several types, so there is no single value to order
-      // by, and joining them into a string would sort by whichever happened to be first.
-      cell: row => (
-        <span className="text-fs-xs text-t-lo">
-          {list(row.types.map(type => termLabel(terms, 'type', type, intl)))}
-        </span>
-      ),
-    },
+    // One column per visible axis, in axis order (prompt 24) — see `filterColumns`.
+    ...filterColumns<ProjectRow>(axes, terms, intl),
     {
       key: 'order',
       header: tr('Order'),

@@ -3,6 +3,7 @@
 import type { Metadata } from 'next';
 import { listDesignWorkRows } from '@/common/services/design-work-service';
 import { getTaxonomyUsage, listTaxonomyRows } from '@/common/services/taxonomy-service';
+import { getFilterAxisUsage, listFilterAxisRows } from '@/common/services/filter-axis-service';
 import {
   DesignWorkListScreen,
   getDashboardIntl,
@@ -19,18 +20,22 @@ type PageProps = { searchParams: Promise<Record<string, string | string[] | unde
 export default async function DashboardDesignPage({ searchParams }: PageProps) {
   await requireDashboardSession();
 
-  const [rows, terms, usage, params] = await Promise.all([
+  const [rows, axes, terms, usage, axisUsage, params] = await Promise.all([
     listDesignWorkRows(),
+    listFilterAxisRows('design'),
     listTaxonomyRows('design'),
     getTaxonomyUsage('design'),
+    getFilterAxisUsage('design'),
     searchParams,
   ]);
   return (
     <DesignWorkListScreen
       rows={rows}
       searchParams={params}
+      axes={axes}
       terms={terms}
       usage={usage}
+      axisUsage={axisUsage}
       intl={await getDashboardIntl()}
     />
   );

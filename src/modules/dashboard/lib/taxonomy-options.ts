@@ -13,7 +13,7 @@
  * surface in this app. `common/utils/taxonomy.ts` holds the copy-free half, which the public
  * rails share.
  */
-import type { TaxonomyAxis, TaxonomyTermRow, TermOption } from '@/common/schemas/taxonomy';
+import type { TaxonomyTermRow, TermOption } from '@/common/schemas/taxonomy';
 import { createDashboardIntl, type DashboardIntl } from '../i18n/translate';
 
 const ENGLISH = createDashboardIntl('en');
@@ -34,7 +34,8 @@ const ENGLISH = createDashboardIntl('en');
  */
 export function axisOptions(
   terms: readonly TaxonomyTermRow[],
-  axis: TaxonomyAxis,
+  /** An axis KEY — `type`, `status`, or one the owner added (prompt 24). */
+  axis: string,
   { isRTL, tr }: DashboardIntl = ENGLISH,
 ): TermOption[] {
   return terms
@@ -70,7 +71,8 @@ export function toControlOptions(
  */
 export function termLabel(
   terms: readonly TaxonomyTermRow[],
-  axis: TaxonomyAxis,
+  /** An axis KEY — `type`, `status`, or one the owner added (prompt 24). */
+  axis: string,
   value: string,
   { isRTL }: DashboardIntl = ENGLISH,
 ): string {

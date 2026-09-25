@@ -219,6 +219,13 @@ export {
   updateTaxonomyTermAction,
 } from './actions/taxonomy-actions';
 export {
+  createFilterAxisAction,
+  deleteFilterAxisAction,
+  moveFilterAxisAction,
+  setFilterAxisVisibilityAction,
+  updateFilterAxisAction,
+} from './actions/filter-axis-actions';
+export {
   createFactLabelAction,
   deleteFactLabelAction,
   moveFactLabelAction,
@@ -244,6 +251,7 @@ export {
 export {
   apiCreateProject,
   apiListFactLabels,
+  apiListFilterAxes,
   apiListProjects,
   apiListTaxonomy,
   apiLogin,
@@ -256,8 +264,6 @@ export {
   parseProjectListQuery,
   projectListFacets,
   projectListHref,
-  PROJECT_FILTER_KEYS,
-  type ProjectFilterKey,
   type ProjectListQuery,
   type RawSearchParams,
 } from './lib/project-list';
