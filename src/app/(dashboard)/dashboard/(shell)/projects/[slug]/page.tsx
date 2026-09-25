@@ -19,6 +19,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getProjectRow } from '@/common/services/project-service';
 import { listTaxonomyRows } from '@/common/services/taxonomy-service';
+import { listFilterAxisRows } from '@/common/services/filter-axis-service';
 import { listFactLabelRows } from '@/common/services/fact-label-service';
 import { getDashboardIntl, ProjectForm, requireDashboardSession } from '@/modules/dashboard';
 
@@ -37,12 +38,13 @@ export default async function EditProjectPage({ params }: PageProps) {
   await requireDashboardSession();
 
   const { slug } = await params;
-  const [project, terms, factLabels] = await Promise.all([
+  const [project, axes, terms, factLabels] = await Promise.all([
     getProjectRow(slug),
+    listFilterAxisRows('project'),
     listTaxonomyRows('project'),
     listFactLabelRows(),
   ]);
   if (!project) notFound();
 
-  return <ProjectForm project={project} terms={terms} factLabels={factLabels} />;
+  return <ProjectForm project={project} axes={axes} terms={terms} factLabels={factLabels} />;
 }

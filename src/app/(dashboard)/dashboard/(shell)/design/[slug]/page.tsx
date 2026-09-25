@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getDesignWorkRow } from '@/common/services/design-work-service';
 import { listTaxonomyRows } from '@/common/services/taxonomy-service';
+import { listFilterAxisRows } from '@/common/services/filter-axis-service';
 import { listFactLabelRows } from '@/common/services/fact-label-service';
 import { DesignWorkForm, getDashboardIntl, requireDashboardSession } from '@/modules/dashboard';
 
@@ -22,12 +23,15 @@ export default async function EditDesignWorkPage({ params }: PageProps) {
   await requireDashboardSession();
 
   const { slug } = await params;
-  const [designWork, terms, factLabels] = await Promise.all([
+  const [designWork, axes, terms, factLabels] = await Promise.all([
     getDesignWorkRow(slug),
+    listFilterAxisRows('design'),
     listTaxonomyRows('design'),
     listFactLabelRows(),
   ]);
   if (!designWork) notFound();
 
-  return <DesignWorkForm designWork={designWork} terms={terms} factLabels={factLabels} />;
+  return (
+    <DesignWorkForm designWork={designWork} axes={axes} terms={terms} factLabels={factLabels} />
+  );
 }

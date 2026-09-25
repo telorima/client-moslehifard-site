@@ -3,6 +3,7 @@
 import type { Metadata } from 'next';
 import { listProjectRows } from '@/common/services/project-service';
 import { listTaxonomyRows } from '@/common/services/taxonomy-service';
+import { listFilterAxisRows } from '@/common/services/filter-axis-service';
 import { listFactLabelRows } from '@/common/services/fact-label-service';
 import { getDashboardIntl, MediaForm, requireDashboardSession } from '@/modules/dashboard';
 
@@ -14,10 +15,11 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function NewMediaPage() {
   await requireDashboardSession();
 
-  const [projects, terms, factLabels] = await Promise.all([
+  const [projects, axes, terms, factLabels] = await Promise.all([
     listProjectRows(),
+    listFilterAxisRows('media'),
     listTaxonomyRows('media'),
     listFactLabelRows(),
   ]);
-  return <MediaForm projectOptions={projects} terms={terms} factLabels={factLabels} />;
+  return <MediaForm projectOptions={projects} axes={axes} terms={terms} factLabels={factLabels} />;
 }

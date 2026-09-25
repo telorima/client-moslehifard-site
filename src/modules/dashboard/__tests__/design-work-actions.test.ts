@@ -19,7 +19,7 @@ const moveDesignWork = vi.fn();
 const getDesignWorkRowById = vi.fn();
 
 const readSession = vi.fn();
-const unknownTermErrors = vi.fn();
+const filterIssues = vi.fn();
 const unknownFactLabelErrors = vi.fn();
 
 vi.mock('next/cache', () => ({
@@ -41,11 +41,11 @@ vi.mock('@/common/services/session', () => ({
 
 /**
  * The taxonomy service is mocked like every other service here: this file tests the ACTION's
- * own logic, and reaching the real one would open a database connection. `unknownTermErrors`
- * resolving to `{}` is "every value is a term" — the case the write path takes.
+ * own logic, and reaching the real one would open a database connection. `filterIssues`
+ * (prompt 24) resolving to `[]` is "every key is an axis and every value a term".
  */
 vi.mock('@/common/services/taxonomy-service', () => ({
-  unknownTermErrors: (...args: unknown[]) => unknownTermErrors(...args),
+  filterIssues: (...args: unknown[]) => filterIssues(...args),
 }));
 
 /** The fact-label lookup (prompt 21), mocked for the same reason: it reads a table. */
@@ -60,28 +60,34 @@ const {
   updateDesignWorkAction,
 } = await import('../actions/design-work-actions');
 
+/** The axis values, one `filters` object since prompt 24. */
+const FILTERS = { category: ['Branding'], status: ['Completed'], year: ['2021'] };
+
+/** An axis as `filterIssues` returns it on an issue. */
+const axis = (subject: string, key: string, kind: 'single' | 'multi' | 'year') => ({
+  id: 1,
+  subject,
+  key,
+  labelEn: key,
+  labelFa: key,
+  kind,
+  required: true,
+  sortOrder: 0,
+  visible: true,
+  createdAt: new Date(),
+  updatedAt: new Date(),
+});
+
 const VALID = {
   slug: 'kavan-identity',
-  category: 'Branding',
-  status: 'Completed',
-  year: '2021',
+  filters: FILTERS,
   titleEn: 'Kavan Identity',
   // REQUIRED IN BOTH LANGUAGES since prompt 14, so a valid payload carries both halves.
   titleFa: 'هویت کاوان',
   blurbEn: '',
   blurbFa: '',
-  clientEn: '',
-  clientFa: '',
-  scopeEn: '',
-  scopeFa: '',
-  materialsEn: '',
-  materialsFa: '',
   descriptionEn: '',
   descriptionFa: '',
-  teamEn: [],
-  teamFa: [],
-  factsEn: [],
-  factsFa: [],
   // No photograph — the state of every seeded record, and since prompt 14 the state that
   // renders an empty frame rather than a drawing. `strictObject` requires the keys present.
   coverImage: '',
@@ -95,26 +101,14 @@ const row = (overrides: Partial<DesignWorkRow> = {}): DesignWorkRow =>
   ({
     id: 3,
     slug: 'kavan-identity',
-    category: 'Branding',
-    year: 2021,
-    status: 'Completed',
+    filters: FILTERS,
     sortOrder: 0,
     titleEn: 'Kavan Identity',
     titleFa: 'هویت کاوان',
     blurbEn: '',
     blurbFa: '',
-    clientEn: '',
-    clientFa: '',
-    scopeEn: '',
-    scopeFa: '',
-    materialsEn: '',
-    materialsFa: '',
     descriptionEn: '',
     descriptionFa: '',
-    teamEn: [],
-    teamFa: [],
-    factsEn: [],
-    factsFa: [],
     createdAt: new Date('2024-01-01'),
     updatedAt: new Date('2024-01-01'),
     ...overrides,
@@ -126,7 +120,7 @@ const signedIn = () =>
 beforeEach(() => {
   vi.clearAllMocks();
   // Every value is a declared term unless a test says otherwise.
-  unknownTermErrors.mockResolvedValue({});
+  filterIssues.mockResolvedValue([]);
   unknownFactLabelErrors.mockResolvedValue({});
   signedIn();
   createDesignWork.mockResolvedValue(row());
@@ -174,25 +168,47 @@ describe('validation', () => {
     expect(createDesignWork).not.toHaveBeenCalled();
   });
 
-  it('rejects a category with no term, 422, naming the field, and writes nothing', async () => {
-    // A table lookup since prompt 9, not a `z.enum` — see `media-actions.test.ts`.
-    unknownTermErrors.mockResolvedValue({ category: ['“Ceramics” is not a category term.'] });
+  it('rejects a category with no term, 422 on its select, and writes nothing', async () => {
+    // A table lookup (prompt 9), over every axis of the record since prompt 24.
+    filterIssues.mockResolvedValue([
+      {
+        axis: axis('design', 'category', 'single'),
+        key: 'category',
+        message: '“Ceramics” is not a “Category” term.',
+      },
+    ]);
 
-    const result = await createDesignWorkAction({ ...VALID, category: 'Ceramics' });
+    const result = await createDesignWorkAction({
+      ...VALID,
+      filters: { ...FILTERS, category: ['Ceramics'] },
+    });
 
     if (result.ok) throw new Error('unreachable');
     expect(result.status).toBe(422);
-    expect(result.body).toHaveProperty('category');
+    expect(result.body).toHaveProperty(['filters.category.0']);
     expect(createDesignWork).not.toHaveBeenCalled();
     expect(updateTag).not.toHaveBeenCalled();
   });
 
-  it('asks about both of this subject’s axes', async () => {
+  it('asks about the whole filters object, for this subject', async () => {
     await createDesignWorkAction(VALID);
-    expect(unknownTermErrors).toHaveBeenCalledWith('design', [
-      { field: 'category', axis: 'category', values: ['Branding'] },
-      { field: 'status', axis: 'status', values: ['Completed'] },
-    ]);
+    expect(filterIssues).toHaveBeenCalledWith('design', FILTERS);
+  });
+
+  it('REFUSES the retired fields — client, scope, materials, team, facts, category, year', async () => {
+    for (const retired of [
+      { category: 'Branding' },
+      { year: '2021' },
+      { clientEn: '' },
+      { scopeFa: '' },
+      { materialsEn: '' },
+      { teamEn: [] },
+      { factsFa: [] },
+    ]) {
+      const result = await createDesignWorkAction({ ...VALID, ...retired });
+      expect(result.ok).toBe(false);
+    }
+    expect(createDesignWork).not.toHaveBeenCalled();
   });
 });
 
@@ -213,41 +229,20 @@ describe('the write path', () => {
     expect(createDesignWork).not.toHaveBeenCalled();
   });
 
-  it('REFUSES an English team/facts list beside an empty Persian one', async () => {
-    // `fallbackList` used to duplicate them. Removing it without this would be a new way to
-    // blank a section of `/fa/design/<slug>` in silence, which is the failure this project
-    // has already produced twice — so the save is refused at the Persian field instead.
-    const result = await createDesignWorkAction({
-      ...VALID,
-      teamEn: ['Ada'],
-      teamFa: [],
-      factsEn: [{ k: 'Edition', v: 'One-off' }],
-      factsFa: [],
-    });
-
-    expect(result).toEqual({
-      ok: false,
-      status: 422,
-      body: expect.objectContaining({
-        teamFa: expect.any(Array),
-        factsFa: expect.any(Array),
-      }),
-    });
-    expect(createDesignWork).not.toHaveBeenCalled();
-  });
-
-  it('writes both lists unchanged once the Persian side has rows', async () => {
-    await createDesignWorkAction({
-      ...VALID,
-      teamEn: ['Ada'],
-      teamFa: ['آدا'],
-      factsEn: [{ k: 'Edition', v: 'One-off' }],
-      factsFa: [{ k: 'نسخه', v: 'تک‌نسخه' }],
-    });
+  /*
+   * ~~REFUSES an English team/facts list beside an empty Persian one~~ — the team is a
+   * "Design Team" fact row and the free-text facts are retired since prompt 24, so there is
+   * no list left to refuse; the refusal of the retired keys is in "validation" above.
+   */
+  it('writes the filters and the fact rows through, nothing else', async () => {
+    const credits = [{ labelId: 10, valueEn: 'Ada', valueFa: '' }];
+    await createDesignWorkAction({ ...VALID, credits });
     const [payload] = createDesignWork.mock.calls[0] as [Record<string, unknown>];
 
-    expect(payload.teamFa).toEqual(['آدا']);
-    expect(payload.factsFa).toEqual([{ k: 'نسخه', v: 'تک‌نسخه' }]);
+    expect(payload.filters).toEqual(FILTERS);
+    // One-sided is allowed since prompt 24 (D1).
+    expect(payload.credits).toEqual(credits);
+    expect(payload).not.toHaveProperty('teamEn');
   });
 
   it('creates and purges the collection and the new instance tag', async () => {

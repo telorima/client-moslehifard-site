@@ -13,6 +13,7 @@
  */
 import type { Metadata } from 'next';
 import { listTaxonomyRows } from '@/common/services/taxonomy-service';
+import { listFilterAxisRows } from '@/common/services/filter-axis-service';
 import { listFactLabelRows } from '@/common/services/fact-label-service';
 import { getDashboardIntl, ProjectForm, requireDashboardSession } from '@/modules/dashboard';
 
@@ -29,6 +30,11 @@ export default async function NewProjectPage() {
   // A client form cannot import a `server-only` service, so the route reads the terms (and,
   // since prompt 21, the fact labels) and hands them down. Uncached, so a term or a label
   // added a minute ago is selectable immediately.
-  const [terms, factLabels] = await Promise.all([listTaxonomyRows('project'), listFactLabelRows()]);
-  return <ProjectForm terms={terms} factLabels={factLabels} />;
+  // Since prompt 24 the axes too: the Filters section renders one control per axis.
+  const [axes, terms, factLabels] = await Promise.all([
+    listFilterAxisRows('project'),
+    listTaxonomyRows('project'),
+    listFactLabelRows(),
+  ]);
+  return <ProjectForm axes={axes} terms={terms} factLabels={factLabels} />;
 }

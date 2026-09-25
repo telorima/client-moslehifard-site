@@ -18,7 +18,7 @@ import {
   updateDesignWork,
 } from '@/common/services/design-work-service';
 import { readSession } from '@/common/services/session';
-import { checkTaxonomy } from '../lib/taxonomy-guard';
+import { checkFilters } from '../lib/taxonomy-guard';
 import { checkFactLabels } from '../lib/fact-label-guard';
 import { designWorkSubmissionSchema, toDesignWorkColumns } from '../schemas/design-work-form';
 import { reorderSubmissionSchema } from '../schemas/reorder';
@@ -52,10 +52,7 @@ export async function createDesignWorkAction(
    * 2b. It answers in the same 422 envelope naming the same field, so nothing downstream
    * changed.
    */
-  const invalid = await checkTaxonomy('design', [
-    { field: 'category', axis: 'category', values: [parsed.data.category] },
-    { field: 'status', axis: 'status', values: [parsed.data.status] },
-  ]);
+  const invalid = await checkFilters('design', parsed.data.filters);
   if (invalid) return invalid;
 
   // Every fact row names a real label (prompt 21) — a table lookup, like the taxonomy's.
@@ -87,10 +84,7 @@ export async function updateDesignWorkAction(
    * 2b. It answers in the same 422 envelope naming the same field, so nothing downstream
    * changed.
    */
-  const invalid = await checkTaxonomy('design', [
-    { field: 'category', axis: 'category', values: [parsed.data.category] },
-    { field: 'status', axis: 'status', values: [parsed.data.status] },
-  ]);
+  const invalid = await checkFilters('design', parsed.data.filters);
   if (invalid) return invalid;
 
   // Every fact row names a real label (prompt 21) — a table lookup, like the taxonomy's.

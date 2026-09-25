@@ -8,16 +8,22 @@
  * cannot be read here. The owning ROUTE — a Server Component — calls `listProjectRows()`
  * once and passes the (slug, title) pairs down. See `schemas/media-form.ts` for why the
  * field is a select at all.
+ *
+ * ─── TOP TO BOTTOM (prompt 24) ────────────────────────────────────────────────────
+ * Slug; Filters (kind, year as seeded) and the related project after them; Title, Blurb,
+ * then media's prose — Excerpt and Context (D4: media has no description column, and these
+ * are prose, not facts); Facts; Photographs. ~~Outlet, author and the free-text "Other
+ * facts"~~ are gone from the form: the first two are fact rows since migration 0008.
  */
 'use client';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { zodResolver } from '@hookform/resolvers/zod';
+import type { Path } from 'react-hook-form';
 import { FormInput, FormSelect } from '@/common/components/form';
 import type { TaxonomyTermRow } from '@/common/schemas/taxonomy';
 import type { FactLabelRow } from '@/common/schemas/fact-label';
-import { withCurrentValues } from '@/common/utils/taxonomy';
-import { axisOptions, toControlOptions } from '../lib/taxonomy-options';
+import type { FilterAxisRow } from '@/common/schemas/filter-axis';
 import type { MediaRow } from '@/common/schemas/media';
 import { createMediaAction, deleteMediaAction, updateMediaAction } from '../actions/media-actions';
 import {
@@ -29,21 +35,17 @@ import {
   toMediaFormValues,
   type MediaFormValues,
 } from '../schemas/media-form';
+import { filterFieldName, newFilterFormValues, requireFilters } from '../schemas/filters-form';
 import { RecordForm, RecordFormCancel } from './RecordForm';
 import { LocaleFieldPair } from './LocaleFieldPair';
 import { ImageUploadField } from './ImageUploadField';
 import { GalleryField } from './GalleryField';
 import { CreditRowsField } from './CreditRowsField';
-import { RepeatableGroupField } from './RepeatableGroupField';
+import { FilterAxisFields } from './FilterAxisFields';
 import { DeleteRecordDialog } from './DeleteRecordDialog';
 import { useDashboardIntl } from '../i18n/DashboardIntlProvider';
 
 const LIST_PATH = '/dashboard/media';
-
-const FACT_COLUMNS = [
-  { key: 'k', label: 'Key' },
-  { key: 'v', label: 'Value' },
-] as const;
 
 export interface MediaProjectOption {
   slug: string;
@@ -59,6 +61,8 @@ export interface MediaFormProps {
    * cannot import a `server-only` service. See `ProjectForm` for the full note.
    */
   terms: readonly TaxonomyTermRow[];
+  /** Every media AXIS, hidden ones included, read by the ROUTE (prompt 24). See `ProjectForm`. */
+  axes: readonly FilterAxisRow[];
   /**
    * Every fact label, hidden ones included, read by the ROUTE (prompt 21) — a client form
    * cannot import a `server-only` service. The facts section's selects offer them.
@@ -66,7 +70,7 @@ export interface MediaFormProps {
   factLabels: readonly FactLabelRow[];
 }
 
-export function MediaForm({ media, projectOptions, terms, factLabels }: MediaFormProps) {
+export function MediaForm({ media, projectOptions, terms, axes, factLabels }: MediaFormProps) {
   const router = useRouter();
   const intl = useDashboardIntl();
   const { tr, isRTL } = intl;
@@ -76,15 +80,20 @@ export function MediaForm({ media, projectOptions, terms, factLabels }: MediaFor
     ? (isRTL ? media.titleFa || media.titleEn : media.titleEn) || media.slug
     : '';
 
-  // The record's own value is merged in — see `ProjectForm`.
-  const typeOptions = withCurrentValues(
-    axisOptions(terms, 'type', intl),
-    media ? [media.type] : [],
-  );
-
+  // Filter values carried through, a new record's required axes pre-filled — see `ProjectForm`.
   const defaultValues: MediaFormValues = media
-    ? toMediaFormValues(media)
-    : { ...EMPTY_MEDIA_FORM, type: typeOptions[0]?.value ?? '' };
+    ? toMediaFormValues(media, axes)
+    : {
+        ...EMPTY_MEDIA_FORM,
+        filters: newFilterFormValues(
+          axes,
+          key => terms.find(term => term.axis === key && term.visible)?.value,
+        ),
+      };
+  const fields: Path<MediaFormValues>[] = [
+    ...MEDIA_FORM_FIELDS,
+    ...axes.map(axis => filterFieldName(axis)),
+  ];
 
   const relatedProjectOptions = [
     { value: NO_RELATED_PROJECT, label: tr('— No related project —') },
@@ -106,9 +115,13 @@ export function MediaForm({ media, projectOptions, terms, factLabels }: MediaFor
       </header>
 
       <RecordForm<MediaFormValues, { slug: string }>
-        resolver={zodResolver(mediaFormSchema)}
+        resolver={zodResolver(
+          mediaFormSchema.superRefine(
+            requireFilters(axes, axis => (isRTL && axis.labelFa.trim()) || axis.labelEn),
+          ),
+        )}
         defaultValues={defaultValues}
-        fields={MEDIA_FORM_FIELDS}
+        fields={fields}
         submitLabel={editing ? tr('Save changes') : tr('Create media entry')}
         successMessage={
           editing ? tr('Saved. The public site is already showing it.') : tr('Media entry created.')
@@ -162,20 +175,27 @@ export function MediaForm({ media, projectOptions, terms, factLabels }: MediaFor
               }
               classNames={{ input: 'font-mono' }}
             />
-            <FormInput<MediaFormValues>
-              name="year"
-              dir="ltr"
-              label={tr('Year')}
-              type="number"
-              inputMode="numeric"
-              required
-            />
-            <FormSelect<MediaFormValues>
-              name="type"
-              label={tr('Type')}
-              options={toControlOptions(typeOptions, intl)}
-              required
-            />
+          </div>
+        </section>
+
+        <section className="flex flex-col gap-5 border-t border-rule pt-8">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">{tr('Filters')}</h2>
+            <p className="text-fs-xs tracking-flat-kavan text-t-xlo">
+              {tr(
+                'One per filter of the public rail, in its order. They also head the facts table on the public page. The filters and their options are edited in the filter editor above the list.',
+              )}
+            </p>
+          </div>
+
+          <FilterAxisFields<MediaFormValues>
+            axes={axes}
+            terms={terms}
+            current={media?.filters ?? {}}
+          />
+
+          {/* After the filters: which project the entry is about (D4 keeps it on the form). */}
+          <div className="grid gap-4 md:grid-cols-2">
             <FormSelect<MediaFormValues>
               name="projectSlug"
               label={tr('Related project')}
@@ -215,7 +235,7 @@ export function MediaForm({ media, projectOptions, terms, factLabels }: MediaFor
             <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">{tr('Facts')}</h2>
             <p className="text-fs-xs tracking-flat-kavan text-t-xlo">
               {tr(
-                'Extra rows for the facts table on the public page, under its fixed rows and in this order — “Lead Architect: Mansoureh Moslehi”. Pick a label and give the value in both languages. The labels themselves are managed under Fact labels.',
+                'Rows for the facts table on the public page, after the filters and in this order — “Location: Tehran”, “Lead Architect: Mansoureh Moslehi”. Pick a label and give the value in English, in Persian or in both; a row with one language shows on that language’s page only. The labels themselves are managed under Fact labels.',
               )}
             </p>
           </div>
@@ -261,42 +281,6 @@ export function MediaForm({ media, projectOptions, terms, factLabels }: MediaFor
               'Shown after the cover on the public page, in this order. Drag a row by its handle to reorder — or focus the handle and use the arrow keys. The order is saved with the record.',
             )}
           />
-        </section>
-
-        <section className="flex flex-col gap-6 border-t border-rule pt-8">
-          {/*
-            THE FREE-TEXT FACTS, renamed "Other facts" in prompt 21 so the two sections do not
-            read alike. They stay beside the new rows (AGENTS.md, prompt 21, decision iii):
-            a key and a value typed per language, rendered after the fact rows.
-          */}
-          <div className="flex flex-col gap-1">
-            <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">
-              {tr('Other facts')}
-            </h2>
-            <p className="text-fs-xs tracking-flat-kavan text-t-xlo">
-              {tr(
-                'Free-text rows typed separately in each language, shown after the fact rows above. Prefer the fact rows: their labels are shared and translated once.',
-              )}
-            </p>
-          </div>
-          <div className="grid gap-4 md:grid-cols-2">
-            <RepeatableGroupField<MediaFormValues>
-              name="factsEn"
-              label={tr('Other facts · English')}
-              columns={FACT_COLUMNS}
-              emptyRow={{ k: '', v: '' }}
-              itemLabel={tr('Fact')}
-            />
-            <RepeatableGroupField<MediaFormValues>
-              name="factsFa"
-              label={tr('Other facts · Persian')}
-              columns={FACT_COLUMNS}
-              emptyRow={{ k: '', v: '' }}
-              itemLabel={tr('Fact')}
-              dir="rtl"
-              lang="fa"
-            />
-          </div>
         </section>
       </RecordForm>
     </div>
