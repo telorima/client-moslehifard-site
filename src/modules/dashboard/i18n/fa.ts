@@ -435,6 +435,15 @@ export const FA: Readonly<Record<string, string>> = {
     'ویدیو را این‌جا رها کنید یا از دکمه استفاده کنید. MP4 یا WebM، تا {limit}. فایل MP4 با ویدیوی H.264 و صدای AAC در همهٔ مرورگرها پخش می‌شود.',
   'Add {item}': 'افزودن {item}',
 
+  /* ── A PDF on a design work (prompt 27) ─────────────────────────────────────────── */
+  PDF: 'PDF',
+  'PDF file': 'فایل PDF',
+  'Optional. One PDF for the work — a presentation, a set of drawings — shown on its page after the description, the same file in both languages. It is stored on this server.':
+    'اختیاری. یک PDF برای این اثر — یک ارائه، یک مجموعه نقشه — که در صفحهٔ اثر پس از توضیحات نمایش داده می‌شود و در هر دو زبان همان فایل است. فایل روی همین سرور نگه‌داری می‌شود.',
+  'Open PDF': 'باز کردن PDF',
+  "Drop a PDF here, or use the button. Up to {limit}. Shown on the work's page in a viewer, with a download link.":
+    'PDF را این‌جا رها کنید یا از دکمه استفاده کنید. تا {limit}. در صفحهٔ اثر در یک نمایشگر، همراه با پیوند دانلود، نمایش داده می‌شود.',
+
   /* ── Reordering (the drag handle and its screen-reader announcements) ───────────── */
   'Reorder {name}': 'جابه‌جایی {name}',
   'this {noun}': 'این {noun}',

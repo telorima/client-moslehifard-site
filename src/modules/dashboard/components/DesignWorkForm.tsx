@@ -6,7 +6,7 @@
  *
  * ─── TOP TO BOTTOM (prompt 24) ────────────────────────────────────────────────────
  * Slug; Filters (`FilterAxisFields` — category, status, year as seeded); Title, Blurb,
- * Description; Facts; Photographs. ~~Client, scope, materials, the Team lists and the
+ * Description; Facts; PDF (prompt 27, `PdfUploadField`); Photographs. ~~Client, scope, materials, the Team lists and the
  * free-text "Other facts"~~ are gone from the form: the first four are fact rows since
  * migration 0008, and the free-text facts are retired with their columns.
  */
@@ -38,6 +38,7 @@ import { RecordForm, RecordFormCancel } from './RecordForm';
 import { LocaleFieldPair } from './LocaleFieldPair';
 import { ImageUploadField } from './ImageUploadField';
 import { GalleryField } from './GalleryField';
+import { PdfUploadField } from './PdfUploadField';
 import { CreditRowsField } from './CreditRowsField';
 import { FilterAxisFields } from './FilterAxisFields';
 import { DeleteRecordDialog } from './DeleteRecordDialog';
@@ -217,6 +218,19 @@ export function DesignWorkForm({ designWork, terms, axes, factLabels }: DesignWo
             labels={factLabels}
             label={tr('Fact rows')}
           />
+        </section>
+
+        <section className="flex flex-col gap-6 border-t border-rule pt-8">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">{tr('PDF')}</h2>
+            <p className="text-fs-xs tracking-flat-kavan text-t-xlo">
+              {tr(
+                'Optional. One PDF for the work — a presentation, a set of drawings — shown on its page after the description, the same file in both languages. It is stored on this server.',
+              )}
+            </p>
+          </div>
+
+          <PdfUploadField<DesignWorkFormValues> name="pdfFile" label={tr('PDF file')} />
         </section>
 
         <section className="flex flex-col gap-6 border-t border-rule pt-8">
