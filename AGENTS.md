@@ -4038,12 +4038,17 @@ body is FIRST in source order and the frame second, so the text is on the left i
 the right in `/fa` with no RTL rule. The body is a `<div>` now, because it holds a `<ul>`.
 
 - **Projects:** title, then type, status, scale, year, one a line. That is pargar's list and
-  its order. The old "year beside the title, type — status under it" is gone.
-- **Design:** title, category, status, year, then the blurb (`.card__note`) under the list.
-- **Media:** title, outlet (`<Lat auto>`, as before), kind, year, then the blurb. A media
-  entry has no status and no scale, so the outlet leads.
+  its order. The old "year beside the title, type — status under it" is gone. UNCHANGED —
+  `/projects` keeps this split card exactly (prompt 25, A1).
+- ~~**Design:** title, category, status, year, then the blurb (`.card__note`) under the
+  list.~~ REVERSED IN PROMPT 25 for design: the card is pargar's picture-then-title tile, no
+  facts and no blurb on the card at all. See "Pargar's tiles on /design and /media".
+- ~~**Media:** title, outlet (`<Lat auto>`, as before), kind, year, then the blurb. A media
+  entry has no status and no scale, so the outlet leads.~~ REVERSED IN PROMPT 25 for media,
+  the same way as design, above.
 - **`CardFacts`** (new, `collection/`) renders the list for all three and drops a fact that
-  comes out empty, so a record with no type has no blank line.
+  comes out empty, so a record with no type has no blank line. Still true for `/projects`
+  only since prompt 25 — `DesignCard` and `MediaCard` no longer call it.
 - **Type:** title `--fs-md` in `--t-hi` (pargar's titles are white), `--card-title-gap`
   below it (1vw, 0.9vw from 992 to 1199px); the list `--fs-sm` in `--t-lo`, `--fs-xs` from
   992 to 1199px (pargar's 0.8rem → 0.7rem). Uppercase and tracking are `panel.css`'s. A word
@@ -4613,6 +4618,11 @@ justify-center`), inherits the span's colour through the very `color: inherit` r
   "English"; exactly one link, no group role; `jest-axe` clean in both.
 
 ### 20.5 — a portrait card cover crops, everywhere else it still doesn't
+
+REVERSED IN PROMPT 25 for the design and media GRIDS: `CardPlate`'s `tile` variant crops
+EVERY cover to a fixed square — landscape, portrait, unmeasured and the placeholder alike —
+so the narrower rule below, which crops only a MEASURED PORTRAIT to 4:3, now governs the
+projects grid alone. See "Pargar's tiles on /design and /media (prompt 25)".
 
 `CardPlate.tsx` gained a fourth branch, between the size-unknown branch and `--natural`: a
 MEASURED photograph with `height > width` renders `.card__frame card__frame--crop` — the
@@ -5554,6 +5564,135 @@ The build reads the database, so migrate BEFORE building against it.
   the drag by POINTER, and dragging an axis at all (keyboard path neither); the importer against
   a live server; Safari, Firefox, a real phone; `data/kavan.db` and production (the owner's).
   The dev overlay's "1 Issue" is the pre-existing "runtime data outside `<Suspense>`" notice.
+
+## Pargar's tiles on /design and /media (prompt 25)
+
+At the owner's request, `/design` and `/media` drop the prompt-18 split text | picture card
+for pargar's own `/design` and `/media` markup instead: `.each-design.col-4 > a > img + h3`,
+a picture then a title, nothing else. `/projects` is untouched — it keeps pargar's `/projects`
+split card exactly as prompt 18 and 20 left it (A1).
+
+### 25.1 — the card: a picture, then a title, nothing else
+
+`DesignCard.tsx` and `MediaCard.tsx` no longer call `CardFacts`, no longer render
+`.card__body` or a `.card__note` blurb, and no longer read the `term()` / `num()` /
+`first()` helpers their old fact lines used — the facts (category, status, kind, year) and
+the blurb stay on the record's detail page, unchanged, and are simply absent from the card
+(A3). Each file is now a two-element `Link.card.card--tile.magnet`: `CardPlate` (the `tile`
+variant, below) FIRST in source order, then `span.card__title`. The `dictionary` prop stays
+on both — `localeHref` still needs `dictionary.locale` — but neither file destructures
+anything else from it.
+
+`DesignScreen.tsx` and `MediaScreen.tsx` each gained one modifier, `div.grid.grid--tiles`,
+in place of the bare `div.grid`; the `design-grid` / `media-grid` ids are unchanged, because
+`CardReveal` finds the cards by them. `GridSkeleton.tsx` — the route fallback for both lists,
+and NOW ONE OF `.grid`'s FIVE USERS THAT CARRIES `.grid--tiles`, the other being
+`ProjectsScreenSkeleton`, which does not — is redrawn to match: a square `Skeleton` over a
+short centred title bar, inside `.grid.grid--tiles`. The two `loading.tsx` files needed no
+change; `GridSkeleton`'s props (`cards`, `railOptions`) did not move.
+
+### 25.2 — `CardPlate`'s `tile` variant, and its own `sizes`
+
+`CardPlate` gained a `variant?: 'split' | 'tile'` prop, defaulting to `'split'` — every
+branch prompt 18 and 20 built (the frame that follows a landscape photograph, the crop for a
+measured portrait, the pillarbox for an unmeasured one) is exactly what `'split'` still is,
+so `ProjectCard` — which never passes `variant` — is untouched (A1). `'tile'` collapses all
+four of those branches into one: a fixed SQUARE frame (`.card__frame--square`,
+`aspect-ratio: 1`, `route.css`), `fill` + `object-fit: cover`, whatever the photograph's
+measured shape — landscape, portrait, unmeasured, or the placeholder alike (A2). This
+reverses 20.5's portrait-crop rule for the design and media GRIDS specifically — see that
+section, marked above. The frame is still the same `span.card__frame` element in every
+branch, so the hairline border, the `--s-1` ground, the reveal's `clip-path` and the hover
+scale (A4 — pargar's own 0.3 → 0.7 opacity hover is still not ported, per prompt 18 decision
+ii) all keep applying with no branch-specific work.
+
+A new `TILE_IMAGE_SIZES`, derived band by band in `CardPlate.tsx`'s header the way
+`CARD_IMAGE_SIZES` is, but off pargar's OWN breakpoints (992px and 576px, `.grid--tiles`
+below) rather than this site's rail-stack (900px) and rail-floor (1143px) thresholds — the
+two `sizes` strings diverge below 992px because of it:
+
+```
+(max-width: 575px) 84vw, (max-width: 900px) 42vw, (max-width: 991px) 28vw,
+(max-width: 1142px) 19vw, 20vw
+```
+
+A tile is a third of the content column above 992px, a half from 576 to 991.98px, and the
+whole column below 576px, less the gaps BETWEEN tiles only (two `--tile-gap-x` for three
+tiles, one for two) — rounded up throughout, the same rule `CARD_IMAGE_SIZES` states. The
+901–991px and 576–900px bands are worth reading side by side: the rail's disappearance at
+900px roughly doubles a tile's width, the same jump `CARD_IMAGE_SIZES`'s own 901–991 /
+768–900 pair already shows.
+
+### 25.3 — the CSS: one new headed block, three new tokens
+
+`route.css` gained one block, "PARGAR'S /design AND /media TILES (prompt 25)", after the
+prompt-18 card block: `.grid--tiles` (`repeat(3, …)` at ≥992px, `repeat(2, …)` from 576 to
+991.98px, one column below 576px, gap `--tile-gap-y --tile-gap-x`), `.card--tile` (`display:
+block`, undoing `.card`'s own two-column grid; `text-align: center`;
+`contain-intrinsic-size: auto 19rem`, re-measured: ≈272px square plus its title at 1440px,
+≈328px square plus its title at 390px — 19rem is the common, desktop, figure, the same
+choice the split card's 9rem makes), `.card--tile .card__title` (centred, `margin-block-start:
+var(--tile-title-gap)`, `--fs-md` in `--t-hi` — uppercase and tracking are inherited from the
+shared `.card__title` rule, unrestated, so design and media read as one system with projects,
+D2), and `.card__frame--square` (`aspect-ratio: 1`, `> img { object-fit: cover }`).
+`.grid--tiles` MUST beat two rules on source order — the prompt-18 `.grid` rule, including
+its own ≤767.98px one-column media rule, and `panel.css:517`'s ≤860px auto-fill rule — and
+does, because it is later in this file than the first and this whole file is imported after
+`panel.css`; the comment at `route.css`'s "`.grid` has exactly five users" line is updated to
+say which of the five now carry `.grid--tiles` too. The now-dead `.card__list + .card__note`
+rule from prompt 18 (nothing renders `.card__list` beside `.card__note` any more, on any of
+the three grids) is deleted rather than left — `route.css` is not a port.
+
+`globals.css` gained `--tile-gap-x: 0.6vw` and `--tile-gap-y: max(0.6vw, 0.75rem)` (pargar's
+0.3vw either side of a tile, 0.6vw under one; the row gap's floor is the SAME 0.75rem
+`--grid-gap-y` already uses, and for the same reason — 0.6vw is 2.3px on a 390px phone, where
+one tile a row would read as one unbroken block without it) and `--tile-title-gap: 0.5rem`
+(pargar's own gap under a tile's picture), beside `--grid-gap-x` at :293.
+
+### The decisions
+
+- **A1–A4, as written when this prompt was drafted, all held.** Only design and media
+  change; `/projects` keeps pargar's split card. The square crop is intended — pargar's own
+  thumbnails are 350×350 crops — and reverses 18's "the frame follows the photograph" and
+  20's "a portrait crops to 4:3" for the design and media GRIDS only, not the detail pages
+  or the gallery band. The blurb comes off the card and stays on the detail page, reversing
+  DesignCard's prompt-18 "no explanation removed from a card". The site's own hover
+  (`scale(1.04) → 1`, the exposure filter) stays; pargar's opacity hover is still not
+  ported.
+- **D1 — three a row at ≥992px, no drop to two in the 992–1142px band.** Computed rather
+  than assumed: in that band, where the rail sits at its 15rem floor, a tile ranges from
+  ≈173px (at 992px) to ≈213px (at 1142px) — comfortably above the ~160px floor the prompt
+  set as the trigger to drop to two. Three a row holds all the way from 992px up, with no
+  rail-aware exception.
+- **D2 — the site's own uppercase and tracking are kept on `.card--tile .card__title`.**
+  Pargar's own titles are mixed case; this site's design, media and projects titles now all
+  read as one system rather than pargar's grid reading differently from the other two.
+
+### Verified, and what could not be
+
+- `npm run typecheck && npm run lint && npm run build && npm run test`: all pass. New:
+  `plates.test.tsx`'s `tile` variant cases (a landscape, a portrait, an unmeasured
+  photograph and the placeholder all crop to `.card__frame--square` with `fill`; `split`
+  still defaults and is unaffected); `DesignCard.test.tsx` and `MediaCard.test.tsx` (the
+  picture and the title render, `.card__list` / `.card__note` / `.card__body` do not, the
+  rendered text contains no year, category or kind, the tile frame is `--square` not
+  `--natural` or `--crop`, and the link resolves in both locales).
+- **The compiled CSS**, read out of `next build`'s output rather than a browser: `.grid--
+tiles`, `.card--tile`, `.card--tile .card__title` and `.card__frame--square` all compiled
+  with exactly the declarations `route.css` states, and `--tile-gap-x` / `--tile-gap-y` /
+  `--tile-title-gap` all compiled with their stated values. The dev server's streamed HTML
+  for `/en/design` and `/en/media` carries `class="grid grid--tiles"` and the redrawn
+  square-plus-title-bar skeleton on the loading fallback, in both locales.
+- **Not verified — no browser tool is available in this session, and the dev database has
+  no design or media rows to render (prompt 24's own "Not verified" already recorded the
+  second half of this).** The populated tile grid at 1440/1024/800/600/390px in either
+  locale; the three-, two- and one-a-row breakpoints actually landing at 992px and 576px in
+  a real viewport; the hover scale and the `CardReveal` wipe on real tiles; `/en/projects`
+  pixel-identical to before (its markup and compiled CSS are unchanged, but not eyeballed);
+  RTL with real content; a slow-network reload showing the new skeleton then the real tiles
+  with nothing jumping; JavaScript disabled. `/en/design?category=…` and `/en/media?type=…`
+  still answer 200 with the empty state, unchanged from prompt 24 — there is still nothing
+  to filter in this database.
 
 ## Deviations from the architecture playbook
 
