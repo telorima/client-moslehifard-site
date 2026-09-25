@@ -27,6 +27,7 @@ yarn-error.log*
 
 # local env files — .env.example IS committed; it is the configuration contract
 .env*.local
+.env
 
 # The container's database directory. `data/kavan.db` is the studio's live content when
 # running under compose — real data, never committed. `data/.gitkeep` IS committed, because
