@@ -3,22 +3,25 @@
  * The projects index: the filter rail beside the grid.
  *
  * The whole screen is a Server Component. The only JavaScript it ships is `CardReveal`,
- * which adds a class — the cards, their drawings, the filter links and the counts are all
- * in the HTML.
+ * which adds a class — the cards, the filter links and the counts are all in the HTML.
+ *
+ * Since prompt 24 the rail is `common/components/collection`'s `FilterRail`, driven by the
+ * subject's axes (`filter_axes`) rather than by four fixed keys, and the filtering is
+ * `@/common/utils/filters` — the same helpers the design and media indexes use.
  */
-import { CardReveal } from '@/common/components/collection';
+import { CardReveal, FilterRail } from '@/common/components/collection';
 import type { Dictionary } from '@/common/i18n';
+import type { FilterTaxonomy } from '@/common/schemas/filter-axis';
 import type { ProjectSummary } from '@/common/schemas/project';
-import { filterProjects, type ProjectFilters } from '../lib/filters';
+import { filterRecords, type FilterSelection } from '@/common/utils/filters';
 import { ProjectCard } from './ProjectCard';
-import { ProjectFilterRail, type FilterTaxonomy } from './ProjectFilterRail';
 
 const GRID_ID = 'projects-grid';
 
 export interface ProjectsScreenProps {
   projects: readonly ProjectSummary[];
   taxonomy: FilterTaxonomy;
-  filters: ProjectFilters;
+  selection: FilterSelection;
   basePath: string;
   dictionary: Dictionary;
 }
@@ -26,22 +29,23 @@ export interface ProjectsScreenProps {
 export function ProjectsScreen({
   projects,
   taxonomy,
-  filters,
+  selection,
   basePath,
   dictionary,
 }: ProjectsScreenProps) {
+  const { t, num } = dictionary;
   // Filtered HERE, on the server. The legacy grid rendered all 76 cards and hid the
   // non-matching ones with `.is-out`; a server render has no reason to ship what it is
   // about to hide.
-  const shown = filterProjects(projects, filters);
+  const shown = filterRecords(projects, selection, taxonomy.axes);
 
   return (
     <div className="route" id="main">
-      <ProjectFilterRail
+      <FilterRail
         taxonomy={taxonomy}
-        filters={filters}
-        projects={projects}
-        shown={shown.length}
+        selection={selection}
+        records={projects}
+        countLabel={`${num(shown.length)} ${t('ui.projectsCount')}`}
         basePath={basePath}
         dictionary={dictionary}
       />
@@ -53,7 +57,7 @@ export function ProjectsScreen({
           ))}
         </div>
 
-        {shown.length === 0 && <p className="empty">{dictionary.t('filter.noMatch')}</p>}
+        {shown.length === 0 && <p className="empty">{t('filter.noMatch')}</p>}
 
         <CardReveal gridId={GRID_ID} />
       </div>

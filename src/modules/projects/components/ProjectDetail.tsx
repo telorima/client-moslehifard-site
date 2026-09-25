@@ -43,8 +43,10 @@ export function ProjectDetail({ project, dictionary }: ProjectDetailProps) {
   // Cover first, then the gallery in its stored order — one list, split by the head's own
   // capacity so nothing is shown twice and nothing falls between the two components.
   const images = [...(project.cover ? [project.cover] : []), ...project.gallery];
-  // One element, rendered twice: on the page, and in the viewer's sidebar.
-  const description = <p>{project.description}</p>;
+  // One element, rendered twice: on the page, and in the viewer's sidebar. `null` for a
+  // project with no description — every imported one since prompt 24 moved its credit
+  // paragraph into fact rows — so neither place prints an empty block.
+  const description = project.description.trim() === '' ? null : <p>{project.description}</p>;
   const facts = <ProjectFacts project={project} dictionary={dictionary} />;
 
   return (
@@ -59,7 +61,7 @@ export function ProjectDetail({ project, dictionary }: ProjectDetailProps) {
           {/* THE DESCRIPTION FIRST, then three photographs, then the facts (prompt 19):
               pargar's reading order, with nothing removed. The blurb stays directly under
               the title. */}
-          <div className="prose">{description}</div>
+          {description && <div className="prose">{description}</div>}
 
           <DetailPlates images={images} />
 

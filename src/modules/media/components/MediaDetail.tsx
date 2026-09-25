@@ -16,14 +16,13 @@
  * when the building leaves the site — so tolerating a miss is the read side of that
  * decision, not a defensive habit.
  *
- * `outlet` is bidi-isolated in all three places it appears, and since prompt 15 it uses
- * `<Lat auto>` rather than plain `<Lat>`. It is Latin in some records and Persian in
- * others, so its direction is read from the text rather than forced left-to-right; the
- * isolation is unchanged and is still a no-op in English. See `Lat`'s header for why the
- * attribute alone would not have been enough.
- *
- * `author` is empty for the five award records. `SpecRow` and the quote footer both drop
- * out on an empty value rather than printing a blank byline.
+ * ─── THE OUTLET AND THE AUTHOR ARE FACT ROWS SINCE PROMPT 24 ──────────────────────
+ * They were columns, printed in the eyebrow, in the quote's byline and in the facts table.
+ * Migration 0008 moved them into the entry's fact rows ("Outlet", "Author"), which the facts
+ * table prints like every other row, and the eyebrow and the quote no longer name them: a
+ * fact row is found by its LABEL, which the owner can rename or hide, so no fixed slot on the
+ * page can rely on one. The eyebrow reads the kind and the year from `filters`; the quote is
+ * the passage alone. Recorded in AGENTS.md, prompt 24.
  *
  * ─── THE DRAWINGS ARE GONE, AND SO IS THE BORROWED SEED (prompt 14) ──────────────
  * Both pictures on this page used to be generated: the plates at the head and the
@@ -44,11 +43,11 @@ import {
   HEAD_PLATE_COUNT,
 } from '@/common/components/collection';
 import Image from 'next/image';
-import { Lat } from '@/common/components/layout';
 import { PLACEHOLDER_IMAGE_PATH, mediaUrl } from '@/common/constants/uploads';
 import { LightboxAside } from '@/common/components/lightbox';
 import type { Dictionary } from '@/common/i18n';
 import { localeHref } from '@/common/i18n/navigation';
+import type { RecordFilters } from '@/common/schemas/filters';
 import type { Media } from '@/common/schemas/media';
 import type { Project } from '@/common/schemas/project';
 import { MediaFacts } from './MediaFacts';
@@ -66,6 +65,9 @@ export interface MediaDetailProps {
   project: Project | null;
   dictionary: Dictionary;
 }
+
+/** The first value a record holds on one axis, or `''`. */
+const first = (filters: RecordFilters, key: string): string => filters[key]?.[0] ?? '';
 
 export function MediaDetail({ entry, project, dictionary }: MediaDetailProps) {
   const { t, num, term, locale } = dictionary;
@@ -85,19 +87,14 @@ export function MediaDetail({ entry, project, dictionary }: MediaDetailProps) {
           <BackLink href={localeHref(locale, '/media')} label={t('ui.allMedia')} />
 
           <p className="detail__eyebrow">
-            <Lat auto>{entry.outlet}</Lat>
-            {` · ${term('kind', entry.type)} · ${num(entry.year)}`}
+            {[term('kind', first(entry.filters, 'type')), num(first(entry.filters, 'year'))]
+              .filter(part => part !== '')
+              .join(' · ')}
           </p>
           <h1 className="detail__title">{entry.title}</h1>
 
           <blockquote className="quote">
             <p className="quote__t">{entry.excerpt}</p>
-            {entry.author && (
-              <footer className="quote__a">
-                {`${entry.author}, `}
-                <Lat auto>{entry.outlet}</Lat>
-              </footer>
-            )}
           </blockquote>
 
           {/* THE NOTE, then three photographs, then the facts (prompt 19) — see
@@ -156,7 +153,7 @@ export function MediaDetail({ entry, project, dictionary }: MediaDetailProps) {
                 <span className="relate__b">
                   <span className="relate__t">{project.title}</span>
                   <span className="relate__m">
-                    {`${term('type', project.types[0] ?? '')} — ${num(project.year)}`}
+                    {`${term('type', first(project.filters, 'type'))} — ${num(first(project.filters, 'year'))}`}
                   </span>
                 </span>
               </Link>

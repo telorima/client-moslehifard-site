@@ -12,6 +12,6 @@
  * thing would create the cycle the boundary rule exists to prevent, and would make either
  * module undeletable.
  */
-export { MediaScreen, MEDIA_FACET, type MediaScreenProps } from './components/MediaScreen';
+export { MediaScreen, type MediaScreenProps } from './components/MediaScreen';
 export { MediaDetail, type MediaDetailProps } from './components/MediaDetail';
 export { MediaCard, type MediaCardProps } from './components/MediaCard';

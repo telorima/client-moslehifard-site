@@ -18,26 +18,10 @@
  *  - No routing knowledge beyond a `basePath` string handed in by the page. The module
  *    does not know it lives under a locale segment, which is what lets one screen serve
  *    both locales and makes the filter logic unit-testable with no router.
- *  - No client store. The filters are `searchParams`; see `lib/filters.ts`.
+ *  - No client store. The filters are `searchParams`, read by `@/common/utils/filters`,
+ *    which the design and media indexes share since the axes became rows (prompt 24).
  */
 export { ProjectsScreen, type ProjectsScreenProps } from './components/ProjectsScreen';
 export { ProjectsScreenSkeleton } from './components/ProjectsScreenSkeleton';
 export { ProjectDetail, type ProjectDetailProps } from './components/ProjectDetail';
 export { ProjectCard, type ProjectCardProps } from './components/ProjectCard';
-export {
-  ProjectFilterRail,
-  type FilterTaxonomy,
-  type ProjectFilterRailProps,
-} from './components/ProjectFilterRail';
-export {
-  FILTER_KEYS,
-  filterProjects,
-  hasAnyFilter,
-  matchesFilters,
-  optionCount,
-  parseProjectFilters,
-  toggleFilterHref,
-  type FilterKey,
-  type ProjectFilters,
-  type RawSearchParams,
-} from './lib/filters';

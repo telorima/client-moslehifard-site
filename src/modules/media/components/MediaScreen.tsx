@@ -1,6 +1,6 @@
 // src/modules/media/components/MediaScreen.tsx
 /**
- * The media index: the kind rail beside the fourteen entries.
+ * The media index: the filter rail beside the entries.
  *
  * A Server Component in full, filtered on the server, with `CardReveal` as its only
  * client JavaScript — the same shape as the projects and design lists.
@@ -9,54 +9,49 @@
  * It used to, and that was not incidental: every card's DRAWING was seeded from the
  * building the piece was about, and choosing a generator needed that project's types
  * (`legacy/js/ui/panel.js:264`), so this screen read all 76 projects to render 14 cards.
+ * Prompt 14 removed the generated fallback for records, and the second read went with it.
  *
- * Prompt 14 removed the generated fallback for records — a card shows the entry's own
- * uploaded cover or an empty frame — so nothing here needs a seed and the second read is
- * gone with it. The list route makes one cached call instead of two.
+ * ─── ONE GROUP PER AXIS SINCE PROMPT 24 ───────────────────────────────────────────
+ * The rail was one kind group (`FacetRail`); it is `FilterRail` with a group per visible axis
+ * — the kind and the year as seeded (D5). The kind axis's key is still `type`, so every
+ * `?type=…` link that exists still filters.
  */
-import { CardReveal, FacetRail, type FacetOption } from '@/common/components/collection';
+import { CardReveal, FilterRail } from '@/common/components/collection';
 import type { Dictionary } from '@/common/i18n';
+import type { FilterTaxonomy } from '@/common/schemas/filter-axis';
 import type { MediaSummary } from '@/common/schemas/media';
-import type { TermOption } from '@/common/schemas/taxonomy';
+import { filterRecords, type FilterSelection } from '@/common/utils/filters';
 import { MediaCard } from './MediaCard';
 
 const GRID_ID = 'media-grid';
 
-/** The query-string key the rail writes. `type` is the column it filters. */
-export const MEDIA_FACET = 'type';
-
 export interface MediaScreenProps {
   entries: readonly MediaSummary[];
-  /** The kind options, from `taxonomy_terms` via `getMediaFilters()`. */
-  kinds: readonly TermOption[];
-  /** The selected kind, or undefined for all fourteen. */
-  type: string | undefined;
+  /** The rail's groups and the axes, from `getMediaFilters()`. */
+  taxonomy: FilterTaxonomy;
+  selection: FilterSelection;
   basePath: string;
   dictionary: Dictionary;
 }
 
-export function MediaScreen({ entries, kinds, type, basePath, dictionary }: MediaScreenProps) {
-  const { t, num, term } = dictionary;
-
-  // Options from the terms table, counts from these rows — see `DesignScreen` for the full
-  // reasoning. The catalog group is `kind` while the column and the axis are both `type`.
-  const options: FacetOption[] = kinds.map(option => ({
-    value: option.value,
-    label: option.label ?? term('kind', option.value),
-    count: entries.filter(entry => entry.type === option.value).length,
-  }));
-
-  const shown = type ? entries.filter(entry => entry.type === type) : entries;
+export function MediaScreen({
+  entries,
+  taxonomy,
+  selection,
+  basePath,
+  dictionary,
+}: MediaScreenProps) {
+  const { t, num } = dictionary;
+  const shown = filterRecords(entries, selection, taxonomy.axes);
 
   return (
     <div className="route" id="main">
-      <FacetRail
-        facetKey={MEDIA_FACET}
-        label={t('filter.kind')}
-        options={options}
-        selected={type}
-        basePath={basePath}
+      <FilterRail
+        taxonomy={taxonomy}
+        selection={selection}
+        records={entries}
         countLabel={`${num(shown.length)} ${t('ui.entriesCount')}`}
+        basePath={basePath}
         dictionary={dictionary}
       />
 

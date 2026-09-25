@@ -1,6 +1,7 @@
 /**
  * The design work page's ORDER and its FACTS (prompt 19): title, blurb, description, the
- * three head plates, the facts table (with the record's own pairs), then the band.
+ * three head plates, the facts table, then the band. Since prompt 24 the facts table is the
+ * filter rows, then the fact rows, and nothing else — no fixed row, no free-text pair.
  */
 import { render, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
@@ -17,21 +18,25 @@ function photo(n: number): LocaleImage {
 const work: DesignWork = {
   id: 1,
   slug: 'brass-handle',
-  category: 'Object',
-  year: 2024,
-  status: 'Completed',
+  filters: { category: ['Object'], status: ['Completed'], year: ['2024'] },
   sortOrder: 0,
   title: 'Brass Handle',
   blurb: 'A pull for a walnut door.',
-  client: 'Private',
-  scope: 'Design and prototype',
-  materials: 'Brass',
   description: 'First paragraph.\n\nSecond paragraph.',
-  team: ['M. Moslehi Fard'],
-  facts: [{ k: 'Finish', v: 'Brushed' }],
   cover: photo(0),
   gallery: [photo(1), photo(2), photo(3)],
-  credits: [],
+  filterFacts: [
+    { key: 'category', label: 'Category', kind: 'single', values: ['Object'] },
+    { key: 'status', label: 'Status', kind: 'single', values: ['Completed'] },
+    { key: 'year', label: 'Year', kind: 'year', values: ['2024'] },
+  ],
+  // Migration 0008 moved client, scope, materials and the team into these rows, first.
+  credits: [
+    { label: 'Client', value: 'Private' },
+    { label: 'Scope', value: 'Design and prototype' },
+    { label: 'Materials', value: 'Brass' },
+    { label: 'Design Team', value: 'M. Moslehi Fard' },
+  ],
 };
 
 function precedes(a: Element, b: Element): boolean {
@@ -39,24 +44,24 @@ function precedes(a: Element, b: Element): boolean {
 }
 
 describe('DesignFacts', () => {
-  it('prints the fixed rows, then the record’s own pairs', () => {
+  it('prints the FILTER rows in axis order, then the FACT rows, and nothing else', () => {
     const { container } = render(<DesignFacts work={work} dictionary={getIntl('en')} />);
     const keys = [...container.querySelectorAll('.spec__k')].map(k => k.textContent);
-    expect(keys.at(-1)).toBe('Finish');
-    expect(keys).toContain('Materials');
-    expect(container.querySelector('.spec')).toHaveTextContent('Brushed');
+    expect(keys).toEqual([
+      'Category',
+      'Status',
+      'Year',
+      'Client',
+      'Scope',
+      'Materials',
+      'Design Team',
+    ]);
+    expect(container.querySelector('.spec')).toHaveTextContent('Brass');
   });
-});
 
-describe('DesignFacts — the fact rows (prompt 21)', () => {
-  it('prints them after the fixed rows and BEFORE the free-text facts', () => {
-    const withCredits: DesignWork = {
-      ...work,
-      credits: [{ label: 'Lead Architect', value: 'Mansoureh Moslehi' }],
-    };
-    const { container } = render(<DesignFacts work={withCredits} dictionary={getIntl('en')} />);
-    const keys = [...container.querySelectorAll('.spec__k')].map(k => k.textContent);
-    expect(keys.slice(-3)).toEqual(['Team', 'Lead Architect', 'Finish']);
+  it('shapes a year axis with Persian digits on /fa', () => {
+    const { container } = render(<DesignFacts work={work} dictionary={getIntl('fa')} />);
+    expect(container.querySelector('.spec')).toHaveTextContent('۲۰۲۴');
   });
 });
 

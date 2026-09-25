@@ -36,7 +36,11 @@ export interface LightboxAsideProps {
   /** The More / Less toggle's two words, already translated by the page. */
   moreLabel: string;
   lessLabel: string;
-  /** The description: the same paragraphs the page renders in its `.prose`. */
+  /**
+   * The description: the same paragraphs the page renders in its `.prose`. `null` for a record
+   * with none (prompt 24 emptied the imported projects' descriptions into fact rows), and then
+   * the sidebar has no empty `.prose` block either, exactly as the page has none.
+   */
   children: ReactNode;
 }
 
@@ -59,7 +63,7 @@ export function LightboxAside({
           <LightboxFold moreLabel={moreLabel} lessLabel={lessLabel}>
             {facts}
           </LightboxFold>
-          <div className="prose">{children}</div>
+          {children != null && <div className="prose">{children}</div>}
         </>
       ),
     });

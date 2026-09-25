@@ -25,12 +25,18 @@
  *
  * ─── PARGAR'S CARD (prompt 18) ────────────────────────────────────────────────────
  * The text half first, then the picture — see `ProjectCard`. A media entry has no status
- * and no scale, so its facts are outlet, kind and year, one a line; the outlet leads
- * because it is what a reader scans a press list by. The blurb stays under them.
+ * and no scale, so its facts are ~~outlet,~~ kind and year, one a line. The blurb stays
+ * under them.
+ *
+ * ─── NO OUTLET ON THE CARD SINCE PROMPT 24 ────────────────────────────────────────
+ * The outlet was a column; it is an Outlet FACT ROW now (migration 0008), and fact rows are
+ * resolved only by the detail read — a list carries none (`withoutCredits`, prompt 21), so a
+ * label rename never purges the index. The card therefore shows the kind and the year, read
+ * from `filters` by key like `ProjectCard`, and the outlet is on the entry's page, in its
+ * facts table. The `<Lat auto>` note above is history with it.
  */
 import Link from 'next/link';
 import { CardFacts, CardPlate } from '@/common/components/collection';
-import { Lat } from '@/common/components/layout';
 import type { Dictionary } from '@/common/i18n';
 import { localeHref } from '@/common/i18n/navigation';
 import type { MediaSummary } from '@/common/schemas/media';
@@ -42,20 +48,13 @@ export interface MediaCardProps {
 
 export function MediaCard({ entry, dictionary }: MediaCardProps) {
   const { num, term, locale } = dictionary;
+  const first = (key: string) => entry.filters[key]?.[0] ?? '';
 
   return (
     <Link className="card magnet" href={localeHref(locale, `/media/${entry.slug}`)}>
       <div className="card__body">
         <span className="card__title">{entry.title}</span>
-        <CardFacts
-          facts={[
-            <Lat auto key="outlet">
-              {entry.outlet}
-            </Lat>,
-            term('kind', entry.type),
-            num(entry.year),
-          ]}
-        />
+        <CardFacts facts={[term('kind', first('type')), num(first('year'))]} />
         <span className="card__note">{entry.blurb}</span>
       </div>
       {/* The entry's own cover, or the shipped placeholder. There is still no DRAWING to

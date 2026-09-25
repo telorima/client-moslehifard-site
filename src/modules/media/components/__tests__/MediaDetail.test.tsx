@@ -18,20 +18,24 @@ function photo(n: number): LocaleImage {
 const entry: Media = {
   id: 1,
   slug: 'domus-2024',
-  type: 'Publication',
-  year: 2024,
+  filters: { type: ['Publication'], year: ['2024'] },
   projectSlug: null,
   sortOrder: 0,
   title: 'A House on a Slope',
-  outlet: 'Domus',
   blurb: 'A review.',
-  author: 'A. Critic',
   excerpt: 'The house steps down the hill.',
   context: 'Our note on the piece.',
-  facts: [{ k: 'Issue', v: '1087' }],
   cover: photo(0),
   gallery: [photo(1), photo(2), photo(3)],
-  credits: [],
+  filterFacts: [
+    { key: 'type', label: 'Kind', kind: 'single', values: ['Publication'] },
+    { key: 'year', label: 'Year', kind: 'year', values: ['2024'] },
+  ],
+  // Migration 0008 moved the outlet and the author into these rows, first.
+  credits: [
+    { label: 'Outlet', value: 'Domus' },
+    { label: 'Author', value: 'A. Critic' },
+  ],
 };
 
 function precedes(a: Element, b: Element): boolean {
@@ -39,29 +43,20 @@ function precedes(a: Element, b: Element): boolean {
 }
 
 describe('MediaFacts', () => {
-  it('prints outlet, year, kind and author, then the record’s own pairs', () => {
-    const { container } = render(<MediaFacts entry={entry} dictionary={getIntl('en')} />);
-    const keys = [...container.querySelectorAll('.spec__k')].map(k => k.textContent);
-    expect(keys).toHaveLength(5);
-    expect(keys.at(-1)).toBe('Issue');
-  });
-
-  it('prints the fact rows (prompt 21) after the fixed rows and before the free-text pairs', () => {
+  it('prints the FILTER rows in axis order, then the FACT rows, and nothing else', () => {
     const withCredits: Media = {
       ...entry,
-      credits: [{ label: 'Photographer', value: 'Parham Taghioff' }],
+      credits: [...entry.credits, { label: 'Photographer', value: 'Parham Taghioff' }],
     };
-    const { container } = render(<MediaFacts entry={withCredits} dictionary={getIntl('fa')} />);
+    const { container } = render(<MediaFacts entry={withCredits} dictionary={getIntl('en')} />);
     const keys = [...container.querySelectorAll('.spec__k')].map(k => k.textContent);
-    expect(keys).toHaveLength(6);
-    expect(keys.slice(-2)).toEqual(['Photographer', 'Issue']);
+    expect(keys).toEqual(['Kind', 'Year', 'Outlet', 'Author', 'Photographer']);
   });
 
-  it('drops the author row for an entry with no author', () => {
-    const { container } = render(
-      <MediaFacts entry={{ ...entry, author: '' }} dictionary={getIntl('en')} />,
-    );
-    expect(container.querySelectorAll('.spec__row')).toHaveLength(4);
+  it('has no author row of its own — an award simply carries no Author fact row', () => {
+    const award: Media = { ...entry, credits: [{ label: 'Outlet', value: 'Domus' }] };
+    const { container } = render(<MediaFacts entry={award} dictionary={getIntl('en')} />);
+    expect(container.querySelectorAll('.spec__row')).toHaveLength(3);
   });
 });
 
@@ -88,5 +83,12 @@ describe('MediaDetail', () => {
     expect(precedes(spec, band)).toBe(true);
     expect(note).toHaveTextContent(entry.context);
     expect(article.querySelector('.detail__cols')).toBeNull();
+  });
+
+  it('reads the eyebrow’s kind and year from the filters (prompt 24)', () => {
+    const { container } = render(
+      <MediaDetail entry={entry} project={null} dictionary={getIntl('en')} />,
+    );
+    expect(container.querySelector('.detail__eyebrow')).toHaveTextContent('Publication · 2024');
   });
 });

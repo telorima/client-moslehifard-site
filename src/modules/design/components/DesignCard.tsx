@@ -26,15 +26,21 @@ export interface DesignCardProps {
   dictionary: Dictionary;
 }
 
+/** The seeded axes by key, from `filters` since prompt 24 — see `ProjectCard`. */
 export function DesignCard({ work, dictionary }: DesignCardProps) {
   const { num, term, locale } = dictionary;
+  const first = (key: string) => work.filters[key]?.[0] ?? '';
 
   return (
     <Link className="card magnet" href={localeHref(locale, `/design/${work.slug}`)}>
       <div className="card__body">
         <span className="card__title">{work.title}</span>
         <CardFacts
-          facts={[term('cat', work.category), term('status', work.status), num(work.year)]}
+          facts={[
+            term('cat', first('category')),
+            term('status', first('status')),
+            num(first('year')),
+          ]}
         />
         <span className="card__note">{work.blurb}</span>
       </div>
