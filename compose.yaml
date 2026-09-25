@@ -62,7 +62,8 @@ services:
     # Published port. Behind a shared reverse proxy, replace `ports:` with
     # `expose: ['3000']` and attach that proxy's external network instead.
     # ports: ['3000:3000']
-    expose: ['3000']
+    # expose: ['3000']
+    ports: ['5624:3000']
 
     # RUNTIME, server-only values. Never committed; see .env.example. Reads the same
     # .env.local a `npm run dev` checkout already has.
@@ -110,8 +111,8 @@ services:
     # Cheap and belongs on every service: blocks setuid escalation inside the container.
     security_opt: ['no-new-privileges:true']
 
-    networks:
-      - proxy
+    # networks:
+    #   - proxy
 
   # ── The migrator ─────────────────────────────────────────────────────────────────
   #
@@ -180,9 +181,9 @@ services:
     init: true
     security_opt: ['no-new-privileges:true']
 
-networks:
-  proxy : 
-    external: true
+# networks:
+#   proxy :
+#     external: true
 
 volumes:
   # Named, not a bind mount: it survives `down`/`up` and image replacement, and it is not
