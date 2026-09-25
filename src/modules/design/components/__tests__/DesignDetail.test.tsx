@@ -37,6 +37,7 @@ const work: DesignWork = {
     { label: 'Materials', value: 'Brass' },
     { label: 'Design Team', value: 'M. Moslehi Fard' },
   ],
+  pdf: null,
 };
 
 function precedes(a: Element, b: Element): boolean {

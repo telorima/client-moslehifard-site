@@ -62,6 +62,8 @@ async function main() {
     galleryEn: [],
     galleryFa: [],
     credits: [],
+    // No PDF (prompt 27): the state of every work, and the one the build renders.
+    pdfFile: null,
   });
 
   await mediaRepo.create({

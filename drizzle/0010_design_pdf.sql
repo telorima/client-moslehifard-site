@@ -1,0 +1,1 @@
+ALTER TABLE `design_works` ADD `pdf_file` text;

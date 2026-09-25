@@ -95,6 +95,8 @@ const VALID = {
   coverAltFa: '',
   gallery: [],
   credits: [],
+  // No PDF (prompt 27) — the state of every existing work.
+  pdfFile: '',
 };
 
 const row = (overrides: Partial<DesignWorkRow> = {}): DesignWorkRow =>
@@ -296,5 +298,71 @@ describe('the write path', () => {
     expect(moveDesignWork).toHaveBeenCalledWith(3, 9);
     expect(updateTag).toHaveBeenCalledWith(designWorkTag('a'));
     expect(updateTag).toHaveBeenCalledWith(designWorkTag('b'));
+  });
+});
+
+/**
+ * THE PDF (prompt 27). The form sends the stored path as a string, `''` for none; the action
+ * refuses anything that is not a path `/api/uploads/pdf` generated, writes a valid one through
+ * as it is, and writes `''` as NULL so the column's "no PDF" is NULL rather than an empty path.
+ */
+describe('the PDF', () => {
+  const PDF = '2026/09/0123456789abcdef0123456789abcdef.pdf';
+
+  it.each([
+    ['a traversal', '../../etc/passwd'],
+    ['an image path', '2026/09/0123456789abcdef0123456789abcdef.jpg'],
+    ['a video path', '2026/09/0123456789abcdef0123456789abcdef.mp4'],
+    ['a filename', 'presentation.pdf'],
+    ['a half-written upload', `${PDF}.part`],
+  ])('refuses %s with a 422 on `pdfFile`, and writes nothing', async (_label, pdfFile) => {
+    const result = await updateDesignWorkAction(3, { ...VALID, pdfFile });
+
+    if (result.ok) throw new Error('unreachable');
+    expect(result.status).toBe(422);
+    expect(result.body).toHaveProperty('pdfFile');
+    expect(updateDesignWork).not.toHaveBeenCalled();
+    expect(updateTag).not.toHaveBeenCalled();
+  });
+
+  it('writes a stored PDF path through unchanged, and purges the work', async () => {
+    const result = await updateDesignWorkAction(3, { ...VALID, pdfFile: PDF });
+
+    expect(result).toEqual({ ok: true, data: { slug: 'kavan-identity' } });
+    const [, payload] = updateDesignWork.mock.calls[0] as [number, Record<string, unknown>];
+    expect(payload.pdfFile).toBe(PDF);
+    expect(updateTag).toHaveBeenCalledWith(designWorkTag('kavan-identity'));
+  });
+
+  it('reads the stored path back into the form, and NULL as the empty field', async () => {
+    // The other half of the round trip: what the edit screen shows after a reload.
+    const { toDesignWorkFormValues } = await import('../schemas/design-work-form');
+    // `row()` is the actions' minimal fixture; the form mapper reads every column.
+    const stored = (pdfFile: string | null) =>
+      row({
+        coverImage: null,
+        coverAltEn: '',
+        coverAltFa: '',
+        galleryEn: [],
+        galleryFa: [],
+        credits: [],
+        pdfFile,
+      });
+    expect(toDesignWorkFormValues(stored(PDF)).pdfFile).toBe(PDF);
+    expect(toDesignWorkFormValues(stored(null)).pdfFile).toBe('');
+  });
+
+  it("writes '' as NULL — removing the PDF clears the column", async () => {
+    await updateDesignWorkAction(3, { ...VALID, pdfFile: '' });
+    const [, payload] = updateDesignWork.mock.calls[0] as [number, Record<string, unknown>];
+    expect(payload.pdfFile).toBeNull();
+  });
+
+  it('refuses a submission with no `pdfFile` key at all — strictObject, not a silent default', async () => {
+    const { pdfFile, ...withoutPdf } = VALID;
+    void pdfFile;
+    const result = await createDesignWorkAction(withoutPdf);
+    expect(result.ok).toBe(false);
+    expect(createDesignWork).not.toHaveBeenCalled();
   });
 });

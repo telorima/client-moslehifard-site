@@ -249,6 +249,13 @@ export const designWorks = sqliteTable(
     credits: text('credits'),
     /** The filter values (prompt 24) — see `projects.filters`. */
     filters: text('filters'),
+    /**
+     * The work's one PDF (prompt 27): a stored path, `YYYY/MM/<hex>.pdf`, the same file in
+     * both languages. NULLABLE with no default — NULL on every row that predates migration
+     * 0010, and NULL is "no PDF", which is what those rows mean. Read by `pdfPath`, which
+     * also reads a malformed value as NULL (`common/schemas/pdf.ts`).
+     */
+    pdfFile: text('pdf_file'),
 
     ...timestamps,
   },

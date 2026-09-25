@@ -16,6 +16,10 @@
  * "Other facts" (`factsEn` / `factsFa`) are retired with their columns — so the team's and
  * the facts' `requireTranslatedList` went with them. The submission is `strictObject`: a POST
  * carrying any retired key is refused.
+ *
+ * ─── PROMPT 27: THE PDF ───────────────────────────────────────────────────────────
+ * `pdfFile` is the work's one PDF, a stored path or `''` for none (`./pdf`), written as
+ * `null` when empty. Optional: a work with no PDF has no PDF section.
  */
 import { z } from 'zod';
 import type { DesignWorkCreate, DesignWorkRow } from '@/common/schemas/design-work';
@@ -37,6 +41,7 @@ import {
   toCreditFormItems,
 } from './credit-form';
 import { filtersFormField, filtersSubmissionField, toFilterFormValues } from './filters-form';
+import { pdfPathField } from './pdf';
 
 export const DESIGN_WORK_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -70,6 +75,9 @@ export const designWorkFormSchema = z
 
     /** The fact rows (prompt 21) — see `./credit-form`. */
     credits: creditsFormField,
+
+    /** THE PDF (prompt 27). `''` is "no PDF" and stays a valid record. */
+    pdfFile: pdfPathField,
   })
   .superRefine(requireAltWithImage);
 
@@ -90,6 +98,7 @@ export const DESIGN_WORK_FORM_FIELDS = [
   'coverAltFa',
   'gallery',
   'credits',
+  'pdfFile',
 ] as const satisfies ReadonlyArray<keyof DesignWorkFormValues>;
 
 /** `filters` starts empty; `DesignWorkForm` fills it before it mounts (`newFilterFormValues`). */
@@ -107,6 +116,7 @@ export const EMPTY_DESIGN_WORK_FORM: DesignWorkFormValues = {
   coverAltFa: '',
   gallery: [],
   credits: [],
+  pdfFile: '',
 };
 
 /** A stored row -> the edit form's values. Filter values carried through — see `toProjectFormValues`. */
@@ -130,6 +140,8 @@ export function toDesignWorkFormValues(
     coverAltFa: row.coverAltFa,
     gallery: toGalleryFormItems(row.galleryEn, row.galleryFa),
     credits: toCreditFormItems(row.credits),
+    // `?? ''` for the reason `coverImage` gives: NULL on every row older than migration 0010.
+    pdfFile: row.pdfFile ?? '',
   };
 }
 
@@ -157,6 +169,9 @@ export const designWorkSubmissionSchema = z
 
     /** The fact rows (prompt 21). Label ids are checked by the action after the parse. */
     credits: creditsSubmissionField,
+
+    /** The PDF (prompt 27): `''` or a stored PDF path. */
+    pdfFile: pdfPathField,
   })
   .superRefine(requireAltWithImage);
 
@@ -183,6 +198,8 @@ export function toDesignWorkColumns(
     coverAltFa: toNullableAlt(input.coverAltFa),
     ...toGalleryColumns(input.gallery),
     credits: toCreditColumns(input.credits),
+    /** `''` -> `null`: an empty field clears the column rather than writing an empty path. */
+    pdfFile: toNullablePath(input.pdfFile),
   };
 }
 

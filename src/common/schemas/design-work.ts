@@ -31,6 +31,7 @@ import {
 import { creditsColumn, creditWriteSchema, toLocaleCredits, type Credit } from './credit';
 import { filtersColumn, filtersWriteSchema } from './filters';
 import type { FilterFact } from './filter-axis';
+import { pdfPath, pdfPathWrite, toLocalePdf, type LocalePdf } from './pdf';
 
 /* ── READ ─────────────────────────────────────────────────────────────────────── */
 
@@ -61,6 +62,12 @@ export const designWorkRowSchema = z.object({
   credits: creditsColumn,
   /** The filter values (prompt 24), per axis key — see `./filters`. */
   filters: filtersColumn,
+  /**
+   * The work's PDF (prompt 27), one stored path for both languages — see `./pdf`. NULL on
+   * every row older than migration 0010, and anything that is not a stored PDF path reads
+   * as NULL too: the page then has no PDF section rather than no page.
+   */
+  pdfFile: pdfPath,
 
   createdAt: z.date(),
   updatedAt: z.date(),
@@ -84,14 +91,26 @@ export function toLocaleDesignWork(row: DesignWorkRow, locale: Locale) {
     gallery: toLocaleGallery(locale, row.galleryEn, row.galleryFa),
     /** Label ids still — the cached detail read resolves them. See `toLocaleProject`. */
     credits: toLocaleCredits(locale, row.credits),
+    /** The PDF viewer's source (prompt 27), or `null`. The same file in both locales. */
+    pdf: toLocalePdf(row.pdfFile),
   };
 }
 
-/** What a list carries — no fact rows. See `ProjectSummary`. */
-export type DesignWorkSummary = Omit<ReturnType<typeof toLocaleDesignWork>, 'credits'>;
+/**
+ * What a list carries — no fact rows, and no PDF (prompt 27): a card is a picture and a
+ * title, as `MediaSummary` leaves out its videos. See `ProjectSummary`.
+ */
+export type DesignWorkSummary = Omit<ReturnType<typeof toLocaleDesignWork>, 'credits' | 'pdf'>;
 
-/** What a detail page carries: the summary plus its fact rows and its axis rows, resolved. */
-export type DesignWork = DesignWorkSummary & { credits: Credit[]; filterFacts: FilterFact[] };
+/**
+ * What a detail page carries: the summary plus its fact rows and its axis rows, resolved, and
+ * its PDF.
+ */
+export type DesignWork = DesignWorkSummary & {
+  credits: Credit[];
+  filterFacts: FilterFact[];
+  pdf: LocalePdf | null;
+};
 
 /* ── WRITE ────────────────────────────────────────────────────────────────────── */
 
@@ -121,6 +140,9 @@ export const designWorkCreateSchema = z.strictObject({
 
   /** The fact rows (prompt 21). Label ids are checked by the action — see `projectCreateSchema`. */
   credits: z.array(creditWriteSchema),
+
+  /** The work's PDF (prompt 27): a path `/api/uploads/pdf` generated, or `null` for none. */
+  pdfFile: pdfPathWrite,
 });
 
 export type DesignWorkCreate = z.infer<typeof designWorkCreateSchema>;

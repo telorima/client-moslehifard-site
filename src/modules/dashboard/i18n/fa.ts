@@ -481,6 +481,7 @@ export const FA: Readonly<Record<string, string>> = {
   'Enter the administrator password.': 'رمز عبور مدیر را وارد کنید.',
   'That is not an uploaded image path.': 'این مسیر یک تصویر بارگذاری‌شده نیست.',
   'That is not an uploaded video path.': 'این مسیر یک ویدیوی بارگذاری‌شده نیست.',
+  'That is not an uploaded PDF path.': 'این مسیر یک PDF بارگذاری‌شده نیست.',
   'A title, or leave the whole card unedited.':
     'یک عنوان بنویسید، یا کل کارت را دست‌نخورده بگذارید.',
   'Not one of the five sections.': 'این یکی از بخش‌های صفحهٔ اصلی نیست.',
