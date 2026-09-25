@@ -48,6 +48,7 @@ import { Readable } from 'node:stream';
 import { serverEnv } from '@/common/config/server-env';
 import { ACCEPTED_IMAGE_EXTENSIONS, STORED_IMAGE_PATH_PATTERN } from '@/common/constants/uploads';
 import { displayedSize, SNIFF_BYTES } from '@/common/lib/images';
+import { parseByteRange } from '@/common/lib/files';
 
 /** Where a stored file ended up, and what it turned out to be. */
 export interface StoredImage {
@@ -58,12 +59,22 @@ export interface StoredImage {
   bytes: number;
 }
 
-/** What `openStoredImage` hands a route handler. */
-export interface StoredImageStream {
-  body: ReadableStream<Uint8Array>;
-  contentType: string;
-  bytes: number;
-}
+/**
+ * What `openStoredFile` hands a route handler: the status to answer and what goes with it.
+ * `size` is always the WHOLE file's, which is what `Content-Range` names after the slash.
+ */
+export type StoredFileRead =
+  | { status: 200; body: ReadableStream<Uint8Array>; contentType: string; size: number }
+  | {
+      status: 206;
+      body: ReadableStream<Uint8Array>;
+      contentType: string;
+      size: number;
+      /** Inclusive, as `Content-Range` spells them. */
+      start: number;
+      end: number;
+    }
+  | { status: 416; contentType: string; size: number };
 
 /* ────────────────────────────────────────────────────────────────────────────────
    Writing
@@ -175,7 +186,17 @@ export async function resolveStoredPath(segments: readonly string[]): Promise<st
 }
 
 /**
- * Open a stored file for streaming, or answer `null`.
+ * Open a stored file for streaming — the whole of it, or the byte range a request asked
+ * for — or answer `null`.
+ *
+ * ─── THE RANGE (prompt 26) ─────────────────────────────────────────────────────────
+ * `/api/media` passes the request's `Range` header straight through, and the decision is
+ * `parseByteRange` in `common/lib/files` — pure, and tested on its own. It needs the file's
+ * size, which only this module can read, so the header comes here rather than the route
+ * resolving the size itself. A satisfiable range streams exactly `start..end` through
+ * `createReadStream({ start, end })`; the file descriptor is opened at that offset and
+ * nothing before it is read. An unsatisfiable one opens nothing and answers 416 with the
+ * size. This replaced `openStoredImage`, whose one caller was the route.
  *
  * ─── THE `turbopackIgnore` COMMENTS ARE NOT DECORATION ────────────────────────────
  * `stat` and `createReadStream` are called with a path the tracer cannot see through — it
@@ -202,9 +223,10 @@ export async function resolveStoredPath(segments: readonly string[]): Promise<st
  * a byte sniff — so it is a fact about the file rather than a claim from whoever asked for
  * it, and the set it can take is closed.
  */
-export async function openStoredImage(
+export async function openStoredFile(
   segments: readonly string[],
-): Promise<StoredImageStream | null> {
+  rangeHeader: string | null,
+): Promise<StoredFileRead | null> {
   const absolute = await resolveStoredPath(segments);
   if (!absolute) return null;
 
@@ -217,12 +239,33 @@ export async function openStoredImage(
   const contentType = CONTENT_TYPE_BY_EXTENSION[extension];
   if (!contentType) return null;
 
+  const size = info.size;
+  const range = parseByteRange(rangeHeader, size);
+  if (range.kind === 'unsatisfiable') return { status: 416, contentType, size };
+
+  if (range.kind === 'partial') {
+    return {
+      status: 206,
+      body: Readable.toWeb(
+        createReadStream(/* turbopackIgnore: true */ absolute, {
+          start: range.start,
+          end: range.end,
+        }),
+      ) as ReadableStream<Uint8Array>,
+      contentType,
+      size,
+      start: range.start,
+      end: range.end,
+    };
+  }
+
   return {
+    status: 200,
     body: Readable.toWeb(
       createReadStream(/* turbopackIgnore: true */ absolute),
     ) as ReadableStream<Uint8Array>,
     contentType,
-    bytes: info.size,
+    size,
   };
 }
 
