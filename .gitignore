@@ -59,3 +59,6 @@ next-env.d.ts
 
 # database backups taken before destructive maintenance
 backups/
+
+# copies of the database taken before a migration (live content, like *.db)
+*.db.bak*
