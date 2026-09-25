@@ -407,6 +407,32 @@ export const FA: Readonly<Record<string, string>> = {
   'Image {number} file': 'فایل تصویر {number}',
   'Add image': 'افزودن تصویر',
   'Remove {item} {number}': 'حذف {item} {number}',
+
+  /* ── Videos (prompt 26) ─────────────────────────────────────────────────────────── */
+  Videos: 'ویدیوها',
+  "Optional. Shown in a Videos section on the entry's page, in this order. The file is stored on this server and played by the visitor's browser.":
+    'اختیاری. در بخش ویدیوهای صفحهٔ این مدخل و به همین ترتیب نمایش داده می‌شود. فایل روی همین سرور نگه‌داری می‌شود و مرورگر بیننده آن را پخش می‌کند.',
+  'Drag a row by its handle to reorder — or focus the handle and use the arrow keys. The order is saved with the record.':
+    'برای جابه‌جایی، ردیف را از دستگیره‌اش بکشید — یا روی دستگیره فوکوس کنید و از کلیدهای جهت استفاده کنید. ترتیب همراه رکورد ذخیره می‌شود.',
+  'No videos yet. The page shows no Videos section until one is added.':
+    'هنوز ویدیویی نیست. تا ویدیویی اضافه نشود، صفحه بخش ویدیوها را نشان نمی‌دهد.',
+  video: 'ویدیو',
+  'video {number}': 'ویدیو {number}',
+  'Video {number}': 'ویدیو {number}',
+  'Remove video {number}': 'حذف ویدیو {number}',
+  'Video {number} file': 'فایل ویدیو {number}',
+  'Add video': 'افزودن ویدیو',
+  Poster: 'پوستر',
+  poster: 'پوستر',
+  'Optional. The picture shown before the video plays. Without one, most browsers show the first frame and Safari on an iPhone shows a dark frame.':
+    'اختیاری. تصویری که پیش از پخش ویدیو نمایش داده می‌شود. بدون آن، بیشتر مرورگرها نخستین قاب ویدیو را نشان می‌دهند و سافاری در آیفون قابی تیره.',
+  Caption: 'شرح',
+  'Optional in both languages. Shown under the video, on that language’s page only.':
+    'در هر دو زبان اختیاری است. زیر ویدیو و فقط در صفحهٔ همان زبان نمایش داده می‌شود.',
+  'Uploaded {item}': '{item} بارگذاری‌شده',
+  'Cancel upload': 'لغو بارگذاری',
+  'Drop a video here, or use the button. MP4 or WebM, up to {limit}. MP4 with H.264 video and AAC audio plays in every browser.':
+    'ویدیو را این‌جا رها کنید یا از دکمه استفاده کنید. MP4 یا WebM، تا {limit}. فایل MP4 با ویدیوی H.264 و صدای AAC در همهٔ مرورگرها پخش می‌شود.',
   'Add {item}': 'افزودن {item}',
 
   /* ── Reordering (the drag handle and its screen-reader announcements) ───────────── */
@@ -467,6 +493,11 @@ export const FA: Readonly<Record<string, string>> = {
   'The file was empty.': 'فایل خالی بود.',
   'That file is not a JPEG, PNG, WebP, AVIF or GIF image.':
     'این فایل تصویر JPEG، PNG، WebP، AVIF یا GIF نیست.',
+  /* `/api/uploads/video` (prompt 26). */
+  'That file is not an MP4 or WebM video.': 'این فایل ویدیوی MP4 یا WebM نیست.',
+  'That is a QuickTime (.mov) file. Export it as MP4 (H.264) and upload that.':
+    'این یک فایل QuickTime (.mov) است. آن را با فرمت MP4 (H.264) خروجی بگیرید و همان را بارگذاری کنید.',
+  'The upload was interrupted. Try again.': 'بارگذاری قطع شد. دوباره امتحان کنید.',
   /* Words the patterns below put inside a sentence. */
   'cover image': 'تصویر کاور',
   portrait: 'پرتره',

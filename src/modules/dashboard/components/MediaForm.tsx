@@ -14,6 +14,7 @@
  * then media's prose — Excerpt and Context (D4: media has no description column, and these
  * are prose, not facts); Facts; Photographs. ~~Outlet, author and the free-text "Other
  * facts"~~ are gone from the form: the first two are fact rows since migration 0008.
+ * Prompt 26 put Videos between Facts and Photographs.
  */
 'use client';
 import { useRouter } from 'next/navigation';
@@ -40,6 +41,7 @@ import { RecordForm, RecordFormCancel } from './RecordForm';
 import { LocaleFieldPair } from './LocaleFieldPair';
 import { ImageUploadField } from './ImageUploadField';
 import { GalleryField } from './GalleryField';
+import { VideoListField } from './VideoListField';
 import { CreditRowsField } from './CreditRowsField';
 import { FilterAxisFields } from './FilterAxisFields';
 import { DeleteRecordDialog } from './DeleteRecordDialog';
@@ -244,6 +246,25 @@ export function MediaForm({ media, projectOptions, terms, axes, factLabels }: Me
             name="credits"
             labels={factLabels}
             label={tr('Fact rows')}
+          />
+        </section>
+
+        <section className="flex flex-col gap-6 border-t border-rule pt-8">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">{tr('Videos')}</h2>
+            <p className="text-fs-xs tracking-flat-kavan text-t-xlo">
+              {tr(
+                "Optional. Shown in a Videos section on the entry's page, in this order. The file is stored on this server and played by the visitor's browser.",
+              )}
+            </p>
+          </div>
+
+          <VideoListField<MediaFormValues>
+            name="videos"
+            label={tr('Videos')}
+            description={tr(
+              'Drag a row by its handle to reorder — or focus the handle and use the arrow keys. The order is saved with the record.',
+            )}
           />
         </section>
 
