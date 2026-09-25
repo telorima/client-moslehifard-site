@@ -167,7 +167,7 @@ Non-negotiables, all machine-checkable:
 - Types are derived with `z.infer`. Read schemas tolerant at the leaves, strict at the
   shape; write schemas exact (`z.strictObject`).
 
-### The eight tables (nine since prompt 21)
+### The eight tables (nine since prompt 21, ten since prompt 23)
 
 Defined in `src/common/services/schema.ts`; migrations are **generated and committed** to
 `drizzle/`. `drizzle-kit push` is not the deploy path and must not become one.
@@ -183,6 +183,7 @@ Defined in `src/common/services/schema.ts`; migrations are **generated and commi
 | `taxonomy_terms`   | 29   | every closed axis, for every subject — prompt 9                 |
 | `index_cards`      | 5    | the words and the picture on each front-page column — prompt 13 |
 | `fact_labels`      | 1+   | the labels of a detail page's extra facts rows — prompt 21      |
+| `team_members`     | —    | the people under the portrait on `/about` — prompt 23           |
 
 `contact` and `contact_messages` are two different things that share a word, and both
 exist deliberately: one is page content an editor changes, the other is mail a stranger
@@ -239,6 +240,7 @@ stays stale until the next deploy.
 | `contact-messages`   | **nothing** — reserved, see below                                                 |
 | `taxonomy-terms`     | `getPublicTerms`, and every rail read that composes it                            |
 | `fact-labels`        | `getPublicFactLabels`, `getProject`, `getDesignWork`, `getMediaEntry` (prompt 21) |
+| `team`               | `getTeamMembers` (prompt 23)                                                      |
 
 Singletons have no instance tag: there is one record, so the collection tag already
 identifies it, and a second name is a second thing to forget to purge. **`index-cards` has
@@ -701,11 +703,14 @@ a service (`createContactMessage`) rather than a repository.
 
 ### Two deliberate divergences from the legacy markup
 
-- **The socials are text, not links.** `legacy/js/ui/panel.js:499` rendered them as
+- ~~**The socials are text, not links.** `legacy/js/ui/panel.js:499` rendered them as
   `<a href="#">`. A placeholder href is a dead link, and the record carries a platform name
   and a handle but no URL — inventing `https://instagram.com/<handle>` would trade a link
   that goes nowhere for one that may go somewhere wrong. They become anchors when the
-  dashboard grows a URL column.
+  dashboard grows a URL column.~~ **REVERSED IN PROMPT 23**, on exactly the condition this
+  line set: a social gained a `url`, edited in the dashboard, and one with a URL is a link
+  (new tab). One without is still text. See "The team, and the contact page without
+  pictures (prompt 23)".
 - **The studio rail is anchors with no scroll-spy** — see above.
 
 ### A bug this prompt found and fixed
@@ -1400,6 +1405,11 @@ included — is byte-identical to the port.
 | -------------- | ------------------------------------------------------------------------------ | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `num(value)`   | `faDigits` — a pure string transform, **digit shaping only, never grouping**   | `string \| number` | Years (`project.year`, `entry.year`, `work.year`, `chapter.year`, `award.year`, `BRAND.founded`), `contact.postcode`, zero-padded column and jump indices (`'01'`), and already-FORMATTED strings (`project.area` = `'1,240 m²'`) |
 | `count(value)` | next-intl's `createFormatter().number` — locale digits **and** locale grouping | `number`           | Genuine quantities: the footer's project count, the filter rails' option counts and "shown" figure, `shown.length` on the design and media screens, `studio.team.length` / `alumni.length`                                        |
+
+**~~Phone numbers are not shaped~~ REVERSED IN PROMPT 23.** `ContactScreen` used to keep a
+phone Latin on `/fa` ("Persian numerals in a `tel:` label are read by nobody's dialler"). The
+owner wrote her numbers in Persian digits, so the contact page's phone LABELS now go through
+`num()` (`۰۹۱۲۴۲۷۴۱۳۳`, `۰۲۱-۲۲۷۳۰۰۵۴`) inside `<bdi dir="ltr">`; the `tel:` href stays Latin.
 
 **`num` is not `format.number` and that is the whole point.** `format.number(2007)` is
 `'۲٬۰۰۷'`, so routing years through the formatter would print a thousands separator inside
@@ -5040,6 +5050,244 @@ The "done" bar was no task over 100ms after the first image loads; nothing is ov
   photographs in the dev data. The photographs were generated, not the owner's.
 - The database copy and the generated photographs were deleted afterwards; `kavan.db` and
   `uploads/` were not touched.
+
+## The team, and the contact page without pictures (prompt 23)
+
+The owner's items 12 and 13 of thirteen: "Remove the contact section from /about and move it
+to /contact. On /about, keep just a Members section: under the portrait, a Team accordion
+showing the team members' photographs, like pargar.studio/aboutus", and "On /contact, remove
+the image. Keep the contact inputs on the right, and on the left list Instagram, the
+addresses, the phones and the email, each with an icon." Four commits (the team table and
+dashboard, the about page, the contact data and dashboard, the contact page) and this record.
+
+```
+  src/common/services/schema.ts                     team_members; addresses_en/_fa + phones on contact
+  drizzle/0006_team_members.sql, 0007_contact_lists.sql   generated, nothing hand-written
+  src/common/schemas/team-member.ts                 row · toLocaleTeamMember · write contracts
+  src/common/services/team-member-{repository,service}.ts   getTeamMembers (cached, tag `team`)
+  src/modules/dashboard/{actions,schemas}/team-member-*.ts  five actions, one-tag purge
+  src/modules/dashboard/components/TeamMemberListScreen.tsx /dashboard/team
+  src/modules/studio/components/AboutScreen.tsx     contact section gone; the Team <details>
+  src/common/schemas/contact.ts, helpers.ts         the lists, jsonArrayOfValid, social `url`
+  src/modules/dashboard/schemas/contact-form.ts, components/ContactForm.tsx   lists, no pictures
+  src/modules/contact/components/ContactScreen.tsx  no image; the icon list beside the form
+  src/common/icons/outline/{Instagram,MapPin,Phone,Mail}.tsx
+  src/common/styles/route.css                       .team*, .contact-split, .clist*
+  scripts/seed-contact.ts                           the owner's values
+```
+
+### The team
+
+- **`team_members`**: `id`, `name_en`, `name_fa` (NOT NULL), `role_en`, `role_fa`, `image`,
+  `image_alt_en`, `image_alt_fa` (NOT NULL default `''`), `sort_order`, `visible`, the
+  timestamps. `image` is a stored upload path, `''` for none; `imagePath` reads `''` (and any
+  path `/api/media` would refuse) as `null`. `studio.team` is untouched and not migrated.
+- **Service**: `getTeamMembers(locale)` — visible rows, in `sort_order`, `'use cache'` +
+  `cacheLife('max')` + the new tag **`team`**, mapped to `{ id, name, role, image }` with
+  `toLocaleImage` (no alt in this locale → no photograph) and sized with `withImageSizes`.
+  The dashboard half is uncached: list, create (placed last, visible), update, visible,
+  delete (no in-use refusal — nothing names a member), move (`planReorder`).
+- **Actions** (`team-member-actions.ts`): session first, `strictObject` submission schemas,
+  422 with field errors, and every success purges `team` — **the move too**, unlike a fact
+  label's, because the order here is the order `/about` shows.
+- **Dashboard "Team"** (`/dashboard/team`, table `team_members`), after Media and before Fact
+  labels and Contact in `DASHBOARD_AREAS`: a create form, then a `SortableList` (server
+  commit, `team-member-order`) of rows with a thumbnail, both names and roles, an "On the
+  site" checkbox, inline edit and `DeleteRecordDialog`. The form is `LocaleFieldPair` for the
+  name (required both sides, `requiredText`) and the role (optional), `ImageUploadField` for
+  the photograph, and the description pair, required in both languages while there is a
+  photograph (the same sentences as `requireAltWithImage`, on this form's field names).
+  Every `tr()` literal and schema message has Persian in `i18n/fa.ts` (Team = تیم, member =
+  عضو, role = سمت).
+
+### The accordion on `/about`
+
+- `about/page.tsx` reads `getTeamMembers(locale)` and passes it in; `AboutScreen` stays
+  presentational. The contact section and the `CONTACT` constant are deleted, and so are
+  `about.contact` and `about.instagram` from both catalogs (nothing else used them).
+- Directly after `.about-profile`: `<details className="team">` (closed by default) with
+  `<summary className="team__head">` — `about.team` («تیم») and `FacetRail`'s `+` caret,
+  turned 45° when open — then `.team__grid` of `<figure>`s: a square `.team__plate`
+  (`object-fit: cover`) holding the photograph in a `LightboxTrigger`, and a `<figcaption>`
+  with the name and, under it, the role in `--t-lo`. A member with no photograph shows
+  `PLACEHOLDER_IMAGE_PATH`, `alt=""`, not a trigger. No visible member → no accordion.
+- New classes only (`.team*` in `route.css`), not `.fgroup`: that class carries the filter
+  rail's margins and `panel.css`'s grid-collapse. The focus ring is `base.css`'s
+  `:focus-visible`; `<summary>` is the keyboard control. No JavaScript.
+- **Pargar, measured** (headless Chromium, 2026-09-25, `pargar.studio/aboutus`, after opening
+  its "Members" toggle — pargar's own members list is a collapsed accordion too): Bootstrap
+  `col-6 col-sm-4 col-md-3` with 6px padding each side and a −6px row margin, i.e. **2
+  columns below 576px, 3 to 767px, 4 from 768px, a 12px gutter both ways** (`--sp-3`). At
+  1440 its columns are 159.6px in a 638px row; at 390, 169.8px. Name below the photograph at
+  14.4px, 10px under it, no role. `.team__grid` copies the columns and the gutter and fills
+  our wider sheet (282.6px squares at 1440, 157.8px at 390).
+- **One discrepancy, flagged rather than silently resolved**: pargar's photographs are **2:3
+  portraits** (147.6 × 221.4 at 1440), not squares as the prompt's "what exists" said. The
+  prompt specified square, so the frame is square; matching pargar is one line,
+  `.team__plate { aspect-ratio: 2 / 3 }`. Owed to the owner as a question.
+
+### The contact page
+
+- **No image.** The hero band, the "Find us" block (its photograph and its caption), the
+  `GalleryBand` and the three-column `.cgrid` (address, phone, email and press, hours,
+  socials, careers) are gone. One `section.contact-split`: one column below 900px, two
+  (`1fr` and `1.25fr`) from 900px, `--sp-7` apart. The grid follows the document's
+  direction, so the list is on the left on `/en` and the right on `/fa` with no rule of its
+  own; stacked, the list comes first (source order). The form column is the old `form.write` heading (its top
+  margin zeroed inside the split), `form.intro` and `<ContactForm/>`, unchanged.
+- **The list** (`ul.clist`), in order, each line an `aria-hidden` outline icon plus text, a
+  group with no data left out: Instagram (a link to the social's `url`, `_blank`,
+  `noopener noreferrer`, text `@handle` in `<Lat>`), one line per address (`<label>: <text>`,
+  the label in `--t-lo`), one `tel:` link per phone, the `mailto:` link. A visually hidden
+  word (`.u-sr`) says what the icon says — the platform's name, `contact.telephone`,
+  `contact.email`. A social that is not Instagram (none today) gets no icon and keeps its
+  name visible; one with no URL is text.
+- **Phones on `/fa`**: `num(display)` inside `<bdi dir="ltr">` — `۰۹۱۲۴۲۷۴۱۳۳`,
+  `۰۲۱-۲۲۷۳۰۰۵۴` — with the href Latin. Decision (ii) below.
+- **Icons**: `Instagram`, `MapPin`, `Phone`, `Mail` in `common/icons/outline`, drawn like
+  `Grid.tsx` (24 viewBox, `currentColor`, 1.5 stroke, `aria-hidden`), exported with the
+  `Icon` suffix. No icon library.
+- `contact.address`, `.hours`, `.elsewhere`, `.careers`, `.press` and `.findUs` stay in both
+  catalogs and are now read by nothing, as prompt 12 kept its retired keys.
+
+### The contact data
+
+- **Migration 0007**: `addresses_en`, `addresses_fa` (`{ label, text }[]`) and `phones`
+  (`{ display, href }[]`, one list for both locales), nullable TEXT, no default — the one
+  existing row holds NULL. Read through `jsonArrayOfValid` (new in `helpers.ts`: `credits`'
+  per-item tolerance made generic), so NULL, junk JSON and a malformed item read as "no item"
+  while good siblings stay; an address with no text and a phone whose `href` is not
+  `^\+?\d+$` are dropped. `socials_*` items gained `url`, read with
+  `z.preprocess(v => v ?? '', looseString)` — the `embeddedImageAlt` pattern — so every stored
+  social without the key still parses. All pinned per column in
+  `common/schemas/__tests__/contact.test.ts` (the ban at the foot of this file).
+- **The page stopped reading** `address_*`, `phone`, `phone_href`, `cover_*` and
+  `gallery_*`. Every one of those columns stays, with what it holds, and stays in
+  `ContactRow`.
+- **The dashboard's contact form**: the Address pair and the Phone / tel-target inputs are
+  replaced by `RepeatableGroupField`s — Addresses · English / Persian (Label, Address) and
+  Phones (Display, Dial number) — and socials gained a Link column. The cover and gallery
+  fields are removed (decision iii); the form sends none of those keys, the submission's
+  `strictObject` now refuses them, and `toContactColumns` does not write them, so a save
+  leaves the stored images and the old columns as they are. The rest (postcode, press,
+  coordinates, district, city, country, hours, careers) moved under "Not shown on /contact".
+  List rules, on the form and the submission alike (`requireContactLists`): an address needs
+  its text (the label may be empty); a phone needs a display and a dial number matching
+  `^\+?\d+$`, and a display in Latin digits (Persian digits are refused with a sentence
+  saying `/fa` shapes them); a link is `''` or an http(s) URL (`javascript:` is refused);
+  `requireTranslatedList` covers the address pair as it covers socials. Each message lands on
+  the LIST's path.
+- **`scripts/seed-contact.ts`** writes the owner's values, the Persian verbatim, digits Latin:
+
+  | Field          | Value                                                                           |
+  | -------------- | ------------------------------------------------------------------------------- |
+  | `addresses_fa` | آتلیه معماری: تهران، تجریش · آتلیه هنری: تهران، قیطریه                          |
+  | `addresses_en` | Architecture studio: Tajrish, Tehran · Art studio: Gheytarieh, Tehran           |
+  | `phones`       | `09124274133` → `+989124274133` · `021-22730054` → `+982122730054`              |
+  | `socials_*`    | Instagram / اینستاگرام, `@m.moslehifard`, `https://instagram.com/m.moslehifard` |
+  | `email`        | `m.moslehifard@gmail.com` (unchanged)                                           |
+
+  **OWED TO THE OWNER: the English addresses are a translation made for this prompt**
+  ("Architecture studio", "Art studio", "Tajrish, Tehran", "Gheytarieh, Tehran"), as are the
+  new `cap.contact` below, «تیم» and the dashboard's new Persian. The seed was run only on a
+  copy of the dev database. **The owner runs `npm run db:migrate` (migrations 0006 and 0007)
+  and then `npm run db:seed-contact` on the live database**; until the migration, `/about`
+  cannot read `team_members` and the build fails on that database, as with any new table.
+
+### The copy that changed
+
+| Key / string                | Was                                   | Is                                                     |
+| --------------------------- | ------------------------------------- | ------------------------------------------------------ |
+| `cap.contact` (en)          | Dezashib, Tehran                      | Tajrish and Gheytarieh, Tehran                         |
+| `cap.contact` (fa)          | دزاشیب، تهران                         | تجریش و قیطریه، تهران                                  |
+| `about.team`                | **new**                               | Team / تیم                                             |
+| `about.contact`             | Contact / تماس                        | **removed** — the section went to `/contact`           |
+| `about.instagram`           | Instagram / اینستاگرام                | **removed**, same reason                               |
+| `/contact` phone labels, fa | Latin digits                          | Persian digits through `num()` — decision (ii)         |
+| Dashboard Socials blurb     | "Rendered as text, not links…"        | a social with a link is a link, new tab                |
+| Dashboard contact sections  | Address block / Content / Photographs | Addresses and phones / Socials / Not shown on /contact |
+
+`cap.contact` is only the contact page's meta description. `fa.json` still holds no Persian
+digit (`catalog.test.ts`).
+
+### Three incidental fixes, stated rather than smuggled
+
+- **The contact form could not be saved with an empty press inbox or coordinates.** The form
+  schema accepted `''` for `press`, `lat` and `lng`; the SUBMISSION schema did not, so a
+  record with none — which is every seeded one — got a 422 on three fields. The submission now
+  accepts `''`, as the form and `contactUpdateSchema` do, and the three lost their
+  "required" markers. Found while verifying the address edit.
+- **A list's own message never printed.** For a field array, `@hookform/resolvers` files an
+  issue at the list's path under `errors.<list>.root`; `FormMessage` read only
+  `error.message`, so `requireTranslatedList`'s refusal marked the label red and said
+  nothing. `FormMessage` now falls back to `error.root.message` (`Form.test.tsx` pins it).
+- **And it was never looked up while typing in a row.** react-hook-form validates only the
+  edited cell's path and does not walk up to the list, so the save button disabled with no
+  message. `RepeatableGroupField` registers each cell with `deps: name`, re-validating the
+  list on every edit. It also gained a per-column `dir` (a URL or a handle is left-to-right on
+  the Persian side).
+
+### The decisions
+
+- **(i) Team storage: a new `team_members` table with its own dashboard area.** Recommended,
+  taken. The studio record is empty and its editor hidden on purpose; a list with
+  photographs, an order and a visible flag is what the other list areas already are.
+- **(ii) Phones are shaped to Persian digits on `/fa`.** Recommended, taken — the owner wrote
+  them that way. Reverses "phones are not shaped" (marked in "Numbers: two paths" above and
+  in `ContactScreen`'s header); the href stays Latin, and `<bdi dir="ltr">` keeps
+  `۰۲۱-۲۲۷۳۰۰۵۴` in order.
+- **(iii) The contact cover and gallery: the site stops showing them and the dashboard fields
+  go, the columns and stored images are kept.** Recommended, taken. Nothing is deleted; the
+  fields can return with no migration.
+- **Assumptions, taken as written:** the "customer image" is the owner's portrait; "Members"
+  and "Teams accordion" are one closed `<details>` titled Team under the portrait; left and
+  right are for the English page and `/fa` mirrors; both addresses and both phones show on
+  both locales.
+- **Also decided here:** the square frame despite pargar's 2:3 (above, owed as a question);
+  a team reorder purges `team`; a social is recognised as Instagram by its URL or its name.
+  Also recorded as reversed: the socials-are-text divergence under prompt 5.
+
+### Verified, and what could not be
+
+- `npm run typecheck && npm run lint && npm run build && npm run test`: all pass — 70 test
+  files, 783 tests (706 after prompt 21). New: the team actions (401 for every write, both
+  names, the photograph's description in both languages, a foreign path, strict keys, 404,
+  the one-tag purge including the move, a no-op move purging nothing); the team row read;
+  `AboutScreen` (no contact section, the accordion closed after the profile with each name
+  and role, the placeholder for a member with no photograph, omitted with no member,
+  Persian); `ContactScreen` (no image even with a cover and gallery stored, the list in
+  order with one `aria-hidden` icon per line, the Instagram / `tel:` / `mailto:` hrefs,
+  Persian digits in `<bdi dir="ltr">` on `/fa`, the owner's Persian addresses verbatim, a
+  group omitted, a social without URL as text); contact actions for the lists, the URL, the
+  refused removed fields and the empty press; the NULL / junk / bad-item tolerance of each new
+  column and of the missing `url`; `FormMessage`'s root fallback. The build ran against a
+  migrated, seeded copy of the dev database.
+- **In a browser** (headless Chromium, the dev server on :3023 against a copy of the dev
+  database — migrated, seeded — with uploads to a scratch folder; copy and folder deleted
+  afterwards): `/dashboard/team` in English and in Persian at 390px (`dir=rtl`, «تیم», no
+  sideways scroll); added two members, one with a photograph (the save stayed disabled until
+  both descriptions were written; a whitespace name was refused); edited a role; moved a
+  member first from the keyboard (persisted through a reload, and `/about` followed); hid one
+  (`/about` dropped them) and showed them again; added and deleted a third (the dialog names
+  the member). `/en/about` and `/fa/about` at 1440 and 390: no contact section, no `tel:` /
+  `mailto:`; the accordion directly after the profile, closed; opened by click, and by Enter
+  and Space on the summary reached with Tab (1px focus ring); 4 columns of 282.6px squares at
+  1440 and 2 of 157.8px at 390, 12px gap, mirrored on `/fa`; the photographed member opened
+  the viewer at "2 of 2 - Sara Ahmadi, standing" (optimizer URLs); the placeholder member is
+  not a trigger. `/en/contact` and `/fa/contact` at 1440 and 390: no `<img>` in the page; the
+  list left and the form right on `/en`, mirrored on `/fa`, stacked list-first at 390; the
+  lines exactly as seeded, `۰۹۱۲۴۲۷۴۱۳۳` and `۰۲۱-۲۲۷۳۰۰۵۴` on `/fa`; hrefs
+  `https://instagram.com/m.moslehifard` (`_blank`), `tel:+989124274133`,
+  `tel:+982122730054`, `mailto:m.moslehifard@gmail.com`; the form sent ("Thank you — your
+  message has reached the studio."). `/dashboard/contact`: edited the second address in both
+  languages and the second phone, saved, and both `/contact` pages showed the change; a
+  spaced dial number, an empty address and a `javascript:` link each printed their message
+  under their list.
+- **Not verified:** the drag by POINTER (the keyboard path was used); clicking through to
+  Instagram, a dialler or a mail client (the hrefs were read, not followed); Safari, Firefox,
+  a real phone. The dev-mode console notice "runtime data … outside `<Suspense>`" appears on
+  every dashboard route, `/dashboard/login` included, and predates this prompt. The live and
+  `data/kavan.db` databases were not migrated or seeded (by instruction).
 
 ## Deviations from the architecture playbook
 
