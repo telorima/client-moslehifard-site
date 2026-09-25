@@ -270,27 +270,41 @@ export const FA: Readonly<Record<string, string>> = {
   'one record, saved as a whole': 'یک رکورد که یکجا ذخیره می‌شود',
   'Saved. /contact is already showing it, in both languages.':
     'ذخیره شد. صفحهٔ /contact هم‌اکنون آن را به هر دو زبان نشان می‌دهد.',
-  'Address block — shared, not per-locale': 'بخش نشانی — مشترک، نه جدا برای هر زبان',
-  'A postcode or an email address translated per locale is a second value that can drift from the real one, so these six are one column each.':
-    'کد پستی یا نشانی ایمیلی که برای هر زبان جدا نوشته شود مقدار دومی است که ممکن است با مقدار واقعی فرق پیدا کند؛ برای همین هر کدام از این شش مورد فقط یک مقدار دارند.',
   Postcode: 'کد پستی',
-  'Phone (display)': 'تلفن (نمایشی)',
-  'Phone (tel: target)': 'تلفن (برای تماس)',
-  'Digits only, optionally a leading +.': 'فقط رقم، با علامت + در ابتدا در صورت نیاز.',
   Email: 'ایمیل',
   'Press email': 'ایمیل رسانه‌ها',
   Latitude: 'عرض جغرافیایی',
   Longitude: 'طول جغرافیایی',
   'English on the left, Persian on the right. Nothing is filled in from the English any more: since prompt 14 a Persian field left empty is stored empty, and a field marked with an asterisk is required in both languages.':
     'انگلیسی در یک سو و فارسی در سوی دیگر. دیگر چیزی از روی انگلیسی پر نمی‌شود: فیلد فارسی خالی، خالی ذخیره می‌شود و فیلدی که ستاره دارد در هر دو زبان الزامی است.',
-  'New in prompt 14: this page had no pictures of its own at all, only two generated drawings seeded from fixed strings. The COVER fills the band across the top, the first GALLERY image fills the site-plan slot beside the address, and the rest render in a band below it. Empty is a normal state — those boxes simply stay empty.':
-    'کاور نوار بالای صفحه را پر می‌کند، نخستین تصویر گالری جای نقشهٔ موقعیت کنار نشانی را می‌گیرد و بقیه در نواری زیر آن نمایش داده می‌شوند. خالی بودن حالتی عادی است — آن کادرها خالی می‌مانند.',
-  'The band across the top of /contact.': 'نوار بالای صفحهٔ /contact.',
-  'In this order — the first image fills the site-plan slot beside the address, the rest are a band below it. Drag a row by its handle to reorder, or focus the handle and use the arrow keys. The order is saved with the record.':
-    'به همین ترتیب — نخستین تصویر جای نقشهٔ موقعیت کنار نشانی را می‌گیرد و بقیه نواری زیر آن‌اند. برای جابه‌جایی، ردیف را از دستگیره‌اش بکشید، یا روی دستگیره فوکوس کنید و از کلیدهای جهت استفاده کنید. ترتیب همراه رکورد ذخیره می‌شود.',
   Socials: 'شبکه‌های اجتماعی',
-  'Rendered as text, not links — the record carries a platform name and a handle but no URL, and a guessed link can go somewhere wrong.':
-    'به‌صورت متن نمایش داده می‌شوند، نه پیوند — رکورد نام پلتفرم و شناسه را دارد ولی نشانی ندارد، و پیوندی که حدس زده شود ممکن است به جای اشتباهی برود.',
+  /* Prompt 23 — the lists `/contact` renders, and the fields it no longer shows. */
+  'Addresses and phones': 'نشانی‌ها و تلفن‌ها',
+  'What /contact lists beside the form, in this order: Instagram, the addresses, the phones, the email. An address is a label (“Architecture studio”) and the address itself, in each language. A phone is one list for both languages: the number as it is shown, in Latin digits — the Persian page shows it in Persian digits — and the number to dial.':
+    'آنچه صفحهٔ /contact کنار فرم فهرست می‌کند، به همین ترتیب: اینستاگرام، نشانی‌ها، تلفن‌ها، ایمیل. هر نشانی یک برچسب («آتلیه معماری») و خود نشانی است، به هر زبان. تلفن‌ها یک فهرست برای هر دو زبان‌اند: شماره همان‌طور که نمایش داده می‌شود، با رقم‌های لاتین — صفحهٔ فارسی آن را با رقم‌های فارسی نشان می‌دهد — و شماره‌ای که گرفته می‌شود.',
+  'Addresses · English': 'نشانی‌ها · انگلیسی',
+  'Addresses · Persian': 'نشانی‌ها · فارسی',
+  addresses: 'نشانی‌ها',
+  Phones: 'تلفن‌ها',
+  Phone: 'تلفن',
+  Display: 'نمایش',
+  'Dial number': 'شمارهٔ تماس',
+  Link: 'پیوند',
+  'Display: 09124274133 or 021-22730054. Dial number: digits only, optionally a leading + — +989124274133.':
+    'نمایش: 09124274133 یا 021-22730054. شمارهٔ تماس: فقط رقم، با + در ابتدا در صورت نیاز — +989124274133.',
+  'A social with a link is a link on /contact, opening in a new tab; without one it is shown as text. The link is the full address, starting with https://.':
+    'شبکه‌ای که پیوند دارد در صفحهٔ /contact پیوندی است که در زبانهٔ تازه باز می‌شود؛ بدون پیوند به‌صورت متن نمایش داده می‌شود. پیوند نشانی کامل است و با https:// آغاز می‌شود.',
+  'Not shown on /contact': 'در /contact نمایش داده نمی‌شود',
+  'Kept on the record, but the contact page no longer shows them. All of them may be left empty.':
+    'در رکورد نگه داشته می‌شوند، ولی صفحهٔ تماس دیگر آن‌ها را نشان نمی‌دهد. همه را می‌توان خالی گذاشت.',
+  'Every address needs its text. Fill it in or remove the empty row.':
+    'هر نشانی به متن خود نیاز دارد. آن را بنویسید یا ردیف خالی را حذف کنید.',
+  'Every phone needs a number to show and a number to dial, the second in digits only, optionally with a leading +.':
+    'هر تلفن به یک شمارهٔ نمایشی و یک شمارهٔ تماس نیاز دارد؛ شمارهٔ تماس فقط رقم است، با + در ابتدا در صورت نیاز.',
+  'Type the number in Latin digits (0–9). The Persian page shows it in Persian digits.':
+    'شماره را با رقم‌های لاتین (0–9) بنویسید. صفحهٔ فارسی آن را با رقم‌های فارسی نشان می‌دهد.',
+  'A link must be a full address starting with https://, or left empty.':
+    'پیوند باید نشانی کاملی باشد که با https:// آغاز می‌شود، یا خالی بماند.',
   'The database has not been seeded yet, so there is no contact record to edit. Run {command} and reload this page.':
     'پایگاه داده هنوز مقداردهی نشده است، پس رکورد تماسی برای ویرایش وجود ندارد. {command} را اجرا کنید و این صفحه را دوباره بارگذاری کنید.',
 

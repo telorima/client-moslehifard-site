@@ -108,6 +108,14 @@ describe('the Persian dashboard catalog', () => {
       'Value',
       'Platform',
       'Handle',
+      // ContactForm's list columns since prompt 23, and the subject its
+      // `requireTranslatedList` names.
+      'Link',
+      'Label',
+      'Address',
+      'Display',
+      'Dial number',
+      'addresses',
       // `ProjectListFilters`' filter names.
       'Type',
       'Status',

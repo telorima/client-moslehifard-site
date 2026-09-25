@@ -1,6 +1,10 @@
 // src/modules/dashboard/components/ContactForm.tsx
 /**
  * The contact editor. One row, one form, one submit — see `schemas/contact-form.ts`.
+ *
+ * Since prompt 23 `/contact` lists the Instagram, the addresses, the phones and the email,
+ * so those are the first two sections here — the lists — and the page has no picture, so
+ * the cover and gallery fields are gone (their columns are kept; see the schema's header).
  */
 'use client';
 import { useRouter } from 'next/navigation';
@@ -17,14 +21,23 @@ import {
 } from '../schemas/contact-form';
 import { RecordForm } from './RecordForm';
 import { LocaleFieldPair } from './LocaleFieldPair';
-import { ImageUploadField } from './ImageUploadField';
-import { GalleryField } from './GalleryField';
 import { RepeatableGroupField } from './RepeatableGroupField';
 import { useDashboardIntl } from '../i18n/DashboardIntlProvider';
 
 const SOCIAL_COLUMNS = [
   { key: 'name', label: 'Platform' },
-  { key: 'handle', label: 'Handle' },
+  { key: 'handle', label: 'Handle', dir: 'ltr' },
+  { key: 'url', label: 'Link', dir: 'ltr' },
+] as const;
+
+const ADDRESS_COLUMNS = [
+  { key: 'label', label: 'Label' },
+  { key: 'text', label: 'Address' },
+] as const;
+
+const PHONE_COLUMNS = [
+  { key: 'display', label: 'Display' },
+  { key: 'href', label: 'Dial number' },
 ] as const;
 
 export interface ContactFormProps {
@@ -54,36 +67,50 @@ export function ContactForm({ contact }: ContactFormProps) {
         onSave={values => updateContactAction(values)}
         onSaved={() => router.refresh()}
       >
-        <section className="flex flex-col gap-5">
-          <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">
-            {tr('Address block — shared, not per-locale')}
-          </h2>
-          <p className="text-fs-xs tracking-flat-kavan text-t-xlo">
-            {tr(
-              'A postcode or an email address translated per locale is a second value that can drift from the real one, so these six are one column each.',
-            )}
-          </p>
+        <section className="flex flex-col gap-6">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">
+              {tr('Addresses and phones')}
+            </h2>
+            <p className="text-fs-xs tracking-flat-kavan text-t-xlo">
+              {tr(
+                'What /contact lists beside the form, in this order: Instagram, the addresses, the phones, the email. An address is a label (“Architecture studio”) and the address itself, in each language. A phone is one list for both languages: the number as it is shown, in Latin digits — the Persian page shows it in Persian digits — and the number to dial.',
+              )}
+            </p>
+          </div>
 
           <div className="grid gap-4 md:grid-cols-2">
-            <FormInput<ContactFormValues> name="postcode" label={tr('Postcode')} />
-            <FormInput<ContactFormValues> name="phone" label={tr('Phone (display)')} />
-            {/*
-              THESE FIVE ARE MARKED REQUIRED BECAUSE THE SCHEMA REQUIRES THEM, and until
-              prompt 14's label-versus-schema sweep none of them said so. Each carries a
-              format constraint — `z.email()`, a digits-only pattern, a decimal pattern —
-              and every one of those refuses an EMPTY string, so clearing any of the five
-              made the form unsaveable with a marker nowhere on the page.
-
-              `postcode` and `phone` above are `z.string()` and stay unmarked, correctly.
-            */}
-            <FormInput<ContactFormValues>
-              name="phoneHref"
-              dir="ltr"
-              label={tr('Phone (tel: target)')}
-              required
-              description={tr('Digits only, optionally a leading +.')}
-              classNames={{ input: 'font-mono' }}
+            <RepeatableGroupField<ContactFormValues>
+              name="addressesEn"
+              label={tr('Addresses · English')}
+              columns={ADDRESS_COLUMNS}
+              emptyRow={{ label: '', text: '' }}
+              itemLabel={tr('Address')}
             />
+            <RepeatableGroupField<ContactFormValues>
+              name="addressesFa"
+              label={tr('Addresses · Persian')}
+              columns={ADDRESS_COLUMNS}
+              emptyRow={{ label: '', text: '' }}
+              itemLabel={tr('Address')}
+              dir="rtl"
+              lang="fa"
+            />
+          </div>
+
+          <RepeatableGroupField<ContactFormValues>
+            name="phones"
+            label={tr('Phones')}
+            description={tr(
+              'Display: 09124274133 or 021-22730054. Dial number: digits only, optionally a leading + — +989124274133.',
+            )}
+            columns={PHONE_COLUMNS}
+            emptyRow={{ display: '', href: '' }}
+            itemLabel={tr('Phone')}
+            dir="ltr"
+          />
+
+          <div className="grid gap-4 md:grid-cols-2">
             <FormInput<ContactFormValues>
               name="email"
               dir="ltr"
@@ -91,38 +118,68 @@ export function ContactForm({ contact }: ContactFormProps) {
               type="email"
               required
             />
+          </div>
+        </section>
+
+        <section className="flex flex-col gap-6 border-t border-rule pt-8">
+          <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">{tr('Socials')}</h2>
+          <p className="text-fs-xs tracking-flat-kavan text-t-xlo">
+            {tr(
+              'A social with a link is a link on /contact, opening in a new tab; without one it is shown as text. The link is the full address, starting with https://.',
+            )}
+          </p>
+          <div className="grid gap-4 md:grid-cols-2">
+            <RepeatableGroupField<ContactFormValues>
+              name="socialsEn"
+              label={tr('Socials · English')}
+              columns={SOCIAL_COLUMNS}
+              emptyRow={{ name: '', handle: '', url: '' }}
+              itemLabel={tr('Social')}
+            />
+            <RepeatableGroupField<ContactFormValues>
+              name="socialsFa"
+              label={tr('Socials · Persian')}
+              columns={SOCIAL_COLUMNS}
+              emptyRow={{ name: '', handle: '', url: '' }}
+              itemLabel={tr('Social')}
+              dir="rtl"
+              lang="fa"
+            />
+          </div>
+        </section>
+
+        <section className="flex flex-col gap-5 border-t border-rule pt-8">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">
+              {tr('Not shown on /contact')}
+            </h2>
+            <p className="text-fs-xs tracking-flat-kavan text-t-xlo">
+              {tr(
+                'Kept on the record, but the contact page no longer shows them. All of them may be left empty.',
+              )}
+            </p>
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-2">
+            <FormInput<ContactFormValues> name="postcode" label={tr('Postcode')} />
             <FormInput<ContactFormValues>
               name="press"
               dir="ltr"
               label={tr('Press email')}
               type="email"
-              required
             />
             <FormInput<ContactFormValues>
               name="lat"
               dir="ltr"
               label={tr('Latitude')}
-              required
               classNames={{ input: 'font-mono' }}
             />
             <FormInput<ContactFormValues>
               name="lng"
               dir="ltr"
               label={tr('Longitude')}
-              required
               classNames={{ input: 'font-mono' }}
             />
-          </div>
-        </section>
-
-        <section className="flex flex-col gap-6 border-t border-rule pt-8">
-          <div className="flex flex-col gap-1">
-            <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">{tr('Content')}</h2>
-            <p className="text-fs-xs tracking-flat-kavan text-t-xlo">
-              {tr(
-                'English on the left, Persian on the right. Nothing is filled in from the English any more: since prompt 14 a Persian field left empty is stored empty, and a field marked with an asterisk is required in both languages.',
-              )}
-            </p>
           </div>
 
           {CONTACT_LOCALE_FIELDS.map(field => (
@@ -135,71 +192,6 @@ export function ContactForm({ contact }: ContactFormProps) {
               rows={'rows' in field ? field.rows : undefined}
             />
           ))}
-        </section>
-
-        <section className="flex flex-col gap-6 border-t border-rule pt-8">
-          <div className="flex flex-col gap-1">
-            <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">
-              {tr('Photographs')}
-            </h2>
-            <p className="text-fs-xs tracking-flat-kavan text-t-xlo">
-              {tr(
-                'New in prompt 14: this page had no pictures of its own at all, only two generated drawings seeded from fixed strings. The COVER fills the band across the top, the first GALLERY image fills the site-plan slot beside the address, and the rest render in a band below it. Empty is a normal state — those boxes simply stay empty.',
-              )}
-            </p>
-          </div>
-
-          <ImageUploadField<ContactFormValues>
-            name="coverImage"
-            label={tr('Cover image')}
-            itemLabel={tr('cover')}
-            description={tr('The band across the top of /contact.')}
-          />
-
-          <LocaleFieldPair<ContactFormValues>
-            label={tr('Cover description')}
-            en="coverAltEn"
-            fa="coverAltFa"
-            requiredWithImage="coverImage"
-            description={tr(
-              'What the photograph shows — read aloud in place of it. Required once there is a cover.',
-            )}
-          />
-
-          <GalleryField<ContactFormValues>
-            name="gallery"
-            label={tr('Gallery')}
-            description={tr(
-              'In this order — the first image fills the site-plan slot beside the address, the rest are a band below it. Drag a row by its handle to reorder, or focus the handle and use the arrow keys. The order is saved with the record.',
-            )}
-          />
-        </section>
-
-        <section className="flex flex-col gap-6 border-t border-rule pt-8">
-          <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">{tr('Socials')}</h2>
-          <p className="text-fs-xs tracking-flat-kavan text-t-xlo">
-            {tr(
-              'Rendered as text, not links — the record carries a platform name and a handle but no URL, and a guessed link can go somewhere wrong.',
-            )}
-          </p>
-          <div className="grid gap-4 md:grid-cols-2">
-            <RepeatableGroupField<ContactFormValues>
-              name="socialsEn"
-              label={tr('Socials · English')}
-              columns={SOCIAL_COLUMNS}
-              emptyRow={{ name: '', handle: '' }}
-              itemLabel={tr('Social')}
-            />
-            <RepeatableGroupField<ContactFormValues>
-              name="socialsFa"
-              label={tr('Socials · Persian')}
-              columns={SOCIAL_COLUMNS}
-              emptyRow={{ name: '', handle: '' }}
-              itemLabel={tr('Social')}
-              dir="rtl"
-              lang="fa"
-            />
-          </div>
         </section>
       </RecordForm>
     </div>

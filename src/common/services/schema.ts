@@ -406,9 +406,32 @@ export const contact = sqliteTable(
     hoursFa: text('hours_fa').notNull(),
     careersEn: text('careers_en').notNull(),
     careersFa: text('careers_fa').notNull(),
-    /** JSON `{ name, handle }[]`. */
+    /**
+     * JSON `{ name, handle, url? }[]`. `url` is new in prompt 23 and ABSENT from every item
+     * stored before it; `socialSchema` reads the absence as `''` (the ban at the foot of
+     * AGENTS.md), and the page renders a social with no URL as text, as it always did.
+     */
     socialsEn: text('socials_en').notNull(),
     socialsFa: text('socials_fa').notNull(),
+
+    /**
+     * THE OWNER'S ADDRESSES AND PHONES AS LISTS (prompt 23), replacing on the page the single
+     * `address_*` pair and the single `phone` / `phone_href`, which stay in the table unread.
+     *
+     *  - `addresses_en` / `addresses_fa`: JSON `{ label, text }[]` — "آتلیه معماری: تهران،
+     *    تجریش". Per-locale, like every translated field; the dashboard refuses an English
+     *    list beside an empty Persian one (`requireTranslatedList`).
+     *  - `phones`: JSON `{ display, href }[]`, ONE list for both locales — a number is not
+     *    translated. `display` is stored in Latin digits and shaped by `num()` on `/fa`;
+     *    `href` is the `tel:` target, digits and an optional leading `+`.
+     *
+     * NULLABLE with no default, so the one existing row holds NULL after the migration; the
+     * read schemas turn NULL, junk JSON and a malformed item into "no item"
+     * (`common/schemas/contact.ts`), pinned per column in `__tests__/contact.test.ts`.
+     */
+    addressesEn: text('addresses_en'),
+    addressesFa: text('addresses_fa'),
+    phones: text('phones'),
 
     /**
      * PICTURES, WHICH THIS TABLE HAD NONE OF (prompt 14).

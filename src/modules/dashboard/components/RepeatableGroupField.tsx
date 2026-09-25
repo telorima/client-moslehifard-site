@@ -6,7 +6,7 @@
  * ─── THE ONE COMPONENT BEHIND SIX FIELDS ───────────────────────────────────────────
  * `design_works.facts` / `media.facts` (`{ k, v }`), `studio.founders` (`{ name, role, born,
  * bio }`), `studio.stats` (`{ label, value }`), `studio.awards` (`{ year, title, project,
- * body }`), `studio.chapters` (`{ year, text }`) and `contact.socials` (`{ name, handle }`)
+ * body }`), `studio.chapters` (`{ year, text }`) and `contact.socials` (`{ name, handle, url }`)
  * are all arrays of small, flat objects. Building a bespoke editor per resource would be six
  * near-identical components differing only in which keys they know about — six places for
  * one bug (a `k`/`v` swap, a lost `Remove` handler) to be introduced once and fixed five
@@ -56,6 +56,11 @@ export interface RepeatableGroupColumn {
   key: string;
   label: string;
   multiline?: boolean;
+  /**
+   * This column's own direction, over the field's (prompt 23): a URL, a handle or a phone
+   * number is left-to-right on the Persian side of a pair too.
+   */
+  dir?: 'rtl' | 'ltr';
 }
 
 export interface RepeatableGroupFieldProps<TValues extends FieldValues> {
@@ -165,26 +170,36 @@ export function RepeatableGroupField<TValues extends FieldValues>({
                       );
                     }
 
+                    const columnDir = column.dir ?? dir;
+                    /**
+                     * `deps: name` re-validates the LIST on every edit to one of its cells
+                     * (prompt 23). A list-level rule (`requireTranslatedList`, the contact
+                     * page's phone and link rules) puts its message on the list's own path,
+                     * and react-hook-form, validating only the edited cell's path, never
+                     * looks that far up — so the save button disabled with no message
+                     * anywhere saying why.
+                     */
+                    const registered = form.register(path, { deps: name });
                     return column.multiline ? (
                       <Textarea
                         key={column.key}
-                        {...form.register(path)}
-                        dir={dir}
+                        {...registered}
+                        dir={columnDir}
                         lang={lang}
                         placeholder={tr(column.label)}
                         aria-label={itemAriaLabel}
                         rows={2}
-                        className={dir === 'rtl' ? 'text-end' : undefined}
+                        className={columnDir === 'rtl' ? 'text-end' : undefined}
                       />
                     ) : (
                       <Input
                         key={column.key}
-                        {...form.register(path)}
-                        dir={dir}
+                        {...registered}
+                        dir={columnDir}
                         lang={lang}
                         placeholder={tr(column.label)}
                         aria-label={itemAriaLabel}
-                        classNames={{ input: dir === 'rtl' ? 'text-end' : undefined }}
+                        classNames={{ input: columnDir === 'rtl' ? 'text-end' : undefined }}
                       />
                     );
                   })}

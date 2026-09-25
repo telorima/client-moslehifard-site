@@ -116,7 +116,11 @@ function FormMessage({ className, ...props }: React.ComponentProps<'p'>) {
   // A schema's message is English wherever the schema runs; `useUiText` is identity unless
   // a surface (the dashboard) mounts a translator for it.
   const text = useUiText();
-  const body = error ? text(String(error.message ?? '')) : props.children;
+  // A LIST field's own message sits on `root` (prompt 23): for a field array, RHF's resolver
+  // bridge files an issue at the list's path under `errors.<list>.root`, leaving
+  // `error.message` empty — so a rule on the whole list (`requireTranslatedList`) marked the
+  // label invalid and printed nothing.
+  const body = error ? text(String(error.message ?? error.root?.message ?? '')) : props.children;
   // Render NOTHING, not an empty box that reserves height — otherwise every
   // form shifts by a line the first time a message appears.
   if (!body) return null;
