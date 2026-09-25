@@ -1631,3 +1631,90 @@ html[data-theme='light'] .theme-switch__icon--to-dark { display: block; }
 }
 
 html.has-cursor .vplayer { --media-cursor: none; }
+
+/* --------------------------------------------------------------------------
+   A PDF ON A DESIGN WORK (prompt 27)
+   --------------------------------------------------------------------------
+   `DesignPdf` puts the section between the description and the head plates (D1), at the
+   plates' full content width like the videos: a page of a presentation is a picture.
+
+   `.pdfv` is `common/components/pdf/`'s viewer: the stage (one page, drawn by pdf.js to a
+   canvas, fitted to the column), then a bar of previous · counter · next and the download
+   link at the inline end. The stage is `dir="ltr"` in both languages — the page is never
+   mirrored — while the bar follows the document: on `/fa` "previous" is at the right.
+
+   `.pdfv__frame` is the box before a page is drawn and in place of one that cannot be: A4
+   portrait, 1 : 1.414, on the `--s-1` ground, so the first page lands without a jump. The
+   ground is also what shows around a page narrower than the column. The page itself is
+   paper — pdf.js paints it white in both themes, as the document does.
+
+   Logical properties throughout; every value is a token. No transition is added. */
+.detail__pdf { margin-block-start: var(--sp-6); }
+.detail__pdf > .sheet__h { margin-block-start: 0; }
+
+.pdfv {
+  display: grid;
+  gap: var(--sp-3);
+  outline: none;
+}
+.pdfv:focus-visible {
+  outline: 1px solid var(--a-1);
+  outline-offset: var(--sp-1);
+}
+
+.pdfv__stage {
+  display: flex;
+  justify-content: center;
+  inline-size: 100%;
+  background: var(--s-1);
+}
+.pdfv__stage .react-pdf__Document,
+.pdfv__stage .react-pdf__Page { inline-size: 100%; }
+.pdfv__stage .react-pdf__Page__canvas { margin-inline: auto; }
+
+.pdfv__frame {
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  aspect-ratio: 1 / 1.414;
+  background: var(--s-1);
+}
+.pdfv__msg {
+  margin: 0;
+  padding: var(--sp-4);
+  text-align: center;
+  font-size: var(--fs-xs);
+  letter-spacing: var(--tr-mid);
+  text-transform: uppercase;
+  color: var(--t-lo);
+}
+
+.pdfv__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.pdfv__count {
+  margin: 0;
+  min-inline-size: 5ch;
+  text-align: center;
+  font-size: var(--fs-xs);
+  letter-spacing: var(--tr-mid);
+  font-variant-numeric: tabular-nums;
+  color: var(--t-md);
+}
+.pdfv__dl {
+  margin-inline-start: auto;
+  font-size: var(--fs-xs);
+  letter-spacing: var(--tr-mid);
+  text-transform: uppercase;
+  color: var(--t-md);
+  text-decoration: underline;
+  text-underline-offset: var(--sp-1);
+}
+.pdfv__dl:hover { color: var(--t-hi); }
+.pdfv__dl:focus-visible {
+  outline: 1px solid var(--a-1);
+  outline-offset: var(--sp-1);
+}

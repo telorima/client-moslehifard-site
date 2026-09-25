@@ -182,7 +182,13 @@
   },
   "design": {
     "about": "About",
-    "facts": "Facts"
+    "facts": "Facts",
+    "pdf": "PDF",
+    "pdfLoading": "Loading PDF…",
+    "pdfError": "The PDF could not be shown.",
+    "pdfPrevious": "Previous page",
+    "pdfNext": "Next page",
+    "pdfDownload": "Download PDF"
   },
   "brand": {
     "name": "Moslehi Fard",

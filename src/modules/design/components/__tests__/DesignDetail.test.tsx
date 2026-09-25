@@ -4,12 +4,28 @@
  * filter rows, then the fact rows, and nothing else — no fixed row, no free-text pair.
  */
 import { render, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { getIntl } from '@/common/i18n';
 import type { DesignWork } from '@/common/schemas/design-work';
 import type { LocaleImage } from '@/common/schemas/image';
 import { DesignDetail } from '../DesignDetail';
 import { DesignFacts } from '../DesignFacts';
+
+/**
+ * pdf.js needs a Web Worker and a canvas that jsdom does not provide, and the real viewer
+ * loads it through `next/dynamic` anyway — so the viewer is a stub that shows what it was
+ * handed (prompt 27).
+ */
+vi.mock('@/common/components/pdf', () => ({
+  PdfViewer: (props: { src: string; title: string; labels: Record<string, string> }) => (
+    <div
+      data-testid="pdf-viewer"
+      data-src={props.src}
+      data-title={props.title}
+      data-labels={JSON.stringify(props.labels)}
+    />
+  ),
+}));
 
 function photo(n: number): LocaleImage {
   return { path: `2026/09/d${n}.webp`, alt: `Photograph ${n}`, width: 800, height: 1200 };
@@ -86,5 +102,55 @@ describe('DesignDetail', () => {
     // Still split on blank lines: two paragraphs, not one wall of text.
     expect(prose.querySelectorAll('p')).toHaveLength(2);
     expect(article.querySelector('.detail__cols')).toBeNull();
+  });
+});
+
+/**
+ * THE PDF (prompt 27): a section after the description and before the head plates (D1) when
+ * the work has one, and nothing at all when it has not.
+ */
+describe('DesignDetail — the PDF', () => {
+  const PDF = '/api/media/2026/09/0123456789abcdef0123456789abcdef.pdf';
+
+  it('renders no PDF section and no viewer for a work without one', () => {
+    const { container, queryByTestId } = render(
+      <DesignDetail work={work} dictionary={getIntl('en')} />,
+    );
+    expect(container.querySelector('.detail__pdf')).toBeNull();
+    expect(queryByTestId('pdf-viewer')).toBeNull();
+  });
+
+  it('renders ONE viewer with the stored file, after the description and before the plates', () => {
+    const { container, getAllByTestId } = render(
+      <DesignDetail work={{ ...work, pdf: { src: PDF } }} dictionary={getIntl('en')} />,
+    );
+    const viewers = getAllByTestId('pdf-viewer');
+    expect(viewers).toHaveLength(1);
+    expect(viewers[0]).toHaveAttribute('data-src', PDF);
+    expect(viewers[0]).toHaveAttribute('data-title', 'Brass Handle');
+
+    const article = container.querySelector('article.detail')!;
+    const section = article.querySelector(':scope > .detail__pdf')!;
+    const prose = article.querySelector(':scope > .prose')!;
+    const firstPlate = article.querySelector('.detail__plate')!;
+    expect(within(section as HTMLElement).getByRole('heading', { level: 2 })).toHaveTextContent(
+      'PDF',
+    );
+    expect(precedes(prose, section)).toBe(true);
+    expect(precedes(section, firstPlate)).toBe(true);
+  });
+
+  it('hands the viewer its labels in the page language', () => {
+    const { getByTestId } = render(
+      <DesignDetail work={{ ...work, pdf: { src: PDF } }} dictionary={getIntl('fa')} />,
+    );
+    expect(JSON.parse(getByTestId('pdf-viewer').getAttribute('data-labels')!)).toEqual({
+      loading: 'در حال بارگذاری PDF…',
+      error: 'نمایش PDF ممکن نشد.',
+      previous: 'صفحهٔ قبل',
+      next: 'صفحهٔ بعد',
+      page: '{page} / {total}',
+      download: 'دانلود PDF',
+    });
   });
 });

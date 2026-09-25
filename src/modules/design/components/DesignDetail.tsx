@@ -7,6 +7,11 @@
  * the facts table. ~~With the description running beside the specification column.~~
  * Since prompt 19 the description comes first, then the head plates, then the facts.
  *
+ * THE ORDER (prompt 27): BackLink, title, blurb, the description (`.prose`), the PDF
+ * (`DesignPdf`, only when the work has one — D1), the head plates (`DetailPlates`), the facts,
+ * the rest of the photographs (`GalleryBand`), then `LightboxAside`, which renders nothing
+ * here. The viewer's sidebar is a photograph viewer and does not include the PDF.
+ *
  * TWO THINGS THAT LOOK LIKE DETAILS AND ARE NOT:
  *
  *  - THE FACTS TABLE RENDERS FROM THE RECORD (`DesignFacts`), not from a label list. `facts` is an array
@@ -34,6 +39,7 @@ import type { Dictionary } from '@/common/i18n';
 import { localeHref } from '@/common/i18n/navigation';
 import type { DesignWork } from '@/common/schemas/design-work';
 import { DesignFacts } from './DesignFacts';
+import { DesignPdf } from './DesignPdf';
 
 export interface DesignDetailProps {
   work: DesignWork;
@@ -61,6 +67,9 @@ export function DesignDetail({ work, dictionary }: DesignDetailProps) {
 
           {/* Description, three photographs, then the facts — see `ProjectDetail`. */}
           <div className="prose">{description}</div>
+
+          {/* The PDF after the description, before the photographs (prompt 27, D1). */}
+          <DesignPdf pdf={work.pdf} title={work.title} slug={work.slug} dictionary={dictionary} />
 
           <DetailPlates images={images} />
 

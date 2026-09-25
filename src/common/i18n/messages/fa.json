@@ -182,7 +182,13 @@
   },
   "design": {
     "about": "درباره",
-    "facts": "مشخصات"
+    "facts": "مشخصات",
+    "pdf": "PDF",
+    "pdfLoading": "در حال بارگذاری PDF…",
+    "pdfError": "نمایش PDF ممکن نشد.",
+    "pdfPrevious": "صفحهٔ قبل",
+    "pdfNext": "صفحهٔ بعد",
+    "pdfDownload": "دانلود PDF"
   },
   "brand": {
     "name": "مصلحی فرد",
