@@ -19,7 +19,7 @@
  * It lives in the LAYOUT, so it mounts once per document and survives every client
  * navigation. Mounting it per page would replay the preloader on every route change.
  */
-import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, type ReactNode } from 'react';
 import {
   endIntro,
   initCursor,
@@ -48,6 +48,20 @@ const CursorContext = createContext<{ current: CursorHandle | null }>({ current:
  */
 export function useCursor(): CursorHandle | null {
   return useContext(CursorContext).current;
+}
+
+const NO_RELEASE = (): void => {};
+
+/**
+ * A stable function that hands the page the native pointer back until its release is
+ * called: `CursorHandle.suspend`, read from the ref AT CALL TIME, so a caller rendered
+ * before the cursor's effect ran still reaches the live handle. With no custom cursor, or
+ * no `SiteMotion` above (the dashboard), it is a no-op whose release is a no-op too.
+ * The photograph viewer holds it while open (prompt 22).
+ */
+export function useSuspendCursor(): () => () => void {
+  const ref = useContext(CursorContext);
+  return useCallback(() => ref.current?.suspend?.() ?? NO_RELEASE, [ref]);
 }
 
 export interface SiteMotionProps {

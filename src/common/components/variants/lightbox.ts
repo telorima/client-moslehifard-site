@@ -21,7 +21,10 @@ import type { LightboxProps, SlotStyles } from 'yet-another-react-lightbox';
  *
  * `--z-lightbox` sits BELOW `--z-cursor` on purpose. `base.css` hides the native pointer on
  * every element while the custom cursor is live, so an overlay painted over the cursor would
- * leave a fine-pointer visitor with no pointer at all inside it.
+ * leave a fine-pointer visitor with no pointer at all inside it. Since prompt 22 the viewer
+ * also SUSPENDS the custom cursor while it is open and hands back the native pointer
+ * (`LightboxGroup`): in fullscreen only the viewer's own element is painted, and no z-index
+ * brings `#cursor` into it.
  */
 export const lightboxTriggerVariants = cva([
   'absolute inset-0 block size-full cursor-zoom-in p-0',

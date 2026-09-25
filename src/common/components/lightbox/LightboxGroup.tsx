@@ -68,12 +68,20 @@
  * See `slides.ts`: handing the carousel the original uploads (up to 9449 px wide) is what
  * made fast swiping crash a phone. `open` builds each slide at the moment of the click,
  * when the page copy of every picture above the fold has loaded and can report its shape.
+ *
+ * ═══ THE NATIVE POINTER WHILE OPEN (prompt 22) ════════════════════════════════════
+ * While the viewer is open the custom cursor is SUSPENDED (`useSuspendCursor`): the page
+ * gets the native pointer back and the cursor's frame loop stops, until it closes. The
+ * Fullscreen plugin puts only its own element in fullscreen, and `#cursor` is outside it,
+ * so under `html.has-cursor` (native pointer hidden) a fullscreen viewer had no pointer at
+ * all. The dashboard has no custom cursor; there it is a no-op.
  */
 import 'yet-another-react-lightbox/styles.css';
 import 'yet-another-react-lightbox/plugins/thumbnails.css';
 import {
   createContext,
   useCallback,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -84,6 +92,7 @@ import Lightbox, { type Labels, type Plugin, type SlideImage } from 'yet-another
 import Fullscreen from 'yet-another-react-lightbox/plugins/fullscreen';
 import Thumbnails from 'yet-another-react-lightbox/plugins/thumbnails';
 import Zoom from 'yet-another-react-lightbox/plugins/zoom';
+import { useSuspendCursor } from '../layout/SiteMotion';
 import { lightboxStyles, lightboxThumbnails } from '../variants/lightbox';
 import { LightboxHeader } from './LightboxHeader';
 import { LightboxSide } from './LightboxSide';
@@ -259,6 +268,11 @@ export function LightboxGroup({
   );
 
   const close = useCallback(() => setView(null), []);
+
+  // The native pointer while the viewer is open; the custom cursor again once it closes.
+  const suspendCursor = useSuspendCursor();
+  const isOpen = view !== null;
+  useEffect(() => (isOpen ? suspendCursor() : undefined), [isOpen, suspendCursor]);
 
   const context = useMemo(
     () => ({ register, open, registerAside }),

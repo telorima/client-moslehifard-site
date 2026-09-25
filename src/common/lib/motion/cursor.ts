@@ -20,6 +20,16 @@ const MAGNET_SEL = '.magnet, a[href], button:not([disabled]), .card, .row, .fopt
 /** What `initCursor` hands back. `refresh` is called after any layout change. */
 export interface CursorHandle {
   refresh?: () => void;
+  /**
+   * Give the page the NATIVE pointer back and stop drawing this one, until the returned
+   * release is called. The photograph viewer holds it while open (prompt 22): the viewer's
+   * fullscreen paints only its own element, where `#cursor` is not, so under
+   * `html.has-cursor` a fullscreen viewer had no pointer at all; and a blended layer over a
+   * zoomed photograph, redrawn every frame, is the last thing a busy frame needs.
+   * Holds nest; the cursor comes back when the last one is released. Absent on the inert
+   * handle (touch, reduced motion), where there is nothing to suspend.
+   */
+  suspend?: () => () => void;
   destroy: () => void;
 }
 
@@ -53,10 +63,15 @@ export function initCursor(): CursorHandle {
   let pull = 0; // 0 = free, 1 = fully snapped
 
   /* -- pointer ----------------------------------------------------------- */
+  // While suspended the pointer is still TRACKED, so the ring resumes where the pointer
+  // is, but nothing is shown and nothing is measured.
+  let holds = 0;
+  let destroyed = false;
+
   const onMove = (e: PointerEvent): void => {
     px = e.clientX;
     py = e.clientY;
-    if (!live) {
+    if (!live && !holds) {
       live = true;
       root.classList.add('is-live');
       rx.jump(px);
@@ -65,6 +80,7 @@ export function initCursor(): CursorHandle {
   };
 
   const onOver = (e: PointerEvent): void => {
+    if (holds) return;
     const el = e.target instanceof Element ? e.target.closest<HTMLElement>(MAGNET_SEL) : null;
     if (el === target) return;
     target = el;
@@ -98,6 +114,7 @@ export function initCursor(): CursorHandle {
     root.classList.remove('is-live');
   };
   const onEnter = (): void => {
+    if (holds) return;
     live = true;
     root.classList.add('is-live');
   };
@@ -121,7 +138,7 @@ export function initCursor(): CursorHandle {
   addEventListener('resize', invalidate, { passive: true });
 
   /* -- frame ------------------------------------------------------------- */
-  const stop = onTick(dt => {
+  const frame = (dt: number): void => {
     // How strongly the ring is drawn toward the target's centre.
     const want = targetRect ? 1 : 0;
     pull = damp(pull, want, 0.0001, dt);
@@ -149,12 +166,39 @@ export function initCursor(): CursorHandle {
     ring.style.transform = `translate3d(${round(rx.value)}px, ${round(ry.value)}px, 0) scale(${round(rs.value, 1000)})`;
     dot.style.transform = `translate3d(${round(px)}px, ${round(py)}px, 0)`;
     label.style.transform = `translate3d(${round(rx.value)}px, ${round(ry.value)}px, 0)`;
-  });
+  };
+  let stop = onTick(frame);
+
+  const suspend = (): (() => void) => {
+    holds += 1;
+    if (holds === 1) {
+      stop();
+      stop = () => {};
+      live = false;
+      target = null;
+      targetRect = null;
+      root.classList.remove('is-live', 'has-label');
+      document.documentElement.classList.remove('has-cursor');
+    }
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      holds -= 1;
+      if (holds > 0 || destroyed) return;
+      document.documentElement.classList.add('has-cursor');
+      rs.jump(1);
+      // Live again on the next move, which jumps the ring to wherever the pointer is.
+      stop = onTick(frame);
+    };
+  };
 
   return {
     /** Re-measure after a layout change (panel open/close). */
     refresh: invalidate,
+    suspend,
     destroy() {
+      destroyed = true;
       stop();
       removeEventListener('pointermove', onMove);
       removeEventListener('pointerover', onOver);

@@ -27,7 +27,13 @@ export { Masthead, type MastheadProps } from './Masthead';
 export { SectionEscape, type SectionEscapeProps } from './SectionEscape';
 export { ShellTransition, type ShellStrings, type ShellTransitionProps } from './ShellTransition';
 export { SkipLink, type SkipLinkProps } from './SkipLink';
-export { SiteMotion, useCursor, useSmoothScroll, type SiteMotionProps } from './SiteMotion';
+export {
+  SiteMotion,
+  useCursor,
+  useSmoothScroll,
+  useSuspendCursor,
+  type SiteMotionProps,
+} from './SiteMotion';
 export { Stage, sectionSegment, type StageProps } from './Stage';
 export { TehranClock, type TehranClockProps } from './TehranClock';
 export { ThemeSwitch, type ThemeSwitchProps } from './ThemeSwitch';

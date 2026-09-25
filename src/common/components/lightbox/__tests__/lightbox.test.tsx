@@ -2,6 +2,7 @@ import { render, screen, waitForElementToBeRemoved, within } from '@testing-libr
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import { afterEach, describe, expect, it } from 'vitest';
+import { SiteMotion } from '../../layout/SiteMotion';
 import { LightboxAside } from '../LightboxAside';
 import { LightboxGroup } from '../LightboxGroup';
 import { LightboxTrigger } from '../LightboxTrigger';
@@ -553,5 +554,51 @@ describe('headerText and imageTitle', () => {
     expect(imageTitle('Sarv Residence — 3', 'Sarv Residence')).toBeNull();
     expect(imageTitle('12', null)).toBeNull();
     expect(imageTitle('  ', null)).toBeNull();
+  });
+});
+
+describe('the pointer while the viewer is open (prompt 22)', () => {
+  const originalMatchMedia = window.matchMedia;
+  afterEach(() => {
+    window.matchMedia = originalMatchMedia;
+  });
+
+  it('hands back the native pointer on open and the custom cursor on close', async () => {
+    // A fine pointer, no reduced motion: the custom cursor is live, as on a desktop.
+    window.matchMedia = (query: string) =>
+      ({
+        ...originalMatchMedia(query),
+        matches: query === '(pointer: fine)',
+      }) as MediaQueryList;
+    const user = userEvent.setup();
+    render(
+      <SiteMotion brand="Kavan" tagline="Studio">
+        <LightboxGroup>
+          <Photo src="/1.webp" alt="First" />
+          <Photo src="/2.webp" alt="Second" />
+        </LightboxGroup>
+      </SiteMotion>,
+    );
+    const html = document.documentElement;
+    expect(html).toHaveClass('has-cursor');
+
+    await user.click(screen.getByRole('button', { name: 'First' }));
+    await screen.findByRole('dialog');
+    expect(html).not.toHaveClass('has-cursor');
+    expect(document.getElementById('cursor')).not.toHaveClass('is-live');
+
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    await waitForElementToBeRemoved(() => screen.queryByRole('dialog'));
+    expect(html).toHaveClass('has-cursor');
+  });
+
+  it('does nothing where there is no custom cursor (the dashboard)', async () => {
+    render(
+      <LightboxGroup>
+        <Photo src="/1.webp" alt="First" />
+      </LightboxGroup>,
+    );
+    await openFirst();
+    expect(document.documentElement).not.toHaveClass('has-cursor');
   });
 });
