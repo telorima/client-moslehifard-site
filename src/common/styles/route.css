@@ -1003,6 +1003,82 @@ a.detail__back { text-decoration: none; }
   .about-profile .person__plate { max-width: 26rem; }
 }
 
+/* ─── About: the Team accordion under the portrait (prompt 23) ────────────────
+   A native `<details>`, closed by default, with `FacetRail`'s summary and caret
+   restated under its own names: `.fgroup` carries the filter rail's margins and its
+   `panel.css` grid-collapse, neither of which belongs here. The focus ring on the
+   summary is `base.css`'s `:focus-visible`, unchanged.
+
+   The grid is pargar's Members grid (pargar.studio/aboutus), MEASURED at 1440px and
+   390px on 2026-09-25: Bootstrap's `col-6 col-sm-4 col-md-3` with 6px of padding each
+   side, so two columns below 576px, three to 767px, four from 768px, and a 12px
+   gutter both ways (`--sp-3`). Pargar's frames are 2:3 portraits; these are SQUARE,
+   as prompt 23 specified — one `aspect-ratio` to change if the owner wants pargar's. */
+.team { margin-top: var(--sp-7); }
+.team__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-2) 0;
+  border-bottom: 1px solid var(--rule);
+  font-size: var(--fs-xs);
+  letter-spacing: var(--tr-mid);
+  text-transform: uppercase;
+  color: var(--t-lo);
+  cursor: pointer;
+  list-style: none;
+  transition: color var(--d-sm) var(--e-out);
+}
+.team__head::-webkit-details-marker { display: none; }
+.team__head:hover { color: var(--t-md); }
+.team[open] > .team__head { color: var(--t-hi); }
+.team__caret {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  transition: transform var(--d-md) var(--e-expo);
+}
+.team__caret line { stroke: currentColor; stroke-width: 1; }
+.team[open] > .team__head .team__caret { transform: rotate(45deg); }
+
+.team__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3);
+  padding-top: var(--sp-5);
+}
+@media (min-width: 576px) {
+  .team__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 768px) {
+  .team__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.team__member { margin: 0; }
+.team__plate {
+  position: relative;
+  display: block;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  background: var(--s-1);
+  border: 1px solid var(--rule);
+}
+.team__plate img { object-fit: cover; } /* descendant: a photograph sits in the trigger */
+.team__name {
+  display: block;
+  margin-top: var(--sp-2);
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+  color: var(--t-hi);
+}
+.team__role {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+  color: var(--t-lo);
+}
+
 /* ─── Prompt 17: the light theme, the second logo, the theme switch ─────────────
    Everything below is keyed on `html[data-theme='light']`, which the head script
    writes before first paint (`common/lib/theme/`), or serves the switch that
