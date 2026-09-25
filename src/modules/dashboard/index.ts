@@ -116,6 +116,13 @@ export {
 } from './components/FactLabelListScreen';
 export { CreditRowsField, type CreditRowsFieldProps } from './components/CreditRowsField';
 
+/* ── Team (prompt 23) ──────────────────────────────────────────────────────────── */
+/** The people under the portrait on `/about`, at `/dashboard/team`. */
+export {
+  TeamMemberListScreen,
+  type TeamMemberListScreenProps,
+} from './components/TeamMemberListScreen';
+
 /* ── Index cards (prompt 13) ───────────────────────────────────────────────────── */
 /**
  * The five columns of the front page. A singleton editor five times over, on the pattern
@@ -218,6 +225,13 @@ export {
   setFactLabelVisibilityAction,
   updateFactLabelAction,
 } from './actions/fact-label-actions';
+export {
+  createTeamMemberAction,
+  deleteTeamMemberAction,
+  moveTeamMemberAction,
+  setTeamMemberVisibilityAction,
+  updateTeamMemberAction,
+} from './actions/team-member-actions';
 export { updateIndexCardAction } from './actions/index-card-actions';
 export { updateStudioAction } from './actions/studio-actions';
 export { updateContactAction } from './actions/contact-actions';

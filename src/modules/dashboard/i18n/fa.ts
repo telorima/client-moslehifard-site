@@ -503,6 +503,45 @@ export const FA: Readonly<Record<string, string>> = {
   'Free-text rows typed separately in each language, shown after the fact rows above. Prefer the fact rows: their labels are shared and translated once.':
     'ردیف‌هایی با متن آزاد که برای هر زبان جدا نوشته می‌شوند و پس از ردیف‌های مشخصات بالا نمایش داده می‌شوند. ردیف‌های مشخصات را ترجیح دهید: برچسب‌هایشان مشترک است و یک بار ترجمه می‌شود.',
 
+  /* ── Team (prompt 23) ──────────────────────────────────────────────────────────── */
+  'The people under the portrait on /about: name, role and photograph, in both languages.':
+    'افرادی که زیر پرترهٔ صفحهٔ /about می‌آیند: نام، سمت و عکس، به هر دو زبان.',
+  'The people in the Team section under the portrait on /about, in this order. Each has a name, an optional role and a photograph; a member with no photograph shows the placeholder picture. Clear “On the site” to take someone off the page without deleting them.':
+    'افراد بخش «تیم» زیر پرترهٔ صفحهٔ /about، به همین ترتیب. هر کدام نام، سمتی اختیاری و عکسی دارند؛ عضوی که عکس ندارد تصویر پیش‌فرض را نشان می‌دهد. برای برداشتن کسی از صفحه بدون حذف او، تیک «در سایت» را بردارید.',
+  '{count} member': '{count} عضو',
+  '{count} members': '{count} عضو',
+  member: 'عضو',
+  'team member': 'عضو تیم',
+  'No team members yet. Add the first one above.':
+    'هنوز عضوی نیست. نخستین عضو را در بالا اضافه کنید.',
+  'Show {name} on the site': 'نمایش {name} در سایت',
+  'Add a team member': 'افزودن عضو تیم',
+  'Add member': 'افزودن عضو',
+  'Save member': 'ذخیرهٔ عضو',
+  'Added, last in the list. /about already shows them.':
+    'اضافه شد، در انتهای فهرست. صفحهٔ /about هم‌اکنون او را نشان می‌دهد.',
+  'Saved. /about already shows it, in both languages.':
+    'ذخیره شد. صفحهٔ /about هم‌اکنون آن را به هر دو زبان نشان می‌دهد.',
+  Name: 'نام',
+  Role: 'سمت',
+  'Optional. Shown under the name, in a lighter grey.':
+    'اختیاری. زیر نام، با خاکستری روشن‌تر نمایش داده می‌شود.',
+  Photograph: 'عکس',
+  photograph: 'عکس',
+  'Shown square, cropped from the centre. A click on it opens the photograph whole.':
+    'به‌صورت مربع و بریده از میانه نمایش داده می‌شود. با کلیک روی آن عکس کامل باز می‌شود.',
+  'Photograph description': 'توضیح عکس',
+  'What the photograph shows — read aloud in place of it. Required once there is a photograph.':
+    'آنچه عکس نشان می‌دهد — به‌جای عکس خوانده می‌شود. وقتی عکس دارد الزامی است.',
+  'An English name is required.': 'نام انگلیسی الزامی است.',
+  'A Persian name is required.': 'نام فارسی الزامی است.',
+  'Keep a name under 120 characters.': 'نام را کوتاه‌تر از ۱۲۰ نویسه نگه دارید.',
+  'Keep a role under 120 characters.': 'سمت را کوتاه‌تر از ۱۲۰ نویسه نگه دارید.',
+  'Describe the photograph in English — a picture with no alt text is invisible to anyone who cannot see it.':
+    'عکس را به انگلیسی توضیح دهید — تصویری که توضیح ندارد برای کسی که آن را نمی‌بیند وجود ندارد.',
+  'Describe the photograph in Persian. It is not filled in from the English — a Persian screen reader would read out an English sentence.':
+    'عکس را به فارسی توضیح دهید. از روی انگلیسی پر نمی‌شود — صفحه‌خوان فارسی جملهٔ انگلیسی را می‌خواند.',
+
   'Something went wrong. Please try again.': 'مشکلی پیش آمد. لطفاً دوباره امتحان کنید.',
   'Something went wrong': 'مشکلی پیش آمد',
   Error: 'خطا',

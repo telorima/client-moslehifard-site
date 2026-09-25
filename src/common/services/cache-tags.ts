@@ -24,6 +24,7 @@
  *   contact-messages (not cached at all — see below)
  *   taxonomy-terms  (one tag for every subject — see below)
  *   fact-labels     (one tag for the whole list — prompt 21)
+ *   team            (one tag for the whole list — prompt 23)
  *
  * A write then purges precisely: editing one project purges `projects` (the index and the
  * filter taxonomy, which are derived from every row) and `project:<slug>` (its detail
@@ -74,6 +75,11 @@ export const CACHE_TAGS = {
    * So a rename purges every detail page that shows the label, and nothing else.
    */
   factLabels: 'fact-labels',
+  /**
+   * The team under the portrait on `/about` (prompt 23). ONE tag for the whole list, like
+   * `fact-labels`: `getTeamMembers` reads the table as a set, and only `/about` shows it.
+   */
+  team: 'team',
 } as const;
 
 export type CacheTag = (typeof CACHE_TAGS)[keyof typeof CACHE_TAGS];

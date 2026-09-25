@@ -625,3 +625,45 @@ export const factLabels = sqliteTable(
     uniqueIndex('fact_labels_label_fa_unique').on(table.labelFa),
   ],
 );
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   team_members — the people under the portrait on /about (prompt 23)
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+/**
+ * The owner's team: a name, an optional role and a photograph each, shown in the "Team"
+ * accordion under Mansoureh Moslehi Fard's portrait on `/about`, and edited in the
+ * dashboard's "Team" area (add, edit, reorder, hide, delete).
+ *
+ * ─── NEW AND SEPARATE FROM `studio.team`, ON PURPOSE ──────────────────────────────
+ * `studio.team_en` / `team_fa` are two `string[]` of NAMES with no photograph, on a
+ * singleton record that is empty and whose editor is hidden (AGENTS.md, "Design and Media
+ * back"). A person with a photograph, a position and a visible flag is what the other list
+ * areas already are — `fact_labels` is the model — so this is a table of rows, not a third
+ * array inside a JSON column. `studio.team` is not touched or migrated.
+ *
+ * ─── THE PHOTOGRAPH IS ONE PATH, THE DESCRIPTION IS A PAIR ─────────────────────────
+ * `image` holds the stored upload path, `''` for "no photograph yet" (the page then shows
+ * the shipped placeholder, which is not a viewer trigger). The alt text is per-locale,
+ * required by the write schemas whenever there is a photograph, exactly as on every other
+ * image column; `toLocaleImage` refuses to render a photograph with no description.
+ *
+ * `role_*` and the alt pair default to `''`, so a member with only a name is a complete
+ * row. Nothing here predates this table, so no column needs to tolerate NULL on read — the
+ * read schema still does, for a row edited by hand.
+ */
+export const teamMembers = sqliteTable('team_members', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  nameEn: text('name_en').notNull(),
+  nameFa: text('name_fa').notNull(),
+  roleEn: text('role_en').notNull().default(''),
+  roleFa: text('role_fa').notNull().default(''),
+  image: text('image').notNull().default(''),
+  imageAltEn: text('image_alt_en').notNull().default(''),
+  imageAltFa: text('image_alt_fa').notNull().default(''),
+  /** The order the page and the dashboard list members in. Renumbered by `planReorder`. */
+  sortOrder: integer('sort_order').notNull().default(0),
+  visible: integer('visible', { mode: 'boolean' }).notNull().default(true),
+
+  ...timestamps,
+});
