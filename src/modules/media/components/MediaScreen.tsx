@@ -56,7 +56,7 @@ export function MediaScreen({
       />
 
       <div className="route__main">
-        <div className="grid" id={GRID_ID}>
+        <div className="grid--tiles grid" id={GRID_ID}>
           {shown.map(entry => (
             <MediaCard key={entry.slug} entry={entry} dictionary={dictionary} />
           ))}

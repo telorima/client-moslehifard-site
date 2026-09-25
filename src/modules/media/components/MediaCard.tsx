@@ -17,26 +17,34 @@
  * placeholder does not bring it back — it is one shipped bitmap, not this project's
  * photograph. Recorded in AGENTS.md.
  *
- * ─── `outlet` IS `<Lat auto>`, NOT `<Lat>` (prompt 15) ────────────────────────────
- * It is Latin in some records and Persian in others (`legacy/data/works.fa.js:283` keeps
- * "ArchDaily"), and plain `<Lat>` FORCES `direction: ltr` — so a Persian outlet on a
- * Persian card was rendered left-to-right. `auto` reads the direction from the text and
- * keeps the isolation that stops a Latin run scrambling at a line boundary. See `Lat`.
+ * ─── `outlet` WAS `<Lat auto>`, NOT `<Lat>` (prompt 15) ───────────────────────────
+ * SUPERSEDED IN PROMPT 25: the card carried no outlet since prompt 24 (see below) and now
+ * carries no text at all beside the title, so `Lat` has no call site left in this file.
+ * The note is kept as history: it is Latin in some records and Persian in others
+ * (`legacy/data/works.fa.js:283` keeps "ArchDaily"), and plain `<Lat>` FORCES
+ * `direction: ltr` — so a Persian outlet on a Persian card was rendered left-to-right.
+ * `auto` reads the direction from the text and keeps the isolation that stops a Latin run
+ * scrambling at a line boundary. See `Lat`.
  *
- * ─── PARGAR'S CARD (prompt 18) ────────────────────────────────────────────────────
- * The text half first, then the picture — see `ProjectCard`. A media entry has no status
- * and no scale, so its facts are ~~outlet,~~ kind and year, one a line. The blurb stays
- * under them.
+ * ─── PARGAR'S TILE (prompt 25) ─────────────────────────────────────────────────────
+ * The owner asked for pargar's own `/media` card back: a picture, then a title under it,
+ * nothing else. `CardPlate`'s `tile` variant is a fixed SQUARE crop — see its header. The
+ * kind and year facts, and the blurb, are gone from the card; they still render on the
+ * entry's detail page, unchanged.
+ *
+ * ~~PARGAR'S CARD (prompt 18)~~ SUPERSEDED IN PROMPT 25: the split text | picture card,
+ * the `.card__body`, `CardFacts` and the `.card__note` blurb this paragraph described are
+ * gone from this file — see above.
  *
  * ─── NO OUTLET ON THE CARD SINCE PROMPT 24 ────────────────────────────────────────
  * The outlet was a column; it is an Outlet FACT ROW now (migration 0008), and fact rows are
  * resolved only by the detail read — a list carries none (`withoutCredits`, prompt 21), so a
- * label rename never purges the index. The card therefore shows the kind and the year, read
- * from `filters` by key like `ProjectCard`, and the outlet is on the entry's page, in its
- * facts table. The `<Lat auto>` note above is history with it.
+ * label rename never purges the index. Prompt 24 put the kind and year on the card instead,
+ * read from `filters` by key; prompt 25 removes those too (see above) and the outlet stays
+ * on the entry's page, in its facts table.
  */
 import Link from 'next/link';
-import { CardFacts, CardPlate } from '@/common/components/collection';
+import { CardPlate } from '@/common/components/collection';
 import type { Dictionary } from '@/common/i18n';
 import { localeHref } from '@/common/i18n/navigation';
 import type { MediaSummary } from '@/common/schemas/media';
@@ -47,19 +55,14 @@ export interface MediaCardProps {
 }
 
 export function MediaCard({ entry, dictionary }: MediaCardProps) {
-  const { num, term, locale } = dictionary;
-  const first = (key: string) => entry.filters[key]?.[0] ?? '';
+  const { locale } = dictionary;
 
   return (
-    <Link className="card magnet" href={localeHref(locale, `/media/${entry.slug}`)}>
-      <div className="card__body">
-        <span className="card__title">{entry.title}</span>
-        <CardFacts facts={[term('kind', first('type')), num(first('year'))]} />
-        <span className="card__note">{entry.blurb}</span>
-      </div>
+    <Link className="card card--tile magnet" href={localeHref(locale, `/media/${entry.slug}`)}>
       {/* The entry's own cover, or the shipped placeholder. There is still no DRAWING to
           fall back to — prompt 14 removed that and prompt 15 did not bring it back. */}
-      <CardPlate image={entry.cover} />
+      <CardPlate image={entry.cover} variant="tile" />
+      <span className="card__title">{entry.title}</span>
     </Link>
   );
 }
