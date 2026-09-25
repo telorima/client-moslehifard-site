@@ -733,6 +733,11 @@ adds the fifteen `form.*` keys: the legacy site had no form of any kind, so none
 are ports. `brand.meaning` is NOT in that list — it is verbatim from
 `legacy/data/studio.fa.js:10`.
 
+Prompt 26 adds `media.videos` ("ویدیوها") and the dashboard's video strings in
+`modules/dashboard/i18n/fa.ts` — the Videos section's help, the poster and caption help, the
+uploader's help text, "Cancel upload", and the video route's three refusals (the QuickTime
+message among them). All authored, none ported.
+
 ## Auth and the dashboard (prompt 6)
 
 The write side. `/dashboard` is behind a login, the shell has navigation to all six content
@@ -5694,6 +5699,354 @@ tiles`, `.card--tile`, `.card--tile .card__title` and `.card__frame--square` all
   still answer 200 with the empty state, unchanged from prompt 24 — there is still nothing
   to filter in this database.
 
+## Videos on media entries (prompt 26)
+
+A media entry — a lecture, an exhibition — can carry an ordered list of videos, and its
+public page has a Videos section that plays them. The files live on the VPS's own disk under
+`UPLOAD_DIR`, beside the photographs. There is no object storage, no transcoding, no HLS/DASH,
+no streaming server and no third-party host: the public page renders a plain
+`<video src="/api/media/…">` inside media-chrome's controls, and the BROWSER loads, buffers
+and seeks through ordinary HTTP Range requests. The one server-side requirement is that
+`/api/media` answers those with 206, and it does now.
+
+```
+  src/common/lib/files/range.ts                 parseByteRange — the Range header vs. a size. PURE
+  src/common/lib/files/sniff.ts                 sniffVideo — MP4 ftyp / WebM EBML, QuickTime named. PURE
+  src/common/constants/uploads.ts               the video types, 500 MB, STORED_VIDEO_PATH_PATTERN, SERVABLE_EXTENSIONS
+  src/common/services/upload-store.ts           storeStream (to disk, never buffered); openStoredFile(range)
+  src/app/api/media/[...path]/route.ts          206 / 416 / Accept-Ranges — for every stored file
+  src/app/api/uploads/video/route.ts            POST — session, Content-Length, then the stream
+  src/common/services/schema.ts                 media.videos — one nullable JSON column
+  drizzle/0009_media_videos.sql                 ALTER TABLE `media` ADD `videos` text
+  src/common/schemas/video.ts                   read (tolerant) / write (strict) / toLocaleVideos / UploadedVideo
+  src/modules/dashboard/components/useUploadRequest.ts   the XHR, extracted from ImageUploadField
+  src/modules/dashboard/components/VideoUploadField.tsx  the video uploader, a form-tier field
+  src/modules/dashboard/components/VideoListField.tsx    the ordered rows: video, poster, caption pair
+  src/modules/dashboard/schemas/video.ts        the form row and its two conversions
+  src/common/components/video/                  VideoPlayer — the ONLY folder that imports media-chrome
+  src/modules/media/components/MediaVideos.tsx  the section, a Server Component
+  src/common/styles/route.css                   "VIDEOS ON A MEDIA ENTRY (prompt 26)" — .vplayer, .vlist
+  src/app/globals.css                           four theme-invariant *-on-image tokens
+```
+
+### Range serving — `/api/media` answers 206
+
+Before this prompt the route always answered 200 with the whole file and no `Accept-Ranges`.
+For a `<video>` that breaks two things: Safari refuses to play the file at all, and no browser
+can seek past what has already downloaded. Now, for EVERY stored file (images included — it
+costs nothing):
+
+| Request                                    | Answer                                                              |
+| ------------------------------------------ | ------------------------------------------------------------------- |
+| no `Range`                                 | 200, the whole file, `Accept-Ranges: bytes`                         |
+| `bytes=a-b`, `bytes=a-`, `bytes=-N`        | 206, `Content-Range: bytes a-b/size`, `Content-Length` of the range |
+| a range starting at or past the size       | 416, `Content-Range: bytes */size`                                  |
+| multi-range, another unit, a malformed one | 200, the whole file — deliberately; see below                       |
+
+**A multi-range request is answered whole, on purpose.** Honouring it means a
+`multipart/byteranges` body, and nothing asks for one: a `<video>` sends one range at a time.
+RFC 9110 lets a server ignore a Range it will not honour, and a correct whole file beats a
+hand-rolled multipart encoder with no caller. `If-Range` is not read either: the bytes at a
+stored path can never change (generated per upload, `immutable`), so every range of a URL is a
+range of the same file.
+
+The parsing is `parseByteRange` in `common/lib/files` — pure, with its own tests (valid,
+open-ended, suffix, beyond the size, malformed, multi-range). It needs the file's size, which
+only the store can read, so the route hands the raw header to `openStoredFile(segments,
+range)`, which replaced `openStoredImage` (the route was its only caller) and streams exactly
+`start..end` through `createReadStream({ start, end })`. **The one 404 for every refusal, the
+`immutable` cache header and `nosniff` are unchanged**, and a range is only looked at once the
+path has resolved to a real file.
+
+### The streaming store, and why it is not `storeImage`
+
+`/api/uploads` COLLECTS an image into one buffer and then sniffs it — correct at 8 MB, because
+the dimension check reads a JPEG's `SOFn` marker, which can sit 60 KB in. A video is up to
+500 MB, and holding that per concurrent upload is how a small VPS runs out of memory. So
+`storeStream(body, { limit, sniffBytes, sniff })`:
+
+1. holds chunks only until `sniffBytes` (4 KB) have arrived, and sniffs that head ONCE;
+2. on a refusal cancels the reader — no file was ever created;
+3. on a pass generates the path (the extension comes from the sniff, as for images), opens
+   `<path>.<random>.part` with `wx`, writes the head, then appends every later chunk as it
+   arrives, AWAITING each write before reading the next chunk — so the disk's pace is the
+   socket's pace and the heap holds one chunk;
+4. past the limit, or when the body stops arriving (a closed tab, Node's request timeout),
+   cancels the reader, closes and UNLINKS the `.part`, and says why (`too-large`, `aborted`);
+5. on success closes and renames atomically, exactly as `storeImage` does.
+
+`storeImage` and `/api/uploads` are untouched. The store's tests walk the directory for real
+(`listAllStoredPaths` filters by pattern and would never show a `.part`) and assert that every
+failure leaves the disk exactly as it was — including a body that passes a tiny limit
+mid-stream, after the file was already open.
+
+`resolveStoredPath`'s allowlist is now `SERVABLE_EXTENSIONS` (the five image formats plus
+`mp4` and `webm`, nothing else), `CONTENT_TYPE_BY_EXTENSION` gained the two video types, and
+`listAllStoredPaths` lists videos too so the documented sweep sees every stored file.
+
+### `POST /api/uploads/video`
+
+Beside `/api/uploads`, in the same style, and it authenticates itself for the same reason
+(the proxy matcher excludes `api`). The order: `readSession()` first and 401 **before a byte
+is read**; `Content-Length` against `MAX_VIDEO_UPLOAD_BYTES` as a courtesy (413 — a claim,
+never the enforcement); then `storeStream` with `sniffVideo`, which enforces the cap on the
+running total (413 mid-stream) and the sniff (422). Every 413/422 body is keyed `video`, the
+name the video field registers under. It answers `UploadedVideo` — `{ path, bytes }`, declared
+in `common/schemas/video.ts` beside the column's schemas, the way `UploadedImage` lives in
+`schemas/image.ts`. No width, height or duration: reading those means walking the container
+past its first box (an MP4's `moov` may sit at the end), and no render needs them — the
+`<video>` reads its own metadata.
+
+`src/app/api/uploads/video/__tests__/route.test.ts` runs the route against a real temporary
+`UPLOAD_DIR` with the cap mocked to 64 KB: 401 without a session (the body never pulled), 413
+by `Content-Length` (never pulled), 413 mid-stream (nothing on disk, the body abandoned rather
+than drained), 422 for a `.mov`, 422 for a text file, 422 empty, 200 for a tiny MP4 header.
+
+### The sniff, and its limits
+
+`sniffVideo` in `common/lib/files/sniff.ts` (a new folder, because prompt 27 adds `sniffPdf`
+there and neither is an image):
+
+- **MP4:** bytes 4–7 are `ftyp`. The major brand at 8–11 is read and `qt  ` — a QuickTime
+  `.mov` — is refused with its own message, "That is a QuickTime (.mov) file. Export it as MP4
+  (H.264) and upload that." An old QuickTime file with no `ftyp`, opening straight into a
+  `moov` / `mdat` / `wide` / `free` / `skip` atom, gets the same message.
+- **WebM:** the EBML magic `1A 45 DF A3` and a `DocType` element reading `webm`. A Matroska
+  `.mkv` (`matroska`) is refused as unrecognized.
+- Anything else: "That file is not an MP4 or WebM video."
+
+**It proves the CONTAINER, not the codec.** An MP4 can hold H.264, HEVC, AV1 or ProRes, and
+naming the codec means parsing the `moov` atom, which may be the last thing in the file. So an
+HEVC MP4 passes here and will not play in Firefox. That is why the uploader's help text says
+"MP4 with H.264 video and AAC audio plays in every browser" — the owner exports that, and
+nothing pretends to check it.
+
+### `media.videos`, and migration 0009
+
+One column, `videos` TEXT, NULLABLE with no default — a JSON array of `{ path, poster,
+captionEn, captionFa }`. ONE column rather than an `_en`/`_fa` pair like the galleries: a
+video's file and poster are the same in both languages and only its captions differ, so there
+is no alignment to keep. `poster` is a stored IMAGE path or null; the captions are optional
+strings.
+
+`drizzle/0009_media_videos.sql` is a single `ALTER TABLE \`media\` ADD \`videos\` text;` — read
+before applying; no table rebuild. The dev database (`kavan.db`) was backed up to
+`kavan.db.bak-before-prompt-26`and migrated to 0009 (10 rows in`__drizzle_migrations`).
+
+**The owner, for `data/kavan.db` (compose) and for production** — back the database up
+first; the build reads the database, so migrate BEFORE building against it:
+
+```bash
+cp data/kavan.db data/kavan.db.bak-before-prompt-26     # or the production database file
+npm run db:migrate                                       # compose's `migrate` service runs this on deploy anyway
+```
+
+No backfill: every existing row reads NULL as "no videos".
+
+**The Bans rule was the first thing written, not the last.** `videoItemSchema` normalizes an
+ABSENT key on every leaf (`path` → null, `poster` → null via `embeddedImagePath`, captions →
+`''`), and `videosColumn = jsonArray(videoItemSchema)` reads NULL and junk JSON as `[]`.
+`common/schemas/__tests__/video.test.ts` pins that FOR THIS COLUMN BY NAME through
+`mediaRowSchema.shape.videos` — NULL, unparseable JSON, a missing-key item, a real list read
+back in order, a bad path degraded per item, and a whole row with `videos: null`. The write
+side is `videoItemWriteSchema`, a `strictObject` whose `path` must match
+`STORED_VIDEO_PATH_PATTERN` and whose `poster` must match `STORED_IMAGE_PATH_PATTERN` or be
+null — which is why **`STORED_IMAGE_PATH_PATTERN` was not widened**: an image column must never
+accept a video path, and a poster must never be one.
+
+Wired through `mediaRowSchema` (`videos: videosColumn`), `toLocaleMedia` (`videos:
+toLocaleVideos(…)` — this locale's caption, nothing borrowed from the other), `Media` (and NOT
+`MediaSummary`: no list plays anything, so the card's type does not carry them),
+`mediaCreateSchema` (`z.array(videoItemWriteSchema)`), and **`media-repository.ts`'s
+`JSON_FIELDS`**, which the prompt did not name and which would otherwise have written
+`'[object Object]'`. `scripts/ci-fixture.ts` writes `videos: []`. No new cache tag: the column
+belongs to an existing record, and the actions purge `media` and `media:<slug>` as before.
+
+### The dashboard: one extracted hook, two new fields
+
+**`useUploadRequest({ endpoint, maxBytes, localPreview })`** is `ImageUploadField`'s XHR,
+moved with no behaviour change (its own commit): the real `onprogress` percentage,
+abort-on-replace, the client-side size check as feedback, the 401 copy, `mapError` on the
+envelope, and the object-URL preview's revocation (only the image field asks for one).
+`formatBytes` moved beside it. It takes no field key: `mapError` already reads the envelope's
+first field message, `{ image: […] }` and `{ video: […] }` alike. Every existing dashboard test
+passed untouched.
+
+**`VideoUploadField`** is the image field's shape: a form-tier field whose value is the stored
+path string, the `sr-only` input with a styled label as the keyboard path, the drop zone as an
+enhancement, the real progress bar, failures through `ResultRegion`. While uploading it shows
+the file's NAME and the percentage; once the file lands, a small muted `<video
+preload="metadata" controls>` of the STORED URL — never a blob, the stored-URL rule. An upload
+in flight can be CANCELLED (abort only, keeping whatever the field held); Remove clears the
+path. Help: "Drop a video here, or use the button. MP4 or WebM, up to 500 MB. MP4 with H.264
+video and AAC audio plays in every browser."
+
+**`VideoListField`** is `GalleryField`'s model: one ordered list through `SortableList` with
+`commit.to === 'form'`, so a reorder posts nothing and is saved with the record. Each row is a
+required `VideoUploadField` (an empty row is invalid, as an empty gallery row is), an optional
+`ImageUploadField` for the poster (`itemLabel` "poster"), and an optional `LocaleFieldPair` for
+the caption. `MediaForm` gained a **Videos** section between Facts and Photographs. The form
+and submission schemas carry `videos` (`schemas/video.ts`: `videoFormItemSchema`,
+`toVideoColumn`, `toVideoFormItems`); `media-actions.test.ts` covers a bad path (traversal,
+image path, empty, `.mov`) as a 422 on `videos` with nothing written, a video path refused as a
+poster, and a valid list written in order with the empty poster as `null` and read back as the
+same rows. Every new `tr()` literal and the route's three refusals have Persian in
+`i18n/fa.ts`.
+
+### The player: `common/components/video/`, re-skinned by custom property
+
+`VideoPlayer` (`'use client'`) takes `{ src, poster, label }` and renders `MediaController`
+around `<video slot="media" preload="metadata" playsInline>`, a `MediaLoadingIndicator`, and a
+`MediaControlBar` of play, time range, time display (`showDuration`), mute, volume and
+fullscreen. It is reached from this folder ONLY — the one-folder pattern
+`common/components/lightbox/` set. There is no lint rule fencing it (there is none for the
+lightbox either; `no-restricted-imports` is last-config-wins, `eslint.config.mjs:13`), so it
+is checked by `grep -rn "from 'media-chrome" src` → only `common/components/video/`.
+
+- **The control bar is `dir="ltr"` in both locales.** A timeline is a picture of time, not a
+  line of text; every RTL media player runs it left to right. Verified: on `/fa` a click at
+  80% from the LEFT seeks to 80%.
+- **Re-skin through custom properties only** (`.vplayer` in `route.css`): media-chrome draws
+  its controls in shadow DOM, so a property is the one supported door. Every value is a token.
+  The controls sit over video frames, which do not change with the theme, so they use four
+  NEW theme-invariant tokens in `globals.css` — `--ground-on-image`, `--scrim-on-image`,
+  `--rule-on-image`, `--rule-on-image-hi` — beside `--t-on-image` / `--a-on-image` and for
+  the same reason (the light block does not redefine them). Radius 0, the range thumb
+  included. The frame is 16:9 before the metadata arrives, so nothing jumps; another shape is
+  letterboxed, never cropped.
+- **No transition is added.** The library's own (the bar fading on idle) sits on light-DOM
+  children of the controller, where `base.css`'s reduced-motion rule reaches it.
+- **The custom cursor.** Under `html.has-cursor` the native pointer is hidden; the controls'
+  own `cursor: pointer` lives in shadow DOM where `base.css` cannot reach, so
+  `--media-cursor: none` keeps a second pointer from appearing over them. And `#cursor` is
+  outside the element media-chrome puts in fullscreen, so — as the lightbox found in prompt
+  22 — the player suspends the custom cursor (`useSuspendCursor`) while it is fullscreen.
+  Verified: `has-cursor` off in fullscreen, back on after.
+- **`tabIndex={-1}` on the `<video>` is not decoration.** `<media-controller>` sets it on its
+  media element the moment the custom element upgrades, which is BEFORE React hydrates, so a
+  server render without it was a hydration-mismatch warning on every player (seen in the
+  browser, not by the gate). The controller owns the keyboard; its buttons are the tab stops.
+- **Strings.** A client leaf takes no catalog (prompt 8), so the video's accessible name
+  arrives as `label`. **media-chrome 4.19.2 ships no Persian translation** (`dist/lang/`: de,
+  en, es, fr, pt, zh-CN, zh-TW), so its own control labels and tooltips ("Play", "Mute",
+  "Enter fullscreen mode") stay in English on `/fa`. Owed, not fixed: registering a Persian
+  dictionary through the library's i18n would be the fix, and its strings would join the list
+  below.
+
+### The Videos section — `MediaVideos`
+
+A Server Component in `modules/media`: when `entry.videos` is non-empty, a
+`section.detail__videos` with `h2.sheet__h` "Videos" / "ویدیوها" (new catalog key
+`media.videos`), then an `ol.vlist` of one `figure` per video — the player, and a
+`figcaption` when this language has a caption. Nothing at all when the list is empty, so an
+entry without videos renders exactly as before. The player's accessible name is the caption,
+else the entry's title numbered when there are several ("… · ۲" on `/fa`; the catalogs may not
+hold a placeholder, so the name is assembled here). The viewer's sidebar (`LightboxAside`)
+does not include videos — it is a photograph viewer. `MediaDetail.test.tsx` mocks
+`@/common/components/video` (media-chrome registers custom elements jsdom does not need) and
+asserts: no section and no heading without videos; one player per video in order, the caption
+under its own video and no empty `figcaption`; the position after the note and before the
+first plate; the Persian heading and digits.
+
+### The decisions
+
+- **A1 — media-chrome, and several videos per entry.** As written.
+- **A2 — `MAX_VIDEO_UPLOAD_BYTES` = 500 MB**, a product limit in `constants/uploads.ts`, not an
+  environment variable. A one-line change; the route test mocks it rather than depending on
+  the number.
+- **A3 — MP4 and WebM only**, `.mov` refused with its own message, no server-side conversion.
+- **A4 — no reverse proxy today.** The app is published directly on port 5624 (the
+  `compose.yaml` deploy, commit fc47c55). **If a proxy such as nginx is ever put in front, its
+  `client_max_body_size` must be at least 500m, or it answers 413 before a byte reaches the
+  route, and `proxy_request_buffering off` is advisable** — otherwise nginx spools the whole
+  upload to its own disk before forwarding it, which doubles the disk I/O and makes the
+  dashboard's progress bar reach 100% long before the app has received anything. No proxy was
+  added.
+- **D1 — the section sits after the note and before the head photographs.** As recommended: a
+  recording is primary content for a lecture or an exhibition. The alternative (after the
+  facts) is a one-line move in `MediaDetail.tsx`.
+- **D2 — a long upload and Node's request timeout. MEASURED: IT IS CUT OFF. OWED, NOT FIXED.**
+  Against `npm run build && npm start`, a 42 MB file sent at 120 KB/s was answered **408 Request
+  Timeout after 304 s**, with 37 MB received; `storeStream` saw the body error, answered
+  `aborted` and unlinked its `.part` (none left). The cause is Node's `server.requestTimeout`,
+  300 000 ms by default since Node 18, checked every 30 s (hence 304). **Next 16.3 neither sets
+  nor exposes it**: `node_modules/next/dist/server/lib/start-server.js` creates the server with
+  `http.createServer(requestListener)` and sets only `keepAliveTimeout` (from `next start
+--keepAliveTimeout` or `KEEP_ALIVE_TIMEOUT`); there is no `next.config` key, CLI flag or
+  environment variable for `requestTimeout`, and the standalone `server.js` calls the same
+  function. In practice: a full 500 MB file needs an upload speed of at least ~1.7 MB/s
+  (~14 Mbit/s) to land within 300 s; below that the dashboard shows the network error. The
+  fix has to live outside Next, and it is the owner's call which:
+  (a) a preload — `NODE_OPTIONS="--require /app/server-timeouts.cjs"` in the `Dockerfile` —
+  that wraps `http.createServer` to set `requestTimeout` (0, or an hour) on the server Next
+  creates; small, but it patches a Node built-in from outside;
+  (b) resumable, chunked uploads (each part a request well under 300 s, reassembled on disk) —
+  the robust answer, and a real piece of work;
+  (c) lower `MAX_VIDEO_UPLOAD_BYTES` to what the owner's connection sends in 300 s.
+  Until one is chosen, an owner on a slow connection should upload over a faster one, or
+  export at a lower bitrate.
+- **D3 — a poster is optional**, accepted as recommended. Without one, Safari on iOS shows the
+  player's dark ground until play; the poster field's help text says so, and the owner can add
+  one. No `#t=0.001` fragment trick — it was not verifiable on iOS here.
+
+### Orphaned video files — owed, as images are
+
+A video is written when it is uploaded, before the record is saved, so an abandoned form, a
+replaced video or a deleted entry leaves a file nothing references — the same gap images have
+had since prompt 10 (decision "Orphans are reclaimed by a documented SWEEP"). It matters more
+here: one orphaned lecture is hundreds of megabytes. `listAllStoredPaths()` now lists videos
+too, so the sweep's set difference must also read `media.videos[].path` and
+`media.videos[].poster` as referenced. The sweep itself is still not built. During this
+prompt's own verification, the first (aborted) dashboard run left two videos unreferenced in
+the scratch upload directory — exactly this gap.
+
+### Verified, and what could not be
+
+- `npm run typecheck && npm run lint && npm run build && npm run test`: all pass (82 files,
+  939 tests). The standalone trace still carries only `src/common/services/*`, no `src/app`
+  and no `public/`: `storeStream`'s `open` carries the same `turbopackIgnore` as the reads.
+- **In a browser** (headless Chromium 1243 over Playwright, the dev server, then `npm run
+build && npm start`), against a COPY of the migrated dev database and a scratch
+  `UPLOAD_DIR`, so nothing touched `kavan.db`'s content or `uploads/`. The test videos were
+  recorded in Chromium itself (`MediaRecorder`): a 142 MB H.264 MP4 and a VP8/Opus WebM.
+  - `/dashboard/media/new`: two videos with REAL progress (the MP4 sampled 0 → 14 → 29 … 100
+    over 31 s), a poster on one, captions (English on one, Persian on both), a keyboard reorder
+    (Space, ArrowUp, Space — the poster and captions moved with their row), saved; after a
+    reload the rows, their order and the captions persist, and the database holds the list. A
+    fake `.mov` answered the QuickTime message under the field; a text file renamed `.mp4`
+    answered "That file is not an MP4 or WebM video." Screenshots at 1440 and 390.
+  - `/en/media/<entry>` and `/fa/media/<entry>`: the section after the note and before the
+    plates, the players in order, each caption in its own language and none borrowed, the
+    control bar `ltr` on `/fa`, 16:9 (1166 × 656 at 1440, 328 × 184 at 390, no sideways
+    scroll). Play, pause, a seek to 80% by clicking the bar, mute, fullscreen in and out all
+    work; the network shows every video request as 206 with a `Content-Range`, and a seek
+    issues a NEW ranged request at the new offset. No hydration warning after the `tabIndex`
+    fix.
+  - `curl`: `Range: bytes=0-99` on a stored video → 206, `Content-Range: bytes
+0-99/142055896`, `Content-Length: 100`, `Accept-Ranges: bytes`; past the size → 416 with
+    `bytes */142055896`; a suffix → the last bytes; a multi-range → 200 whole; an image with
+    no Range → 200 with `Accept-Ranges`; a traversal with a Range → 404.
+  - **Memory**, on `npm start`: a 300 MB upload at full speed moved the server's RSS from 171
+    to at most 218 MB; the same file throttled to 20 MB/s held 177–211 MB for the whole 15 s —
+    flat, not +300 MB. A chunked 540 MB body with no `Content-Length` → 413 after ~500 MB, no
+    file and no `.part` left.
+  - **Firefox 1543** (Playwright): both videos play, the bar is `ltr` on `/fa`, and the
+    requests are 206 at several offsets. A seek to 18 s landed at 0.9 s — traced to the
+    FIXTURE, not the server: MediaRecorder writes a fragmented MP4 whose `moov` holds no total
+    duration, so Firefox knows only the first fragment until it reads further. (Its WebM
+    likewise shows `0:00` duration, having no duration header.)
+- **Not verified:** **Safari / WebKit** — Playwright's WebKit 2359 downloaded but will not
+  launch without host libraries (`npx playwright install-deps`, a system change not made here),
+  so the reason Range support exists was not observed in the browser that needs it most, nor
+  D3's iOS poster behaviour; a real exported (non-fragmented) H.264 + AAC MP4 — there is no
+  encoder on this machine, so seeking an ordinarily-indexed file in Firefox was not seen; a
+  real phone; the light theme's player (the tokens are theme-invariant by construction, not
+  eyeballed); drag-and-drop of a file onto the zone (the input path was used); media-chrome's
+  keyboard shortcuts.
+- **Seen, not caused here:** the dev overlay logs "Next.js encountered runtime data during
+  prerendering" for `/dashboard/media/new`; nothing under `src/app/(dashboard)` changed in this
+  prompt.
+
 ## Deviations from the architecture playbook
 
 Each is deliberate. Re-enable conditions are stated so the next agent does not "fix" them.
@@ -5764,6 +6117,19 @@ Each is deliberate. Re-enable conditions are stated so the next agent does not "
   and the platform's only "bigger image" is opening the file in a new tab. It is reached from
   exactly one folder, `common/components/lightbox/`. See "The lightbox, the tab switch and
   the dashboard's sideways scroll (prompt 16)".
+
+  **Prompt 26 is the third: `media-chrome` 4.19.2**, the owner's choice for playing a media
+  entry's videos. What was checked: nothing in `common/` or the design system plays video; a
+  bare `<video controls>` works with no dependency, but its controls are drawn by each browser,
+  differ between Chrome, Safari and Firefox, and cannot take the site's tokens; media-chrome
+  WRAPS the native element rather than replacing it, so the browser still does all the
+  loading, buffering and seeking — the requirement; and the owner chose it over Vidstack (1.x
+  only on npm's `next` tag), Plyr (`plyr-react` last published 2025) and native controls. Its
+  one dependency is `ce-la-react` 0.3.2, which declares `react: >=17.0.0` — React 19.2.8
+  satisfies it with no override — and `npm run build` (server rendering included) is clean
+  under Next 16.3. It ships no Persian
+  translation. It is reached from exactly one folder, `common/components/video/`. See "Videos
+  on media entries (prompt 26)".
 
   **Prompt 11 is the first deliberate exception on record** — `@dnd-kit/*`, added at the request
   of the person who uses the tool, after checking that what `common/` and the design system

@@ -29,8 +29,9 @@
  * Node's HTTP server abandons a request whose body has not fully arrived within
  * `server.requestTimeout`, 300 s by default, and Next 16.3's `next start` and standalone
  * `server.js` neither set nor expose it. A 500 MB file on a slow connection can pass that.
- * AGENTS.md, prompt 26, D2 records what was measured and the fix; when it fires, the body
- * stream errors, `storeStream` answers `aborted` and unlinks its `.part`.
+ * Measured: cut off with a 408 after 304 s. AGENTS.md, prompt 26, D2 records that and the
+ * owner's options (it is owed, not fixed); when it fires, the body stream errors,
+ * `storeStream` answers `aborted` and unlinks its `.part`.
  */
 import { readSession } from '@/common/services/session';
 import { storeStream } from '@/common/services/upload-store';
