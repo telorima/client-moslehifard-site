@@ -295,6 +295,55 @@ describe('true aspect ratios (prompt 18)', () => {
     });
   });
 
+  describe('the `tile` variant (prompt 25)', () => {
+    it('crops a LANDSCAPE cover to the fixed square, with `fill`', () => {
+      const { container } = render(<CardPlate image={sized(1, 3000, 2000)} variant="tile" />);
+      const frame = container.querySelector('.card__frame');
+      const img = frame?.querySelector('img');
+
+      expect(frame?.classList.contains('card__frame--square')).toBe(true);
+      expect(frame?.classList.contains('card__frame--natural')).toBe(false);
+      expect(frame?.classList.contains('card__frame--crop')).toBe(false);
+      expect(isFill(img)).toBe(true);
+      expect(img?.getAttribute('alt')).toBe('Photograph 1');
+    });
+
+    it('crops a PORTRAIT cover to the same fixed square, with `fill`', () => {
+      const { container } = render(<CardPlate image={sized(1, 2000, 3000)} variant="tile" />);
+      const frame = container.querySelector('.card__frame');
+
+      expect(frame?.classList.contains('card__frame--square')).toBe(true);
+      expect(isFill(frame?.querySelector('img'))).toBe(true);
+    });
+
+    it('crops an UNMEASURED photograph to the same fixed square too', () => {
+      const { container } = render(<CardPlate image={image(1)} variant="tile" />);
+      const frame = container.querySelector('.card__frame');
+
+      expect(frame?.classList.contains('card__frame--square')).toBe(true);
+      expect(isFill(frame?.querySelector('img'))).toBe(true);
+    });
+
+    it('crops the PLACEHOLDER to the square too, decorative, with `fill`', () => {
+      const { container } = render(<CardPlate image={null} variant="tile" />);
+      const frame = container.querySelector('.card__frame');
+      const img = frame?.querySelector('img');
+
+      expect(frame?.classList.contains('card__frame--square')).toBe(true);
+      expect(img?.getAttribute('src')).toContain(encodeURIComponent(PLACEHOLDER_IMAGE_PATH));
+      expect(img?.getAttribute('alt')).toBe('');
+      expect(isFill(img)).toBe(true);
+    });
+
+    it('defaults to `split` when no variant is given — `ProjectCard` is unaffected', () => {
+      const { container } = render(<CardPlate image={sized(1, 3000, 2000)} />);
+      const frame = container.querySelector('.card__frame');
+
+      expect(frame?.classList.contains('card__frame--square')).toBe(false);
+      expect(frame?.classList.contains('card__frame--natural')).toBe(true);
+    });
+  });
+
   describe('DetailPlates', () => {
     const ar = (plate: Element | undefined) =>
       (plate as HTMLElement | undefined)?.style.getPropertyValue('--ar');
