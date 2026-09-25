@@ -103,6 +103,26 @@ export {
  */
 export { TaxonomyEditor, type TaxonomyEditorProps } from './components/TaxonomyEditor';
 
+/* ── Fact labels (prompt 21) ───────────────────────────────────────────────────── */
+/**
+ * The labels list at `/dashboard/fact-labels`, and the rows field the three record forms
+ * mount. `CreditRowsField` is exported for the same reason `GalleryField` is: three forms
+ * need it, and three copies would be three places for the reorder or the hidden-label rule
+ * to go missing from one of them.
+ */
+export {
+  FactLabelListScreen,
+  type FactLabelListScreenProps,
+} from './components/FactLabelListScreen';
+export { CreditRowsField, type CreditRowsFieldProps } from './components/CreditRowsField';
+
+/* ── Team (prompt 23) ──────────────────────────────────────────────────────────── */
+/** The people under the portrait on `/about`, at `/dashboard/team`. */
+export {
+  TeamMemberListScreen,
+  type TeamMemberListScreenProps,
+} from './components/TeamMemberListScreen';
+
 /* ── Index cards (prompt 13) ───────────────────────────────────────────────────── */
 /**
  * The five columns of the front page. A singleton editor five times over, on the pattern
@@ -198,6 +218,20 @@ export {
   setTaxonomyTermVisibilityAction,
   updateTaxonomyTermAction,
 } from './actions/taxonomy-actions';
+export {
+  createFactLabelAction,
+  deleteFactLabelAction,
+  moveFactLabelAction,
+  setFactLabelVisibilityAction,
+  updateFactLabelAction,
+} from './actions/fact-label-actions';
+export {
+  createTeamMemberAction,
+  deleteTeamMemberAction,
+  moveTeamMemberAction,
+  setTeamMemberVisibilityAction,
+  updateTeamMemberAction,
+} from './actions/team-member-actions';
 export { updateIndexCardAction } from './actions/index-card-actions';
 export { updateStudioAction } from './actions/studio-actions';
 export { updateContactAction } from './actions/contact-actions';
@@ -207,7 +241,13 @@ export {
 } from './actions/contact-message-actions';
 
 /* ── The bulk importer's JSON API (`scripts/bulk-import/`) ─────────────────────── */
-export { apiCreateProject, apiListProjects, apiListTaxonomy, apiLogin } from './api/import-api';
+export {
+  apiCreateProject,
+  apiListFactLabels,
+  apiListProjects,
+  apiListTaxonomy,
+  apiLogin,
+} from './api/import-api';
 
 /* ── Query parsing, for the list route ─────────────────────────────────────────── */
 export {

@@ -42,11 +42,12 @@
 import 'server-only';
 import { randomBytes } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { mkdir, readdir, realpath, rename, stat, unlink, writeFile } from 'node:fs/promises';
+import { mkdir, open, readdir, realpath, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import { join, resolve, sep } from 'node:path';
 import { Readable } from 'node:stream';
 import { serverEnv } from '@/common/config/server-env';
 import { ACCEPTED_IMAGE_EXTENSIONS, STORED_IMAGE_PATH_PATTERN } from '@/common/constants/uploads';
+import { displayedSize, SNIFF_BYTES } from '@/common/lib/images';
 
 /** Where a stored file ended up, and what it turned out to be. */
 export interface StoredImage {
@@ -223,6 +224,54 @@ export async function openStoredImage(
     contentType,
     bytes: info.size,
   };
+}
+
+/**
+ * The size a stored photograph is DISPLAYED at, read from its own header — or `null`.
+ *
+ * ─── WHY THIS EXISTS (prompt 18) ─────────────────────────────────────────────────
+ * Until prompt 18 every frame on the site was a fixed 4:3 box with the photograph cropped
+ * to cover it, so no render needed an intrinsic size and none was stored. Now a portrait
+ * photograph is shown as a portrait on the grids and the detail pages, and a render needs
+ * the ratio BEFORE the image loads or the page shifts when it does. The upload endpoint has
+ * always measured each file and nothing kept the answer; rather than add columns, a
+ * migration and a backfill (AGENTS.md, prompt 18, decision i), the content services ask the
+ * file, inside their `'use cache'` functions — so each file is read once per cache entry,
+ * and again only when a dashboard save purges that entry's tag.
+ *
+ * ─── HOW ─────────────────────────────────────────────────────────────────────────
+ *  - The path goes through `resolveStoredPath` like every other read, so the traversal
+ *    defence, the symlink check and the extension allowlist are the ones `/api/media`
+ *    relies on. The path is never joined here.
+ *  - Only the first `SNIFF_BYTES` are read — enough for a JPEG with a large EXIF block,
+ *    per `sniff.ts` — never the whole file.
+ *  - `displayedSize`, not `sniffImage`: a phone's portrait JPEG is stored sideways with an
+ *    EXIF orientation, and the browser and the optimizer both turn it upright.
+ *
+ * `null` FOR EVERY FAILURE — a missing file, an unreadable one, a directory, an unknown
+ * format, a path that escapes the root. A render with no size falls back to a fixed frame
+ * with the photograph contained in it, so a copy of the database without its upload volume
+ * (a dev machine, CI's fixture) renders and BUILDS rather than throwing.
+ */
+export async function readStoredImageSize(
+  path: string,
+): Promise<{ width: number; height: number } | null> {
+  const absolute = await resolveStoredPath(path.split('/'));
+  if (!absolute) return null;
+
+  try {
+    // `turbopackIgnore`: a runtime path outside the project — see `openStoredImage`.
+    const handle = await open(/* turbopackIgnore: true */ absolute, 'r');
+    try {
+      const buffer = new Uint8Array(SNIFF_BYTES);
+      const { bytesRead } = await handle.read(buffer, 0, SNIFF_BYTES, 0);
+      return displayedSize(buffer.subarray(0, bytesRead));
+    } finally {
+      await handle.close();
+    }
+  } catch {
+    return null; // EISDIR, EACCES, a file removed since it resolved — all one answer
+  }
 }
 
 /* ────────────────────────────────────────────────────────────────────────────────

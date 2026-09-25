@@ -137,3 +137,29 @@ export const jsonArray = <S extends z.ZodTypeAny>(item: S) =>
       return [];
     }
   }, z.array(item).catch([]));
+
+/**
+ * A JSON-encoded column -> the items that are readable, TOLERANT PER ITEM (prompt 23).
+ *
+ * `creditsColumn`'s shape (prompt 21), made generic for the contact page's new lists:
+ * `jsonArray` degrades the WHOLE list to `[]` when one item fails, which for an address list
+ * would let one hand-edited row take both addresses off the page. Here a malformed item is
+ * dropped and its siblings stay; NULL — what `ALTER TABLE ... ADD COLUMN` leaves on every
+ * existing row — and unparseable JSON both read as `[]`.
+ */
+export const jsonArrayOfValid = <S extends z.ZodTypeAny>(item: S) =>
+  z
+    .preprocess(value => {
+      if (typeof value !== 'string') return value;
+      try {
+        return JSON.parse(value) as unknown;
+      } catch {
+        return [];
+      }
+    }, z.array(z.unknown()).catch([]))
+    .transform(items =>
+      items.flatMap((entry): z.output<S>[] => {
+        const parsed = item.safeParse(entry);
+        return parsed.success ? [parsed.data as z.output<S>] : [];
+      }),
+    );

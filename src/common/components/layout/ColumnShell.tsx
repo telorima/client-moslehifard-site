@@ -4,7 +4,7 @@
  *
  * Ported from `legacy/index.html:112`. Structurally it is the same markup, and it has to
  * be: `shell.css` and the shell transition both address `.col[data-id]`, `.col__art`,
- * `.col__title .ch`, `.col__idx` and `.col__rule` by name.
+ * `.col__title .ch` and `.col__rule` by name.
  *
  * THREE THINGS ARE DIFFERENT, and each of them is the point of the migration:
  *
@@ -17,8 +17,13 @@
  *     disabled the whole index is navigable.
  *  3. The `.panel` div is gone. A section is a route now, not a state of this page.
  *
- * The `.ch` spans and the per-column index numerals are both emitted here rather than
- * written in by a script after boot.
+ * The `.ch` spans are emitted here rather than written in by a script after boot.
+ *
+ * NO CAPTION, NO VIGNETTE, NO NUMERAL (prompt 20). The description line, the darkening
+ * scrim over the artwork and the 01–05 numeral are all gone at the owner's request: a
+ * column shows its title and its artwork, nothing else. `cap.<id>` stays in both catalogs —
+ * it is still every page's meta description (`[locale]/layout.tsx`, the four section
+ * pages) — but nothing on the front page reads it any more.
  *
  * NO CURSOR LABEL (prompt 16). The column links used to carry `data-cursor="Open"`, which
  * `motion/cursor.ts` printed beside the ring on hover. It is removed at the site owner's
@@ -32,11 +37,12 @@
  * not call the service itself: `app/` is composition and the page already owns the locale,
  * so a read here would be a second place that decides which language the front page is in.
  *
- * Every field degrades to the dictionary. A card with an empty title renders
- * `t(section.labelKey)` and an empty caption renders `t(section.captionKey)` — the strings
- * these columns have always shown — so the front page is correct before anybody has opened
- * the new editor, and stays correct if a row goes missing. Those two catalog keys are the
- * FALLBACK, not dead copy; see `common/constants/site.ts`.
+ * The title degrades to the dictionary: a card with an empty title renders
+ * `t(section.labelKey)` — the word these columns have always shown — so the front page is
+ * correct before anybody has opened the editor, and stays correct if a row goes missing.
+ * `section.captionKey` is no longer read here (prompt 20 removed the caption line), but the
+ * catalog key itself is not dead copy: `cap.<id>` is still every page's meta description.
+ * See `common/constants/site.ts`.
  */
 import Image from 'next/image';
 import Link from 'next/link';
@@ -67,7 +73,7 @@ export interface ColumnShellProps {
 }
 
 export function ColumnShell({ dictionary, cards }: ColumnShellProps) {
-  const { t, num, locale } = dictionary;
+  const { t, locale } = dictionary;
   const bySection = new Map(cards.map(card => [card.sectionId, card]));
 
   return (
@@ -75,7 +81,6 @@ export function ColumnShell({ dictionary, cards }: ColumnShellProps) {
       {NAV.map((section, i) => {
         const card = bySection.get(section.id);
         const title = card?.title.trim() ? card.title : t(section.labelKey);
-        const caption = card?.caption.trim() ? card.caption : t(section.captionKey);
         const image = card?.image ?? null;
         // An uploaded picture wins; otherwise the section's shipped banner. The banner is
         // decorative (`alt=""`): the title link beside it already names the section, and a
@@ -93,9 +98,11 @@ export function ColumnShell({ dictionary, cards }: ColumnShellProps) {
             {/*
               THE PHOTOGRAPH REPLACES THE DRAWING AND NOTHING ELSE. It goes INSIDE
               `.col__art`, which is `position: absolute; inset: 0; overflow: hidden`
-              (`shell.css:137`), so the vignette at `:158` and the hover scale at `:155`
-              apply over a photograph exactly as they do over an SVG — same box, same
-              crop, same FLIP.
+              (`shell.css:137`), so the hover scale at `:155` applies over a photograph
+              exactly as it does over an SVG — same box, same crop, same FLIP. The
+              darkening vignette `shell.css:158` still paints is suppressed by
+              `route.css` (prompt 20): the box and the hover behaviour are shared, the
+              scrim is not.
 
               `data-art` / `data-seed` stay on the host in BOTH branches. They are
               `ensureArt`'s fallback contract for a surface with no server render
@@ -135,8 +142,6 @@ export function ColumnShell({ dictionary, cards }: ColumnShellProps) {
               />
             )}
 
-            <span className="col__idx">{num(String(i + 1).padStart(2, '0'))}</span>
-
             <h2 className="col__title">
               {/*
                 `prefetch` in FULL: projects, design and media read `searchParams`, so they
@@ -154,8 +159,6 @@ export function ColumnShell({ dictionary, cards }: ColumnShellProps) {
                 <GlyphText>{title}</GlyphText>
               </Link>
             </h2>
-
-            <p className="col__caption">{caption}</p>
           </section>
         );
       })}

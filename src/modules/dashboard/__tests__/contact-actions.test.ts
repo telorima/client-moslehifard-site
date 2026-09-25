@@ -1,6 +1,6 @@
 // @vitest-environment node
 /** The one write to the `contact` singleton. Same shape as `studio-actions.test.ts`. */
-import { beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CACHE_TAGS } from '@/common/services/cache-tags';
 import type { ContactRow } from '@/common/schemas/contact';
 
@@ -18,15 +18,11 @@ const { updateContactAction } = await import('../actions/contact-actions');
 
 const VALID = {
   postcode: '19899',
-  phone: '+98 21 000 0000',
-  phoneHref: '982100000000',
   email: 'studio@example.com',
   press: 'press@example.com',
   lat: '35.8112',
   lng: '51.4383',
-  addressEn: 'Dezashib, Tehran',
-  addressFa: '',
-  districtEn: '',
+  districtEn: 'Tajrish',
   districtFa: '',
   cityEn: '',
   cityFa: '',
@@ -36,15 +32,24 @@ const VALID = {
   hoursFa: '',
   careersEn: '',
   careersFa: '',
-  socialsEn: [{ name: 'Instagram', handle: '@kavan' }],
+  socialsEn: [{ name: 'Instagram', handle: '@kavan', url: 'https://instagram.com/kavan' }],
   // Populated on both sides since prompt 14: `requireTranslatedList` refuses an English
   // list beside an empty Persian one, where `fallbackList` used to copy it across.
-  socialsFa: [{ name: 'اینستاگرام', handle: '@kavan' }],
-  // The cover and the gallery this table gained in prompt 14. `strictObject` requires them.
-  coverImage: '',
-  coverAltEn: '',
-  coverAltFa: '',
-  gallery: [],
+  socialsFa: [{ name: 'اینستاگرام', handle: '@kavan', url: 'https://instagram.com/kavan' }],
+  // The lists `/contact` renders since prompt 23. The single address, the phone pair, the
+  // cover and the gallery are no longer on the form; `strictObject` now REFUSES them.
+  addressesEn: [
+    { label: 'Architecture studio', text: 'Tajrish, Tehran' },
+    { label: 'Art studio', text: 'Gheytarieh, Tehran' },
+  ],
+  addressesFa: [
+    { label: 'آتلیه معماری', text: 'تهران، تجریش' },
+    { label: 'آتلیه هنری', text: 'تهران، قیطریه' },
+  ],
+  phones: [
+    { display: '09124274133', href: '+989124274133' },
+    { display: '021-22730054', href: '+982122730054' },
+  ],
 };
 
 const row = (overrides: Partial<ContactRow> = {}): ContactRow =>
@@ -98,9 +103,17 @@ it('rejects a malformed email rather than storing it', async () => {
   expect(updateContact).not.toHaveBeenCalled();
 });
 
-it('rejects a phoneHref that is not digits-only', async () => {
-  const result = await updateContactAction({ ...VALID, phoneHref: '+98 21 000 0000' });
-  expect(result.ok).toBe(false);
+it('rejects a phone whose dial number is not digits-only, on the list', async () => {
+  const result = await updateContactAction({
+    ...VALID,
+    phones: [{ display: '021-22730054', href: '+98 21 2273 0054' }],
+  });
+  expect(result).toEqual({
+    ok: false,
+    status: 422,
+    body: { phones: [expect.stringContaining('digits only')] },
+  });
+  expect(updateContact).not.toHaveBeenCalled();
 });
 
 it('rejects a non-decimal latitude', async () => {
@@ -112,13 +125,14 @@ it('rejects a non-decimal latitude', async () => {
  * ~~duplicates an empty Persian address from the English one~~ REVERSED IN PROMPT 14.
  * Inverted rather than deleted, for the reason `project-actions.test.ts` gives.
  */
-it('stores an empty Persian address EMPTY rather than filling it from the English', async () => {
+it('stores an empty Persian district EMPTY rather than filling it from the English', async () => {
   await updateContactAction(VALID);
   const [payload] = updateContact.mock.calls[0] as [Record<string, unknown>];
 
   // Every locale pair on this record is OPTIONAL on both sides, so an empty one is a valid
   // save — what changed is that it is now stored empty rather than silently copied.
-  expect(payload.addressFa).toBe('');
+  // (The address pair this case used until prompt 23 is no longer on the form.)
+  expect(payload.districtFa).toBe('');
   expect(payload.socialsFa).toEqual(VALID.socialsFa);
 });
 
@@ -148,4 +162,111 @@ it('answers 404 rather than a false success when the database has not been seede
 
   expect(result).toEqual({ ok: false, status: 404 });
   expect(updateTag).not.toHaveBeenCalled();
+});
+
+/* ── Prompt 23: the address and phone lists, the social URL ─────────────────────── */
+
+describe('the lists /contact renders (prompt 23)', () => {
+  it('stores both address lists, the phones and the social URL as given', async () => {
+    await updateContactAction(VALID);
+    const [payload] = updateContact.mock.calls[0] as [Record<string, unknown>];
+
+    expect(payload.addressesEn).toEqual(VALID.addressesEn);
+    expect(payload.addressesFa).toEqual(VALID.addressesFa);
+    expect(payload.phones).toEqual(VALID.phones);
+    expect(payload.socialsEn).toEqual(VALID.socialsEn);
+  });
+
+  it('writes NONE of the columns the form stopped carrying, so they keep what they hold', async () => {
+    await updateContactAction(VALID);
+    const [payload] = updateContact.mock.calls[0] as [Record<string, unknown>];
+
+    for (const key of [
+      'coverImage',
+      'coverAltEn',
+      'coverAltFa',
+      'galleryEn',
+      'galleryFa',
+      'addressEn',
+      'addressFa',
+      'phone',
+      'phoneHref',
+    ]) {
+      expect(payload).not.toHaveProperty(key);
+    }
+  });
+
+  it('refuses the removed fields rather than obeying them', async () => {
+    for (const extra of [{ coverImage: '' }, { gallery: [] }, { phoneHref: '+98' }]) {
+      const result = await updateContactAction({ ...VALID, ...extra });
+      expect(result).toMatchObject({ ok: false, status: 422 });
+    }
+    expect(updateContact).not.toHaveBeenCalled();
+  });
+
+  it('REFUSES an English address list beside an empty Persian one', async () => {
+    const result = await updateContactAction({ ...VALID, addressesFa: [] });
+    expect(result).toEqual({
+      ok: false,
+      status: 422,
+      body: { addressesFa: [expect.stringContaining('addresses')] },
+    });
+  });
+
+  it('refuses an address with no text, and accepts one with no label', async () => {
+    const empty = await updateContactAction({
+      ...VALID,
+      addressesEn: [{ label: 'Studio', text: '  ' }],
+    });
+    expect(empty).toMatchObject({
+      ok: false,
+      status: 422,
+      body: { addressesEn: expect.any(Array) },
+    });
+
+    const unlabelled = await updateContactAction({
+      ...VALID,
+      addressesEn: [{ label: '', text: 'Tajrish, Tehran' }],
+    });
+    expect(unlabelled).toEqual({ ok: true, data: undefined });
+  });
+
+  it('refuses Persian digits in a phone’s display — they are stored Latin', async () => {
+    const result = await updateContactAction({
+      ...VALID,
+      phones: [{ display: '۰۹۱۲۴۲۷۴۱۳۳', href: '+989124274133' }],
+    });
+    expect(result).toMatchObject({ ok: false, status: 422, body: { phones: expect.any(Array) } });
+  });
+
+  it('refuses a key a list item does not have', async () => {
+    const result = await updateContactAction({
+      ...VALID,
+      phones: [{ display: '09124274133', href: '+989124274133', note: 'mobile' }],
+    });
+    expect(result).toMatchObject({ ok: false, status: 422 });
+  });
+
+  it('refuses a social link that is not http(s), and accepts an empty one', async () => {
+    const script = await updateContactAction({
+      ...VALID,
+      socialsEn: [{ name: 'Instagram', handle: '@kavan', url: 'javascript:alert(1)' }],
+    });
+    expect(script).toMatchObject({
+      ok: false,
+      status: 422,
+      body: { socialsEn: expect.any(Array) },
+    });
+
+    const none = await updateContactAction({
+      ...VALID,
+      socialsEn: [{ name: 'Instagram', handle: '@kavan', url: '' }],
+    });
+    expect(none).toEqual({ ok: true, data: undefined });
+  });
+
+  it('saves a record with no press inbox and no coordinates — the page shows neither', async () => {
+    const result = await updateContactAction({ ...VALID, press: '', lat: '', lng: '' });
+    expect(result).toEqual({ ok: true, data: undefined });
+  });
 });

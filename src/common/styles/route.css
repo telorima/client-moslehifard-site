@@ -396,53 +396,125 @@ details > .fgroup__body { grid-template-rows: 1fr; }
    `opacity: 0` and `:217-218` reveals it, at every width, again. */
 
 /* --------------------------------------------------------------------------
-   THE PICTURE AND THE DESCRIPTION ARE DESKTOP-ONLY (2026-09-19)
+   THE PICTURE IS DESKTOP-ONLY (2026-09-19)
    --------------------------------------------------------------------------
-   Both are revealed BY A HOVER, and a small or touch screen has no hover to reveal them
-   with: `motion/shell.ts` binds `pointerover` unconditionally, so a tap ran `hoverIn` and
-   the first tap on a column appeared to do nothing but light it up while the navigation it
+   It is revealed BY A HOVER, and a small or touch screen has no hover to reveal it with:
+   `motion/shell.ts` binds `pointerover` unconditionally, so a tap ran `hoverIn` and the
+   first tap on a column appeared to do nothing but light it up while the navigation it
    also started was still in flight. At the owner's request the reveal is now simply absent
-   where it cannot be performed — a column there is its number, its title and its rule, and
-   ONE TAP NAVIGATES, with nothing on screen suggesting it did something else.
+   where it cannot be performed — a column there is its title and its rule, and ONE TAP
+   NAVIGATES, with nothing on screen suggesting it did something else.
 
    `display: none`, not `opacity: 0`: the element must be out of the layout, not merely
-   invisible, or a stacked row still reserves space for a caption nobody can see. It also
-   keeps the browser from fetching a banner the reader will never be shown.
+   invisible. It also keeps the browser from fetching a banner the reader will never be
+   shown.
 
    The two conditions are one decision, not two. `max-width: 860px` is where the columns
    stop being columns and stack (`shell.css:306`); `hover: none` catches the wide tablet,
    which is roomy enough for five columns and still cannot hover. A pointer-driven window
-   narrowed past 860px loses them too, which is correct — the stacked row is the layout the
-   pictures do not fit.
+   narrowed past 860px loses it too, which is correct — the stacked row is the layout the
+   picture does not fit.
 
    This supersedes the prompt-15 note above for the small end only: with a real pointer
    above 860px, `.col__art` still rests at `opacity: 0` and rises on hover exactly as that
-   note describes. `shell.css:320` already drops the caption below 860px and the override
-   that put it back is gone with this change. */
+   note describes.
+
+   THE CAPTION HALF OF THIS RULE IS GONE WITH THE CAPTION (prompt 20). `.col__caption` was
+   hidden here alongside `.col__art` and wrapped by a rule just below it; the description
+   line no longer renders at all — see `ColumnShell` — so neither rule has anything left to
+   address. */
 @media (max-width: 860px), (hover: none) {
-  .col__art,
-  .col__caption {
+  .col__art {
     display: none;
   }
 }
 
-/* The caption WRAPS (2026-09-19). `shell.css:201` sets it `white-space: nowrap`, which was
-   fine for the legacy three-word captions and is wrong for an editable one: in a narrow
-   column on a laptop or a tablet, a long caption ran straight out of its column and off the
-   screen. `max-content` keeps a short caption on one line exactly as before; `max-width`
-   holds a long one inside its column, and `balance` evens out the lines it breaks into.
-   The box stays centred by `shell.css`'s own `left: 50%` + `translate(-50%)`.
+/* --------------------------------------------------------------------------
+   PARGAR'S MARGINS (prompt 18)
+   --------------------------------------------------------------------------
+   The owner wants the shell to read like https://pargar.studio/ in shape and spacing.
+   Pargar's stylesheet (`assets/css/style.css`) pads its container `0 9.5%` at ≥992px and
+   `0 8vw` below, and sits the five columns between a 15vh header and a 7vh footer (10vh
+   and 5vh below 992px). This site had `clamp(1.25rem, 4.5vw, 5rem)` of gutter
+   (`shell.css:32`) and a fixed 4.5rem / 3rem head and foot, and its column pictures ran
+   edge to edge — the "stuck to the corners and sides" the owner saw.
 
-   It applies above 860px only in practice — below that the rule above removes the caption
-   altogether — so this is about a five-column layout on a small laptop, not about phones. */
-.col__caption {
-  width: max-content;
-  max-width: calc(100% - 2 * var(--sp-5));
-  white-space: normal;
-  overflow-wrap: anywhere;
-  text-align: center;
-  text-wrap: balance;
-  line-height: 1.5;
+   ─── THE GUTTER IS SITE-WIDE, AND THAT IS DELIBERATE ─────────────────────────────
+   `.stage` is ONE element for the whole public site: `[locale]/(site)/layout.tsx` renders
+   the masthead, the page and the footer inside `<Stage>`, and `.stage` owns both the
+   gutter and the head/foot rows. So this moves the margins of `/projects`, a detail page
+   and `/contact` as well as of `/` — which is what pargar does too, whose container padding
+   is the same on every page. Changing it for `/` alone would make the masthead jump
+   sideways on every navigation out of the index.
+
+   `vw`, not `%`: the stage is `position: fixed; inset: 0`, so 9.5% of its width IS 9.5vw,
+   and `vw` does not depend on which box is the containing block. The values are tokens
+   (`--stage-x`, and `--head-h` / `--foot-h`, which `shell.css:30` already reads) in
+   `globals.css`, where the 992px switch lives. The narrow-screen drawer (`.raildrawer`,
+   above) reads the same two row tokens, so it still spans exactly the content region.
+
+   ─── AND THE GUTTER MUST HOLD ─────────────────────────────────────────────────────
+   `.stage` declares rows only, so its one column is an implicit `auto` track, and an
+   `auto` track grows to its widest child's min-content. On a phone that is the masthead:
+   the logo and the name (149px), the theme switch (106px) and the language switch (80px
+   + 8px) are 343px of `nowrap` content in the 315px that 8vw leaves at 375px. Measured on
+   `/en` at 375 × 667: the whole page, masthead, rail and cards, ran 27px into the right
+   gutter, 3px from the edge (7px with the old ~20px gutter, so the fault is older than
+   this change; the wider gutter made it visible). `minmax(0, 1fr)` pins the column to the
+   width between the gutters, and below 992px the name may break onto two lines when the
+   row has no room for it on one — `shell.css:54` holds it `nowrap`. Where the row has
+   room, which is every width but the narrowest, it stays on one line; `/fa`'s shorter
+   name never breaks. */
+.stage {
+  --shell-x: var(--stage-x);
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 991.98px) {
+  .wordmark { white-space: normal; }
+}
+
+/* THE COLUMN PICTURE IS INSET, NOT EDGE TO EDGE. Pargar's hover image is
+   `.img-background { width: 90%; left: 5%; height: 100%; background-size: contain }`:
+   90% of the column, centred, and never cropped. Written as `inset-inline`, a logical
+   property, although the value is symmetric: the art sits 5% in from BOTH column rules
+   in either direction, and `/fa`'s reversed columns need no rule of their own. The
+   rules themselves (`.col__rule`, `.cols::after`) are siblings of the art, positioned on
+   the column's edges, and do not move. `contain` is the `.col__photo` rule further down. */
+.col__art { inset-inline: 5%; }
+
+/* THE VIGNETTE IS REMOVED (prompt 20). `shell.css:158-167` darkens the edges of `.col__art`
+   with a `::after` scrim — prompt 18 restated its colour (the block this replaces) rather
+   than removing it, but the owner has now asked for the darkening gone outright, on every
+   theme, not merely recoloured. `content: none` is what makes a generated-content
+   pseudo-element render NOTHING: unlike `display: none`, which some engines still box
+   before hiding, a `content` of `none` means the box is never generated at all, so nothing
+   here overrides `shell.css`'s `background` — there is no box left for it to paint.
+
+   The hover and focus fade of the artwork ITSELF still happens (`shell.css:137-146`,
+   `opacity: 0` at rest rising to `0.62` under `.is-hover` / `.is-focus`); only the extra
+   darkening layer on top of it is gone. */
+.col__art::after {
+  content: none;
+}
+
+/* BELOW 860px NOTHING HERE NEEDS A RULE. The columns stack (`shell.css:306-326`) and
+   `.col { flex: 1 1 20% }` divides whatever the head and foot leave into five: at 375×667
+   that is 667 − 66.7 (10vh) − 40 (the 2.5rem floor) = 560px, five rows of 112px, 16.8vh
+   each — pargar's 17vh. The column art is `display: none` at that width (the block above),
+   so the inset only ever applies to a five-column row. */
+
+/* --------------------------------------------------------------------------
+   THE TWO OUTER MASTHEAD MARKS DROP AT REST (prompt 20)
+   --------------------------------------------------------------------------
+   `MarkStepper.tsx` sets each mark's opacity inline, in `place()` — the one function that
+   already owns both the resting distribution and the settled stepper, so the visibility
+   change lives there rather than fighting the inline value with a CSS rule keyed on some
+   parallel state. This rule only gives that change something to transition ON: `shell.css`
+   sets a bare `opacity: 0.85` with no `transition`, so the inline `0` / `''` MarkStepper
+   now writes at rest would otherwise snap instead of fade. `--d-sm`, an existing token, so
+   `prefers-reduced-motion` still collapses it like every other move on the page. */
+.mark {
+  transition: opacity var(--d-sm) var(--e-out);
 }
 
 
@@ -474,140 +546,200 @@ details > .fgroup__body { grid-template-rows: 1fr; }
 a.detail__back { text-decoration: none; }
 
 /* --------------------------------------------------------------------------
-   Uploaded photographs (prompt 10)
+   Uploaded photographs (prompt 10) — at their own shape since prompt 18
    --------------------------------------------------------------------------
-   A record may now carry a real photograph in a frame that has only ever held a
-   generated SVG. These rules make the two indistinguishable to the layout, and
-   they live HERE rather than in `panel.css` for the reason this file exists:
-   `panel.css` is a byte-identical port of `legacy/css/` and additions go beside
-   it, not into it.
+   A record may carry a real photograph in a frame that has only ever held a generated
+   SVG. These rules live HERE rather than in `panel.css` for the reason this file exists:
+   `panel.css` is a byte-identical port of `legacy/css/` and additions go beside it, not
+   into it.
 
-   `next/image`'s `fill` emits `position: absolute; inset: 0` inline, so each
-   rule below adds only what the SVG's own rule already gave its element:
+   ~~`object-fit: cover` reproduces `preserveAspectRatio="xMidYMid slice"`. The drawings
+   COVER their frame and are cropped; a photograph must do the same or a 4:3 box would
+   letterbox a 3:2 photograph and the grid would gain grey bands the drawings never had.~~
+   REVERSED IN PROMPT 18 for projects, design and media. Every frame there was a fixed
+   box with the photograph cropped to cover it — `.card__frame` 4:3, `.detail__plate` 4:3
+   (3:2 alone), `.gband__f` 4:3 — so a portrait photograph was rendered as a landscape
+   slice of itself. Now:
 
-    - `object-fit: cover` reproduces `preserveAspectRatio="xMidYMid slice"`. The
-      drawings COVER their frame and are cropped; a photograph must do the same
-      or a 4:3 box would letterbox a 3:2 photograph and the grid would gain grey
-      bands the drawings never had.
-    - The card's `scale(1.04)` -> `scale(1)` on hover is the same exposure gesture
-      `.card__frame > svg` gets, so a photographed card and a drawn one behave
-      identically under the pointer.
+    - A photograph whose size the content service READ from the file renders with that
+      width and height and no `fill`, and its frame takes the photograph's shape: the card
+      and band frames by releasing their ratio (`--natural`) and letting a `width: 100%;
+      height: auto` image set the height, the detail plates from `--ar` (below). The
+      browser reserves the box from the attributes, so nothing shifts on load.
+    - A photograph whose size is NOT known (no upload volume: a dev copy of the database,
+      CI's fixture) keeps its old fixed frame, `fill`, with `object-fit: contain` on the
+      frame's `--s-1` ground instead of `cover` — so a portrait is still a portrait,
+      pillarboxed, never cropped.
 
-   NOTHING HERE TOUCHES THE FRAME. `clip-path`, `content-visibility` and
-   `contain-intrinsic-size` are all properties of `.card__frame` and `.card`, so
-   the reveal animation and the offscreen-skipping behaviour apply to a
-   photograph exactly as they do to a drawing — see `CardPlate`. */
+   The card's `scale(1.04)` -> `scale(1)` on hover is the same exposure gesture
+   `.card__frame > svg` gets, and it stays: this site's hover, not pargar's 0.3 -> 0.7
+   opacity (AGENTS.md, prompt 18, decision ii). The frame's `overflow: hidden` trims the
+   4% at rest, whatever the frame's shape.
+
+   NOTHING HERE TOUCHES THE REVEAL. `clip-path` is a property of `.card__frame`, so the wipe
+   opens a tall portrait frame exactly as it opens a landscape one — see `CardPlate`. */
 
 .card__frame > img {
-  object-fit: cover;
+  object-fit: contain;
   transform: scale(1.04);
   transition: transform var(--d-xl) var(--e-expo);
 }
 .card:hover .card__frame > img { transform: scale(1); }
 
+/* The frame follows the photograph: its 4:3 (`panel.css:155`) is released and the image,
+   in flow, sets the height from its own `width` / `height` attributes. `display: block`
+   drops the inline image's descender gap, which would otherwise show as a strip of
+   `--s-1` under every photograph. */
+.card__frame--natural { aspect-ratio: auto; }
+.card__frame--natural > img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* A PORTRAIT COVER IS CROPPED, NOT SHOWN TALL (prompt 20, projects/design/media grids
+   only — the reversal above is for the DETAIL pages, which are unchanged). `CardPlate`
+   sends a measured photograph here instead of to `--natural` when its height exceeds its
+   width: the fixed 4:3 `.card__frame` (`panel.css:151`) with `fill`, same as the
+   size-unknown branch, but `cover` instead of that branch's `contain` — the owner asked for
+   a portrait to fill the landscape frame, cropped, not pillarboxed inside it. */
+.card__frame--crop > img {
+  object-fit: cover;
+}
+
 /* A DESCENDANT, not a child, since prompt 16: a real photograph sits inside the
    `LightboxTrigger` button that opens it larger, and only the placeholder is still the
    plate's direct child. The button is `absolute inset-0`, so the image's box is the plate's
-   either way. */
-.detail__plate img { object-fit: cover; }
-
-/* --------------------------------------------------------------------------
-   THE DETAIL HEAD NOW SIZES ITSELF (prompt 14)
-   --------------------------------------------------------------------------
-   TWO THINGS CHANGED HERE AND THE SECOND IS EASY TO MISS.
-
-   1. A HEAD CAN HOLD FEWER THAN THREE PLATES. `panel.css` gives `.detail__plates` a
-      `2fr 1fr` grid whose first child spans both rows — geometry drawn for exactly
-      three boxes, which was always exactly what it got, because the head used to fill
-      every empty slot with a generated drawing. A slot with no photograph renders
-      nothing now, so one or two photographs would leave a hole: a lone plate in a
-      two-thirds column beside an empty third, or two plates with the bottom-right
-      corner missing.
-
-   2. `.detail__plate` HAS NO HEIGHT OF ITS OWN, AND NEVER DID. It has no
-      `aspect-ratio` and no `height` in the port; the box was sized by its CHILD. The
-      generated `<svg>` carried an intrinsic ratio from its `viewBox`, so
-      `width: 100%` gave it a real height and the plate grew to fit. `next/image`'s
-      `fill` is `position: absolute` and contributes nothing to layout, so with the
-      drawings gone the plates collapse to a couple of pixels — a page that renders,
-      passes every gate command, and shows four slivers where three photographs are.
-      Measured in a browser at 1440px before this rule existed: 853×20 and 426×2.
-
-   So every plate gets an explicit ratio. `4 / 3` matches `PLATE_RATIO` (0.75) in
-   `common/constants/site.ts` — the ratio the drawings were emitted at — so a
-   three-plate head keeps exactly the proportions the ported layout produced.
-
-   A ONE-PLATE HEAD IS THE EXCEPTION at `3 / 2`: it is the full content width rather
-   than two thirds of it, and a 4:3 box that wide is taller than most viewports.
-
-   `data-count` is written by `DetailPlates`, which already knows the number, rather
-   than being inferred with `:has(> :last-child:nth-child(2))`. The component states the
-   fact and the stylesheet reads it; the selector version makes the rule unfindable from
-   either file.
-
-   These live here and not in `panel.css` for the reason this whole file exists: that one
-   is a byte-identical port and additions go beside it. */
-.detail__plate { aspect-ratio: 4 / 3; }
-
-/* The first plate spans two rows plus the gap between them, so its own ratio must not
-   fight the height the grid gives it. */
-.detail__plates[data-count="3"] .detail__plate:first-child { aspect-ratio: auto; }
-
-.detail__plates[data-count="1"] { grid-template-columns: 1fr; }
-.detail__plates[data-count="1"] .detail__plate:first-child { grid-row: auto; }
-.detail__plates[data-count="1"] .detail__plate { aspect-ratio: 3 / 2; }
-
-.detail__plates[data-count="2"] { grid-template-columns: 1fr 1fr; }
-.detail__plates[data-count="2"] .detail__plate:first-child { grid-row: auto; }
-
-/* Below 900px `panel.css` collapses the grid to one column and un-spans the first plate,
-   so every plate is the full content width and takes the single-plate ratio. */
-@media (max-width: 900px) {
-  .detail__plates .detail__plate,
-  .detail__plates[data-count="3"] .detail__plate:first-child { aspect-ratio: 3 / 2; }
+   either way. A measured plate IS the photograph's shape, so `contain` fills it exactly; an
+   unmeasured one is the fallback frame and `contain` pillarboxes the photograph in it.
+   `width` / `height` are for the measured image, which is not `fill` and arrives with its
+   own attributes; a `fill` image already carries both inline. */
+.detail__plate img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 /* --------------------------------------------------------------------------
-   THE GALLERY BAND (prompt 14)
+   THE DETAIL HEAD — ~~SIZES ITSELF (prompt 14)~~ A JUSTIFIED ROW (prompt 18)
    --------------------------------------------------------------------------
-   Everything past the three photographs the head takes. Until this prompt a longer
-   gallery was silently truncated — `DetailPlates`' header recorded that as a known
-   limit and said the fix needed "a second band below the specs with its own geometry".
-   This is that geometry, and it is new rather than ported, which is why it is here.
+   ~~`panel.css` gives `.detail__plates` a `2fr 1fr` grid whose first child spans both
+   rows~~ — geometry drawn for exactly three LANDSCAPE boxes, and each photograph was cropped
+   to fit its box. Prompt 14 kept that grid and gave every plate an explicit `4 / 3` (3:2
+   alone), because `.detail__plate` HAS NO HEIGHT OF ITS OWN: the generated `<svg>` used to
+   size it, and a `fill` image contributes nothing to layout (measured before that fix: plates
+   of 853×20 and 426×2). That second fact still holds and every rule below still gives the
+   plate its height explicitly — from the photograph now, rather than from a constant.
 
-   `auto-fill` with an 18rem minimum, matching how `.grid` is built one file over: the
-   number of columns comes from the width available rather than from a breakpoint, so
-   the band holds two photographs on a laptop and four on a wide screen with no rule per
-   size. `GalleryBand`'s `sizes` string is derived from exactly these two numbers, and
-   its header shows the arithmetic — change one here and that string is wrong.
+   THE ROW: the plates share ONE height and each is exactly as wide as its ratio needs.
+   `DetailPlates` puts each photograph's `w / h` on its plate as `--ar` (the one inline style
+   prompt 18 allows); `flex-grow` equal to the ratio at a zero basis makes the widths
+   proportional to the ratios, and `aspect-ratio: var(--ar)` then gives every plate the same
+   height. No plate is letterboxed and none is cropped (AGENTS.md, prompt 18, decision iii).
+   `align-items: flex-start`, because a stretched cross size is definite and would override
+   `aspect-ratio`. `min-inline-size: 0` lets a plate shrink below its image's own width.
 
-   Below 700px it is one column, because a 18rem cell in a ~92vw content region on a
-   phone is already the whole width and `auto-fill` would otherwise leave a ragged
-   trailing gap.
+   An unmeasured plate has no `--ar` and falls back to the old frame: `4 / 3` in a row,
+   `3 / 2` alone, with the photograph contained (the rule above).
+
+   ONE PLATE is capped at the content width AND at 80vh tall — `min(100%, 80vh × ratio)` —
+   so a portrait hero does not run off the bottom of the screen. It sits at the inline
+   start, like the title above it.
+
+   `data-count` is written by `DetailPlates`, which already knows the number, rather than
+   being inferred with `:has()`: the component states the fact and the stylesheet reads it.
+
+   The `2fr 1fr` columns and the spanning first plate are still in `panel.css` (a port) and
+   are simply inert under `display: flex`. */
+.detail__plates {
+  display: flex;
+  align-items: flex-start;
+}
+
+.detail__plate {
+  flex: calc(var(--ar, 4 / 3)) 1 0%;
+  aspect-ratio: var(--ar, 4 / 3);
+  min-inline-size: 0;
+}
+
+.detail__plates[data-count="1"] .detail__plate {
+  flex: none;
+  inline-size: min(100%, calc(80vh * var(--ar, 3 / 2)));
+  aspect-ratio: var(--ar, 3 / 2);
+}
+
+/* Below 900px the plates stack, each the full content width at its own ratio. The one-plate
+   cap above is more specific and still applies, so a portrait stays within 80vh here too. */
+@media (max-width: 900px) {
+  .detail__plates {
+    flex-direction: column;
+  }
+  .detail__plates .detail__plate {
+    flex: none;
+    inline-size: 100%;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   THE GALLERY BAND (prompt 14) — in columns, at each photograph's shape (prompt 18)
+   --------------------------------------------------------------------------
+   Everything past the three photographs the head takes. Until prompt 14 a longer gallery
+   was silently truncated — `DetailPlates`' header recorded that as a known limit and said
+   the fix needed "a second band below the specs with its own geometry". This is that
+   geometry, and it is new rather than ported, which is why it is here.
+
+   ~~`auto-fill` with an 18rem minimum~~ and a 4:3 frame per cell, the photograph cropped
+   to cover it. SINCE PROMPT 18 it is CSS columns: `columns: 2 18rem` is at most two
+   columns, each at least 18rem, and every figure is as tall as its own photograph, so a
+   portrait stands beside a landscape with neither cropped. `break-inside: avoid` keeps a
+   figure whole; the gap below each one is the gap between columns. `GalleryBand`'s `sizes`
+   string is derived from exactly these numbers, and its header shows the arithmetic —
+   change one here and that string is wrong.
+
+   The columns fill DOWN, then across, and the lightbox walks the band in document order —
+   so "next" from the foot of the first column is the head of the second. Accepted, and
+   stated in `GalleryBand`.
+
+   Below 700px it is one column, as before.
 
    `.gband__f` mirrors `.detail__plate` (`panel.css:281`) rather than restating its
-   colours: positioned for `fill`, clipped, on the same `--s-1` ground with the same
-   hairline. The aspect ratio is 4:3, the ratio every other frame on the site uses. */
+   colours: positioned, clipped, on the same `--s-1` ground with the same hairline. It keeps
+   its 4:3 for a photograph whose size is unknown; `--natural` releases it. */
 .gband__wrap { margin-top: var(--sp-6); }
 
 .gband {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
-  gap: var(--sp-4);
+  columns: 2 18rem;
+  column-gap: var(--sp-4);
 }
 
 .gband__f {
   position: relative;
   aspect-ratio: 4 / 3;
   overflow: hidden;
+  margin-bottom: var(--sp-4);
+  break-inside: avoid;
   background: var(--s-1);
   border: 1px solid var(--rule);
 }
 
-.gband__photo { object-fit: cover; }
+.gband__photo { object-fit: contain; }
+
+/* A measured photograph sets its figure's height, and for that the lightbox trigger has to
+   be IN FLOW: its variant is `absolute inset-0` (`variants/lightbox.ts`), right for a frame
+   with a size of its own and wrong for a figure whose size comes from what is inside it.
+   An unlayered class rule beats the utility layer; the unmeasured figure keeps its 4:3 box
+   and its absolute trigger, untouched. */
+.gband__f--natural { aspect-ratio: auto; }
+.gband__f--natural > button { position: relative; }
+.gband__f--natural img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
 
 @media (max-width: 700px) {
-  .gband { grid-template-columns: 1fr; }
+  .gband { columns: 1; }
 }
 
 /* "See more photos" (prompt 16): the band's photographs past ten wait behind this button.
@@ -644,10 +776,15 @@ a.detail__back { text-decoration: none; }
    exactly — the same resting `scale(1.06)`, the same relaxation to `scale(1)` under the
    pointer, the same duration and easing tokens — so a photographed column and a drawn one
    move identically, and the vignette at `shell.css:158` sits over both. `next/image`'s
-   `fill` supplies the absolute positioning inline; `object-fit: cover` is what reproduces
-   the SVG's `preserveAspectRatio="xMidYMid slice"`. */
+   `fill` supplies the absolute positioning inline.
+
+   ~~`object-fit: cover` is what reproduces the SVG's `preserveAspectRatio="xMidYMid
+   slice"`.~~ `contain` SINCE PROMPT 18: pargar's `background-size: contain`, so a
+   column's photograph is shown whole, at its own shape, inside the inset box above,
+   rather than cropped to a tall strip of itself. No size is needed for it — `contain`
+   reads the photograph's natural ratio as it loads. */
 .col__art > .col__photo {
-  object-fit: cover;
+  object-fit: contain;
   transform: scale(1.06);
   transition: transform var(--d-xl) var(--e-expo);
 }
@@ -712,6 +849,96 @@ a.detail__back { text-decoration: none; }
 .row { text-align: start; }
 
 /* --------------------------------------------------------------------------
+   TWO CARDS A ROW, EACH SPLIT TEXT | PICTURE — PARGAR'S /projects (prompt 18)
+   --------------------------------------------------------------------------
+   Pargar's markup is `.each-project.col-md-6 > .row > .project-desc.col-6 +
+   .project-image.col-6`: two cards a row from 768px (Bootstrap's `md`), and inside each
+   card the text on one half and the picture on the other. Its numbers are here as tokens
+   (`globals.css`): 2vw between two cards, 1.2vw under each, Bootstrap's 1.5rem between the
+   two halves, and 1vw under the title (0.9vw from 992 to 1199px).
+
+   `.grid` has exactly five users — the three screens and the two skeletons — so the
+   skeletons follow this rule with nothing of their own. It is restated here rather than
+   edited in `panel.css`, a byte-identical port. This rule has no media query, so it also
+   beats `panel.css:515-518`'s `≤860px` auto-fill rule on source order alone: that rule is
+   no more specific, and a media query adds no specificity.
+
+   `align-items: start`: a card's height now follows its photograph (a portrait cover makes
+   a taller card) and a row of two must not stretch the shorter one to match. */
+.grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--grid-gap-y) var(--grid-gap-x);
+  align-items: start;
+}
+@media (max-width: 767.98px) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* THE CARD IS A TWO-COLUMN GRID. The body comes FIRST in source order and the frame
+   second, so the text is on the inline-start half in both languages — left on `/en`,
+   right on `/fa` — with no `[dir="rtl"]` rule anywhere. `minmax(0, 1fr)`, not `1fr`, so a
+   long unbroken title cannot widen its half past the other.
+
+   ─── `contain-intrinsic-size`, RE-MEASURED ────────────────────────────────────────
+   `panel.css:147` gives 17rem, which was a full-width card: a 4:3 frame over its text.
+   The card is now about half as wide and the frame is half of THAT, and since the frame
+   follows its photograph the card's height does too. Measured at 1440px: a card is 402px
+   wide and its frame 189px, so 118px tall for the 8:5 placeholder, 127px for a 3:2
+   photograph, 189px square and 282px for a 2:3 portrait, beside 117–162px of text (a
+   title on one line or three). 9rem is the common card, a landscape photograph or the
+   placeholder beside a two-line title; `auto` then keeps each card's real size once it
+   has rendered, so a portrait card that has been on screen is remembered as tall. */
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: var(--card-split);
+  align-items: start;
+  contain-intrinsic-size: auto 9rem;
+}
+
+/* `panel.css` lays the body out as a flex row for "title … year"; the year left the card
+   and the body is a column now. */
+.card__body {
+  display: block;
+  padding-top: 0;
+}
+
+/* Pargar's titles are white at 1rem: here `--t-hi` at `--fs-md`, whatever the pointer.
+   The uppercase and the tracking are `panel.css`'s and stay. */
+.card__title {
+  display: block;
+  margin-bottom: var(--card-title-gap);
+  font-size: var(--fs-md);
+  color: var(--t-hi);
+  /* A word longer than its half ("PHARMACEUTICAL" in a 146px column at 375px) is
+     hyphenated where the language allows it, and broken anywhere as the last resort. */
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+
+/* One fact a line, no bullets — pargar's `ul` of Type, Status, Scale, Year. New class
+   names rather than repurposed `.card__meta` / `.card__year`, whose rules stay in the
+   port with nothing rendering them. */
+.card__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.card__li {
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+  color: var(--t-lo);
+}
+/* Pargar steps its list from 0.8rem down to 0.7rem between 992 and 1199px, where two
+   cards and the rail share the least room. */
+@media (min-width: 992px) and (max-width: 1199.98px) {
+  .card__li { font-size: var(--fs-xs); }
+}
+
+/* The blurb on a design or media card stays, UNDER the facts. */
+.card__list + .card__note { padding-top: var(--sp-3); }
+
+/* --------------------------------------------------------------------------
    No JavaScript
    -------------------------------------------------------------------------- */
 
@@ -731,7 +958,8 @@ a.detail__back { text-decoration: none; }
 }
 
 /* ─── The brand logo in the masthead ──────────────────────────────────────────
-   `public/assets/Moslehi LOGO-3.png`, shown as the file is. The file is 457 × 468
+   `public/assets/Moslehi LOGO-3.png`, shown as the file is (the dark theme's; the
+   light theme's `-2` is cropped in its own block below). The file is 457 × 468
    and its black tile is the 313 × 313 square at (39, 65); the rest is transparent
    margin. The box is that square, and the image is scaled and shifted so the tile
    fills it exactly (the box is square, so every percentage is over 313px of
@@ -773,4 +1001,469 @@ a.detail__back { text-decoration: none; }
 @media (max-width: 900px) {
   .about-profile { grid-template-columns: 1fr; }
   .about-profile .person__plate { max-width: 26rem; }
+}
+
+/* ─── About: the Team accordion under the portrait (prompt 23) ────────────────
+   A native `<details>`, closed by default, with `FacetRail`'s summary and caret
+   restated under its own names: `.fgroup` carries the filter rail's margins and its
+   `panel.css` grid-collapse, neither of which belongs here. The focus ring on the
+   summary is `base.css`'s `:focus-visible`, unchanged.
+
+   The grid is pargar's Members grid (pargar.studio/aboutus), MEASURED at 1440px and
+   390px on 2026-09-25: Bootstrap's `col-6 col-sm-4 col-md-3` with 6px of padding each
+   side, so two columns below 576px, three to 767px, four from 768px, and a 12px
+   gutter both ways (`--sp-3`). Pargar's frames are 2:3 portraits; these are SQUARE,
+   as prompt 23 specified — one `aspect-ratio` to change if the owner wants pargar's. */
+.team { margin-top: var(--sp-7); }
+.team__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-2) 0;
+  border-bottom: 1px solid var(--rule);
+  font-size: var(--fs-xs);
+  letter-spacing: var(--tr-mid);
+  text-transform: uppercase;
+  color: var(--t-lo);
+  cursor: pointer;
+  list-style: none;
+  transition: color var(--d-sm) var(--e-out);
+}
+.team__head::-webkit-details-marker { display: none; }
+.team__head:hover { color: var(--t-md); }
+.team[open] > .team__head { color: var(--t-hi); }
+.team__caret {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  transition: transform var(--d-md) var(--e-expo);
+}
+.team__caret line { stroke: currentColor; stroke-width: 1; }
+.team[open] > .team__head .team__caret { transform: rotate(45deg); }
+
+.team__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3);
+  padding-top: var(--sp-5);
+}
+@media (min-width: 576px) {
+  .team__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 768px) {
+  .team__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.team__member { margin: 0; }
+.team__plate {
+  position: relative;
+  display: block;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  background: var(--s-1);
+  border: 1px solid var(--rule);
+}
+.team__plate img { object-fit: cover; } /* descendant: a photograph sits in the trigger */
+.team__name {
+  display: block;
+  margin-top: var(--sp-2);
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+  color: var(--t-hi);
+}
+.team__role {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+  color: var(--t-lo);
+}
+
+/* ─── Contact: the list beside the form (prompt 23) ───────────────────────────
+   The page lost its pictures and its three-column detail grid. One section, two
+   columns from 900px — the list at the inline START, the form at the inline END; the
+   grid follows the document's direction, so `/fa` mirrors with no rule of its own —
+   and stacked below 900px, the list first (source order). Spacing is the sheet's
+   own ladder (`--sp-*`), and a line reads at the size `.cblock__v` did. */
+.contact-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-7);
+  align-items: start;
+  padding-top: var(--sp-5);
+}
+@media (min-width: 900px) {
+  .contact-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+}
+/* The form's heading opens its column; `.sheet__h`'s top margin is for a heading
+   BETWEEN sections, and here it would drop the form below the list's first line. */
+.contact-split .sheet__h { margin-top: 0; }
+
+.clist {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.clist__line {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  font-size: var(--fs-lg);
+  line-height: 1.45;
+  letter-spacing: var(--tr-flat);
+  color: var(--t-hi);
+}
+/* One line-box tall, so the icon centres on the FIRST line of a wrapped address. */
+.clist__icon {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 1.25rem;
+  block-size: 1lh;
+  color: var(--t-lo);
+}
+.clist__icon svg { inline-size: 1.1rem; block-size: 1.1rem; }
+.clist__v { min-width: 0; overflow-wrap: anywhere; }
+.clist__k { color: var(--t-lo); }
+.clist__v a {
+  border-bottom: 1px solid var(--rule-md);
+  transition: border-color var(--d-xs) var(--e-out), color var(--d-xs) var(--e-out);
+}
+.clist__v a:hover { color: var(--a-1); border-color: var(--a-1); }
+
+/* ─── Prompt 17: the light theme, the second logo, the theme switch ─────────────
+   Everything below is keyed on `html[data-theme='light']`, which the head script
+   writes before first paint (`common/lib/theme/`), or serves the switch that
+   writes it. Colours are tokens; `globals.css` redefines them for the light theme,
+   so almost nothing needs restating here. What does is below, each with why. */
+
+/* THE LOGO IN EACH INK. Both are in the HTML (`Masthead.tsx`); CSS shows one. The
+   head script has set the theme before this paints, so there is no frame with the
+   wrong logo, which a JavaScript swap could not promise.
+
+   `-2` is the same mark and the same 313px tile as `-3`, in dark ink: a black tile
+   with the "M" knocked out to transparent. Its transparent margin is NOT the same:
+   the file is 454 × 495 and the tile sits at (72, 80), where `-3`'s sits at (39, 65)
+   in 457 × 468. So it gets its own crop, by the same arithmetic as the block above. */
+.wordmark__logo--on-light { display: none; }
+html[data-theme='light'] .wordmark__logo--on-dark { display: none; }
+html[data-theme='light'] .wordmark__logo--on-light { display: block; }
+.wordmark__logo--on-light > img {
+  left: calc(-72 / 313 * 100%);
+  top: calc(-80 / 313 * 100%);
+  width: calc(454 / 313 * 100%);
+}
+
+/* THE ROW HOVER. `panel.css:440` washes a hovered `.row` with a light literal,
+   `rgba(244, 239, 231, 0.022)`, which is invisible on paper. `panel.css` is a
+   verbatim port, so the rule is restated here for the light theme only, through the
+   `--row-hover` token (the dark value of which IS that literal). The three dark
+   scrims in the ported files (`panel.css:186`, `:577`, `shell.css:166`) are NOT
+   restated: they darken a photograph, and a photograph is the same in both themes. */
+html[data-theme='light'] .row:hover { background: var(--row-hover); }
+
+/* THE BAND CAPTION. `.band__cap` sits on a photograph behind `panel.css:577`'s dark
+   scrim, and colours its two lines with `--a-1` and `--t-hi`. Those are ink in the
+   light theme, so the caption would be dark on dark. The photograph does not change
+   with the theme, so neither may the text on it: `--a-on-image` / `--t-on-image` hold
+   the dark theme's values in both. Seen on `/contact` (and `/studio`). */
+html[data-theme='light'] .band__k { color: var(--a-on-image); }
+html[data-theme='light'] .band__v { color: var(--t-on-image); }
+
+/* THE THEME BUTTON'S ICON (prompt 20). Both `Sun` and `Moon` are always in the markup
+   (`ThemeSwitch.tsx`) so the server HTML is never missing an icon or showing the wrong one
+   for a frame; this shows exactly one, keyed on the same attribute the wordmark logo above
+   already keys on, and by the same reasoning — the head script has set `data-theme` before
+   this paints, so there is no JavaScript swap and no flash. Dark (the default, no
+   attribute) shows the icon of the theme a press switches TO: `Sun`, because pressing goes
+   light. Light shows `Moon`. */
+.theme-switch__icon--to-dark { display: none; }
+html[data-theme='light'] .theme-switch__icon--to-light { display: none; }
+html[data-theme='light'] .theme-switch__icon--to-dark { display: block; }
+
+/* --------------------------------------------------------------------------
+   THE DETAIL ORDER'S MEASURE (prompt 19)
+   --------------------------------------------------------------------------
+   Projects, design and media now read title, description, three photographs, facts,
+   the rest of the photographs — pargar's order. `.detail__cols` (`panel.css`, a
+   `1fr 1.4fr` grid) no longer wraps anything on those pages, so the description is
+   FULL CONTENT WIDTH straight under the title, and `.prose` has no measure of its own:
+   at 1440px a line ran well past 100 characters. 68ch is the nearest equivalent to
+   pargar's narrow text column without a sidebar on the page.
+
+   The facts table and media's two blocks get the SAME measure, so the table is not an
+   1100px row of "key … value". `ch` is relative to the element's own font, and the
+   table sets its type on `.spec__row`, not on `.spec`: the `font-size` below only makes
+   `68ch` mean what it means on `.prose` (`--fs-md`). It sizes no text. The same goes for
+   the note and related blocks, whose heading sets its own size too.
+
+   `.detail > .prose` also takes a gap above it: it follows the blurb now, not a plate. */
+.detail > .prose,
+.detail > .spec,
+.detail__note,
+.detail__related {
+  max-inline-size: 68ch;
+  font-size: var(--fs-md);
+}
+
+.detail > .prose { margin-block-start: var(--sp-5); }
+
+/* --------------------------------------------------------------------------
+   THE FACTS TABLE'S KEYS ARE BOLD (prompt 20)
+   --------------------------------------------------------------------------
+   `SpecRow` renders `.spec__k`; `panel.css:317` colours it and sets no weight. This applies
+   on the page (`.spec__k`) and inside the viewer's sidebar, which renders the same
+   component (`.lbx-aside .spec__k`, below) — one rule reaches both, because neither of the
+   more specific selectors sets `font-weight` itself, so nothing there competes with it.
+
+   ENGLISH NEEDS `font-synthesis-weight: auto` TO SHOW IT. `base.css:37` sets
+   `font-synthesis-weight: none` globally, and Futura Bk BT ships Book (400) only — no
+   licensed Bold file — so `font-weight: 700` alone would compute correctly and render
+   identically to 400. Persian does not need the override: Morabba's own Bold (700) file
+   covers it (`common/styles/fonts.ts`), so this simply has no effect there. Scoped to
+   `.spec__k` rather than lifted globally, because the ban on synthesized weight elsewhere
+   on the English site is deliberate (AGENTS.md) and this is the one place the owner asked
+   for bold with no bold file to back it. */
+.spec__k {
+  font-weight: 700;
+  font-synthesis-weight: auto;
+}
+
+/* --------------------------------------------------------------------------
+   THE VIEWER'S SIDEBAR AT ≥1280px (prompt 19) — pargar's detail layout
+   --------------------------------------------------------------------------
+   Pargar splits a detail page into a narrow sidebar (title, facts, description) and a wide
+   picture stage, each slide `contain`ed. Here that is the viewer, not the page (decision
+   i, AGENTS.md): while a detail page has registered a sidebar (`LightboxAside`), the
+   viewer's root carries `.lbx--aside`, and from 80rem up the sidebar sits at the inline
+   START (left on /en, right on /fa, by logical properties alone) and the carousel is
+   narrowed to the rest.
+
+   HOW THE CAROUSEL IS NARROWED: `padding-inline-start` on `.yarl__container`. The library
+   measures its container's CONTENT box (clientWidth less both paddings) and sizes every
+   slide from that, so a photograph is contained in exactly the area beside the sidebar,
+   and re-measures on resize. The sidebar is rendered by the library inside that same
+   container (`render.controls`), absolutely positioned over the padding. Two things inside
+   the container are positioned from its PADDING box and so have to be moved past the
+   sidebar by hand: the header row (prompt 22; it replaced the counter that was moved here
+   before) and the previous button. The toolbar and the next button are at the inline end.
+
+   A CSS media query, not `matchMedia`: no hydration mismatch, no flash on open. Below
+   80rem the sidebar is `display: none` and the container has no padding, so the viewer is
+   exactly what it was. The library's classes are fixed, which is why these are class
+   rules; every colour is still a token.
+
+   The sidebar sits inside the portal, so it needs no z-index of its own. */
+.lbx-side { display: none; }
+
+@media (min-width: 80rem) {
+  .lbx--aside {
+    /* The rail at the far inline start, pargar's sidebar column beside it. */
+    --lbx-rail: 2.5rem;
+    --lbx-aside: clamp(18rem, 22vw, 26rem);
+    --lbx-side: calc(var(--lbx-rail) + var(--lbx-aside));
+  }
+
+  .lbx--aside .yarl__container { padding-inline-start: var(--lbx-side); }
+
+  /* The header row (prompt 22; its structure is in `variants/lightbox.ts`, because the
+     dashboard's viewer has it too) starts after the sidebar, and the sidebar keeps the
+     full height. Unlayered, so it beats the header's `start-0` utility. */
+  .lbx--aside .lbx-head { inset-inline-start: var(--lbx-side); }
+
+  /* Three classes, because the library's own `[dir=rtl] .yarl__navigation_prev` has two
+     and the order of the two stylesheets is not ours to rely on. */
+  .lbx--aside .yarl__container .yarl__navigation_prev {
+    inset-inline-start: var(--lbx-side);
+  }
+
+  .lbx-side {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    display: flex;
+    inline-size: var(--lbx-side);
+    /* The rail's column. */
+    padding-inline-start: var(--lbx-rail);
+    /* OPAQUE, in the backdrop's own colour. The container clips at its PADDING box, not
+       its content box, and the carousel keeps its neighbouring slides laid out beside the
+       current one: without this, the edge of the next slide showed through the rail's
+       column on /fa (measured at 1440: x 1424–1440), and every swipe slid under the
+       text. The sidebar is later in the container than the carousel, so it paints over
+       it with no z-index. */
+    background: var(--s-0);
+  }
+}
+
+/* THE SIDEBAR COLUMN. Pargar's `.padding-content-box-minor` is `0 0.9vw`; its column
+   starts under a 15vh header and ends above a 7vh footer, and those are this site's
+   `--head-h` / `--foot-h` (prompt 18), so the column runs between the same two lines. A
+   hairline on its inline-end edge is pargar's column rule. It scrolls on its own, and
+   `overscroll-behavior: contain` keeps a wheel that reaches its end from scrolling
+   anything behind the dialog (the wheel never reaches the carousel: `LightboxSide` stops
+   it). The container sets `user-select: none` for the carousel's drag; the text here is
+   text, and selecting it cannot drag anything, since `LightboxSide` stops the pointer. */
+.lbx-aside {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--head-h) 0.9vw var(--foot-h);
+  border-inline-end: 1px solid var(--rule);
+  text-align: start;
+  user-select: text;
+}
+
+/* The title: pargar's 1rem in white, 3vh above the facts. */
+.lbx-aside__title {
+  margin-block-end: 3vh;
+  font-size: var(--fs-md);
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: var(--tr-tight);
+  text-transform: uppercase;
+  color: var(--t-hi);
+}
+
+/* THE FACTS: the page's own `XFacts` component, restyled in this scope only. Pargar's
+   0.9rem with the keys LIGHTER than the values (its #B7B4B5 over #9C9895): the page's
+   table does the opposite. One row a line, no rules between rows: pargar draws one
+   hairline under the whole list, below. The row's height is spelled out once, as
+   `--lbx-row-*`, so the fold can clip to five of them without a pixel count. */
+.lbx-aside {
+  --lbx-row-lh: 1.5;
+  --lbx-row-pad: 0.2em;
+}
+.lbx-aside .spec { border-block-start: 0; }
+.lbx-aside .spec__row {
+  padding-block: var(--lbx-row-pad);
+  border-block-end: 0;
+  font-size: var(--fs-sm);
+  line-height: var(--lbx-row-lh);
+  letter-spacing: normal;
+  text-transform: none;
+}
+.lbx-aside .spec__k { color: var(--t-md); }
+.lbx-aside .spec__v { color: var(--t-lo); }
+
+/* THE FOLD: about five rows (pargar's `max-height: 109px`), computed from the row. `em`
+   inside the custom properties resolves HERE, against this box's own font size, which is
+   the rows' size. The toggle (`LightboxFold`) only renders when the list overflows. The
+   hairline under it is pargar's: 5px below the list, 3vh above the description. */
+.lbx-fold {
+  margin-block-end: 3vh;
+  padding-block-end: 5px;
+  border-block-end: 1px solid var(--rule);
+}
+.lbx-fold__body {
+  overflow: hidden;
+  max-block-size: calc(5 * (var(--lbx-row-lh) * 1em + 2 * var(--lbx-row-pad)));
+  font-size: var(--fs-sm);
+}
+.lbx-fold__body[data-open] { max-block-size: none; }
+
+/* The toggle: pargar's 0.8rem at the inline end. A class rule, because `base.css`'s
+   UNLAYERED `button` reset beats every Tailwind utility (AGENTS.md 16.1, 16.6). No colour
+   transition: only transform, opacity and clip-path animate on this site. */
+.lbx-fold__foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-block-start: var(--sp-1);
+}
+.lbx-fold__toggle {
+  padding: var(--sp-1) 0;
+  font-size: var(--fs-xs);
+  letter-spacing: var(--tr-mid);
+  text-transform: uppercase;
+  color: var(--t-lo);
+}
+.lbx-fold__toggle:hover { color: var(--t-hi); }
+
+/* THE DESCRIPTION: pargar's 0.9rem, justified. Justified text with no hyphenation leaves
+   rivers in a column this narrow, so English hyphenates; Persian must not be hyphenated,
+   and `:lang(en)` leaves it alone. */
+.lbx-aside .prose {
+  font-size: var(--fs-sm);
+  color: var(--t-lo);
+  text-align: justify;
+}
+.lbx-aside .prose:lang(en) { hyphens: auto; }
+
+/* --------------------------------------------------------------------------
+   THE VIEWER'S RAIL AND ITS GRID (prompt 19)
+   --------------------------------------------------------------------------
+   PARGAR'S `.controler-icons-holder`: a 23px column 40px off its sidebar's edge, the icons
+   vertically centred and 0.9rem apart, grey at rest and white when active or hovered.
+   Here the column is `--lbx-rail` (2.5rem) at the far inline start of `.lbx-side`, in the
+   padding that rule reserves, with the icons centred in it. `--t-lo` at rest, `--t-hi`
+   pressed or hovered: pargar's grey and white, in both themes. No colour transition; only
+   transform, opacity and clip-path animate here. The share icon is not drawn: the owner
+   does not want one. Class rules, because the buttons meet `base.css`'s unlayered reset. */
+.lbx-rail {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: var(--lbx-rail);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+}
+.lbx-rail__btn {
+  display: flex;
+  padding: var(--sp-1);
+  color: var(--t-lo);
+}
+.lbx-rail__btn:hover,
+.lbx-rail__btn[aria-pressed='true'] { color: var(--t-hi); }
+
+/* THE GRID: pargar's `.owl-thumb-item.col-xl-4`, three a row (the sidebar only exists
+   from 1280px, so there is no two-a-row band here). Each cell is the slide's own 192w
+   thumbnail in a 4:3 box, `cover`: a grid of thumbnails is the one place on this site
+   where cropping is right, because the photograph itself is beside it, whole. The cells
+   rest at reduced opacity and lift under the pointer, like pargar's; the current one is
+   full and framed in the accent. The focus ring (`base.css`) moves 3px out, so a focused
+   current cell still shows that it has focus. */
+.lbx-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.lbx-grid__cell {
+  display: block;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: var(--s-1);
+  opacity: 0.55;
+  transition: opacity var(--d-xs) var(--e-out);
+}
+.lbx-grid__cell:hover,
+.lbx-grid__cell:focus-visible,
+.lbx-grid__cell[aria-current='true'] { opacity: 1; }
+.lbx-grid__cell[aria-current='true'] {
+  outline: 1px solid var(--a-1);
+  outline-offset: -1px;
+}
+.lbx-grid__cell:focus-visible { outline-offset: 3px; }
+.lbx-grid__cell img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+/* THE STRIP IS REDUNDANT WITH THE GRID at this width, so it is hidden, and the carousel
+   takes its height back: the Thumbnails plugin's container is a flex column of the strip
+   and a `flex: 1` wrapper around the carousel, so removing the strip gives the wrapper
+   everything. Only under `.lbx--aside`: every other viewer keeps its strip at every
+   width, and below 80rem nothing changes. The plugin stays loaded — its option objects
+   are module constants (AGENTS.md 16.2) and swapping the plugin list by width would need
+   JavaScript to know the width. */
+@media (min-width: 80rem) {
+  .lbx--aside .yarl__thumbnails_container { display: none; }
 }

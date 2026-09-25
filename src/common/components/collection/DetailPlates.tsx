@@ -25,15 +25,30 @@
  *    pins the rule that took its place. See AGENTS.md.
  *
  * ═══ AS MANY PLATES AS THERE ARE PHOTOGRAPHS, UP TO THREE (decision 5.3) ══════════
- * `.detail__plates` is a `2fr 1fr` grid whose first child spans both rows, which is exactly
- * three boxes. With fewer photographs the head renders fewer boxes and `data-count` picks
- * the geometry for one and for two (`route.css`).
+ * ~~`.detail__plates` is a `2fr 1fr` grid whose first child spans both rows, which is exactly
+ * three boxes.~~ With fewer photographs the head renders fewer boxes and `data-count` states
+ * how many (`route.css`).
+ *
+ * ═══ A JUSTIFIED ROW, AT EACH PHOTOGRAPH'S OWN SHAPE (prompt 18, decision iii) ═════
+ * The `2fr 1fr` head with a spanning first plate assumed three LANDSCAPE boxes and cropped
+ * every photograph to fit them, so a portrait was shown as a landscape slice. Now the plates
+ * share ONE height and each is as wide as its own ratio needs: each plate carries its ratio
+ * as `--ar` (`style`, the one inline style this allows) and `route.css` gives it
+ * `flex: calc(var(--ar)) 1 0` and `aspect-ratio: var(--ar)`. Widths proportional to ratios at
+ * a shared height is exactly a justified row, so no plate is letterboxed and none is
+ * cropped. One plate is capped at the content width AND at 80vh tall, so a portrait hero
+ * does not run off the screen; below 900px the plates stack, full width, each at its ratio.
+ *
+ * A plate whose photograph's size could not be read (no upload volume — a dev copy, CI's
+ * fixture) has no `--ar`, falls back to the old frame (4:3, or 3:2 alone) and CONTAINS the
+ * photograph in it on the `--s-1` ground. The placeholder's size is known and it gets one.
  *
  * ═══ WITH NONE: ~~NOTHING~~ ONE PLACEHOLDER PLATE (prompt 15, open decision i) ═════
  * Until prompt 15 this returned `null` and a record with no photographs opened straight at
  * its title. It renders ONE plate holding the shipped placeholder instead, at
- * `data-count={1}` — so the head is the full-width `3 / 2` box `route.css:456-458` already
- * describes, and the page has a picture where every other detail page has one.
+ * `data-count={1}` — so the head is the one-plate geometry (since prompt 18, the
+ * placeholder's own 8:5 at the content width), and the page has a picture where every
+ * other detail page has one.
  *
  * THE COUNT IS THE WHOLE DECISION, and this header is why it is ONE rather than three.
  * Keeping all three boxes and filling each with the same bitmap is the "grey rectangles"
@@ -59,8 +74,13 @@
  * photograph twice or drop one between them.
  */
 import Image from 'next/image';
+import type { CSSProperties } from 'react';
 import { LightboxTrigger } from '@/common/components/lightbox';
-import { PLACEHOLDER_IMAGE_PATH, mediaUrl } from '@/common/constants/uploads';
+import {
+  PLACEHOLDER_IMAGE_PATH,
+  PLACEHOLDER_IMAGE_SIZE,
+  mediaUrl,
+} from '@/common/constants/uploads';
 import type { LocaleImage } from '@/common/schemas/image';
 
 /**
@@ -73,30 +93,55 @@ import type { LocaleImage } from '@/common/schemas/image';
 export const HEAD_PLATE_COUNT = 3;
 
 /**
- * DERIVED FROM `.detail__plates`, NOT GUESSED.
- *
- * That grid is `2fr 1fr` inside `.route__main`, which on a `route--solo` detail page is the
- * full stage width — `100vw` less `.stage`'s `clamp(1.25rem, 4.5vw, 5rem)` of padding on
- * each side. So the first plate is about two thirds of ~92vw and the other two about a
- * third. Below 900px `panel.css` collapses the grid to one column and every plate is the
- * full content width.
+ * The frame an unmeasured plate falls back to — the head's old boxes: 4:3 in a row, 3:2
+ * alone. `route.css` spells the same two numbers as `var(--ar, 4 / 3)` and
+ * `var(--ar, 3 / 2)`; they are here too because `sizes` has to share them out.
  */
-const COVER_SIZES = '(max-width: 900px) 92vw, 60vw';
-const SIDE_SIZES = '(max-width: 900px) 92vw, 30vw';
+const FALLBACK_RATIO = 4 / 3;
+const FALLBACK_SOLO_RATIO = 3 / 2;
 
 /**
- * A ONE-PLATE HEAD IS THE FULL CONTENT WIDTH AT EVERY WIDTH, so it gets its own string.
+ * DERIVED FROM THE LAYOUT, NOT GUESSED — and, since prompt 18, from each photograph too.
  *
- * `route.css:456` collapses `.detail__plates[data-count="1"]` to `grid-template-columns:
- * 1fr` — there is no `2fr 1fr` split to take two thirds of — so the single plate is the
- * whole ~92vw content region above 900px as well as below it. `COVER_SIZES`' 60vw term is
- * the first of THREE plates and under-hints this case by half, which serves a soft image
- * into the largest frame on the page.
+ * A detail page is a `route--solo`, so `.route__main` is the whole stage: the viewport less
+ * `--stage-x` on both sides, 81vw at ≥992px and 84vw below. The plates share that width in
+ * proportion to their ratios (a justified row: one height, `flex-grow` = the ratio), so
+ * plate i is `content × rᵢ / Σr`, less a share of the 1rem gaps — dropped, which rounds UP,
+ * the safe direction. Below 900px the plates stack and each is the full 84vw.
  *
- * Used by both one-plate heads, the placeholder's and a record's single photograph, because
- * the geometry is the same fact in both — the string follows `data-count`, not the source.
+ * The ratios are known on the server, so the string is exact per plate rather than a
+ * worst case: three landscape plates each get ~27vw where the old grid hinted 60vw and
+ * 30vw. `Math.ceil` again rounds up.
  */
-const SOLO_SIZES = '92vw';
+function rowSizes(ratio: number, total: number): string {
+  const share = ratio / total;
+  return `(max-width: 900px) 84vw, (max-width: 991px) ${Math.ceil(84 * share)}vw, ${Math.ceil(81 * share)}vw`;
+}
+
+/**
+ * ONE plate is the content width OR 80vh tall, whichever is smaller — `route.css` caps it
+ * at `min(100%, 80vh × ratio)` so a portrait hero does not run off the screen. The width is
+ * therefore `80 × r` vh once the viewport is wider than `80r / C` (C the content width in
+ * vw), which is a `min-aspect-ratio` media condition; the integers keep it a legal ratio.
+ * Checked widest band first, the same order the cap resolves in.
+ */
+function soloSizes(ratio: number): string {
+  const tall = Math.ceil(80 * ratio);
+  const past = (content: number) =>
+    `(min-aspect-ratio: ${Math.round(80 * ratio * 1000)}/${content * 1000})`;
+  return [
+    `(max-width: 991px) and ${past(84)} ${tall}vh`,
+    '(max-width: 991px) 84vw',
+    `${past(81)} ${tall}vh`,
+    '81vw',
+  ].join(', ');
+}
+
+/** `w / h` for `aspect-ratio` and `flex-grow`, or `undefined` when the size is unknown. */
+function arStyle(width: number | null, height: number | null): CSSProperties | undefined {
+  // A custom property is not in `CSSProperties`' key set, hence the one widening cast.
+  return width && height ? ({ '--ar': `${width} / ${height}` } as CSSProperties) : undefined;
+}
 
 export interface DetailPlatesProps {
   /**
@@ -111,18 +156,20 @@ export function DetailPlates({ images = [] }: DetailPlatesProps) {
   const plates = images.slice(0, HEAD_PLATE_COUNT);
 
   if (plates.length === 0) {
+    const { width, height } = PLACEHOLDER_IMAGE_SIZE;
     return (
       // ONE plate, not three — see the header. `data-count="1"` is the same attribute the
       // photographed one-image case writes, so the empty head takes the same geometry
       // rather than needing a rule of its own.
       <div className="detail__plates" data-count={1}>
-        <figure className="detail__plate">
+        <figure className="detail__plate" style={arStyle(width, height)}>
           <Image
             src={PLACEHOLDER_IMAGE_PATH}
             /* Decorative: it describes no record. See `PLACEHOLDER_IMAGE_PATH`. */
             alt=""
-            fill
-            sizes={SOLO_SIZES}
+            width={width}
+            height={height}
+            sizes={soloSizes(width / height)}
             className="detail__photo"
           />
         </figure>
@@ -130,37 +177,55 @@ export function DetailPlates({ images = [] }: DetailPlatesProps) {
     );
   }
 
+  const fallback = plates.length === 1 ? FALLBACK_SOLO_RATIO : FALLBACK_RATIO;
+  const ratios = plates.map(image =>
+    image.width && image.height ? image.width / image.height : fallback,
+  );
+  const total = ratios.reduce((sum, ratio) => sum + ratio, 0);
+
   return (
     /*
       `data-count` rather than `:has()`: the count is a fact the component already knows, and
-      naming it in the markup makes the two special cases greppable from the stylesheet
-      instead of inferred from a selector. The rules are in `route.css`.
+      naming it in the markup makes the one-plate case greppable from the stylesheet instead
+      of inferred from a selector. The rules are in `route.css`.
     */
     <div className="detail__plates" data-count={plates.length}>
-      {plates.map((image, i) => (
-        /*
-          Keyed on the PATH. A stored path carries 16 random bytes and is generated per
-          upload, so it is unique within a record and stable across a reorder — which an
-          index is not: reordering a gallery would otherwise re-key every plate after the
-          one that moved and remount images that did not change.
-        */
-        <figure className="detail__plate" key={image.path}>
-          {/* Opens in the layout's lightbox, in one set with the `GalleryBand` below. */}
-          <LightboxTrigger src={mediaUrl(image.path)} alt={image.alt}>
-            <Image
-              src={mediaUrl(image.path)}
-              alt={image.alt}
-              fill
-              /*
-                The one-plate head takes `SOLO_SIZES` whatever is in it — `data-count="1"`
-                is a full-width box, and this is the only place that fact reaches the image.
-              */
-              sizes={plates.length === 1 ? SOLO_SIZES : i === 0 ? COVER_SIZES : SIDE_SIZES}
-              className="detail__photo"
-            />
-          </LightboxTrigger>
-        </figure>
-      ))}
+      {plates.map((image, i) => {
+        const sizes = plates.length === 1 ? soloSizes(ratios[i]!) : rowSizes(ratios[i]!, total);
+        const src = mediaUrl(image.path);
+        return (
+          /*
+            Keyed on the PATH. A stored path carries 16 random bytes and is generated per
+            upload, so it is unique within a record and stable across a reorder — which an
+            index is not: reordering a gallery would otherwise re-key every plate after the
+            one that moved and remount images that did not change.
+          */
+          <figure
+            className="detail__plate"
+            key={image.path}
+            style={arStyle(image.width, image.height)}
+          >
+            {/* Opens in the layout's lightbox, in one set with the `GalleryBand` below. */}
+            <LightboxTrigger src={src} alt={image.alt}>
+              {image.width && image.height ? (
+                /* The plate is already this photograph's shape (`--ar`), so the image
+                   simply fills it — no crop, no bars. */
+                <Image
+                  src={src}
+                  alt={image.alt}
+                  width={image.width}
+                  height={image.height}
+                  sizes={sizes}
+                  className="detail__photo"
+                />
+              ) : (
+                /* Unmeasured: the fallback frame, the photograph CONTAINED in it. */
+                <Image src={src} alt={image.alt} fill sizes={sizes} className="detail__photo" />
+              )}
+            </LightboxTrigger>
+          </figure>
+        );
+      })}
     </div>
   );
 }

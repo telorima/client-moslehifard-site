@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { getMediaRow } from '@/common/services/media-service';
 import { listProjectRows } from '@/common/services/project-service';
 import { listTaxonomyRows } from '@/common/services/taxonomy-service';
+import { listFactLabelRows } from '@/common/services/fact-label-service';
 import { getDashboardIntl, MediaForm, requireDashboardSession } from '@/modules/dashboard';
 
 type PageProps = { params: Promise<{ slug: string }> };
@@ -22,12 +23,15 @@ export default async function EditMediaPage({ params }: PageProps) {
   await requireDashboardSession();
 
   const { slug } = await params;
-  const [media, projects, terms] = await Promise.all([
+  const [media, projects, terms, factLabels] = await Promise.all([
     getMediaRow(slug),
     listProjectRows(),
     listTaxonomyRows('media'),
+    listFactLabelRows(),
   ]);
   if (!media) notFound();
 
-  return <MediaForm media={media} projectOptions={projects} terms={terms} />;
+  return (
+    <MediaForm media={media} projectOptions={projects} terms={terms} factLabels={factLabels} />
+  );
 }

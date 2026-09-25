@@ -19,6 +19,10 @@
  * The tags come from `./cache-tags`, never as literals — a purge under a string that was
  * never set is a no-op, and a no-op purge is invisible.
  *
+ * Since prompt 18 the two public reads also measure their photographs (`./image-sizes`),
+ * INSIDE the cached function: each file's header is read once per cache entry, and again
+ * only when a dashboard save purges the tag. The design and media services do the same.
+ *
  * ─── LOCALE ───────────────────────────────────────────────────────────────────────
  * `locale` is a cache-key argument, so `en` and `fa` are cached separately. That is the
  * point of collapsing the bilingual row HERE rather than in a component: a page receives
@@ -32,24 +36,33 @@ import {
   type Project,
   type ProjectCreate,
   type ProjectRow,
+  type ProjectSummary,
   type ProjectUpdate,
 } from '@/common/schemas/project';
+import { resolveCredits, withoutCredits } from '@/common/schemas/credit';
 import type { Locale } from '@/common/schemas/locale';
 import type { TermOption } from '@/common/schemas/taxonomy';
 import { optionsForAxis } from '@/common/utils/taxonomy';
 import { planReorder } from '@/common/utils/reorder';
 import * as projectRepo from './project-repository';
 import { getPublicTerms } from './taxonomy-service';
+import { getPublicFactLabels } from './fact-label-service';
+import { withCoverSizes, withImageSizes } from './image-sizes';
 import { CACHE_TAGS, projectTag } from './cache-tags';
 
-/** The whole archive, newest year first and by `sort_order` within a year (the repository's order). */
-export async function listProjects(locale: Locale): Promise<Project[]> {
+/**
+ * The whole archive, newest year first and by `sort_order` within a year (the repository's
+ * order). A SUMMARY per project: no card renders the fact rows, so they are left off rather
+ * than resolved — see `withoutCredits`.
+ */
+export async function listProjects(locale: Locale): Promise<ProjectSummary[]> {
   'use cache';
   cacheLife('max');
   cacheTag(CACHE_TAGS.projects);
 
   const rows = await projectRepo.list();
-  return rows.map(row => toLocaleProject(row, locale));
+  // The grid shows covers only, so only covers are measured — see `./image-sizes`.
+  return withCoverSizes(rows.map(row => withoutCredits(toLocaleProject(row, locale))));
 }
 
 /**
@@ -59,14 +72,23 @@ export async function listProjects(locale: Locale): Promise<Project[]> {
  * Tagged with BOTH the collection and the instance: editing this project purges
  * `project:<slug>`, and deleting any project purges `projects`, which correctly drops a
  * detail page whose record no longer exists.
+ *
+ * AND WITH `fact-labels` (prompt 21): the facts table's extra rows carry their label text
+ * from `fact_labels`, read here through `getPublicFactLabels`. That read's own tag is not
+ * lifted onto this entry, so it is spelled out — without it a renamed label would keep its
+ * old text on this page until the project itself was next saved.
  */
 export async function getProject(slug: string, locale: Locale): Promise<Project | null> {
   'use cache';
   cacheLife('max');
-  cacheTag(CACHE_TAGS.projects, projectTag(slug));
+  cacheTag(CACHE_TAGS.projects, projectTag(slug), CACHE_TAGS.factLabels);
 
   const row = await projectRepo.bySlug(slug);
-  return row ? toLocaleProject(row, locale) : null;
+  if (!row) return null;
+
+  const project = toLocaleProject(row, locale);
+  const labels = project.credits.length > 0 ? await getPublicFactLabels() : [];
+  return withImageSizes({ ...project, credits: resolveCredits(project.credits, labels, locale) });
 }
 
 /**

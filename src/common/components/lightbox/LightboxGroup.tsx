@@ -31,32 +31,57 @@
  * ═══ THE PLUGINS, AND THE TOOLBAR THE OWNER ASKED FOR ══════════════════════════════
  * The toolbar holds exactly four buttons: zoom in, zoom out, fullscreen, close. That is the
  * owner's second request. The first asked for every feature the library has, and the second
- * cut the toolbar back to these, so download, share and slideshow are gone. So are the
- * thumbnail and caption TOGGLES, but not the strip or the captions themselves: those are
- * not buttons, and the strip was the first thing asked for.
+ * cut the toolbar back to these, so download, share and slideshow are gone. So is the
+ * thumbnail TOGGLE, but not the strip: it is not a button, and it was the first thing
+ * asked for.
  *  - Zoom: the two buttons, the wheel, pinch and double tap.
  *  - Thumbnails: the strip under the picture, no toggle.
- *  - Captions: the picture's `alt` under it, no toggle.
- *  - Counter: "3 of 12", not a button.
  *  - Fullscreen: its button hides itself where the browser has no Fullscreen API.
  * `Inline` and `Video` were never here: one replaces the modal with an in-page carousel,
  * the other renders video slides, and there are none.
  *
- * With ONE picture the set has no sequence, so the strip and the counter are left out
- * rather than showing a strip of one and "1 of 1".
+ * COUNTER AND CAPTIONS WERE DROPPED IN PROMPT 22. The owner asked for nothing to sit over the
+ * photograph: the counter was absolute over its top corner, and the captions a scrim over
+ * its bottom holding the `alt`. Both are now the text of the header row (`LightboxHeader`),
+ * a band of its own above the photograph, which the toolbar moved into.
+ *
+ * With ONE picture the set has no sequence, so the strip is left out and the header has no
+ * counter, rather than a strip of one and "1 of 1".
+ *
+ * ═══ THE SIDEBAR AT ≥1280px (prompt 19) ═══════════════════════════════════════════
+ * A project, design or media detail page registers its title, facts and description with
+ * `LightboxAside`, and while one is registered the viewer shows them at the inline start,
+ * beside the photograph, from 80rem up (`LightboxSide`). Everywhere else nothing registers,
+ * `LightboxSide` renders nothing, the root carries no `lbx--aside` class, and the viewer is
+ * byte for byte what it was.
+ *
+ * The sidebar has two views, held here: the record's details, and a grid of every
+ * photograph in the set (`LightboxGrid`). It is back on details every time the viewer
+ * opens. Pressing a cell moves the carousel, so THE INDEX IS CONTROLLED: `on.view` keeps
+ * `view.index` current as the reader swipes, clicks or keys through, and the grid sets it.
+ * The library reads `index` again whenever it changes and jumps there (its state provider
+ * dispatches an `update` when the prop differs from what it last saw; an `index` equal to
+ * the slide already shown is a no-op), so no controller ref is needed, `finite: false`
+ * included.
  *
  * ═══ SLIDES ARE BUILT ON OPEN, FROM OPTIMIZER URLS ════════════════════════════════
  * See `slides.ts`: handing the carousel the original uploads (up to 9449 px wide) is what
  * made fast swiping crash a phone. `open` builds each slide at the moment of the click,
  * when the page copy of every picture above the fold has loaded and can report its shape.
+ *
+ * ═══ THE NATIVE POINTER WHILE OPEN (prompt 22) ════════════════════════════════════
+ * While the viewer is open the custom cursor is SUSPENDED (`useSuspendCursor`): the page
+ * gets the native pointer back and the cursor's frame loop stops, until it closes. The
+ * Fullscreen plugin puts only its own element in fullscreen, and `#cursor` is outside it,
+ * so under `html.has-cursor` (native pointer hidden) a fullscreen viewer had no pointer at
+ * all. The dashboard has no custom cursor; there it is a no-op.
  */
 import 'yet-another-react-lightbox/styles.css';
-import 'yet-another-react-lightbox/plugins/captions.css';
-import 'yet-another-react-lightbox/plugins/counter.css';
 import 'yet-another-react-lightbox/plugins/thumbnails.css';
 import {
   createContext,
   useCallback,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -64,12 +89,20 @@ import {
   type ReactNode,
 } from 'react';
 import Lightbox, { type Labels, type Plugin, type SlideImage } from 'yet-another-react-lightbox';
-import Captions from 'yet-another-react-lightbox/plugins/captions';
-import Counter from 'yet-another-react-lightbox/plugins/counter';
 import Fullscreen from 'yet-another-react-lightbox/plugins/fullscreen';
 import Thumbnails from 'yet-another-react-lightbox/plugins/thumbnails';
 import Zoom from 'yet-another-react-lightbox/plugins/zoom';
+import { useSuspendCursor } from '../layout/SiteMotion';
 import { lightboxStyles, lightboxThumbnails } from '../variants/lightbox';
+import { LightboxHeader } from './LightboxHeader';
+import { LightboxSide } from './LightboxSide';
+import {
+  LightboxSideContext,
+  type AsideEntry,
+  type LightboxSideValue,
+  type SideLabels,
+  type SideView,
+} from './side-context';
 import { buildSlide } from './slides';
 
 /**
@@ -77,9 +110,9 @@ import { buildSlide } from './slides';
  * there, so this array reads right to left in the toolbar. Measured order: zoom in, zoom
  * out, fullscreen, close.
  */
-const PLUGINS: Plugin[] = [Counter, Captions, Thumbnails, Fullscreen, Zoom];
-/** Only mean something when there is more than one picture to move between. */
-const SEQUENCE_PLUGINS = new Set<Plugin>([Counter, Thumbnails]);
+const PLUGINS: Plugin[] = [Thumbnails, Fullscreen, Zoom];
+/** Only means something when there is more than one picture to move between. */
+const SEQUENCE_PLUGINS = new Set<Plugin>([Thumbnails]);
 const SINGLE_PLUGINS = PLUGINS.filter(plugin => !SEQUENCE_PLUGINS.has(plugin));
 
 /** What `<Lightbox>` ACCEPTS: its settings are partial there, and complete on `LightboxProps`. */
@@ -92,21 +125,41 @@ type LightboxOptions = ComponentProps<typeof Lightbox>;
 /**
  * Up to 2× the largest copy's own pixels, and the plain mouse wheel zooms: with the default
  * `scrollToZoom: false` a wheel does nothing inside the overlay, which reads as broken.
+ *
+ * The largest copy is 2048 wide since prompt 22 (`slides.ts`), so the zoomed photograph is
+ * at most 4096 px wide: a quarter of the pixels the 3840 copy at 2× allowed (7680 wide,
+ * about 5.5× a 1400 px slide), still sharper than a screen needs, and past 2048 the copy is
+ * upscaled, not swapped for a bigger one (decision ii).
  */
 const ZOOM: LightboxOptions['zoom'] = { maxZoomPixelRatio: 2, scrollToZoom: true };
-const CAPTIONS: LightboxOptions['captions'] = {
-  showToggle: false,
-  descriptionTextAlign: 'start',
-  descriptionMaxLines: 3,
-};
 const CONTROLLER: LightboxOptions['controller'] = { closeOnBackdropClick: true };
 /** One picture has no previous and no next: no arrows, and no swipe that wraps around. */
 const SINGLE_CAROUSEL: LightboxOptions['carousel'] = { finite: true };
 const SEQUENCE_CAROUSEL: LightboxOptions['carousel'] = { finite: false };
+/**
+ * The header row and the sidebar, rendered inside the portal, after the carousel. They read
+ * what they show from context and from the library's state, so this function and the two
+ * objects that hold it stay module constants; with no sidebar registered `LightboxSide`
+ * renders nothing, and the header shows only what exists.
+ */
+const renderControls = () => (
+  <>
+    <LightboxHeader />
+    <LightboxSide />
+  </>
+);
+const SEQUENCE_RENDER: LightboxOptions['render'] = { controls: renderControls };
 const SINGLE_RENDER: LightboxOptions['render'] = {
   buttonPrev: () => null,
   buttonNext: () => null,
+  controls: renderControls,
 };
+/**
+ * On the viewer's root while a sidebar is registered. Every rule that narrows the carousel
+ * for it is scoped under this class (`route.css`), so a viewer with no sidebar matches none.
+ */
+const ASIDE_CLASS = 'lbx--aside';
+const NO_SLIDES: SlideImage[] = [];
 
 interface Entry {
   node: HTMLElement;
@@ -120,6 +173,12 @@ export interface LightboxContextValue {
   register: (id: string, entry: Entry) => () => void;
   /** Open the lightbox on the picture registered under `id`. */
   open: (id: string) => void;
+  /**
+   * Show a detail page's title, facts and description beside the photograph (prompt 19).
+   * One at a time: the last call wins. Returns the matching unregister, which clears the
+   * sidebar only if it is still this one. See `LightboxAside`.
+   */
+  registerAside: (aside: AsideEntry) => () => void;
 }
 
 export const LightboxContext = createContext<LightboxContextValue | null>(null);
@@ -133,11 +192,22 @@ export interface LightboxGroupProps {
    */
   labels?: Labels;
   /**
-   * The word between the counter's two numbers ("3 of 12"), translated by the caller. A
-   * word, not the library's "/": in a Persian page a slash between two numbers is mirrored
-   * by the bidi algorithm, and "12 / 3" is too easy to misread. "۳ از ۱۲" is not.
+   * The word between the two numbers of "3 of 12" (the header's counter and the grid's
+   * cells), translated by the caller. A word, not a "/": in a Persian page a slash between
+   * two numbers is mirrored by the bidi algorithm, and "12 / 3" is too easy to misread.
+   * "۳ از ۱۲" is not.
    */
   counterSeparator?: string;
+  /**
+   * The page's locale. `fa` writes the header's counter in Persian digits, as `num()` does
+   * everywhere else on the Persian site. Anything else, or nothing, is Latin.
+   */
+  locale?: string;
+  /**
+   * The sidebar rail's two buttons, translated by the caller (prompt 19). English stands
+   * in for a key left out; a surface that registers no sidebar never shows them.
+   */
+  sideLabels?: Partial<Pick<SideLabels, 'details' | 'allPhotos'>>;
 }
 
 /** `Node.compareDocumentPosition` as a sort comparator: earlier in the page sorts first. */
@@ -146,9 +216,19 @@ function byDocumentOrder(a: Entry, b: Entry): number {
   return a.node.compareDocumentPosition(b.node) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
 }
 
-export function LightboxGroup({ children, labels, counterSeparator = '/' }: LightboxGroupProps) {
+export function LightboxGroup({
+  children,
+  labels,
+  counterSeparator = 'of',
+  locale,
+  sideLabels,
+}: LightboxGroupProps) {
   const entries = useRef(new Map<string, Entry>());
   const [view, setView] = useState<{ slides: SlideImage[]; index: number } | null>(null);
+  // State, not a ref like the pictures: the sidebar is rendered, and a page registers one
+  // once, so this is one render per detail page.
+  const [aside, setAside] = useState<AsideEntry | null>(null);
+  const [sideView, setSideView] = useState<SideView>('details');
 
   const register = useCallback((id: string, entry: Entry) => {
     entries.current.set(id, entry);
@@ -165,36 +245,82 @@ export function LightboxGroup({ children, labels, counterSeparator = '/' }: Ligh
       .sort(([, a], [, b]) => byDocumentOrder(a, b));
     const index = ordered.findIndex(([key]) => key === id);
     if (index < 0) return;
+    setSideView('details');
     setView({
       slides: ordered.map(([, entry]) => buildSlide(entry.src, entry.alt, entry.node)),
       index,
     });
   }, []);
 
+  const registerAside = useCallback((entry: AsideEntry) => {
+    setAside(entry);
+    return () => setAside(current => (current === entry ? null : current));
+  }, []);
+
+  /** Move the open viewer to `index`: the grid's cells call this. */
+  const show = useCallback(
+    (index: number) => setView(current => (current ? { ...current, index } : current)),
+    [],
+  );
+  // The carousel reports every slide it lands on, so `view.index` is never stale when the
+  // grid marks the current photograph or the next jump is computed from it.
+  const on = useMemo<LightboxOptions['on']>(
+    () => ({
+      view: ({ index }) =>
+        setView(current => (current && current.index !== index ? { ...current, index } : current)),
+    }),
+    [],
+  );
+
   const close = useCallback(() => setView(null), []);
-  const context = useMemo(() => ({ register, open }), [register, open]);
+
+  // The native pointer while the viewer is open; the custom cursor again once it closes.
+  const suspendCursor = useSuspendCursor();
+  const isOpen = view !== null;
+  useEffect(() => (isOpen ? suspendCursor() : undefined), [isOpen, suspendCursor]);
+
+  const context = useMemo(
+    () => ({ register, open, registerAside }),
+    [register, open, registerAside],
+  );
+  const details = sideLabels?.details ?? 'Details';
+  const allPhotos = sideLabels?.allPhotos ?? 'All photographs';
+  const side = useMemo<LightboxSideValue>(
+    () => ({
+      aside,
+      view: sideView,
+      setView: setSideView,
+      slides: view?.slides ?? NO_SLIDES,
+      index: view?.index ?? 0,
+      show,
+      labels: { details, allPhotos, of: counterSeparator },
+      locale,
+    }),
+    [aside, sideView, view, show, details, allPhotos, counterSeparator, locale],
+  );
   const single = (view?.slides.length ?? 0) <= 1;
-  const counter = useMemo(() => ({ separator: counterSeparator }), [counterSeparator]);
 
   return (
     <LightboxContext value={context}>
       {children}
-      <Lightbox
-        open={view !== null}
-        close={close}
-        slides={view?.slides ?? []}
-        index={view?.index ?? 0}
-        labels={labels}
-        styles={lightboxStyles}
-        carousel={single ? SINGLE_CAROUSEL : SEQUENCE_CAROUSEL}
-        render={single ? SINGLE_RENDER : undefined}
-        controller={CONTROLLER}
-        plugins={single ? SINGLE_PLUGINS : PLUGINS}
-        zoom={ZOOM}
-        thumbnails={lightboxThumbnails}
-        captions={CAPTIONS}
-        counter={counter}
-      />
+      <LightboxSideContext value={side}>
+        <Lightbox
+          open={view !== null}
+          close={close}
+          slides={view?.slides ?? []}
+          index={view?.index ?? 0}
+          labels={labels}
+          styles={lightboxStyles}
+          carousel={single ? SINGLE_CAROUSEL : SEQUENCE_CAROUSEL}
+          render={single ? SINGLE_RENDER : SEQUENCE_RENDER}
+          className={aside ? ASIDE_CLASS : undefined}
+          controller={CONTROLLER}
+          plugins={single ? SINGLE_PLUGINS : PLUGINS}
+          zoom={ZOOM}
+          thumbnails={lightboxThumbnails}
+          on={on}
+        />
+      </LightboxSideContext>
     </LightboxContext>
   );
 }

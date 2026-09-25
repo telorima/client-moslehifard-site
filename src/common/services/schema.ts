@@ -139,6 +139,27 @@ export const projects = sqliteTable(
     galleryEn: text('gallery_en'),
     galleryFa: text('gallery_fa'),
 
+    /**
+     * THE FACT ROWS (prompt 21): a JSON array of `{ labelId, valueEn, valueFa }`, rendered
+     * under the fixed rows of the detail page's facts table — "Lead Architect: Mansoureh
+     * Moslehi". `labelId` names a row of `fact_labels`, which carries the label in both
+     * languages; the VALUE is per-locale inside each item.
+     *
+     * ONE list for both locales, aligned by row — unlike `facts_en` / `facts_fa` on design
+     * works and media, which are two free-text lists translated separately. A row is one
+     * fact, so it is stored once and cannot exist in one language only.
+     *
+     * NULLABLE WITH NO DEFAULT, and every row that predates it holds NULL. `creditsColumn`
+     * in `@/common/schemas/credit` reads NULL, unparseable JSON and a malformed item as
+     * "no row", which is the ban at the foot of AGENTS.md; `common/schemas/__tests__/
+     * credit.test.ts` pins it for this table by name.
+     *
+     * NO FOREIGN KEY to `fact_labels`, for the reason `taxonomy_terms` has none: a row whose
+     * label was removed from a database shell must degrade (drop out of the table) rather
+     * than fail a read. The dashboard refuses to delete a label a record uses.
+     */
+    credits: text('credits'),
+
     ...timestamps,
   },
   table => [uniqueIndex('projects_slug_unique').on(table.slug)],
@@ -183,6 +204,8 @@ export const designWorks = sqliteTable(
     coverAltFa: text('cover_alt_fa'),
     galleryEn: text('gallery_en'),
     galleryFa: text('gallery_fa'),
+    /** The fact rows (prompt 21) — see `projects.credits`. NULL on every older row. */
+    credits: text('credits'),
 
     ...timestamps,
   },
@@ -258,6 +281,8 @@ export const media = sqliteTable(
     coverAltFa: text('cover_alt_fa'),
     galleryEn: text('gallery_en'),
     galleryFa: text('gallery_fa'),
+    /** The fact rows (prompt 21) — see `projects.credits`. NULL on every older row. */
+    credits: text('credits'),
 
     ...timestamps,
   },
@@ -381,9 +406,32 @@ export const contact = sqliteTable(
     hoursFa: text('hours_fa').notNull(),
     careersEn: text('careers_en').notNull(),
     careersFa: text('careers_fa').notNull(),
-    /** JSON `{ name, handle }[]`. */
+    /**
+     * JSON `{ name, handle, url? }[]`. `url` is new in prompt 23 and ABSENT from every item
+     * stored before it; `socialSchema` reads the absence as `''` (the ban at the foot of
+     * AGENTS.md), and the page renders a social with no URL as text, as it always did.
+     */
     socialsEn: text('socials_en').notNull(),
     socialsFa: text('socials_fa').notNull(),
+
+    /**
+     * THE OWNER'S ADDRESSES AND PHONES AS LISTS (prompt 23), replacing on the page the single
+     * `address_*` pair and the single `phone` / `phone_href`, which stay in the table unread.
+     *
+     *  - `addresses_en` / `addresses_fa`: JSON `{ label, text }[]` — "آتلیه معماری: تهران،
+     *    تجریش". Per-locale, like every translated field; the dashboard refuses an English
+     *    list beside an empty Persian one (`requireTranslatedList`).
+     *  - `phones`: JSON `{ display, href }[]`, ONE list for both locales — a number is not
+     *    translated. `display` is stored in Latin digits and shaped by `num()` on `/fa`;
+     *    `href` is the `tel:` target, digits and an optional leading `+`.
+     *
+     * NULLABLE with no default, so the one existing row holds NULL after the migration; the
+     * read schemas turn NULL, junk JSON and a malformed item into "no item"
+     * (`common/schemas/contact.ts`), pinned per column in `__tests__/contact.test.ts`.
+     */
+    addressesEn: text('addresses_en'),
+    addressesFa: text('addresses_fa'),
+    phones: text('phones'),
 
     /**
      * PICTURES, WHICH THIS TABLE HAD NONE OF (prompt 14).
@@ -559,3 +607,86 @@ export const taxonomyTerms = sqliteTable(
     uniqueIndex('taxonomy_terms_identity_unique').on(table.subject, table.axis, table.value),
   ],
 );
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   fact_labels — the labels of the fact rows on a detail page (prompt 21)
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+/**
+ * "Lead Architect", "Photographer", "Structure", "Design Team" — the left-hand side of a
+ * fact row, in both languages. An unlimited list the editor manages in the dashboard's
+ * "Fact labels" area; a content row's `credits` column names one of these by `id`.
+ *
+ * Modelled on `taxonomy_terms` (a label pair, a position, a visible flag), with one
+ * difference: there is no canonical `value`. A content row stores the label's ID, not a
+ * string, so a rename is one write here and reaches every page through the
+ * `fact-labels` cache tag — there is no copy of the label on any content row to drift.
+ *
+ * ─── BOTH LABELS ARE UNIQUE ───────────────────────────────────────────────────────
+ * The bulk importer matches a spec sheet's "Lead Architect:" against `label_en` and
+ * "معمار ارشد:" against `label_fa`. Two labels with the same English would make that
+ * match ambiguous, so the index refuses the second one; the service checks first so the
+ * editor gets a message on the field instead of a constraint error.
+ *
+ * `visible = false` takes a label's rows off every public page without touching a record;
+ * it is what an in-use delete points at, as the taxonomy's toggle is.
+ */
+export const factLabels = sqliteTable(
+  'fact_labels',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    labelEn: text('label_en').notNull(),
+    labelFa: text('label_fa').notNull(),
+    /** The order the dashboard lists labels in. Renumbered by `planReorder`, like a term's. */
+    sortOrder: integer('sort_order').notNull().default(0),
+    visible: integer('visible', { mode: 'boolean' }).notNull().default(true),
+
+    ...timestamps,
+  },
+  table => [
+    uniqueIndex('fact_labels_label_en_unique').on(table.labelEn),
+    uniqueIndex('fact_labels_label_fa_unique').on(table.labelFa),
+  ],
+);
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   team_members — the people under the portrait on /about (prompt 23)
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+/**
+ * The owner's team: a name, an optional role and a photograph each, shown in the "Team"
+ * accordion under Mansoureh Moslehi Fard's portrait on `/about`, and edited in the
+ * dashboard's "Team" area (add, edit, reorder, hide, delete).
+ *
+ * ─── NEW AND SEPARATE FROM `studio.team`, ON PURPOSE ──────────────────────────────
+ * `studio.team_en` / `team_fa` are two `string[]` of NAMES with no photograph, on a
+ * singleton record that is empty and whose editor is hidden (AGENTS.md, "Design and Media
+ * back"). A person with a photograph, a position and a visible flag is what the other list
+ * areas already are — `fact_labels` is the model — so this is a table of rows, not a third
+ * array inside a JSON column. `studio.team` is not touched or migrated.
+ *
+ * ─── THE PHOTOGRAPH IS ONE PATH, THE DESCRIPTION IS A PAIR ─────────────────────────
+ * `image` holds the stored upload path, `''` for "no photograph yet" (the page then shows
+ * the shipped placeholder, which is not a viewer trigger). The alt text is per-locale,
+ * required by the write schemas whenever there is a photograph, exactly as on every other
+ * image column; `toLocaleImage` refuses to render a photograph with no description.
+ *
+ * `role_*` and the alt pair default to `''`, so a member with only a name is a complete
+ * row. Nothing here predates this table, so no column needs to tolerate NULL on read — the
+ * read schema still does, for a row edited by hand.
+ */
+export const teamMembers = sqliteTable('team_members', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  nameEn: text('name_en').notNull(),
+  nameFa: text('name_fa').notNull(),
+  roleEn: text('role_en').notNull().default(''),
+  roleFa: text('role_fa').notNull().default(''),
+  image: text('image').notNull().default(''),
+  imageAltEn: text('image_alt_en').notNull().default(''),
+  imageAltFa: text('image_alt_fa').notNull().default(''),
+  /** The order the page and the dashboard list members in. Renumbered by `planReorder`. */
+  sortOrder: integer('sort_order').notNull().default(0),
+  visible: integer('visible', { mode: 'boolean' }).notNull().default(true),
+
+  ...timestamps,
+});

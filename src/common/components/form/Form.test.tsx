@@ -1,9 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
+import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { describe, expect, it, vi } from 'vitest';
-import { Form } from './Form';
+import { Form, FormField, FormItem, FormLabel, FormMessage } from './Form';
 import { FormButton } from './FormButton';
 import { FormCheckbox } from './FormCheckbox';
 import { FormInput } from './FormInput';
@@ -106,5 +107,45 @@ describe('the form tier', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(onSubmit.mock.calls[0][0]).toMatchObject({ published: true });
+  });
+});
+
+/**
+ * A LIST's own message (prompt 23). For a field array, react-hook-form files a resolver issue
+ * at the list's path under `root`, so `error.message` is empty and the message used to print
+ * nothing while the label still turned invalid.
+ */
+describe('FormMessage on a list field', () => {
+  function ListHarness() {
+    // The shape `@hookform/resolvers` hands back for an issue on a field array's own path.
+    const form = useForm<{ phones: { href: string }[] }>({
+      defaultValues: { phones: [{ href: '+98 21' }] },
+      resolver: async () => ({
+        values: {},
+        errors: { phones: { root: { type: 'custom', message: 'Digits only.' } } },
+      }),
+    });
+    useEffect(() => {
+      void form.trigger('phones');
+    }, [form]);
+    return (
+      <Form {...form}>
+        <FormField
+          name="phones"
+          control={form.control}
+          render={() => (
+            <FormItem>
+              <FormLabel>Phones</FormLabel>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+      </Form>
+    );
+  }
+
+  it('prints the message filed on the list’s root', async () => {
+    render(<ListHarness />);
+    expect(await screen.findByText('Digits only.')).toBeInTheDocument();
   });
 });

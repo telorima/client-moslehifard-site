@@ -12,33 +12,40 @@
  *  - Mansoureh Moslehi Fard's profile, drawn only from facts in the project archive (her
  *    lead-architect and supervision credits and the projects' locations);
  *  - her portrait, `public/about/mansoureh-moslehi.jpg` (from `public/assets/Person.jpg`);
- *  - the contact details, from the same card.
+ *  - under it, the TEAM (prompt 23): a `<details>` accordion, closed by default, of the
+ *    visible rows of `team_members`, which the ROUTE reads through `getTeamMembers` and
+ *    hands in — this screen stays presentational.
+ *
+ * ~~the contact details, from the same card~~ REMOVED IN PROMPT 23: the owner moved them to
+ * `/contact`, which lists the Instagram, both addresses, both phones and the email.
  *
  * `StudioScreen` is kept unchanged for when the `studio` record gets filled in.
  */
 import Image from 'next/image';
-import { Lat } from '@/common/components/layout';
 import { LightboxTrigger } from '@/common/components/lightbox';
+import { PLACEHOLDER_IMAGE_PATH, mediaUrl } from '@/common/constants/uploads';
 import type { Dictionary } from '@/common/i18n';
+import type { TeamMember } from '@/common/schemas/team-member';
 
 const PORTRAIT_PATH = '/about/mansoureh-moslehi.jpg';
 
 /** `.about-profile` gives the portrait at most 22rem, and the whole column below 900px. */
 const PORTRAIT_SIZES = '(max-width: 900px) 92vw, 22rem';
 
-/** From the studio card. Not shaped: a phone number is dialled, and a handle is typed. */
-const CONTACT = {
-  phone: '0912 427 4133',
-  phoneHref: '+989124274133',
-  email: 'm.moslehifard@gmail.com',
-  instagram: 'm.moslehifard',
-} as const;
+/**
+ * `.team__grid` (route.css) is pargar's Members grid, measured: four columns from 768px, three
+ * from 576px, two below, in a sheet of at most 80rem.
+ */
+const TEAM_SIZES =
+  '(max-width: 575px) 46vw, (max-width: 767px) 30vw, (max-width: 1440px) 22vw, 20rem';
 
 export interface AboutScreenProps {
   dictionary: Dictionary;
+  /** The visible members, in order. From `getTeamMembers`; `[]` omits the accordion. */
+  team: readonly TeamMember[];
 }
 
-export function AboutScreen({ dictionary }: AboutScreenProps) {
+export function AboutScreen({ dictionary, team }: AboutScreenProps) {
   const { t } = dictionary;
   const alt = t('about.photoAlt');
 
@@ -78,46 +85,57 @@ export function AboutScreen({ dictionary }: AboutScreenProps) {
             </div>
           </div>
 
-          <h2 className="sheet__h">{t('about.contact')}</h2>
-          {/* One wrapper per column, as on the contact page: `.cblock + .cblock` adds a
-              top margin, which would drop every block after the first. */}
-          <div className="cgrid">
-            <div>
-              <div className="cblock">
-                <p className="cblock__k">{t('contact.telephone')}</p>
-                <p className="cblock__v">
-                  <a className="magnet" href={`tel:${CONTACT.phoneHref}`}>
-                    <Lat>{CONTACT.phone}</Lat>
-                  </a>
-                </p>
+          {/*
+            THE TEAM (prompt 23), directly under the portrait's block. A native `<details>`,
+            CLOSED by default, following `FacetRail`'s markup and caret: it opens and closes
+            with no JavaScript, and `<summary>` is its keyboard control (Enter or Space). With
+            no visible member the whole accordion is left out — a heading that opens onto
+            nothing reads as broken.
+          */}
+          {team.length > 0 && (
+            <details className="team">
+              <summary className="team__head">
+                <span>{t('about.team')}</span>
+                <svg className="team__caret" viewBox="0 0 8 8" aria-hidden="true">
+                  <line x1="0" y1="4" x2="8" y2="4" />
+                  <line x1="4" y1="0" x2="4" y2="8" />
+                </svg>
+              </summary>
+              <div className="team__grid">
+                {team.map(member => (
+                  <figure key={member.id} className="team__member">
+                    <span className="team__plate">
+                      {member.image ? (
+                        <LightboxTrigger src={mediaUrl(member.image.path)} alt={member.image.alt}>
+                          <Image
+                            src={mediaUrl(member.image.path)}
+                            alt={member.image.alt}
+                            fill
+                            sizes={TEAM_SIZES}
+                            className="team__photo"
+                          />
+                        </LightboxTrigger>
+                      ) : (
+                        /* Not a viewer trigger, and decorative: a bigger "not uploaded yet" is
+                           not a photograph (AGENTS.md 16.2). The caption names the person. */
+                        <Image
+                          src={PLACEHOLDER_IMAGE_PATH}
+                          alt=""
+                          fill
+                          sizes={TEAM_SIZES}
+                          className="team__photo"
+                        />
+                      )}
+                    </span>
+                    <figcaption>
+                      <span className="team__name">{member.name}</span>
+                      {member.role && <span className="team__role">{member.role}</span>}
+                    </figcaption>
+                  </figure>
+                ))}
               </div>
-            </div>
-            <div>
-              <div className="cblock">
-                <p className="cblock__k">{t('contact.email')}</p>
-                <p className="cblock__v">
-                  <a className="magnet" href={`mailto:${CONTACT.email}`}>
-                    <Lat>{CONTACT.email}</Lat>
-                  </a>
-                </p>
-              </div>
-            </div>
-            <div>
-              <div className="cblock">
-                <p className="cblock__k">{t('about.instagram')}</p>
-                <p className="cblock__v">
-                  <a
-                    className="magnet"
-                    href={`https://instagram.com/${CONTACT.instagram}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <Lat>{`@${CONTACT.instagram}`}</Lat>
-                  </a>
-                </p>
-              </div>
-            </div>
-          </div>
+            </details>
+          )}
         </div>
       </div>
     </div>

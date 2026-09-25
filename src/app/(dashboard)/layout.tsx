@@ -24,9 +24,16 @@
  * the sign-in page) renders a wrapper with the right `lang` and `dir` for the first paint,
  * and mirrors both onto `<html>` for what portals outside it.
  *
- * Morabba (`common/styles/fonts.ts`, shared with `app/[locale]/layout.tsx`) is loaded with
- * `preload: false`, and the variable only DEFINES a family. An English screen never names
- * it, so a font file is fetched only when a Persian screen renders.
+ * The fonts are `common/styles/fonts.ts`, shared with `app/[locale]/layout.tsx`. Futura Bk
+ * BT is preloaded and is the face of every English screen. Morabba is loaded with
+ * `preload: false`, and its variable only DEFINES a family: an English screen never names
+ * it, so its file is fetched only when a Persian screen renders.
+ *
+ * ─── IT STAYS DARK (prompt 17) ────────────────────────────────────────────────────
+ * The public site has a light theme keyed on `html[data-theme="light"]`, and only the
+ * public layout's head script ever writes that attribute. This layout renders no such
+ * script, so its `<html>` never carries it and the dashboard stays dark whatever the OS
+ * prefers. That is also why `colorScheme` below is still `'dark'`.
  *
  * ─── WHAT IT DOES NOT IMPORT ──────────────────────────────────────────────────────
  * None of the five ported stylesheets. `shell.css` and `panel.css` describe a five-column
@@ -41,7 +48,7 @@
  * reads go through the uncached half of `project-service.ts` for the same reason.
  */
 import type { Metadata, Viewport } from 'next';
-import { morabba } from '@/common/styles/fonts';
+import { futura, morabba } from '@/common/styles/fonts';
 import { Providers } from '../providers';
 
 // Same path as the public root layout imports it from: Tailwind v4 resolves `@source`
@@ -49,8 +56,9 @@ import { Providers } from '../providers';
 import '../globals.css';
 
 export const viewport: Viewport = {
-  // Dark-only, exactly as the public site. Declaring it paints form controls and scrollbars
-  // to match before first paint, which matters more here — this surface is mostly controls.
+  // Dark-only: the dashboard has no light theme (see above). Declaring it paints form
+  // controls and scrollbars to match before first paint, which matters more here — this
+  // surface is mostly controls. The one literal a viewport may carry; it equals `--s-0`.
   colorScheme: 'dark',
   themeColor: '#0a0a0a',
 };
@@ -72,7 +80,12 @@ export const metadata: Metadata = {
 
 export default function DashboardRootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" dir="ltr" className={morabba.variable} data-scroll-behavior="smooth">
+    <html
+      lang="en"
+      dir="ltr"
+      className={`${futura.variable} ${morabba.variable}`}
+      data-scroll-behavior="smooth"
+    >
       <body className="bg-s-0 text-t-md">
         <Providers>{children}</Providers>
       </body>

@@ -13,7 +13,7 @@
  */
 import { CardReveal, FacetRail, type FacetOption } from '@/common/components/collection';
 import type { Dictionary } from '@/common/i18n';
-import type { DesignWork } from '@/common/schemas/design-work';
+import type { DesignWorkSummary } from '@/common/schemas/design-work';
 import type { TermOption } from '@/common/schemas/taxonomy';
 import { DesignCard } from './DesignCard';
 
@@ -23,7 +23,7 @@ const GRID_ID = 'design-grid';
 export const DESIGN_FACET = 'category';
 
 export interface DesignScreenProps {
-  works: readonly DesignWork[];
+  works: readonly DesignWorkSummary[];
   /**
    * The category options, from `taxonomy_terms` via `getDesignWorkFilters()` — visible terms
    * some work actually uses, in the order an editor chose, plus any value a work carries

@@ -5,7 +5,12 @@
  */
 import 'server-only';
 import { cacheLife, cacheTag } from 'next/cache';
-import { toLocaleDesignWork, type DesignWork } from '@/common/schemas/design-work';
+import {
+  toLocaleDesignWork,
+  type DesignWork,
+  type DesignWorkSummary,
+} from '@/common/schemas/design-work';
+import { resolveCredits, withoutCredits } from '@/common/schemas/credit';
 import type {
   DesignWorkCreate,
   DesignWorkRow,
@@ -17,24 +22,33 @@ import { optionsForAxis } from '@/common/utils/taxonomy';
 import { planReorder } from '@/common/utils/reorder';
 import * as designWorkRepo from './design-work-repository';
 import { getPublicTerms } from './taxonomy-service';
+import { getPublicFactLabels } from './fact-label-service';
+import { withCoverSizes, withImageSizes } from './image-sizes';
 import { CACHE_TAGS, designWorkTag } from './cache-tags';
 
-export async function listDesignWorks(locale: Locale): Promise<DesignWork[]> {
+/** Summaries: no card renders the fact rows. See `listProjects`. */
+export async function listDesignWorks(locale: Locale): Promise<DesignWorkSummary[]> {
   'use cache';
   cacheLife('max');
   cacheTag(CACHE_TAGS.designWorks);
 
   const rows = await designWorkRepo.list();
-  return rows.map(row => toLocaleDesignWork(row, locale));
+  // The grid shows covers only, so only covers are measured — see `./image-sizes`.
+  return withCoverSizes(rows.map(row => withoutCredits(toLocaleDesignWork(row, locale))));
 }
 
+/** Tagged `fact-labels` too, because it resolves the fact rows — see `getProject`. */
 export async function getDesignWork(slug: string, locale: Locale): Promise<DesignWork | null> {
   'use cache';
   cacheLife('max');
-  cacheTag(CACHE_TAGS.designWorks, designWorkTag(slug));
+  cacheTag(CACHE_TAGS.designWorks, designWorkTag(slug), CACHE_TAGS.factLabels);
 
   const row = await designWorkRepo.bySlug(slug);
-  return row ? toLocaleDesignWork(row, locale) : null;
+  if (!row) return null;
+
+  const work = toLocaleDesignWork(row, locale);
+  const labels = work.credits.length > 0 ? await getPublicFactLabels() : [];
+  return withImageSizes({ ...work, credits: resolveCredits(work.credits, labels, locale) });
 }
 
 /**

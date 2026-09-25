@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getDesignWorkRow } from '@/common/services/design-work-service';
 import { listTaxonomyRows } from '@/common/services/taxonomy-service';
+import { listFactLabelRows } from '@/common/services/fact-label-service';
 import { DesignWorkForm, getDashboardIntl, requireDashboardSession } from '@/modules/dashboard';
 
 type PageProps = { params: Promise<{ slug: string }> };
@@ -21,11 +22,12 @@ export default async function EditDesignWorkPage({ params }: PageProps) {
   await requireDashboardSession();
 
   const { slug } = await params;
-  const [designWork, terms] = await Promise.all([
+  const [designWork, terms, factLabels] = await Promise.all([
     getDesignWorkRow(slug),
     listTaxonomyRows('design'),
+    listFactLabelRows(),
   ]);
   if (!designWork) notFound();
 
-  return <DesignWorkForm designWork={designWork} terms={terms} />;
+  return <DesignWorkForm designWork={designWork} terms={terms} factLabels={factLabels} />;
 }

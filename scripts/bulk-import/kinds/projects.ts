@@ -11,9 +11,12 @@
  *  - Year: the English "Date"; failing that the Persian "تاریخ", converted from the solar
  *    calendar when it is one (1404 -> 2025).
  *  - Area: normalised to the archive's own spelling, `258.90 m²`.
- *  - Description: any prose on the sheet, then the credits (Lead Architect, Design Team, …),
- *    because the projects table has no credit columns and the sheet's credits would
- *    otherwise be lost. `--no-credits` turns that off.
+ *  - Description: the sheet's description field and any prose on it — and nothing else.
+ *  - Credits (Lead Architect, Design Team, …): FACT ROWS since prompt 21, matched against
+ *    the dashboard's fact labels by `../credits.ts`. Until then they were appended to the
+ *    description as one last paragraph, because the table had nowhere else to put them;
+ *    `scripts/move-credits.ts` moves those paragraphs out of projects imported before. An
+ *    unknown or one-sided label stops the folder. `--no-credits` imports no fact rows.
  *  - Images: طراحی, then پلان, then سایت. The first becomes the cover and the rest the
  *    gallery — the project page shows the cover first and then the gallery, so the cover is
  *    not repeated in it. Every image needs alt text in both languages; it is written from the
@@ -22,6 +25,7 @@
 import type { GalleryFolder } from '../folder';
 import type { SpecSheet } from '../spec';
 import { describeAxis, resolveTerm, resolveTerms } from '../taxonomy';
+import { pairCredits } from '../credits';
 import { slugify, toLatinDigits, toPersianDigits } from '../text';
 import type { ImportKind, RecordPlan } from './kind';
 
@@ -58,11 +62,9 @@ function parseArea(text: string | undefined): string {
   return number && squareMetres ? `${number} m²` : text.trim();
 }
 
-function describe(sheet: SpecSheet['en'], includeCredits: boolean): string {
+/** The description field, then any prose on the sheet. Credits are fact rows, not text. */
+function describe(sheet: SpecSheet['en']): string {
   const parts = [sheet.fields.description ?? '', ...sheet.prose];
-  if (includeCredits && sheet.credits.length > 0) {
-    parts.push(sheet.credits.map(({ label, value }) => `${label}: ${value}`).join(' · '));
-  }
   return parts.filter(part => part.trim() !== '').join('\n\n');
 }
 
@@ -72,7 +74,7 @@ export const projectsKind: ImportKind = {
   specFolderNames: ['مشخصات', 'specs', 'spec', 'info'],
   galleryFolders: GALLERY_FOLDERS,
 
-  plan({ sheet, images, terms, options }): RecordPlan {
+  plan({ sheet, images, terms, factLabels, options }): RecordPlan {
     const { en, fa } = sheet;
     const errors: string[] = [];
     const notes: string[] = [];
@@ -140,6 +142,21 @@ export const projectsKind: ImportKind = {
       errors.push(`Year ${year} is outside ${YEAR_MIN}–${YEAR_MAX}.`);
     else if (!parseYear(en.fields.year)) notes.push(`year: ${fa.fields.year} (solar) -> ${year}.`);
 
+    /* Credits -> fact rows (prompt 21). An unknown or one-sided label stops this folder. */
+    const credits = options.includeCredits
+      ? pairCredits(en.credits, fa.credits, factLabels)
+      : { rows: [], errors: [] };
+    errors.push(...credits.errors);
+    for (const row of credits.rows) {
+      const label = factLabels.find(item => item.id === row.labelId);
+      notes.push(
+        `fact row: ${label?.labelEn ?? `#${row.labelId}`}: ${row.valueEn} / ${row.valueFa}`,
+      );
+    }
+    if (!options.includeCredits && en.credits.length + fa.credits.length > 0) {
+      notes.push("credits: --no-credits, so the sheet's credit lines are not imported.");
+    }
+
     if (images.length === 0)
       notes.push('No images: the site will draw its generated artwork instead.');
 
@@ -173,8 +190,8 @@ export const projectsKind: ImportKind = {
           titleFa,
           blurbEn: en.fields.blurb ?? '',
           blurbFa: fa.fields.blurb ?? '',
-          descriptionEn: describe(en, options.includeCredits),
-          descriptionFa: describe(fa, options.includeCredits),
+          descriptionEn: describe(en),
+          descriptionFa: describe(fa),
           locationEn: en.fields.location ?? '',
           locationFa: fa.fields.location ?? '',
           clientEn: en.fields.client ?? '',
@@ -183,6 +200,7 @@ export const projectsKind: ImportKind = {
           coverAltEn: cover?.altEn ?? '',
           coverAltFa: cover?.altFa ?? '',
           gallery,
+          credits: credits.rows,
         };
       },
     };

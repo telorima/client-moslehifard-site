@@ -102,6 +102,8 @@ describe('projectRepository.bySlug', () => {
       coverAltFa: 'حیاط از خیابان',
       galleryEn: [{ path: '2026/08/11111111111111111111111111111111.png', alt: 'The stair' }],
       galleryFa: [{ path: '2026/08/11111111111111111111111111111111.png', alt: 'پلکان' }],
+      // The fact rows (prompt 21): the fourth JSON column, one list for both locales.
+      credits: [{ labelId: 1, valueEn: 'Mansoureh Moslehi', valueFa: 'منصوره مصلحی' }],
     });
 
     const project = await repo.bySlug('darrous-court-residence');
@@ -121,6 +123,10 @@ describe('projectRepository.bySlug', () => {
     ]);
     expect(project?.galleryFa[0]?.alt).toBe('پلکان');
     expect(project?.coverImage).toBe('2026/08/0123456789abcdef0123456789abcdef.jpg');
+    // And `credits`, which a `JSON_FIELDS` without it would write as `[object Object]`.
+    expect(project?.credits).toEqual([
+      { labelId: 1, valueEn: 'Mansoureh Moslehi', valueFa: 'منصوره مصلحی' },
+    ]);
   });
 });
 
@@ -160,6 +166,7 @@ describe('projectRepository.list', () => {
         coverAltFa: '',
         galleryEn: [],
         galleryFa: [],
+        credits: [],
       });
     }
 

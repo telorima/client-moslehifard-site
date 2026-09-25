@@ -32,7 +32,9 @@ export default defineConfig({
     // `Component.test.tsx` sibling), never in a mirrored top-level tree: colocated tests
     // get deleted along with the feature, a mirror tree leaves orphans that fail months
     // later for a feature nobody remembers.
-    include: ['src/**/*.{test,spec}.{ts,tsx}'],
+    // `scripts/**` since prompt 21: the bulk importer's pure parts (the credit pairing) are
+    // tested beside them, under the same colocation rule.
+    include: ['src/**/*.{test,spec}.{ts,tsx}', 'scripts/**/*.test.ts'],
     exclude: ['node_modules', '.next', 'dist', 'legacy'],
 
     // Parsing CSS costs seconds on every run and nothing asserts on computed styles.

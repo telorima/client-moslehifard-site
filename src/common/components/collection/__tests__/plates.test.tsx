@@ -40,6 +40,19 @@
  *  - The placeholder is DECORATIVE — `alt=""` at every call site. A real photograph's alt
  *    text is still never empty, and that assertion is unchanged below.
  *  - NEITHER slot renders an `<svg>`. The drawings did not come back.
+ *
+ * ═══ AND SINCE PROMPT 18, THE SHAPE ═══════════════════════════════════════════════
+ * A photograph is no longer cropped to a fixed 4:3 box on projects, design and media. The
+ * next block pins the contract: a MEASURED LANDSCAPE OR SQUARE photograph renders with its
+ * own width and height and no `fill`, in a frame whose ratio is released (`--natural`, or
+ * `--ar` on a detail plate); an UNMEASURED one keeps a fixed frame and `fill` (the CSS
+ * contains it); the placeholder is always measured, at 1080 × 675, and landscape.
+ *
+ * ═══ AND SINCE PROMPT 20, ONE NARROWER REVERSAL ════════════════════════════════════
+ * A measured PORTRAIT cover on a CARD (not a detail plate, not a band figure) is cropped
+ * to that same fixed 4:3 frame instead — `--crop`, not `--natural` — at the owner's
+ * request. `CardPlate`'s header has the full argument for why only the grid card's frame
+ * does this.
  */
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
@@ -47,13 +60,24 @@ import userEvent from '@testing-library/user-event';
 import { CardPlate } from '../CardPlate';
 import { DetailPlates, HEAD_PLATE_COUNT } from '../DetailPlates';
 import { GALLERY_INITIAL_COUNT, GalleryBand } from '../GalleryBand';
-import { PLACEHOLDER_IMAGE_PATH } from '@/common/constants/uploads';
+import { PLACEHOLDER_IMAGE_PATH, PLACEHOLDER_IMAGE_SIZE } from '@/common/constants/uploads';
 import type { LocaleImage } from '@/common/schemas/image';
 
-/** Stored paths are `YYYY/MM/<32 hex>.<ext>`; these are shaped like the real thing. */
+/**
+ * Stored paths are `YYYY/MM/<32 hex>.<ext>`; these are shaped like the real thing. Size
+ * unknown by default — the state of a database with no upload volume — and `sized()` gives
+ * one the displayed size a content service would have read from its file (prompt 18).
+ */
 const image = (n: number): LocaleImage => ({
   path: `2026/08/${String(n).repeat(32).slice(0, 32)}.jpg`,
   alt: `Photograph ${n}`,
+  width: null,
+  height: null,
+});
+const sized = (n: number, width: number, height: number): LocaleImage => ({
+  ...image(n),
+  width,
+  height,
 });
 
 describe('CardPlate', () => {
@@ -61,8 +85,8 @@ describe('CardPlate', () => {
     const { container } = render(<CardPlate image={null} />);
     const frame = container.querySelector('.card__frame');
 
-    // The frame survives — it is what holds the card's 4:3 box and the reveal's clip-path,
-    // so the grid's rhythm is identical with and without a picture.
+    // The frame survives — it is what holds the hairline, the ground and the reveal's
+    // clip-path, so a card is a card with and without a picture.
     expect(frame).not.toBeNull();
 
     // Exactly ONE picture in it, and it is the placeholder. This assertion is the inverse
@@ -187,6 +211,8 @@ describe('GalleryBand — ten, then "See more photos" (prompt 16)', () => {
     Array.from({ length: count }, (_, i) => ({
       path: `2026/09/${(i + 1).toString(16).padStart(32, '0')}.webp`,
       alt: `Photograph ${i + 1}`,
+      width: null,
+      height: null,
     }));
   const alts = (root: ParentNode) =>
     [...root.querySelectorAll('img')].map(img => img.getAttribute('alt'));
@@ -214,5 +240,122 @@ describe('GalleryBand — ten, then "See more photos" (prompt 16)', () => {
     // All fourteen are in ONE grid, in stored order, so the layout does not change.
     expect(container.querySelectorAll('.gband')).toHaveLength(1);
     expect(container.querySelectorAll('.gband > .gband__f')).toHaveLength(14);
+  });
+});
+
+describe('true aspect ratios (prompt 18)', () => {
+  /** `next/image` marks its mode on the element: `data-nimg="fill"`, or `"1"` when sized. */
+  const isFill = (img: Element | null | undefined) => img?.getAttribute('data-nimg') === 'fill';
+
+  describe('CardPlate', () => {
+    it('renders a MEASURED LANDSCAPE photograph at its own size, in a frame that follows it', () => {
+      const { container } = render(<CardPlate image={sized(1, 3000, 2000)} />);
+      const frame = container.querySelector('.card__frame');
+      const img = frame?.querySelector('img');
+
+      // The frame's 4:3 is released, and the reveal's frame element is the same one it
+      // always was.
+      expect(frame?.classList.contains('card__frame--natural')).toBe(true);
+      expect(frame?.classList.contains('card__frame--crop')).toBe(false);
+      // The attributes are what the browser reserves the box from before the file arrives.
+      expect(img?.getAttribute('width')).toBe('3000');
+      expect(img?.getAttribute('height')).toBe('2000');
+      expect(isFill(img)).toBe(false);
+    });
+
+    it('CROPS a measured PORTRAIT photograph into the fixed 4:3 frame (prompt 20)', () => {
+      const { container } = render(<CardPlate image={sized(1, 2000, 3000)} />);
+      const frame = container.querySelector('.card__frame');
+      const img = frame?.querySelector('img');
+
+      // The grid card's frame is fixed and pargar's, unlike the detail pages: a portrait
+      // is cropped to it (`route.css`'s `object-fit: cover`), not shown tall.
+      expect(frame?.classList.contains('card__frame--natural')).toBe(false);
+      expect(frame?.classList.contains('card__frame--crop')).toBe(true);
+      expect(isFill(img)).toBe(true);
+    });
+
+    it('keeps the fixed frame and `fill` for a photograph whose size is unknown', () => {
+      // A database copy with no upload volume, CI's fixture. `route.css` CONTAINS it, so a
+      // portrait is pillarboxed rather than cropped — the one thing this file cannot see.
+      const { container } = render(<CardPlate image={image(1)} />);
+      const frame = container.querySelector('.card__frame');
+
+      expect(frame?.classList.contains('card__frame--natural')).toBe(false);
+      expect(isFill(frame?.querySelector('img'))).toBe(true);
+    });
+
+    it('renders the placeholder at its own 1080 × 675, not with `fill`', () => {
+      const { container } = render(<CardPlate image={null} />);
+      const img = container.querySelector('.card__frame--natural img');
+
+      expect(img?.getAttribute('width')).toBe(String(PLACEHOLDER_IMAGE_SIZE.width));
+      expect(img?.getAttribute('height')).toBe(String(PLACEHOLDER_IMAGE_SIZE.height));
+      expect(isFill(img)).toBe(false);
+    });
+  });
+
+  describe('DetailPlates', () => {
+    const ar = (plate: Element | undefined) =>
+      (plate as HTMLElement | undefined)?.style.getPropertyValue('--ar');
+
+    it('puts each measured photograph’s ratio on its plate as ONE custom property', () => {
+      const { container } = render(
+        <DetailPlates images={[sized(1, 3000, 2000), sized(2, 2000, 3000), image(3)]} />,
+      );
+      const plates = [...container.querySelectorAll('.detail__plate')];
+
+      expect(ar(plates[0])).toBe('3000 / 2000');
+      expect(ar(plates[1])).toBe('2000 / 3000');
+      // Unmeasured: no `--ar`, so `route.css` falls back to the old 4:3 frame.
+      expect(ar(plates[2])).toBe('');
+      // And nothing else inline: `--ar` is the only style this component writes.
+      expect((plates[0] as HTMLElement).getAttribute('style')).toBe('--ar: 3000 / 2000;');
+
+      expect(isFill(plates[0]?.querySelector('img'))).toBe(false);
+      expect(plates[0]?.querySelector('img')?.getAttribute('width')).toBe('3000');
+      expect(isFill(plates[2]?.querySelector('img'))).toBe(true);
+    });
+
+    it('hints each plate at its share of the row, which the ratios decide', () => {
+      // A justified row: widths proportional to ratios. 3:2 and 2:3 share 81vw as
+      // 1.5 / 2.1667 and 0.6667 / 2.1667 — 56.1vw and 24.9vw, rounded up.
+      const { container } = render(
+        <DetailPlates images={[sized(1, 3000, 2000), sized(2, 2000, 3000)]} />,
+      );
+      const sizes = [...container.querySelectorAll('.detail__plate img')].map(img =>
+        img.getAttribute('sizes'),
+      );
+      expect(sizes[0]).toMatch(/, 57vw$/);
+      expect(sizes[1]).toMatch(/, 25vw$/);
+    });
+
+    it('gives the placeholder plate its own ratio', () => {
+      const { container } = render(<DetailPlates images={[]} />);
+      const { width, height } = PLACEHOLDER_IMAGE_SIZE;
+      expect(ar(container.querySelector('.detail__plate') ?? undefined)).toBe(
+        `${width} / ${height}`,
+      );
+    });
+  });
+
+  describe('GalleryBand', () => {
+    it('releases a measured figure’s frame and keeps an unmeasured one’s', () => {
+      const { container } = render(
+        <GalleryBand
+          images={[sized(4, 2000, 3000), image(5)]}
+          heading="Photographs"
+          moreLabel="See more photos"
+        />,
+      );
+      const figures = [...container.querySelectorAll('.gband__f')];
+
+      expect(figures[0]?.classList.contains('gband__f--natural')).toBe(true);
+      expect(figures[0]?.querySelector('img')?.getAttribute('height')).toBe('3000');
+      expect(isFill(figures[0]?.querySelector('img'))).toBe(false);
+
+      expect(figures[1]?.classList.contains('gband__f--natural')).toBe(false);
+      expect(isFill(figures[1]?.querySelector('img'))).toBe(true);
+    });
   });
 });

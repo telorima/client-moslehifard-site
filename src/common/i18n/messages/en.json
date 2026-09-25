@@ -13,7 +13,7 @@
     "media": "Published, awarded, shown",
     "studio": "Who we are and why",
     "about": "Mansoureh Moslehi Fard, architect",
-    "contact": "Dezashib, Tehran"
+    "contact": "Tajrish and Gheytarieh, Tehran"
   },
   "ui": {
     "selectSection": "Select a section",
@@ -29,6 +29,9 @@
     "loading": "Loading",
     "retry": "Try again",
     "language": "Language",
+    "theme": "Theme",
+    "themeToLight": "Switch to light theme",
+    "themeToDark": "Switch to dark theme",
     "sections": "Sections",
     "tehran": "Tehran",
     "est": "Est.",
@@ -46,7 +49,9 @@
     "filter": "Filter",
     "close": "Close",
     "photographs": "Photographs",
-    "morePhotos": "See more photos"
+    "morePhotos": "See more photos",
+    "more": "More",
+    "less": "Less"
   },
   "lightbox": {
     "label": "Image viewer",
@@ -60,7 +65,8 @@
     "fullscreenEnter": "Enter full screen",
     "fullscreenExit": "Exit full screen",
     "thumbnails": "Thumbnails",
-    "caption": "Caption"
+    "details": "Details",
+    "allPhotos": "All photographs"
   },
   "error": {
     "title": "Something went wrong",
@@ -202,7 +208,6 @@
     "bio1": "Mansoureh Moslehi Fard leads the studio’s work from the first sketch to the site. She is lead architect on most of the projects in this archive — homes in Velenjak, Saadat Abad, Shariati and Jordan, offices and clinics, a mosque in Shahrak-e Naft, and tourism and garden studies in Kelardasht and Kashan.",
     "bio2": "She supervises the construction of many of these buildings herself, and her work reaches from Tehran to Bandar Abbas, Bandar Anzali and Amsterdam.",
     "photoAlt": "Portrait of Mansoureh Moslehi Fard in a white blazer, seated at a marble table",
-    "contact": "Contact",
-    "instagram": "Instagram"
+    "team": "Team"
   }
 }

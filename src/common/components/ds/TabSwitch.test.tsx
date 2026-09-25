@@ -82,4 +82,32 @@ describe('TabSwitch', () => {
     );
     expect(screen.getByRole('button', { name: 'Grid' })).toHaveAttribute('type', 'button');
   });
+
+  it('announce="pressed" makes every item a toggle button and none of them current', async () => {
+    const { container } = render(
+      <TabSwitch aria-label="Theme">
+        <TabSwitchItem announce="pressed">Light</TabSwitchItem>
+        <TabSwitchItem announce="pressed" active>
+          Dark
+        </TabSwitchItem>
+      </TabSwitch>,
+    );
+    const light = screen.getByRole('button', { name: 'Light' });
+    const dark = screen.getByRole('button', { name: 'Dark' });
+    expect(light).toHaveAttribute('aria-pressed', 'false');
+    expect(dark).toHaveAttribute('aria-pressed', 'true');
+    expect(dark).not.toHaveAttribute('aria-current');
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('keeps aria-pressed off the default, link-style switch', () => {
+    render(
+      <TabSwitch aria-label="Language">
+        <TabSwitchItem asChild active>
+          <a href="https://example.com/en">EN</a>
+        </TabSwitchItem>
+      </TabSwitch>,
+    );
+    expect(screen.getByRole('link', { name: 'EN' })).not.toHaveAttribute('aria-pressed');
+  });
 });

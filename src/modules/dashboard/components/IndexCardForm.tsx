@@ -15,9 +15,16 @@
  * one line rather than leaving somebody to wonder where the rest of the fields went.
  *
  * ─── THE FALLBACK IS SHOWN, NOT JUST IMPLEMENTED ──────────────────────────────────
- * Each field's help text names the wording the public page falls back to when it is left
- * empty. Without that the empty state reads as broken — an editor looking at a blank title
- * beside a column that visibly says PROJECTS has no way to know the two are related.
+ * The title field's help text names the wording the public page falls back to when it is
+ * left empty. Without that the empty state reads as broken — an editor looking at a blank
+ * title beside a column that visibly says PROJECTS has no way to know the two are related.
+ *
+ * ─── THE CAPTION FIELD IS GONE (prompt 20) ────────────────────────────────────────
+ * The front page no longer shows a description line under a column's title — the owner
+ * asked for it removed. The `caption_en` / `caption_fa` COLUMNS stay (AGENTS.md, decision
+ * ii: the site no longer shows the words, so there is nothing to migrate away from, and
+ * the column can come back if the owner asks), so a save still carries whatever is
+ * already stored through unchanged; this form simply no longer offers a way to edit it.
  */
 'use client';
 import { useRouter } from 'next/navigation';
@@ -48,17 +55,9 @@ export interface IndexCardFormProps {
   path: string;
   /** What the column shows today when the card is empty — `nav.<id>` in English. */
   fallbackTitle: string;
-  /** `cap.<id>` in English. */
-  fallbackCaption: string;
 }
 
-export function IndexCardForm({
-  sectionId,
-  card,
-  path,
-  fallbackTitle,
-  fallbackCaption,
-}: IndexCardFormProps) {
+export function IndexCardForm({ sectionId, card, path, fallbackTitle }: IndexCardFormProps) {
   const router = useRouter();
   const { tr } = useDashboardIntl();
 
@@ -105,7 +104,7 @@ export function IndexCardForm({
             <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">{tr('Words')}</h2>
             <p className="text-fs-xs tracking-flat-kavan text-t-xlo">
               {tr(
-                'English on the left, Persian on the right. Nothing is filled in from the English — here the column falls back to its own translated wording instead, which is better Persian than the English word would be. The title is required in both languages; the caption is optional in both.',
+                'English on the left, Persian on the right. Nothing is filled in from the English — here the column falls back to its own translated wording instead, which is better Persian than the English word would be. Required in both languages.',
               )}
             </p>
           </div>
@@ -118,16 +117,6 @@ export function IndexCardForm({
             description={tr('The word on the column. Empty falls back to “{fallback}”.', {
               fallback: fallbackTitle,
             })}
-          />
-
-          <LocaleFieldPair<IndexCardFormValues>
-            label={tr('Caption')}
-            en="captionEn"
-            fa="captionFa"
-            description={tr(
-              'The line under the title, shown on hover on a large screen only — phones and tablets show the title alone. Empty falls back to “{fallback}”.',
-              { fallback: fallbackCaption },
-            )}
           />
         </section>
 

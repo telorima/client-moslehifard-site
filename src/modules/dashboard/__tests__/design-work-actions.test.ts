@@ -20,6 +20,7 @@ const getDesignWorkRowById = vi.fn();
 
 const readSession = vi.fn();
 const unknownTermErrors = vi.fn();
+const unknownFactLabelErrors = vi.fn();
 
 vi.mock('next/cache', () => ({
   updateTag: (...args: unknown[]) => updateTag(...args),
@@ -45,6 +46,11 @@ vi.mock('@/common/services/session', () => ({
  */
 vi.mock('@/common/services/taxonomy-service', () => ({
   unknownTermErrors: (...args: unknown[]) => unknownTermErrors(...args),
+}));
+
+/** The fact-label lookup (prompt 21), mocked for the same reason: it reads a table. */
+vi.mock('@/common/services/fact-label-service', () => ({
+  unknownFactLabelErrors: (...args: unknown[]) => unknownFactLabelErrors(...args),
 }));
 
 const {
@@ -82,6 +88,7 @@ const VALID = {
   coverAltEn: '',
   coverAltFa: '',
   gallery: [],
+  credits: [],
 };
 
 const row = (overrides: Partial<DesignWorkRow> = {}): DesignWorkRow =>
@@ -120,6 +127,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   // Every value is a declared term unless a test says otherwise.
   unknownTermErrors.mockResolvedValue({});
+  unknownFactLabelErrors.mockResolvedValue({});
   signedIn();
   createDesignWork.mockResolvedValue(row());
   updateDesignWork.mockResolvedValue(row());

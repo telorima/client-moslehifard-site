@@ -23,6 +23,7 @@ import {
   toLocaleImage,
 } from './image';
 import { factSchema, factWriteSchema } from './fact';
+import { creditsColumn, creditWriteSchema, toLocaleCredits, type Credit } from './credit';
 
 /* ── READ ─────────────────────────────────────────────────────────────────────── */
 
@@ -62,6 +63,9 @@ export const designWorkRowSchema = z.object({
   galleryEn: galleryColumn,
   galleryFa: galleryColumn,
 
+  /** The fact rows (prompt 21) — see `./credit`. NULL on every older row, read as `[]`. */
+  credits: creditsColumn,
+
   createdAt: z.date(),
   updatedAt: z.date(),
 });
@@ -88,10 +92,16 @@ export function toLocaleDesignWork(row: DesignWorkRow, locale: Locale) {
     facts: pickLocale(locale, row.factsEn, row.factsFa),
     cover: toLocaleImage(locale, row.coverImage, row.coverAltEn, row.coverAltFa),
     gallery: toLocaleGallery(locale, row.galleryEn, row.galleryFa),
+    /** Label ids still — the cached detail read resolves them. See `toLocaleProject`. */
+    credits: toLocaleCredits(locale, row.credits),
   };
 }
 
-export type DesignWork = ReturnType<typeof toLocaleDesignWork>;
+/** What a list carries — no fact rows. See `ProjectSummary`. */
+export type DesignWorkSummary = Omit<ReturnType<typeof toLocaleDesignWork>, 'credits'>;
+
+/** What a detail page carries: the summary plus its fact rows, labels resolved. */
+export type DesignWork = DesignWorkSummary & { credits: Credit[] };
 
 /* ── WRITE ────────────────────────────────────────────────────────────────────── */
 
@@ -136,6 +146,9 @@ export const designWorkCreateSchema = z.strictObject({
   coverAltFa: z.string().nullable(),
   galleryEn: z.array(galleryItemWriteSchema),
   galleryFa: z.array(galleryItemWriteSchema),
+
+  /** The fact rows (prompt 21). Label ids are checked by the action — see `projectCreateSchema`. */
+  credits: z.array(creditWriteSchema),
 });
 
 export type DesignWorkCreate = z.infer<typeof designWorkCreateSchema>;

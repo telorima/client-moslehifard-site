@@ -1,11 +1,11 @@
 // src/common/components/layout/LanguageSwitch.tsx
 'use client';
 /**
- * EN / فا — and, since prompt 8, the last control in the masthead row.
+ * FA / EN — and, since prompt 8, the last control in the masthead row.
  *
  * On the static site this was a pair of buttons that mutated a module-level `lang`,
  * re-rendered every panel and lazily imported ~60KB of Persian content
- * (`legacy/js/main.js:59`). Here it is two LINKS, because the locale is a URL segment: the
+ * (`legacy/js/main.js:59`). Here it is a LINK, because the locale is a URL segment: the
  * other language is the same route under the other prefix, so switching is a navigation
  * and the Persian page is a separately cached, separately crawlable document rather than a
  * client-side re-render.
@@ -18,22 +18,14 @@
  * in `@/common/i18n/routing`, instead of by a second string-splitting helper that has to
  * be kept in step with the middleware's idea of a URL.
  *
- * `aria-current="true"` rather than the legacy `aria-pressed`: these are links, and a link
- * that is the current page announces itself as such.
- *
- * ═══ A TAB SWITCH SINCE PROMPT 16, BUILT FROM `ds/TabSwitch` ═════════════════════
- * It was two bare words with a slash between them, coloured by the ported `.lang` rules.
- * It is now the design system's segmented switch: a hairline track with the current
- * language FILLED, so which one you are reading is visible at a glance rather than by a
- * change of text colour. The links, the hrefs and `aria-current` are exactly what they
- * were; only the look moved — out of ported CSS and into `variants/tab-switch.ts`, per the
- * architecture's "style lives in variants" rule.
- *
- * The `.lang*` classes are therefore gone from the markup. The ported rules that styled
- * them are still in `i18n.css` and stay there byte-identical (that file may not be edited
- * outside its written block), matching nothing — which is also why the switch no longer
- * carries `.lang` at all: those rules are UNLAYERED, and an unlayered `gap: 0.5em` would
- * silently beat the track's utilities.
+ * ═══ ONE LINK SINCE PROMPT 20, NAMING THE LANGUAGE IT GOES TO ═════════════════════
+ * It was a `ds/TabSwitch` of two segments, EN filled on `/en` and فا filled on `/fa`, since
+ * prompt 16. The owner asked for a single button instead, the same shape the theme switch
+ * now has: it names the OTHER language rather than announcing the current one. The visible
+ * text is always Latin — "FA" on an English page, "EN" on a Persian one, exactly as the
+ * owner wrote it — and the accessible name is the target language's own name, in its own
+ * script: `ui.langFa` ("فارسی") or `ui.langEn` ("English"), both already in the catalogs
+ * and, until now, unused. `hrefLang` and `lang` are the target locale, as they were.
  *
  * IT SITS AT THE END OF THE MASTHEAD ROW IN BOTH LANGUAGES, and nothing here says which
  * end that is. `.masthead` is a flex row and the document carries `dir`, so "last child"
@@ -41,36 +33,53 @@
  * why the closer this replaced needed `[dir="rtl"] .closer { right: auto; left: 0 }` and
  * this does not: the closer was absolutely positioned against a physical edge.
  *
+ * ═══ THE BOX IS A `<span>`, NOT UTILITIES ON THE `<a>` ═════════════════════════════
+ * `variants/masthead-switch.ts` has the full argument: the ported `base.css` sets
+ * `a { color: inherit }` UNLAYERED, which beats Tailwind's `text-*` utilities on the anchor
+ * itself, so the border, the size and the colour are painted on a wrapping span and the
+ * link inherits the colour through that very rule. It is the same box the theme button
+ * uses, so the two read as one pair.
+ *
  * QUERY STRINGS ARE NOT PRESERVED across the switch. Reading them would mean
  * `useSearchParams`, which forces a Suspense boundary onto every consumer of this
  * component — and it sits in the masthead, so that is every route in the site.
  */
-import { TabSwitch, TabSwitchItem } from '@/common/components/ds';
+import {
+  mastheadSwitchControlVariants,
+  mastheadSwitchVariants,
+} from '@/common/components/variants/masthead-switch';
 import { localeValues, type Locale } from '@/common/schemas/locale';
 import { Link, usePathname } from '@/common/i18n/navigation';
+import { cn } from '@/common/lib/utils';
 
-const LABEL: Record<Locale, string> = { en: 'EN', fa: 'فا' };
+/** The visible text, always Latin, keyed by the TARGET locale — the owner's own spelling. */
+const LABEL: Record<Locale, string> = { en: 'EN', fa: 'FA' };
 
 export interface LanguageSwitchProps {
   current: Locale;
-  /** `t('ui.language')` — the group's accessible name, passed in from the server. */
-  label: string;
+  /** The target language's own name in its own script — `ui.langEn` / `ui.langFa`. */
+  names: Record<Locale, string>;
   /** Where the caller places it — the masthead pushes it to the end of its row. */
   className?: string;
 }
 
-export function LanguageSwitch({ current, label, className }: LanguageSwitchProps) {
+export function LanguageSwitch({ current, names, className }: LanguageSwitchProps) {
   const pathname = usePathname();
+  // `localeValues` is the two-entry `['en', 'fa']`; the target is simply "not this one".
+  const target = localeValues.find(locale => locale !== current) ?? current;
 
   return (
-    <TabSwitch aria-label={label} className={className}>
-      {localeValues.map(locale => (
-        <TabSwitchItem key={locale} asChild active={locale === current}>
-          <Link className="magnet" href={pathname} locale={locale} hrefLang={locale} lang={locale}>
-            {LABEL[locale]}
-          </Link>
-        </TabSwitchItem>
-      ))}
-    </TabSwitch>
+    <span className={cn(mastheadSwitchVariants(), className)}>
+      <Link
+        className={cn(mastheadSwitchControlVariants(), 'magnet')}
+        href={pathname}
+        locale={target}
+        hrefLang={target}
+        lang={target}
+        aria-label={names[target]}
+      >
+        {LABEL[target]}
+      </Link>
+    </span>
   );
 }

@@ -1,12 +1,20 @@
 // scripts/seed-contact.ts — `npm run db:seed-contact`
 //
-// Fills the contact singleton from the studio's own card, `public/assets/mansoure FINAL-02.png`:
+// Fills the contact singleton with what `/contact` lists (prompt 23): the owner's Instagram,
+// her two studios, her two numbers and her email.
 //
-//   m.moslehifard@gmail.com · Instagram @m.moslehifard · 09124274133
+//   Instagram  @m.moslehifard — https://instagram.com/m.moslehifard
+//   آتلیه معماری: تهران، تجریش        Architecture studio: Tajrish, Tehran
+//   آتلیه هنری: تهران، قیطریه          Art studio: Gheytarieh, Tehran
+//   09124274133 · 021-22730054
+//   m.moslehifard@gmail.com
 //
-// That is ALL the card says, so that is all this writes. The address, hours, careers copy,
-// press inbox and coordinates stay whatever they are, and the contact page hides the blocks
-// that are still blank. Anything else is entered in /dashboard/contact.
+// THE PERSIAN IS THE OWNER'S, VERBATIM (she wrote the numbers in Persian digits; they are
+// stored in Latin digits and `num()` shapes them on `/fa`). THE ENGLISH ADDRESSES ARE A
+// TRANSLATION made for prompt 23 and are OWED TO THE OWNER for confirmation — see AGENTS.md.
+//
+// Only these fields are written. The hours, careers copy, press inbox, coordinates and the
+// old single address and phone columns stay whatever they are; the page no longer shows them.
 //
 // Idempotent: it sets the same values every run. It touches the database only, not the
 // running site's cache, so a deployed site shows the change after its next restart (or
@@ -16,21 +24,33 @@
 import * as contactRepo from '../src/common/services/contact-repository';
 import { contactUpdateSchema, type ContactUpdate } from '../src/common/schemas/contact';
 
-const FROM_CARD: ContactUpdate = {
-  phone: '0912 427 4133',
-  phoneHref: '+989124274133',
+const INSTAGRAM_URL = 'https://instagram.com/m.moslehifard';
+
+const FROM_OWNER: ContactUpdate = {
   email: 'm.moslehifard@gmail.com',
-  socialsEn: [{ name: 'Instagram', handle: '@m.moslehifard' }],
-  socialsFa: [{ name: 'اینستاگرام', handle: '@m.moslehifard' }],
+  socialsEn: [{ name: 'Instagram', handle: '@m.moslehifard', url: INSTAGRAM_URL }],
+  socialsFa: [{ name: 'اینستاگرام', handle: '@m.moslehifard', url: INSTAGRAM_URL }],
+  addressesFa: [
+    { label: 'آتلیه معماری', text: 'تهران، تجریش' },
+    { label: 'آتلیه هنری', text: 'تهران، قیطریه' },
+  ],
+  addressesEn: [
+    { label: 'Architecture studio', text: 'Tajrish, Tehran' },
+    { label: 'Art studio', text: 'Gheytarieh, Tehran' },
+  ],
+  phones: [
+    { display: '09124274133', href: '+989124274133' },
+    { display: '021-22730054', href: '+982122730054' },
+  ],
 };
 
 async function main() {
-  const values = contactUpdateSchema.parse(FROM_CARD);
+  const values = contactUpdateSchema.parse(FROM_OWNER);
   const existing = await contactRepo.get();
 
   if (existing) {
     await contactRepo.update(values);
-    console.log('contact · updated from the studio card');
+    console.log('contact · updated with the owner’s addresses, phones, email and Instagram');
     return;
   }
 
@@ -57,6 +77,9 @@ async function main() {
     careersFa: '',
     socialsEn: [],
     socialsFa: [],
+    addressesEn: [],
+    addressesFa: [],
+    phones: [],
     coverImage: null,
     coverAltEn: null,
     coverAltFa: null,
@@ -64,7 +87,7 @@ async function main() {
     galleryFa: [],
     ...values,
   } as Parameters<typeof contactRepo.create>[0]);
-  console.log('contact · created from the studio card');
+  console.log('contact · created with the owner’s addresses, phones, email and Instagram');
 }
 
 main()

@@ -253,13 +253,10 @@ export const FA: Readonly<Record<string, string>> = {
   'Back to the five': 'بازگشت به پنج ستون',
   Words: 'متن',
   Picture: 'تصویر',
-  'English on the left, Persian on the right. Nothing is filled in from the English — here the column falls back to its own translated wording instead, which is better Persian than the English word would be. The title is required in both languages; the caption is optional in both.':
-    'انگلیسی در یک سو و فارسی در سوی دیگر. چیزی از روی انگلیسی پر نمی‌شود — این‌جا ستون به متن ترجمه‌شدهٔ پیش‌فرض خودش برمی‌گردد که فارسی بهتری از واژهٔ انگلیسی است. عنوان در هر دو زبان الزامی و زیرنویس در هر دو اختیاری است.',
-  Caption: 'زیرنویس',
+  'English on the left, Persian on the right. Nothing is filled in from the English — here the column falls back to its own translated wording instead, which is better Persian than the English word would be. Required in both languages.':
+    'انگلیسی در یک سو و فارسی در سوی دیگر. چیزی از روی انگلیسی پر نمی‌شود — این‌جا ستون به متن ترجمه‌شدهٔ پیش‌فرض خودش برمی‌گردد که فارسی بهتری از واژهٔ انگلیسی است. در هر دو زبان الزامی است.',
   'The word on the column. Empty falls back to “{fallback}”.':
     'واژهٔ روی ستون. اگر خالی باشد «{fallback}» نمایش داده می‌شود.',
-  'The line under the title, shown on hover on a large screen only — phones and tablets show the title alone. Empty falls back to “{fallback}”.':
-    'سطر زیر عنوان، که فقط روی نمایشگر بزرگ و هنگام نگه‌داشتن نشانگر دیده می‌شود؛ روی گوشی و تبلت فقط عنوان نمایش داده می‌شود. اگر خالی باشد «{fallback}» نمایش داده می‌شود.',
   'Optional. A column with no picture shows its built-in banner, so the front page is never empty. Either one is shown on hover on a large screen only, never on a phone or a tablet. A description is required in both languages for a picture you do add: it is what a reader who cannot see it gets instead, and the Persian one is not filled in from the English, because a Persian screen reader would read out an English sentence.':
     'اختیاری. ستون بدون تصویر، بنر پیش‌فرض خودش را نشان می‌دهد تا صفحهٔ اصلی هیچ‌وقت خالی نماند. هر دو فقط روی نمایشگر بزرگ و با نگه‌داشتن نشانگر دیده می‌شوند، نه روی گوشی و تبلت. برای تصویری که اضافه می‌کنید توضیح به هر دو زبان الزامی است: این همان چیزی است که کاربری که تصویر را نمی‌بیند به‌جای آن دریافت می‌کند، و توضیح فارسی از روی انگلیسی پر نمی‌شود، چون صفحه‌خوان فارسی جملهٔ انگلیسی را می‌خواند.',
   'Column picture': 'تصویر ستون',
@@ -273,27 +270,41 @@ export const FA: Readonly<Record<string, string>> = {
   'one record, saved as a whole': 'یک رکورد که یکجا ذخیره می‌شود',
   'Saved. /contact is already showing it, in both languages.':
     'ذخیره شد. صفحهٔ /contact هم‌اکنون آن را به هر دو زبان نشان می‌دهد.',
-  'Address block — shared, not per-locale': 'بخش نشانی — مشترک، نه جدا برای هر زبان',
-  'A postcode or an email address translated per locale is a second value that can drift from the real one, so these six are one column each.':
-    'کد پستی یا نشانی ایمیلی که برای هر زبان جدا نوشته شود مقدار دومی است که ممکن است با مقدار واقعی فرق پیدا کند؛ برای همین هر کدام از این شش مورد فقط یک مقدار دارند.',
   Postcode: 'کد پستی',
-  'Phone (display)': 'تلفن (نمایشی)',
-  'Phone (tel: target)': 'تلفن (برای تماس)',
-  'Digits only, optionally a leading +.': 'فقط رقم، با علامت + در ابتدا در صورت نیاز.',
   Email: 'ایمیل',
   'Press email': 'ایمیل رسانه‌ها',
   Latitude: 'عرض جغرافیایی',
   Longitude: 'طول جغرافیایی',
   'English on the left, Persian on the right. Nothing is filled in from the English any more: since prompt 14 a Persian field left empty is stored empty, and a field marked with an asterisk is required in both languages.':
     'انگلیسی در یک سو و فارسی در سوی دیگر. دیگر چیزی از روی انگلیسی پر نمی‌شود: فیلد فارسی خالی، خالی ذخیره می‌شود و فیلدی که ستاره دارد در هر دو زبان الزامی است.',
-  'New in prompt 14: this page had no pictures of its own at all, only two generated drawings seeded from fixed strings. The COVER fills the band across the top, the first GALLERY image fills the site-plan slot beside the address, and the rest render in a band below it. Empty is a normal state — those boxes simply stay empty.':
-    'کاور نوار بالای صفحه را پر می‌کند، نخستین تصویر گالری جای نقشهٔ موقعیت کنار نشانی را می‌گیرد و بقیه در نواری زیر آن نمایش داده می‌شوند. خالی بودن حالتی عادی است — آن کادرها خالی می‌مانند.',
-  'The band across the top of /contact.': 'نوار بالای صفحهٔ /contact.',
-  'In this order — the first image fills the site-plan slot beside the address, the rest are a band below it. Drag a row by its handle to reorder, or focus the handle and use the arrow keys. The order is saved with the record.':
-    'به همین ترتیب — نخستین تصویر جای نقشهٔ موقعیت کنار نشانی را می‌گیرد و بقیه نواری زیر آن‌اند. برای جابه‌جایی، ردیف را از دستگیره‌اش بکشید، یا روی دستگیره فوکوس کنید و از کلیدهای جهت استفاده کنید. ترتیب همراه رکورد ذخیره می‌شود.',
   Socials: 'شبکه‌های اجتماعی',
-  'Rendered as text, not links — the record carries a platform name and a handle but no URL, and a guessed link can go somewhere wrong.':
-    'به‌صورت متن نمایش داده می‌شوند، نه پیوند — رکورد نام پلتفرم و شناسه را دارد ولی نشانی ندارد، و پیوندی که حدس زده شود ممکن است به جای اشتباهی برود.',
+  /* Prompt 23 — the lists `/contact` renders, and the fields it no longer shows. */
+  'Addresses and phones': 'نشانی‌ها و تلفن‌ها',
+  'What /contact lists beside the form, in this order: Instagram, the addresses, the phones, the email. An address is a label (“Architecture studio”) and the address itself, in each language. A phone is one list for both languages: the number as it is shown, in Latin digits — the Persian page shows it in Persian digits — and the number to dial.':
+    'آنچه صفحهٔ /contact کنار فرم فهرست می‌کند، به همین ترتیب: اینستاگرام، نشانی‌ها، تلفن‌ها، ایمیل. هر نشانی یک برچسب («آتلیه معماری») و خود نشانی است، به هر زبان. تلفن‌ها یک فهرست برای هر دو زبان‌اند: شماره همان‌طور که نمایش داده می‌شود، با رقم‌های لاتین — صفحهٔ فارسی آن را با رقم‌های فارسی نشان می‌دهد — و شماره‌ای که گرفته می‌شود.',
+  'Addresses · English': 'نشانی‌ها · انگلیسی',
+  'Addresses · Persian': 'نشانی‌ها · فارسی',
+  addresses: 'نشانی‌ها',
+  Phones: 'تلفن‌ها',
+  Phone: 'تلفن',
+  Display: 'نمایش',
+  'Dial number': 'شمارهٔ تماس',
+  Link: 'پیوند',
+  'Display: 09124274133 or 021-22730054. Dial number: digits only, optionally a leading + — +989124274133.':
+    'نمایش: 09124274133 یا 021-22730054. شمارهٔ تماس: فقط رقم، با + در ابتدا در صورت نیاز — +989124274133.',
+  'A social with a link is a link on /contact, opening in a new tab; without one it is shown as text. The link is the full address, starting with https://.':
+    'شبکه‌ای که پیوند دارد در صفحهٔ /contact پیوندی است که در زبانهٔ تازه باز می‌شود؛ بدون پیوند به‌صورت متن نمایش داده می‌شود. پیوند نشانی کامل است و با https:// آغاز می‌شود.',
+  'Not shown on /contact': 'در /contact نمایش داده نمی‌شود',
+  'Kept on the record, but the contact page no longer shows them. All of them may be left empty.':
+    'در رکورد نگه داشته می‌شوند، ولی صفحهٔ تماس دیگر آن‌ها را نشان نمی‌دهد. همه را می‌توان خالی گذاشت.',
+  'Every address needs its text. Fill it in or remove the empty row.':
+    'هر نشانی به متن خود نیاز دارد. آن را بنویسید یا ردیف خالی را حذف کنید.',
+  'Every phone needs a number to show and a number to dial, the second in digits only, optionally with a leading +.':
+    'هر تلفن به یک شمارهٔ نمایشی و یک شمارهٔ تماس نیاز دارد؛ شمارهٔ تماس فقط رقم است، با + در ابتدا در صورت نیاز.',
+  'Type the number in Latin digits (0–9). The Persian page shows it in Persian digits.':
+    'شماره را با رقم‌های لاتین (0–9) بنویسید. صفحهٔ فارسی آن را با رقم‌های فارسی نشان می‌دهد.',
+  'A link must be a full address starting with https://, or left empty.':
+    'پیوند باید نشانی کاملی باشد که با https:// آغاز می‌شود، یا خالی بماند.',
   'The database has not been seeded yet, so there is no contact record to edit. Run {command} and reload this page.':
     'پایگاه داده هنوز مقداردهی نشده است، پس رکورد تماسی برای ویرایش وجود ندارد. {command} را اجرا کنید و این صفحه را دوباره بارگذاری کنید.',
 
@@ -454,6 +465,97 @@ export const FA: Readonly<Record<string, string>> = {
   'Server error. Please try again.': 'خطای سرور. لطفاً دوباره امتحان کنید.',
   'The service is temporarily unavailable. Please try again.':
     'سرویس موقتاً در دسترس نیست. لطفاً دوباره امتحان کنید.',
+  /* ── Fact labels and fact rows (prompt 21) ────────────────────────────────────── */
+  'Fact labels': 'برچسب‌های مشخصات',
+  'The labels of the extra rows in a detail page’s facts table — Lead Architect, Photographer, Structure — in both languages.':
+    'برچسب ردیف‌های افزودهٔ جدول مشخصات در صفحهٔ هر رکورد — معمار ارشد، عکاس، سازه — به هر دو زبان.',
+  'The labels of the extra rows in a detail page’s facts table — Lead Architect, Photographer, Structure. A project, design work or media entry picks a label here and gives it a value in its own form, under Facts. Renaming a label changes every page that uses it.':
+    'برچسب ردیف‌های افزودهٔ جدول مشخصات در صفحهٔ هر رکورد — معمار ارشد، عکاس، سازه. هر پروژه، اثر طراحی یا مدخل رسانه در فرم خودش، در بخش مشخصات، یکی از این برچسب‌ها را برمی‌گزیند و مقدارش را می‌نویسد. تغییر نام یک برچسب همهٔ صفحه‌هایی را که از آن استفاده می‌کنند تغییر می‌دهد.',
+  '{count} label': '{count} برچسب',
+  '{count} labels': '{count} برچسب',
+  label: 'برچسب',
+  Label: 'برچسب',
+  'fact label': 'برچسب مشخصات',
+  'Add a fact label': 'افزودن برچسب مشخصات',
+  'Add label': 'افزودن برچسب',
+  'Added. It is selectable on the record forms straight away.':
+    'اضافه شد. هم‌اکنون در فرم‌های رکوردها قابل انتخاب است.',
+  'No fact labels yet. Add the first one above.':
+    'هنوز برچسبی نیست. نخستین برچسب را در بالا اضافه کنید.',
+  'On the site': 'در سایت',
+  'Saved. Every page using it already shows the new text.':
+    'ذخیره شد. همهٔ صفحه‌هایی که از آن استفاده می‌کنند هم‌اکنون متن تازه را نشان می‌دهند.',
+  'Used by {count} record, so it cannot be deleted. Hide it instead: clear “On the site” and its rows leave every page while the record keeps its value.':
+    '{count} رکورد از این برچسب استفاده می‌کند، پس حذف نمی‌شود. به‌جای حذف پنهانش کنید: تیک «در سایت» را بردارید تا ردیف‌هایش از همهٔ صفحه‌ها برداشته شوند و مقدار رکورد سر جایش بماند.',
+  'Used by {count} records, so it cannot be deleted. Hide it instead: clear “On the site” and its rows leave every page while the records keep their values.':
+    '{count} رکورد از این برچسب استفاده می‌کنند، پس حذف نمی‌شود. به‌جای حذف پنهانش کنید: تیک «در سایت» را بردارید تا ردیف‌هایش از همهٔ صفحه‌ها برداشته شوند و مقدار رکوردها سر جایش بماند.',
+  'Keep a label under 64 characters.': 'برچسب را کوتاه‌تر از ۶۴ نویسه نگه دارید.',
+  'Another fact label already has this English text.': 'برچسب دیگری همین متن انگلیسی را دارد.',
+  'Another fact label already has this Persian text.': 'برچسب دیگری همین متن فارسی را دارد.',
+  'Fact rows': 'ردیف‌های مشخصات',
+  'Extra rows for the facts table on the public page, under its fixed rows and in this order — “Lead Architect: Mansoureh Moslehi”. Pick a label and give the value in both languages. The labels themselves are managed under Fact labels.':
+    'ردیف‌های افزوده برای جدول مشخصات در صفحهٔ عمومی، زیر ردیف‌های ثابت و به همین ترتیب — «معمار ارشد: منصوره مصلحی». یک برچسب برگزینید و مقدار را به هر دو زبان بنویسید. خود برچسب‌ها در «برچسب‌های مشخصات» مدیریت می‌شوند.',
+  'No facts yet. The table shows only its fixed rows until one is added.':
+    'هنوز ردیفی نیست. تا ردیفی اضافه نشود، جدول فقط ردیف‌های ثابتش را نشان می‌دهد.',
+  fact: 'مشخصه',
+  'fact {number}': 'مشخصهٔ {number}',
+  'Fact {number}': 'مشخصهٔ {number}',
+  'Remove fact {number}': 'حذف مشخصهٔ {number}',
+  'Add fact': 'افزودن مشخصه',
+  'Choose a fact label': 'یک برچسب برگزینید',
+  'Choose a fact label.': 'یک برچسب برگزینید.',
+  '{label} (hidden)': '{label} (پنهان)',
+  'Missing label #{id}': 'برچسب ناموجود #{id}',
+  'Value · English': 'مقدار · انگلیسی',
+  'Value · Persian': 'مقدار · فارسی',
+  'An English value is required.': 'مقدار انگلیسی الزامی است.',
+  'A Persian value is required — a fact row is shown in both languages.':
+    'مقدار فارسی الزامی است — هر ردیف مشخصات به هر دو زبان نمایش داده می‌شود.',
+  'Other facts': 'مشخصات دیگر',
+  'Other facts · English': 'مشخصات دیگر · انگلیسی',
+  'Other facts · Persian': 'مشخصات دیگر · فارسی',
+  'Free-text rows typed separately in each language, shown after the fact rows above. Prefer the fact rows: their labels are shared and translated once.':
+    'ردیف‌هایی با متن آزاد که برای هر زبان جدا نوشته می‌شوند و پس از ردیف‌های مشخصات بالا نمایش داده می‌شوند. ردیف‌های مشخصات را ترجیح دهید: برچسب‌هایشان مشترک است و یک بار ترجمه می‌شود.',
+
+  /* ── Team (prompt 23) ──────────────────────────────────────────────────────────── */
+  'The people under the portrait on /about: name, role and photograph, in both languages.':
+    'افرادی که زیر پرترهٔ صفحهٔ /about می‌آیند: نام، سمت و عکس، به هر دو زبان.',
+  'The people in the Team section under the portrait on /about, in this order. Each has a name, an optional role and a photograph; a member with no photograph shows the placeholder picture. Clear “On the site” to take someone off the page without deleting them.':
+    'افراد بخش «تیم» زیر پرترهٔ صفحهٔ /about، به همین ترتیب. هر کدام نام، سمتی اختیاری و عکسی دارند؛ عضوی که عکس ندارد تصویر پیش‌فرض را نشان می‌دهد. برای برداشتن کسی از صفحه بدون حذف او، تیک «در سایت» را بردارید.',
+  '{count} member': '{count} عضو',
+  '{count} members': '{count} عضو',
+  member: 'عضو',
+  'team member': 'عضو تیم',
+  'No team members yet. Add the first one above.':
+    'هنوز عضوی نیست. نخستین عضو را در بالا اضافه کنید.',
+  'Show {name} on the site': 'نمایش {name} در سایت',
+  'Add a team member': 'افزودن عضو تیم',
+  'Add member': 'افزودن عضو',
+  'Save member': 'ذخیرهٔ عضو',
+  'Added, last in the list. /about already shows them.':
+    'اضافه شد، در انتهای فهرست. صفحهٔ /about هم‌اکنون او را نشان می‌دهد.',
+  'Saved. /about already shows it, in both languages.':
+    'ذخیره شد. صفحهٔ /about هم‌اکنون آن را به هر دو زبان نشان می‌دهد.',
+  Name: 'نام',
+  Role: 'سمت',
+  'Optional. Shown under the name, in a lighter grey.':
+    'اختیاری. زیر نام، با خاکستری روشن‌تر نمایش داده می‌شود.',
+  Photograph: 'عکس',
+  photograph: 'عکس',
+  'Shown square, cropped from the centre. A click on it opens the photograph whole.':
+    'به‌صورت مربع و بریده از میانه نمایش داده می‌شود. با کلیک روی آن عکس کامل باز می‌شود.',
+  'Photograph description': 'توضیح عکس',
+  'What the photograph shows — read aloud in place of it. Required once there is a photograph.':
+    'آنچه عکس نشان می‌دهد — به‌جای عکس خوانده می‌شود. وقتی عکس دارد الزامی است.',
+  'An English name is required.': 'نام انگلیسی الزامی است.',
+  'A Persian name is required.': 'نام فارسی الزامی است.',
+  'Keep a name under 120 characters.': 'نام را کوتاه‌تر از ۱۲۰ نویسه نگه دارید.',
+  'Keep a role under 120 characters.': 'سمت را کوتاه‌تر از ۱۲۰ نویسه نگه دارید.',
+  'Describe the photograph in English — a picture with no alt text is invisible to anyone who cannot see it.':
+    'عکس را به انگلیسی توضیح دهید — تصویری که توضیح ندارد برای کسی که آن را نمی‌بیند وجود ندارد.',
+  'Describe the photograph in Persian. It is not filled in from the English — a Persian screen reader would read out an English sentence.':
+    'عکس را به فارسی توضیح دهید. از روی انگلیسی پر نمی‌شود — صفحه‌خوان فارسی جملهٔ انگلیسی را می‌خواند.',
+
   'Something went wrong. Please try again.': 'مشکلی پیش آمد. لطفاً دوباره امتحان کنید.',
   'Something went wrong': 'مشکلی پیش آمد',
   Error: 'خطا',
@@ -501,6 +603,16 @@ export const FA_PATTERNS: ReadonlyArray<readonly [RegExp, (...groups: string[]) 
   [
     /^Describe (.+)'s portrait — an undescribed photograph is not rendered at all\.$/,
     name => `پرترهٔ ${name} را توضیح دهید — عکسی که توضیح ندارد اصلاً نمایش داده نمی‌شود.`,
+  ],
+  [
+    /^Fact label #(\d+) does not exist\. Add it under Fact labels first, or remove the row\.$/,
+    id =>
+      `برچسب مشخصات #${id} وجود ندارد. نخست آن را در «برچسب‌های مشخصات» اضافه کنید، یا ردیف را حذف کنید.`,
+  ],
+  [
+    /^Fact labels (.+) do not exist\. Add them under Fact labels first, or remove the rows\.$/,
+    ids =>
+      `برچسب‌های مشخصات ${ids} وجود ندارند. نخست آن‌ها را در «برچسب‌های مشخصات» اضافه کنید، یا ردیف‌ها را حذف کنید.`,
   ],
   /* Zod's own English, for a check the schemas left to its defaults. */
   [/^Invalid input/, () => 'مقدار نامعتبر است.'],

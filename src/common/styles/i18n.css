@@ -42,17 +42,22 @@
 
 /* `--f-morabba` is set by `next/font/local` on the <html> element of the
    PERSIAN document only (`src/app/[locale]/layout.tsx`, font defined in
-   `common/styles/fonts.ts`). Morabba replaced Vazirmatn on 2026-09-19; the
-   variable is the self-hosted copy, with next/font's adjusted fallback folded in.
+   `common/styles/fonts.ts`). Morabba is the fourth Persian face since the port
+   (AGENTS.md has the history); the variable is the self-hosted copy.
 
-   The rest of the stack stays BEHIND it on purpose: if the font file fails to
+   `var(--f-futura, …)` comes SECOND: Morabba's own Latin letters are fenced off
+   by a `unicode-range` (`fonts.ts`), so a Latin run on a Persian page (a name,
+   `M²`) falls through to the English face instead of Morabba's Latin glyphs.
+   The rest of the stack stays BEHIND both on purpose: if the font file fails to
    arrive, Persian must land on IRANSansX or Tahoma, never on a browser serif
-   default. `var(--f-morabba, "Morabba")` also keeps a locally-installed copy
-   working if the request is blocked outright. */
+   default. `var(--f-morabba, "Morabba")` and the bare `"Morabba"` also keep
+   a locally-installed copy working if the request is blocked outright. */
 html.is-fa {
-  --f-sans: var(--f-morabba, "Morabba"), "IRANSansX", "IRANSans", "Shabnam", "Geeza Pro",
+  --f-sans: var(--f-morabba, "Morabba"), "Morabba", var(--f-futura, "Futura Bk BT"),
+            "IRANSansX", "IRANSans", "Shabnam", "Geeza Pro",
             "Nadeem", "Al Bayan", "Noto Naskh Arabic", Tahoma, sans-serif;
-  --f-serif: var(--f-morabba, "Morabba"), "IRANSansX", "Geeza Pro", "Al Bayan",
+  --f-serif: var(--f-morabba, "Morabba"), "Morabba", var(--f-futura, "Futura Bk BT"),
+             "IRANSansX", "Geeza Pro", "Al Bayan",
              "Noto Naskh Arabic", Tahoma, serif;
 
   --tr-wide: 0;

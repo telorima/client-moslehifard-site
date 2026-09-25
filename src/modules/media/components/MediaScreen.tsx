@@ -16,7 +16,7 @@
  */
 import { CardReveal, FacetRail, type FacetOption } from '@/common/components/collection';
 import type { Dictionary } from '@/common/i18n';
-import type { Media } from '@/common/schemas/media';
+import type { MediaSummary } from '@/common/schemas/media';
 import type { TermOption } from '@/common/schemas/taxonomy';
 import { MediaCard } from './MediaCard';
 
@@ -26,7 +26,7 @@ const GRID_ID = 'media-grid';
 export const MEDIA_FACET = 'type';
 
 export interface MediaScreenProps {
-  entries: readonly Media[];
+  entries: readonly MediaSummary[];
   /** The kind options, from `taxonomy_terms` via `getMediaFilters()`. */
   kinds: readonly TermOption[];
   /** The selected kind, or undefined for all fourteen. */

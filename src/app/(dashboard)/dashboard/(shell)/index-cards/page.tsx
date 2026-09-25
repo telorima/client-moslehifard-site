@@ -38,9 +38,7 @@ export default async function DashboardIndexCardsPage() {
       sectionId: section.id,
       path: section.path,
       title: (intl.isRTL ? row?.titleFa : row?.titleEn) ?? '',
-      caption: (intl.isRTL ? row?.captionFa : row?.captionEn) ?? '',
       fallbackTitle: t(section.labelKey),
-      fallbackCaption: t(section.captionKey),
       hasImage: Boolean(row?.coverImage),
     };
   });

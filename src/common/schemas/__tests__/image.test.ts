@@ -153,11 +153,30 @@ describe('an image is only usable when it is also DESCRIBED', () => {
   });
 
   it('answers the locale’s own sentence when both are present', () => {
-    expect(toLocaleImage('fa', path, 'The courtyard', 'حیاط')).toEqual({ path, alt: 'حیاط' });
+    expect(toLocaleImage('fa', path, 'The courtyard', 'حیاط')).toEqual({
+      path,
+      alt: 'حیاط',
+      width: null,
+      height: null,
+    });
     expect(toLocaleImage('en', path, 'The courtyard', 'حیاط')).toEqual({
       path,
       alt: 'The courtyard',
+      width: null,
+      height: null,
     });
+  });
+
+  it('answers NULL SIZES — a size is a fact about the file, filled in by the service', () => {
+    // Prompt 18: the mapper stays pure and synchronous. `common/services/image-sizes.ts`
+    // reads the file inside the cached service and fills these in; a `null` left here is
+    // what every surface outside projects, design and media renders from.
+    expect(toLocaleImage('en', path, 'The courtyard', 'حیاط')).toMatchObject({
+      width: null,
+      height: null,
+    });
+    const gallery = toLocaleGallery('en', [{ path, alt: 'The court' }], [{ path, alt: 'حیاط' }]);
+    expect(gallery).toEqual([{ path, alt: 'The court', width: null, height: null }]);
   });
 
   it('answers null when there is no path at all — the state of the whole archive', () => {

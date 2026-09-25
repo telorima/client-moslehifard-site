@@ -4,11 +4,12 @@
  *
  * Ported field for field from `legacy/js/ui/panel.js:229`, against the record at
  * `legacy/data/works.js:10`: category, year, status, client, scope, materials, team, then
- * the facts table, with the description running beside the specification column.
+ * the facts table. ~~With the description running beside the specification column.~~
+ * Since prompt 19 the description comes first, then the head plates, then the facts.
  *
  * TWO THINGS THAT LOOK LIKE DETAILS AND ARE NOT:
  *
- *  - THE FACTS TABLE RENDERS FROM THE RECORD, not from a label list. `facts` is an array
+ *  - THE FACTS TABLE RENDERS FROM THE RECORD (`DesignFacts`), not from a label list. `facts` is an array
  *    of `{ k, v }` pairs and BOTH halves are translated — `legacy/data/works.fa.js:28`
  *    carries a Persian `facts` array whose keys are Persian too. So the rows come out of
  *    the locale-resolved record in its own order; a hardcoded list of labels here would
@@ -27,11 +28,12 @@ import {
   DetailPlates,
   GalleryBand,
   HEAD_PLATE_COUNT,
-  SpecRow,
 } from '@/common/components/collection';
+import { LightboxAside } from '@/common/components/lightbox';
 import type { Dictionary } from '@/common/i18n';
 import { localeHref } from '@/common/i18n/navigation';
 import type { DesignWork } from '@/common/schemas/design-work';
+import { DesignFacts } from './DesignFacts';
 
 export interface DesignDetailProps {
   work: DesignWork;
@@ -39,11 +41,14 @@ export interface DesignDetailProps {
 }
 
 export function DesignDetail({ work, dictionary }: DesignDetailProps) {
-  const { t, num, term, list, locale } = dictionary;
+  const { t, locale } = dictionary;
   const paragraphs = work.description.split(/\n+/).filter(Boolean);
   // Cover first, then the gallery — see `ProjectDetail` for why the split uses the shared
   // constant rather than a literal.
   const images = [...(work.cover ? [work.cover] : []), ...work.gallery];
+  // Rendered twice: on the page, and in the viewer's sidebar (`LightboxAside`).
+  const description = paragraphs.map(paragraph => <p key={paragraph.slice(0, 32)}>{paragraph}</p>);
+  const facts = <DesignFacts work={work} dictionary={dictionary} />;
 
   return (
     <div className="route route--solo" id="main">
@@ -54,33 +59,28 @@ export function DesignDetail({ work, dictionary }: DesignDetailProps) {
           <h1 className="detail__title">{work.title}</h1>
           <p className="detail__blurb">{work.blurb}</p>
 
+          {/* Description, three photographs, then the facts — see `ProjectDetail`. */}
+          <div className="prose">{description}</div>
+
           <DetailPlates images={images} />
 
-          <div className="detail__cols">
-            <div className="spec">
-              <SpecRow label={t('filter.category')} value={term('cat', work.category)} />
-              <SpecRow label={t('spec.year')} value={num(work.year)} />
-              <SpecRow label={t('spec.status')} value={term('status', work.status)} />
-              <SpecRow label={t('spec.client')} value={work.client} />
-              <SpecRow label={t('spec.scope')} value={work.scope} />
-              <SpecRow label={t('spec.materials')} value={work.materials} />
-              <SpecRow label={t('spec.team')} value={list(work.team)} />
-              {work.facts.map(fact => (
-                <SpecRow key={fact.k} label={fact.k} value={fact.v} />
-              ))}
-            </div>
-            <div className="prose">
-              {paragraphs.map(paragraph => (
-                <p key={paragraph.slice(0, 32)}>{paragraph}</p>
-              ))}
-            </div>
-          </div>
+          {facts}
 
           <GalleryBand
             images={images.slice(HEAD_PLATE_COUNT)}
             heading={t('ui.photographs')}
             moreLabel={t('ui.morePhotos')}
           />
+
+          {/* Renders nothing here; see `ProjectDetail`. */}
+          <LightboxAside
+            title={work.title}
+            facts={facts}
+            moreLabel={t('ui.more')}
+            lessLabel={t('ui.less')}
+          >
+            {description}
+          </LightboxAside>
         </article>
       </div>
     </div>

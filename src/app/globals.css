@@ -22,11 +22,12 @@
 
 @import 'tailwindcss';
 
-/* This app is dark-only by design — the canvas is #0a0a0a and there is no light
-   theme to switch to. The variant is still declared so that `dark:` means "the
-   class on <html>" rather than the OS media query, which a toggle cannot
-   override; without it, adding a light dashboard theme later would fight the OS
-   setting instead of the markup. */
+/* The PUBLIC SITE has a light theme since prompt 17, keyed on
+   `html[data-theme="light"]` (the block below `:root`), and the dashboard is
+   still dark-only. Neither uses this variant: the themes are TOKENS, redefined
+   per theme, so no component needs a `dark:` class. It stays declared so that a
+   `dark:` anyone writes means "the class on <html>" rather than the OS media
+   query, which a toggle cannot override. */
 @custom-variant dark (&:is(.dark *));
 
 /* ──────────────────────────────────────────────────────────────────────────
@@ -49,28 +50,37 @@
   --color-t-lo: #8a8a8a;
   --color-t-xlo: #7a7a7a;
 
-  /* accent */
-  --color-a-1: #c4c6bc;
+  /* accent — #d0d3c0, the studio's business card grey exactly (prompt 20); see `:root` */
+  --color-a-1: #d0d3c0;
   --color-a-2: #8e9288;
-  --color-a-glow: rgba(196, 198, 188, 0.14);
+  --color-a-glow: rgba(208, 211, 192, 0.14);
 
   /* hairlines — usable as `border-rule`, `bg-rule-hi` */
   --color-rule: rgba(245, 245, 245, 0.09);
   --color-rule-md: rgba(245, 245, 245, 0.16);
   --color-rule-hi: rgba(245, 245, 245, 0.34);
+  /* the `.row` hover wash; see `:root` */
+  --color-row-hover: rgba(244, 239, 231, 0.022);
+  /* text over a darkened photograph — the same in both themes; see `:root` */
+  --color-t-on-image: #f5f5f5;
+  --color-a-on-image: #d0d3c0;
 
   /* Type families. These DO deliberately shadow Tailwind's defaults — replacing
      `--font-sans` is how a v4 app sets its own font, and `font-sans` should mean
-     this stack everywhere. This stack requests nothing: it is system faces only,
-     so an English page still downloads no font file at all and has no FOIT and
-     no CLS. There is exactly ONE webfont in the app and it is not here — Morabba
-     is loaded through `next/font/local` for the PERSIAN document only, with
-     `display: swap`; see `common/styles/fonts.ts` and `common/styles/i18n.css`. */
+     this stack everywhere. Its first face is Futura Bk BT, the one self-hosted
+     English webfont, loaded through `next/font/local` with `display: swap` and
+     preloaded (`common/styles/fonts.ts`); `--f-futura` is set on `<html>` by
+     both root layouts. The system geometric stack behind it is the fallback,
+     not the design. Persian swaps this stack for Morabba; see
+     `common/styles/i18n.css` and the dashboard block at the end of this file. */
   --font-sans:
-    'Futura', 'Avenir Next', 'Avenir', 'Century Gothic', 'URW Gothic', 'Questrial', ui-sans-serif,
-    system-ui, -apple-system, 'Segoe UI', sans-serif;
+    var(--f-futura, 'Futura Bk BT'), 'Futura', 'Avenir Next', 'Avenir', 'Century Gothic',
+    'URW Gothic', 'Questrial', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* Futura first here too (prompt 17): see `--f-serif` in `:root` for why the
+     "serif" token no longer resolves to a serif. */
   --font-serif:
-    'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, ui-serif, serif;
+    var(--f-futura, 'Futura Bk BT'), 'Iowan Old Style', 'Palatino Linotype', Palatino,
+    'Book Antiqua', Georgia, ui-serif, serif;
   --font-mono: ui-monospace, 'SF Mono', 'Roboto Mono', Menlo, monospace;
 
   /* Fluid type scale — 360px -> 1600px viewport. Named `fs-*` rather than
@@ -178,33 +188,58 @@
   --t-xlo: #7a7a7a; /* spec keys, decorative           ~4.6:1 (was 2.0)   */
 
   /* ---- accent --------------------------------------------------------- */
-  /* Black, white and one luxury grey (2026-09-19). The champagne and burnt amber
-     that were here are gone. The grey is platinum with a faint sage cast, taken
-     from the studio's own business card (`public/assets/mansoure FINAL-0*.png`,
-     #d0d3c0 and #969b8f), so the site and the printed brand share it. It is
-     lighter than `--t-md`, so an active state still reads by lightness without
-     a hue. */
-  --a-1: #c4c6bc; /* platinum grey — marks, active, focus  ~11.5:1      */
-  --a-2: #8e9288; /* pewter grey — secondary, hover        ~6.2:1       */
-  --a-glow: rgba(196, 198, 188, 0.14);
+  /* Black, white and one luxury grey. The champagne and burnt amber that were
+     here before 2026-09-19 are gone. The grey is platinum with a faint sage
+     cast, taken from the studio's own business card
+     (`public/assets/mansoure FINAL-0*.png`, #d0d3c0 and #969b8f). Since
+     prompt 20 `--a-1` IS that card's grey exactly, #d0d3c0 — the earlier
+     #c4c6bc was a nearby platinum, not the card's own value. It is lighter
+     than `--t-md`, so an active state still reads by lightness without a
+     hue. */
+  --a-1: #d0d3c0; /* the business card's grey — marks, active, focus  ~13.0:1 */
+  --a-2: #8e9288; /* pewter grey — secondary, hover                   ~6.2:1  */
+  --a-glow: rgba(208, 211, 192, 0.14);
 
   /* ---- hairlines ------------------------------------------------------ */
   --rule: rgba(245, 245, 245, 0.09);
   --rule-md: rgba(245, 245, 245, 0.16);
   --rule-hi: rgba(245, 245, 245, 0.34);
 
+  /* The `.row` hover wash — `panel.css:440`'s own literal, made a token in prompt 17
+     so the light theme can restate it (`route.css`). Too faint for any step of the
+     ramps above, which is why it is its own name. */
+  --row-hover: rgba(244, 239, 231, 0.022);
+
+  /* Text laid over a PHOTOGRAPH behind a dark scrim (`.band__cap`, `panel.css:577`).
+     The photograph and its scrim are the same in both themes, so the text on them
+     must be too: these are the dark theme's `--t-hi` and `--a-1`, and the light block
+     below deliberately does NOT redefine them. `route.css` points the band caption
+     at them under the light theme, where `--t-hi` would be ink on a dark scrim. */
+  --t-on-image: #f5f5f5;
+  --a-on-image: #d0d3c0;
+
   /* ---- type ----------------------------------------------------------- */
-  /* Geometric sans first — Futura/Avenir ship with macOS, Century Gothic
-     with Windows. System faces only, so an English document requests no font
-     file: no FOIT, no CLS, instant paint. `i18n.css` REDEFINES `--f-sans` inside
-     `html.is-fa` onto the Morabba stack, which is the app's one webfont and is
-     loaded for the Persian document alone (`display: swap`, so Persian paints in
-     the fallback first and never blanks). */
+  /* Futura Bk BT first — the face pargar.studio sets, self-hosted and preloaded
+     through `next/font/local` (`common/styles/fonts.ts`). An English document
+     requests exactly ONE font file; `display: swap` paints it in the fallback
+     until then, with next/font's metric-adjusted fallback keeping the swap from
+     shifting the layout. The system geometric stack behind it (Futura/Avenir
+     ship with macOS, Century Gothic with Windows) is the fallback. `i18n.css`
+     REDEFINES `--f-sans` inside `html.is-fa` onto the Morabba stack, which is
+     loaded for the Persian document alone. */
   --f-sans:
-    'Futura', 'Avenir Next', 'Avenir', 'Century Gothic', 'URW Gothic', 'Questrial', ui-sans-serif,
-    system-ui, -apple-system, 'Segoe UI', sans-serif;
+    var(--f-futura, 'Futura Bk BT'), 'Futura', 'Avenir Next', 'Avenir', 'Century Gothic',
+    'URW Gothic', 'Questrial', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* THE SERIF TOKEN IS FUTURA TOO. The ported CSS sets the English reading copy
+     — project and work descriptions, bios, blurbs, the timeline (`panel.css`,
+     nine rules) — in `--f-serif`. pargar.studio sets ONE face on everything, and
+     the brief is that every English text renders in Futura Bk BT, so this token
+     leads with it as well; the serif stack behind it is only a fallback. The
+     name is kept because `panel.css` reads it by name and is a port. Persian
+     already does the same thing: `i18n.css` points both tokens at one face. */
   --f-serif:
-    'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, ui-serif, serif;
+    var(--f-futura, 'Futura Bk BT'), 'Iowan Old Style', 'Palatino Linotype', Palatino,
+    'Book Antiqua', Georgia, ui-serif, serif;
   --f-mono: ui-monospace, 'SF Mono', 'Roboto Mono', Menlo, monospace;
 
   /* fluid scale — 360px -> 1600px viewport */
@@ -235,11 +270,30 @@
   --sp-10: 8rem;
 
   /* ---- shell geometry -------------------------------------------------- */
-  --head-h: 4.5rem;
-  --foot-h: 3rem;
+  /* PARGAR'S ROWS AND MARGINS (prompt 18). pargar.studio's stylesheet sets, at
+     ≥992px, a 15vh header, a 7vh footer and `padding: 0 9.5%` on its container;
+     below 992px, 10vh, 5vh and 8vw (the media block after `:root`). The rem floors
+     are ours: a short landscape phone would otherwise squash the masthead below the
+     logo's 2rem box and the footer below its line of text. `.stage` reads
+     `--stage-x` in `route.css`, and the stage is ONE element for every page, so
+     this is the gutter of the whole site, not of the index alone. */
+  --head-h: max(15vh, 4.5rem);
+  --foot-h: max(7vh, 3rem);
+  --stage-x: 9.5vw;
   --gutter: clamp(1rem, 3.2vw, 3.5rem);
   --nav-w: 21vw; /* left pane of an opened panel */
   --nav-w-min: 15rem;
+
+  /* PARGAR'S CARD GRID (prompt 18): two cards a row, 1vw of gutter on each side of
+     a card (2vw between two) and 1.2vw under each; inside a card, Bootstrap's 1.5rem
+     between the text half and the picture half; 1vw under the title (0.9vw between
+     992 and 1199px, below). `route.css` reads all four by name. The row gap has a
+     0.75rem floor of ours: 1.2vw is 4.5px on a phone, where one card a row then
+     reads as one block; the floor only binds below 1000px. */
+  --grid-gap-x: 2vw;
+  --grid-gap-y: max(1.2vw, 0.75rem);
+  --card-split: 1.5rem;
+  --card-title-gap: 1vw;
 
   /* ---- motion ---------------------------------------------------------- */
   /* expo-out: the reference used anime's easeOutExpo. This bezier is a
@@ -285,12 +339,116 @@
   --z-cursor: 100;
 }
 
-/* Coarse pointers get no custom cursor and slightly tighter tracking. */
+/* Pargar's `lg` band (992–1199px) tightens the space under a card's title. */
+@media (min-width: 992px) and (max-width: 1199.98px) {
+  :root {
+    --card-title-gap: 0.9vw;
+  }
+}
+
+/* Pargar's narrow geometry, below its 992px (Bootstrap `lg`) breakpoint. */
+@media (max-width: 991.98px) {
+  :root {
+    --head-h: max(10vh, 3.75rem);
+    --foot-h: max(5vh, 2.5rem);
+    --stage-x: 8vw;
+  }
+}
+
+/* Coarse pointers get no custom cursor and slightly tighter tracking. They used to
+   get a fixed 3.75rem masthead as well; since prompt 18 the masthead follows the
+   viewport's width the way pargar's does, and 3.75rem survives as the narrow floor
+   above, so a tablet held landscape gets the same 15vh head a laptop does. */
 @media (pointer: coarse) {
   :root {
     --tr-wide: 0.3em;
-    --head-h: 3.75rem;
   }
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   THE LIGHT THEME (prompt 17) — the public site only.
+
+   `data-theme` is written on <html> by the inline head script in
+   `app/[locale]/layout.tsx` (`common/lib/theme/theme-script.ts`) before first
+   paint: the visitor's stored choice, else the OS preference. CSS keys ONLY on
+   `[data-theme='light']`; dark stays the `:root` default above, and there is NO
+   `prefers-color-scheme` query anywhere. The OS is consulted by the script,
+   which turns it into a concrete attribute. That is what keeps the DASHBOARD
+   dark: its root layout never runs the script, so its <html> never matches here.
+
+   Every colour token is redefined under BOTH its names, for the reason the
+   header of this file gives: `--color-*` for the utilities, the raw name for the
+   ported CSS. Miss one and half the site stays dark.
+
+   The constraints are the dark ramp's, mirrored: every text step passes AA
+   (4.5:1) on `--s-0`, and each step sits visibly below the one above it.
+   Ratios are against `#f7f7f5`.
+   ────────────────────────────────────────────────────────────────────────── */
+html[data-theme='light'] {
+  /* Form controls and scrollbars follow the theme. */
+  color-scheme: light;
+
+  /* surface ramp (paper -> pressed). `--s-0` is ALSO spelled in the viewport's
+     `themeColor` in `app/[locale]/layout.tsx`; change both together. */
+  --s-0: #f7f7f5; /* page canvas                                        */
+  --s-1: #f0f0ed; /* column rest state                                  */
+  --s-2: #e8e8e4; /* raised / hovered                                   */
+  --s-3: #e0e0db; /* cards, wells                                       */
+  --s-4: #d6d6d0; /* input, active well                                 */
+  --color-s-0: #f7f7f5;
+  --color-s-1: #f0f0ed;
+  --color-s-2: #e8e8e4;
+  --color-s-3: #e0e0db;
+  --color-s-4: #d6d6d0;
+
+  /* text ramp */
+  --t-hi: #111111; /* titles at full attention        ~17.6:1 on --s-0   */
+  --t-md: #3d3d3d; /* resting titles, body            ~10.1:1            */
+  --t-lo: #555555; /* metadata, captions              ~6.9:1             */
+  --t-xlo: #666666; /* spec keys, decorative           ~5.3:1             */
+  --color-t-hi: #111111;
+  --color-t-md: #3d3d3d;
+  --color-t-lo: #555555;
+  --color-t-xlo: #666666;
+
+  /* accent — still grey, still the business card's sage cast, now DARK INK.
+     The starting value this prompt proposed (#4f5249, ~7.4:1) failed the rule the
+     dark ramp states: an active state reads by lightness, beyond `--t-md`. At
+     7.4:1 against `--t-md`'s 10.1:1 the active filter option (`.fopt`, `--a-1`)
+     would have been fainter than its own hover (`--t-md`) and barely darker than
+     its rest (`--t-lo`). So `--a-1` sits one step BEYOND `--t-md`, as it does in
+     the dark theme (L* 16 vs 26 here; 80 vs 67 there), and `--a-2` between
+     `--t-md` and `--t-lo`, again as there.
+
+     KEPT AT #262922 IN PROMPT 20, deliberately not the dark theme's own #d0d3c0 (the
+     business card's grey; see `:root` above). Measured: #d0d3c0 on this canvas
+     (#f7f7f5) is 1.4:1 — the marks, the active states and the focus ring would be
+     almost invisible on paper. #262922 stays the dark-ink mirror it always was. */
+  --a-1: #262922; /* sage ink — marks, active, focus       ~13.8:1      */
+  --a-2: #4a4e44; /* pewter ink — secondary, hover         ~7.9:1       */
+  --a-glow: rgba(38, 41, 34, 0.14);
+  --color-a-1: #262922;
+  --color-a-2: #4a4e44;
+  --color-a-glow: rgba(38, 41, 34, 0.14);
+
+  /* hairlines — ink on paper instead of light on black */
+  --rule: rgba(10, 10, 10, 0.09);
+  --rule-md: rgba(10, 10, 10, 0.16);
+  --rule-hi: rgba(10, 10, 10, 0.34);
+  --color-rule: rgba(10, 10, 10, 0.09);
+  --color-rule-md: rgba(10, 10, 10, 0.16);
+  --color-rule-hi: rgba(10, 10, 10, 0.34);
+  --row-hover: rgba(10, 10, 10, 0.03);
+  --color-row-hover: rgba(10, 10, 10, 0.03);
+
+  /* destructive — the dark value is 2.9:1 on this canvas and fails AA, so the
+     same clay is taken darker: ~6.2:1 on `--s-0` and ~4.5:1 on the input well
+     `--s-4`, the dark theme's two measurements (6.3 and 5.1) as near as the
+     lighter well allows. The quiet fill becomes a pale clay under it. */
+  --danger: #9a4225;
+  --danger-quiet: #f6e4dc;
+  --color-danger: #9a4225;
+  --color-danger-quiet: #f6e4dc;
 }
 
 /* Load-bearing for accessibility, not decoration. Every duration collapses to
@@ -431,13 +589,14 @@ body {
    The dashboard is built from Tailwind utilities, not the ported CSS, so this
    restates `i18n.css`'s `html.is-fa` block against the TAILWIND token names:
    the Morabba stack (the dashboard's root layout loads the font and sets
-   `--f-morabba`), no letter-spacing (tracking pulls joined Persian letters
-   apart), and the type scale nudged up, because Persian reads small at the same
-   nominal size. */
+   `--f-morabba`, and Futura behind it for Latin runs), no letter-spacing
+   (tracking pulls joined Persian letters apart), and the type scale nudged up,
+   because Persian reads small at the same nominal size. */
 [data-dashboard-locale='fa'] {
   --font-sans:
-    var(--f-morabba, 'Morabba'), 'IRANSansX', 'IRANSans', 'Shabnam', 'Geeza Pro', 'Nadeem',
-    'Al Bayan', 'Noto Naskh Arabic', Tahoma, sans-serif;
+    var(--f-morabba, 'Morabba'), 'Morabba', var(--f-futura, 'Futura Bk BT'), 'IRANSansX',
+    'IRANSans', 'Shabnam', 'Geeza Pro', 'Nadeem', 'Al Bayan', 'Noto Naskh Arabic', Tahoma,
+    sans-serif;
   --tracking-wide-kavan: 0;
   --tracking-mid-kavan: 0;
   --tracking-tight-kavan: 0;
@@ -447,4 +606,49 @@ body {
   --text-fs-md: clamp(0.844rem, 0.79rem + 0.24vw, 0.938rem);
   --text-fs-lg: clamp(1rem, 0.92rem + 0.35vw, 1.188rem);
   line-height: 1.85;
+}
+
+/* ─── The scrollbar (prompt 17) ───────────────────────────────────────────────
+   A 3px hairline on EVERY scroller, in both surfaces — this file is imported by
+   both root layouts. The thumb is the hairline token, so it follows the theme.
+
+   It supersedes the `.scroll-host` rules in `base.css:121-129`, which are a
+   verbatim port and stay where they are: no element in `src/` carries that
+   class, so every real scroller (`.route__main` above 900px, `.route` below it,
+   `.route__rail`, the document, the dashboard's panes) was showing the
+   browser's default bar.
+
+   THE CHROMIUM TRAP. Chromium 121+ IGNORES every `::-webkit-scrollbar` rule on
+   an element that has `scrollbar-width` or `scrollbar-color` set, and its
+   `thin` is ~11px, not 3. Setting the standard properties unguarded would hand
+   Chrome the fat bar this block exists to remove. So the standard properties
+   live ONLY behind `@supports not selector(::-webkit-scrollbar)` — Firefox,
+   where `thin` is the thinnest bar there is and 3px is not on offer.
+
+   Square: `border-radius: 0`, because nothing in this design is rounded (see
+   `--radius-control`). No auto-hide and no scrollbar library; a static hairline
+   is the brief. */
+::-webkit-scrollbar {
+  width: 3px;
+  height: 3px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--rule-md);
+  border-radius: 0;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--rule-hi);
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--rule-md) transparent;
+  }
 }

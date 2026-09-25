@@ -25,7 +25,16 @@ type DesignWorkInsert = typeof designWorks.$inferInsert;
  * column to the schema means adding it here in the same commit — the array would otherwise
  * reach drizzle as an object and be written as `'[object Object]'`.
  */
-const JSON_FIELDS = ['teamEn', 'teamFa', 'factsEn', 'factsFa', 'galleryEn', 'galleryFa'] as const;
+const JSON_FIELDS = [
+  'teamEn',
+  'teamFa',
+  'factsEn',
+  'factsFa',
+  'galleryEn',
+  'galleryFa',
+  // The fact rows (prompt 21): one list for both locales — see `@/common/schemas/credit`.
+  'credits',
+] as const;
 
 /**
  * JSON-encode the list columns, leaving an absent key absent — an `undefined` in a PATCH

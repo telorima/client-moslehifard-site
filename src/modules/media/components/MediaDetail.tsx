@@ -4,7 +4,9 @@
  *
  * Ported from `legacy/js/ui/panel.js:293`. The excerpt is the centrepiece: the eyebrow
  * names the outlet, kind and year, the pull-quote carries the passage with its byline, and
- * the studio's own note on the piece sits beside the specification column.
+ * the studio's own note on the piece follows it. ~~The note sat beside the specification
+ * column.~~ Since prompt 19 the order is quote, note, head plates, facts, related project,
+ * band: pargar's "description, photographs, table".
  *
  * THE RELATED PROJECT IS A REAL LINK, and it is resolved before it is rendered. The route
  * looks the slug up and hands in the project or `null`; a record pointing at a project
@@ -40,15 +42,16 @@ import {
   DetailPlates,
   GalleryBand,
   HEAD_PLATE_COUNT,
-  SpecRow,
 } from '@/common/components/collection';
 import Image from 'next/image';
 import { Lat } from '@/common/components/layout';
 import { PLACEHOLDER_IMAGE_PATH, mediaUrl } from '@/common/constants/uploads';
+import { LightboxAside } from '@/common/components/lightbox';
 import type { Dictionary } from '@/common/i18n';
 import { localeHref } from '@/common/i18n/navigation';
 import type { Media } from '@/common/schemas/media';
 import type { Project } from '@/common/schemas/project';
+import { MediaFacts } from './MediaFacts';
 
 /**
  * `.relate__f` is `width: 8.5rem` in `panel.css:705`, dropping to 6rem below 860px. Two
@@ -70,6 +73,10 @@ export function MediaDetail({ entry, project, dictionary }: MediaDetailProps) {
   // Cover first, then the gallery this table gained in prompt 14 — one list, split by the
   // head's own capacity so nothing is shown twice. See `ProjectDetail`.
   const images = [...(entry.cover ? [entry.cover] : []), ...entry.gallery];
+  // Rendered twice: on the page, and in the viewer's sidebar (`LightboxAside`). The note
+  // is this entry's description.
+  const note = <p>{entry.context}</p>;
+  const facts = <MediaFacts entry={entry} dictionary={dictionary} />;
 
   return (
     <div className="route route--solo" id="main">
@@ -93,35 +100,25 @@ export function MediaDetail({ entry, project, dictionary }: MediaDetailProps) {
             )}
           </blockquote>
 
+          {/* THE NOTE, then three photographs, then the facts (prompt 19) — see
+              `ProjectDetail`. The eyebrow and the quote stay directly under the title. */}
+          <div className="detail__note">
+            <h2 className="sheet__h sheet__h--flush">{t('media.note')}</h2>
+            <div className="prose">{note}</div>
+          </div>
+
           <DetailPlates images={images} />
 
-          <div className="detail__cols">
-            <div className="spec">
-              <SpecRow label={t('spec.outlet')} value={<Lat auto>{entry.outlet}</Lat>} />
-              <SpecRow label={t('spec.year')} value={num(entry.year)} />
-              <SpecRow label={t('filter.kind')} value={term('kind', entry.type)} />
-              <SpecRow label={t('spec.author')} value={entry.author} />
-              {/* Both halves of a fact are translated — see `DesignDetail` for why this
-                  renders from the record rather than from a label list. */}
-              {entry.facts.map(fact => (
-                <SpecRow key={fact.k} label={fact.k} value={fact.v} />
-              ))}
-            </div>
+          {facts}
 
-            <div>
-              <h2 className="sheet__h sheet__h--flush">{t('media.note')}</h2>
-              <div className="prose">
-                <p>{entry.context}</p>
-              </div>
-
-              {project && (
-                <>
-                  <h2 className="sheet__h">{t('media.related')}</h2>
-                  <Link
-                    className="relate magnet"
-                    href={localeHref(locale, `/projects/${project.slug}`)}
-                  >
-                    {/*
+          {project && (
+            <div className="detail__related">
+              <h2 className="sheet__h">{t('media.related')}</h2>
+              <Link
+                className="relate magnet"
+                href={localeHref(locale, `/projects/${project.slug}`)}
+              >
+                {/*
                       THE PROJECT'S OWN PHOTOGRAPH, OR THE PLACEHOLDER. This was a drawing
                       seeded from the project's slug until prompt 14 — the same rule the
                       cards followed, applied to a second slot outside `DetailPlates` — and
@@ -133,46 +130,54 @@ export function MediaDetail({ entry, project, dictionary }: MediaDetailProps) {
                       the row looked like a broken image rather than like a project without
                       photographs. Both branches are the same element with the same `sizes`.
                     */}
-                    <span className="relate__f">
-                      {project.cover ? (
-                        <Image
-                          src={mediaUrl(project.cover.path)}
-                          alt={project.cover.alt}
-                          fill
-                          sizes={RELATE_SIZES}
-                          className="relate__photo"
-                        />
-                      ) : (
-                        <Image
-                          src={PLACEHOLDER_IMAGE_PATH}
-                          /*
+                <span className="relate__f">
+                  {project.cover ? (
+                    <Image
+                      src={mediaUrl(project.cover.path)}
+                      alt={project.cover.alt}
+                      fill
+                      sizes={RELATE_SIZES}
+                      className="relate__photo"
+                    />
+                  ) : (
+                    <Image
+                      src={PLACEHOLDER_IMAGE_PATH}
+                      /*
                             Decorative — and the link is already named by `.relate__t`
                             beside it, so this picture has nothing left to describe.
                           */
-                          alt=""
-                          fill
-                          sizes={RELATE_SIZES}
-                          className="relate__photo"
-                        />
-                      )}
-                    </span>
-                    <span className="relate__b">
-                      <span className="relate__t">{project.title}</span>
-                      <span className="relate__m">
-                        {`${term('type', project.types[0] ?? '')} — ${num(project.year)}`}
-                      </span>
-                    </span>
-                  </Link>
-                </>
-              )}
+                      alt=""
+                      fill
+                      sizes={RELATE_SIZES}
+                      className="relate__photo"
+                    />
+                  )}
+                </span>
+                <span className="relate__b">
+                  <span className="relate__t">{project.title}</span>
+                  <span className="relate__m">
+                    {`${term('type', project.types[0] ?? '')} — ${num(project.year)}`}
+                  </span>
+                </span>
+              </Link>
             </div>
-          </div>
+          )}
 
           <GalleryBand
             images={images.slice(HEAD_PLATE_COUNT)}
             heading={t('ui.photographs')}
             moreLabel={t('ui.morePhotos')}
           />
+
+          {/* Renders nothing here; see `ProjectDetail`. */}
+          <LightboxAside
+            title={entry.title}
+            facts={facts}
+            moreLabel={t('ui.more')}
+            lessLabel={t('ui.less')}
+          >
+            {note}
+          </LightboxAside>
         </article>
       </div>
     </div>

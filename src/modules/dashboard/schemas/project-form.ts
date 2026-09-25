@@ -66,6 +66,12 @@ import {
   toNullablePath,
 } from './image';
 import { requiredText } from './shared';
+import {
+  creditsFormField,
+  creditsSubmissionField,
+  toCreditColumns,
+  toCreditFormItems,
+} from './credit-form';
 
 /* ────────────────────────────────────────────────────────────────────────────────
    The year field
@@ -153,6 +159,9 @@ export const projectFormSchema = z
     coverAltEn: z.string(),
     coverAltFa: z.string(),
     gallery: galleryField,
+
+    /** The fact rows (prompt 21): a label from `fact_labels` and a value in each language. */
+    credits: creditsFormField,
   })
   .superRefine(requireAltWithImage);
 
@@ -185,6 +194,7 @@ export const PROJECT_FORM_FIELDS = [
   'coverAltEn',
   'coverAltFa',
   'gallery',
+  'credits',
 ] as const satisfies ReadonlyArray<keyof ProjectFormValues>;
 
 /**
@@ -221,6 +231,7 @@ export const EMPTY_PROJECT_FORM: ProjectFormValues = {
   coverAltEn: '',
   coverAltFa: '',
   gallery: [],
+  credits: [],
 };
 
 /**
@@ -261,6 +272,7 @@ export function toProjectFormValues(row: ProjectRow): ProjectFormValues {
     coverAltEn: row.coverAltEn,
     coverAltFa: row.coverAltFa,
     gallery: toGalleryFormItems(row.galleryEn, row.galleryFa),
+    credits: toCreditFormItems(row.credits),
   };
 }
 
@@ -303,6 +315,13 @@ export const projectSubmissionSchema = z
     coverAltEn: z.string(),
     coverAltFa: z.string(),
     gallery: galleryField,
+
+    /**
+     * The fact rows (prompt 21). The bulk importer posts them here too, so a sheet's "Lead
+     * Architect" line passes the same rule a hand-entered row does. Each `labelId` is checked
+     * against `fact_labels` by the action after this parse.
+     */
+    credits: creditsSubmissionField,
   })
   .superRefine(requireAltWithImage);
 
@@ -354,6 +373,7 @@ export function toProjectColumns(input: ProjectSubmission): Omit<ProjectCreate, 
     coverAltEn: toNullableAlt(input.coverAltEn),
     coverAltFa: toNullableAlt(input.coverAltFa),
     ...toGalleryColumns(input.gallery),
+    credits: toCreditColumns(input.credits),
   };
 }
 

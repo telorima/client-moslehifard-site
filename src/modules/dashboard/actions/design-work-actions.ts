@@ -19,6 +19,7 @@ import {
 } from '@/common/services/design-work-service';
 import { readSession } from '@/common/services/session';
 import { checkTaxonomy } from '../lib/taxonomy-guard';
+import { checkFactLabels } from '../lib/fact-label-guard';
 import { designWorkSubmissionSchema, toDesignWorkColumns } from '../schemas/design-work-form';
 import { reorderSubmissionSchema } from '../schemas/reorder';
 
@@ -57,6 +58,10 @@ export async function createDesignWorkAction(
   ]);
   if (invalid) return invalid;
 
+  // Every fact row names a real label (prompt 21) — a table lookup, like the taxonomy's.
+  const unknownLabel = await checkFactLabels(parsed.data.credits);
+  if (unknownLabel) return unknownLabel;
+
   const result = await toActionResult(() => createDesignWork(toDesignWorkColumns(parsed.data)));
   if (result.ok) purgeDesignWork(result.data.slug);
 
@@ -87,6 +92,10 @@ export async function updateDesignWorkAction(
     { field: 'status', axis: 'status', values: [parsed.data.status] },
   ]);
   if (invalid) return invalid;
+
+  // Every fact row names a real label (prompt 21) — a table lookup, like the taxonomy's.
+  const unknownLabel = await checkFactLabels(parsed.data.credits);
+  if (unknownLabel) return unknownLabel;
 
   const result = await toActionResult(async () => {
     const before = await getDesignWorkRowById(id);

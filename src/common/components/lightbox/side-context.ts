@@ -1,0 +1,52 @@
+// src/common/components/lightbox/side-context.ts
+/**
+ * What the viewer's sidebar (prompt 19) and its header row (prompt 22) read from their
+ * `LightboxGroup`.
+ *
+ * Its own file for one reason: `LightboxGroup` renders `LightboxSide` (through
+ * `render.controls`), and `LightboxSide` reads this context. Declaring it in either of the
+ * two would make them import each other.
+ *
+ * The sidebar is rendered by the library INSIDE its portal, so it cannot take props from
+ * the group directly; `render.controls` is a module constant (the option objects must be
+ * the same objects on every render of the layout, AGENTS.md 16.2), and whatever changes
+ * reaches the sidebar through this context instead.
+ */
+import { createContext, type ReactNode } from 'react';
+import type { SlideImage } from 'yet-another-react-lightbox';
+
+/** The sidebar content one detail page registers. See `LightboxAside`. */
+export interface AsideEntry {
+  /** The record's title: the sidebar's heading and its region's accessible name. */
+  title: string;
+  /** Server-rendered markup: the heading, the facts and the description. */
+  content: ReactNode;
+}
+
+/** What the sidebar shows: the record's details, or a grid of every photograph. */
+export type SideView = 'details' | 'grid';
+
+/** The rail's two buttons, and the "3 of 12" of the grid cells and the header, translated by the layout. */
+export interface SideLabels {
+  details: string;
+  allPhotos: string;
+  /** The word between two numbers — the counter's own separator. */
+  of: string;
+}
+
+export interface LightboxSideValue {
+  /** The registered sidebar, or `null` when the page registered none. */
+  aside: AsideEntry | null;
+  view: SideView;
+  setView: (view: SideView) => void;
+  /** The open set, as the carousel holds it, and the slide it is showing. */
+  slides: readonly SlideImage[];
+  index: number;
+  /** Move the carousel to `index`. */
+  show: (index: number) => void;
+  labels: SideLabels;
+  /** The page's locale: `fa` puts Persian digits in the header's counter. */
+  locale?: string;
+}
+
+export const LightboxSideContext = createContext<LightboxSideValue | null>(null);

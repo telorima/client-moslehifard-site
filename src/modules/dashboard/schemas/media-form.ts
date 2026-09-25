@@ -30,6 +30,12 @@ import {
   toNullableAlt,
   toNullablePath,
 } from './image';
+import {
+  creditsFormField,
+  creditsSubmissionField,
+  toCreditColumns,
+  toCreditFormItems,
+} from './credit-form';
 
 /**
  * ─── THE TAXONOMY FIELDS ARE NOT ENUMS ANY MORE (prompt 9) ────────────────────────
@@ -90,6 +96,9 @@ export const mediaFormSchema = z
     coverAltEn: z.string(),
     coverAltFa: z.string(),
     gallery: galleryField,
+
+    /** The fact rows (prompt 21) — see `./credit-form`. */
+    credits: creditsFormField,
   })
   .superRefine((values, ctx) => {
     requireAltWithImage(values, ctx);
@@ -121,6 +130,7 @@ export const MEDIA_FORM_FIELDS = [
   'coverAltEn',
   'coverAltFa',
   'gallery',
+  'credits',
 ] as const satisfies ReadonlyArray<keyof MediaFormValues>;
 
 export const EMPTY_MEDIA_FORM: MediaFormValues = {
@@ -147,6 +157,7 @@ export const EMPTY_MEDIA_FORM: MediaFormValues = {
   coverAltEn: '',
   coverAltFa: '',
   gallery: [],
+  credits: [],
 };
 
 export function toMediaFormValues(row: MediaRow): MediaFormValues {
@@ -175,6 +186,7 @@ export function toMediaFormValues(row: MediaRow): MediaFormValues {
     coverAltEn: row.coverAltEn,
     coverAltFa: row.coverAltFa,
     gallery: toGalleryFormItems(row.galleryEn, row.galleryFa),
+    credits: toCreditFormItems(row.credits),
   };
 }
 
@@ -210,6 +222,9 @@ export const mediaSubmissionSchema = z
     coverAltEn: z.string(),
     coverAltFa: z.string(),
     gallery: galleryField,
+
+    /** The fact rows (prompt 21). Label ids are checked by the action after the parse. */
+    credits: creditsSubmissionField,
   })
   .superRefine((values, ctx) => {
     requireAltWithImage(values, ctx);
@@ -246,6 +261,7 @@ export function toMediaColumns(input: MediaSubmission): Omit<MediaCreate, 'sortO
     coverAltEn: toNullableAlt(input.coverAltEn),
     coverAltFa: toNullableAlt(input.coverAltFa),
     ...toGalleryColumns(input.gallery),
+    credits: toCreditColumns(input.credits),
   };
 }
 

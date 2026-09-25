@@ -16,9 +16,17 @@
  * `careers` is stored even though it was not named in the table sketch this file was built
  * from: it exists in both `CONTACT` and `CONTACT_FA`, and dropping it would lose a
  * paragraph of live Persian copy.
+ *
+ * ─── PROMPT 23: THE PAGE READS LISTS ───────────────────────────────────────────────
+ * The owner has two studios and two numbers, so the page reads `addresses_en` /
+ * `addresses_fa` (`{ label, text }[]`, per-locale) and `phones` (`{ display, href }[]`, one
+ * list) instead of the single `address_*` and `phone` / `phone_href`, which stay in the
+ * table and in the row type, unread by any page. A social gained a `url`. Every one of
+ * these is tolerated ABSENT on read — the ban at the foot of AGENTS.md — and pinned per
+ * column in `__tests__/contact.test.ts`.
  */
 import { z } from 'zod';
-import { jsonArray, looseString } from './helpers';
+import { jsonArray, jsonArrayOfValid, looseString } from './helpers';
 import { pickLocale, type Locale } from './locale';
 import {
   galleryColumn,
@@ -34,9 +42,36 @@ export const CONTACT_ID = 1;
 export const socialSchema = z.object({
   name: looseString,
   handle: looseString,
+  /**
+   * The profile link (prompt 23). ABSENT from every item stored before it, so `undefined`
+   * is normalized to `''` BEFORE validation — `embeddedImageAlt`'s pattern in `./image`.
+   * Without it every stored social fails its parse, `jsonArray` drops the list, and the
+   * Instagram line leaves `/contact` with the gate green.
+   */
+  url: z.preprocess(value => value ?? '', looseString),
 });
 
 export type Social = z.infer<typeof socialSchema>;
+
+/** One studio address — "آتلیه معماری" / "تهران، تجریش". `label` may be empty. */
+export const addressSchema = z.object({
+  label: z.preprocess(value => value ?? '', looseString),
+  text: z.string().min(1),
+});
+
+export type Address = z.infer<typeof addressSchema>;
+
+/**
+ * One telephone number: `display` as written (Latin digits; `num()` shapes them on `/fa`),
+ * `href` the `tel:` target. An item whose target is not dialable is dropped on read — a
+ * `tel:` link that dials nothing is worse than no line.
+ */
+export const phoneSchema = z.object({
+  display: z.string().min(1),
+  href: z.string().regex(/^\+?\d+$/),
+});
+
+export type Phone = z.infer<typeof phoneSchema>;
 
 /* ── READ ─────────────────────────────────────────────────────────────────────── */
 
@@ -69,6 +104,10 @@ export const contactRowSchema = z.object({
   careersFa: looseString,
   socialsEn: jsonArray(socialSchema),
   socialsFa: jsonArray(socialSchema),
+  /** Prompt 23 — NULL on the existing row, and per item tolerant. See `jsonArrayOfValid`. */
+  addressesEn: jsonArrayOfValid(addressSchema),
+  addressesFa: jsonArrayOfValid(addressSchema),
+  phones: jsonArrayOfValid(phoneSchema),
 
   /**
    * PICTURES (prompt 14), which this table had none of.
@@ -109,6 +148,8 @@ export function toLocaleContact(row: ContactRow, locale: Locale) {
     hours: pickLocale(locale, row.hoursEn, row.hoursFa),
     careers: pickLocale(locale, row.careersEn, row.careersFa),
     socials: pickLocale(locale, row.socialsEn, row.socialsFa),
+    addresses: pickLocale(locale, row.addressesEn, row.addressesFa),
+    phones: row.phones,
     cover: toLocaleImage(locale, row.coverImage, row.coverAltEn, row.coverAltFa),
     gallery: toLocaleGallery(locale, row.galleryEn, row.galleryFa),
   };
@@ -121,6 +162,19 @@ export type Contact = ReturnType<typeof toLocaleContact>;
 const socialWriteSchema = z.strictObject({
   name: z.string().min(1),
   handle: z.string().min(1),
+  /** `''` for a social with no link; otherwise a full http(s) URL. */
+  url: z.union([z.literal(''), z.url({ protocol: /^https?$/ })]),
+});
+
+const addressWriteSchema = z.strictObject({
+  label: z.string(),
+  text: z.string().min(1),
+});
+
+const phoneWriteSchema = z.strictObject({
+  display: z.string().min(1),
+  /** Digits and a leading `+` only — it is a `tel:` target, not a display string. */
+  href: z.string().regex(/^\+?\d+$/, 'digits only, optionally leading +'),
 });
 
 export const contactUpdateSchema = z
@@ -153,6 +207,9 @@ export const contactUpdateSchema = z
     careersFa: z.string(),
     socialsEn: z.array(socialWriteSchema),
     socialsFa: z.array(socialWriteSchema),
+    addressesEn: z.array(addressWriteSchema),
+    addressesFa: z.array(addressWriteSchema),
+    phones: z.array(phoneWriteSchema),
 
     /** The same five columns every other content table carries — see `projectCreateSchema`. */
     coverImage: imagePathWrite,

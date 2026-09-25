@@ -13,24 +13,99 @@
  * Same resolved decision as `studio-form.ts`, for the same reason: `/contact` is read as
  * one page, and a partial save could show the new address beside numbers that were never
  * meant to be seen together.
+ *
+ * ─── PROMPT 23: LISTS, AND NO PICTURES ────────────────────────────────────────────
+ * The single Address pair and the Phone / tel-target inputs are REPLACED by three lists —
+ * addresses in each language (`{ label, text }`) and one list of phones (`{ display, href }`)
+ * — because the owner has two studios and two numbers. Socials gained a URL, and render as
+ * links on `/contact` when they have one.
+ *
+ * The cover and the gallery fields are GONE (decision iii): `/contact` shows no picture any
+ * more. Their COLUMNS are untouched — this schema simply no longer carries those keys, and
+ * `toContactColumns` no longer writes them, so a save leaves the stored images exactly as
+ * they were and the fields can come back with no migration. The same holds for the old
+ * `address_*`, `phone` and `phone_href` columns.
  */
 import { z } from 'zod';
 import type { ContactRow, ContactUpdate } from '@/common/schemas/contact';
-import {
-  galleryField,
-  imagePathField,
-  requireAltWithImage,
-  requireTranslatedList,
-  toGalleryColumns,
-  toGalleryFormItems,
-  toNullableAlt,
-  toNullablePath,
-} from './image';
+import { requireTranslatedList } from './image';
 
 const PHONE_HREF_PATTERN = /^\+?\d+$/;
 const DECIMAL_PATTERN = /^-?\d+(\.\d+)?$/;
+/** Persian and Arabic-Indic digits. The database stores Latin digits; `num()` shapes them. */
+const NON_LATIN_DIGIT = /[۰-۹٠-٩]/;
 
-const socialFormSchema = z.object({ name: z.string(), handle: z.string() });
+const socialFormSchema = z.object({ name: z.string(), handle: z.string(), url: z.string() });
+const addressFormSchema = z.object({ label: z.string(), text: z.string() });
+const phoneFormSchema = z.object({ display: z.string(), href: z.string() });
+
+type SocialValue = z.infer<typeof socialFormSchema>;
+type AddressValue = z.infer<typeof addressFormSchema>;
+type PhoneValue = z.infer<typeof phoneFormSchema>;
+
+/** A link on the public page: `''`, or a full http(s) URL — never `javascript:`. */
+const isSocialUrl = (value: string) =>
+  value === '' || z.url({ protocol: /^https?$/ }).safeParse(value).success;
+
+/**
+ * THE LIST RULES, shared by the form and the submission schema so the two cannot disagree.
+ *
+ * Each issue lands on the LIST's own path (`['phones']`), not on a row's column: a list's
+ * `FormMessage` shows only a message at its own path, so an issue at `['phones', 1, 'href']`
+ * would disable the save button with nothing on screen saying why. The sentence says which
+ * rule failed; the row is the one the editor just typed into.
+ */
+function requireContactLists(
+  values: {
+    socialsEn: readonly SocialValue[];
+    socialsFa: readonly SocialValue[];
+    addressesEn: readonly AddressValue[];
+    addressesFa: readonly AddressValue[];
+    phones: readonly PhoneValue[];
+  },
+  ctx: z.RefinementCtx,
+): void {
+  for (const path of ['addressesEn', 'addressesFa'] as const) {
+    if (values[path].some(address => address.text.trim() === '')) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [path],
+        message: 'Every address needs its text. Fill it in or remove the empty row.',
+      });
+    }
+  }
+
+  if (
+    values.phones.some(phone => phone.display.trim() === '' || !PHONE_HREF_PATTERN.test(phone.href))
+  ) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['phones'],
+      message:
+        'Every phone needs a number to show and a number to dial, the second in digits only, optionally with a leading +.',
+    });
+  } else if (values.phones.some(phone => NON_LATIN_DIGIT.test(phone.display))) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['phones'],
+      message:
+        'Type the number in Latin digits (0–9). The Persian page shows it in Persian digits.',
+    });
+  }
+
+  for (const path of ['socialsEn', 'socialsFa'] as const) {
+    if (values[path].some(social => !isSocialUrl(social.url))) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [path],
+        message: 'A link must be a full address starting with https://, or left empty.',
+      });
+    }
+  }
+
+  requireTranslatedList(values.socialsEn, values.socialsFa, ctx, 'socialsFa', 'socials');
+  requireTranslatedList(values.addressesEn, values.addressesFa, ctx, 'addressesFa', 'addresses');
+}
 
 /* ────────────────────────────────────────────────────────────────────────────────
    The form schema — carries copy
@@ -39,8 +114,6 @@ const socialFormSchema = z.object({ name: z.string(), handle: z.string() });
 export const contactFormSchema = z
   .object({
     postcode: z.string(),
-    phone: z.string(),
-    phoneHref: z.string().regex(PHONE_HREF_PATTERN, 'Digits only, optionally a leading +.'),
     email: z.email('Enter a valid email address.'),
     // Optional: the contact page hides a blank press line and a blank "Find us" block.
     press: z.union([z.literal(''), z.email('Enter a valid email address.')]),
@@ -53,8 +126,6 @@ export const contactFormSchema = z
       z.string().regex(DECIMAL_PATTERN, 'Enter a decimal, e.g. 51.4383.'),
     ]),
 
-    addressEn: z.string(),
-    addressFa: z.string(),
     districtEn: z.string(),
     districtFa: z.string(),
     cityEn: z.string(),
@@ -69,34 +140,21 @@ export const contactFormSchema = z
     socialsEn: z.array(socialFormSchema),
     socialsFa: z.array(socialFormSchema),
 
-    /**
-     * PICTURES (prompt 14). The cover fills the hero band at the top of `/contact` and the
-     * first gallery image fills the site-plan slot beside the address — two boxes that held
-     * drawings seeded from constants until this prompt, and therefore said nothing about
-     * this studio in particular.
-     */
-    coverImage: imagePathField,
-    coverAltEn: z.string(),
-    coverAltFa: z.string(),
-    gallery: galleryField,
+    /** The lists `/contact` renders (prompt 23) — see the header. */
+    addressesEn: z.array(addressFormSchema),
+    addressesFa: z.array(addressFormSchema),
+    phones: z.array(phoneFormSchema),
   })
-  .superRefine((values, ctx) => {
-    requireAltWithImage(values, ctx);
-    requireTranslatedList(values.socialsEn, values.socialsFa, ctx, 'socialsFa', 'socials');
-  });
+  .superRefine(requireContactLists);
 
 export type ContactFormValues = z.infer<typeof contactFormSchema>;
 
 export const CONTACT_FORM_FIELDS = [
   'postcode',
-  'phone',
-  'phoneHref',
   'email',
   'press',
   'lat',
   'lng',
-  'addressEn',
-  'addressFa',
   'districtEn',
   'districtFa',
   'cityEn',
@@ -109,23 +167,18 @@ export const CONTACT_FORM_FIELDS = [
   'careersFa',
   'socialsEn',
   'socialsFa',
-  'coverImage',
-  'coverAltEn',
-  'coverAltFa',
-  'gallery',
+  'addressesEn',
+  'addressesFa',
+  'phones',
 ] as const satisfies ReadonlyArray<keyof ContactFormValues>;
 
 export function toContactFormValues(row: ContactRow): ContactFormValues {
   return {
     postcode: row.postcode,
-    phone: row.phone,
-    phoneHref: row.phoneHref,
     email: row.email,
     press: row.press,
     lat: row.lat,
     lng: row.lng,
-    addressEn: row.addressEn,
-    addressFa: row.addressFa,
     districtEn: row.districtEn,
     districtFa: row.districtFa,
     cityEn: row.cityEn,
@@ -138,11 +191,9 @@ export function toContactFormValues(row: ContactRow): ContactFormValues {
     careersFa: row.careersFa,
     socialsEn: row.socialsEn,
     socialsFa: row.socialsFa,
-    // `?? ''` — nullable columns, and a controlled input handed `null` mounts uncontrolled.
-    coverImage: row.coverImage ?? '',
-    coverAltEn: row.coverAltEn,
-    coverAltFa: row.coverAltFa,
-    gallery: toGalleryFormItems(row.galleryEn, row.galleryFa),
+    addressesEn: row.addressesEn,
+    addressesFa: row.addressesFa,
+    phones: row.phones,
   };
 }
 
@@ -153,15 +204,17 @@ export function toContactFormValues(row: ContactRow): ContactFormValues {
 export const contactSubmissionSchema = z
   .strictObject({
     postcode: z.string(),
-    phone: z.string(),
-    phoneHref: z.string().regex(PHONE_HREF_PATTERN),
     email: z.email(),
-    press: z.email(),
-    lat: z.string().regex(DECIMAL_PATTERN),
-    lng: z.string().regex(DECIMAL_PATTERN),
+    /**
+     * `''` ACCEPTED, as the form schema above and `contactUpdateSchema` accept it. Until
+     * prompt 23 this side refused an empty press inbox and empty coordinates while the form
+     * let them through, so a record with none — the studio's own card gives none — could not
+     * be saved at all: the server answered 422 on three fields the page no longer shows.
+     */
+    press: z.union([z.literal(''), z.email()]),
+    lat: z.union([z.literal(''), z.string().regex(DECIMAL_PATTERN)]),
+    lng: z.union([z.literal(''), z.string().regex(DECIMAL_PATTERN)]),
 
-    addressEn: z.string(),
-    addressFa: z.string(),
     districtEn: z.string(),
     districtFa: z.string(),
     cityEn: z.string(),
@@ -173,19 +226,13 @@ export const contactSubmissionSchema = z
     careersEn: z.string(),
     careersFa: z.string(),
 
-    socialsEn: z.array(socialFormSchema),
-    socialsFa: z.array(socialFormSchema),
-
-    /** Same three plus the list — see the form schema. */
-    coverImage: imagePathField,
-    coverAltEn: z.string(),
-    coverAltFa: z.string(),
-    gallery: galleryField,
+    socialsEn: z.array(socialFormSchema.strict()),
+    socialsFa: z.array(socialFormSchema.strict()),
+    addressesEn: z.array(addressFormSchema.strict()),
+    addressesFa: z.array(addressFormSchema.strict()),
+    phones: z.array(phoneFormSchema.strict()),
   })
-  .superRefine((values, ctx) => {
-    requireAltWithImage(values, ctx);
-    requireTranslatedList(values.socialsEn, values.socialsFa, ctx, 'socialsFa', 'socials');
-  });
+  .superRefine(requireContactLists);
 
 export type ContactSubmission = z.output<typeof contactSubmissionSchema>;
 
@@ -194,14 +241,10 @@ export type ContactSubmission = z.output<typeof contactSubmissionSchema>;
 export function toContactColumns(input: ContactSubmission): ContactUpdate {
   return {
     postcode: input.postcode,
-    phone: input.phone,
-    phoneHref: input.phoneHref,
     email: input.email,
     press: input.press,
     lat: input.lat,
     lng: input.lng,
-    addressEn: input.addressEn,
-    addressFa: input.addressFa,
     districtEn: input.districtEn,
     districtFa: input.districtFa,
     cityEn: input.cityEn,
@@ -214,12 +257,11 @@ export function toContactColumns(input: ContactSubmission): ContactUpdate {
     careersFa: input.careersFa,
     socialsEn: input.socialsEn,
     socialsFa: input.socialsFa,
-
-    /** ALT TEXT IS NOT FALLEN BACK — see `./image`'s header. */
-    coverImage: toNullablePath(input.coverImage),
-    coverAltEn: toNullableAlt(input.coverAltEn),
-    coverAltFa: toNullableAlt(input.coverAltFa),
-    ...toGalleryColumns(input.gallery),
+    addressesEn: input.addressesEn,
+    addressesFa: input.addressesFa,
+    phones: input.phones,
+    // No `coverImage`, `coverAlt*`, `gallery*`, `address*`, `phone` or `phoneHref`: the
+    // update is partial, so their columns keep what they hold (see the header).
   };
 }
 
@@ -228,7 +270,6 @@ export function toContactColumns(input: ContactSubmission): ContactUpdate {
    ──────────────────────────────────────────────────────────────────────────────── */
 
 export const CONTACT_LOCALE_FIELDS = [
-  { label: 'Address', en: 'addressEn', fa: 'addressFa', multiline: true, rows: 2 },
   { label: 'District', en: 'districtEn', fa: 'districtFa', multiline: false },
   { label: 'City', en: 'cityEn', fa: 'cityFa', multiline: false },
   { label: 'Country', en: 'countryEn', fa: 'countryFa', multiline: false },

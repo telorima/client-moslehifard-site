@@ -1,0 +1,92 @@
+// src/common/components/lightbox/LightboxSide.tsx
+'use client';
+/**
+ * The viewer's sidebar at ≥1280px: an icon rail at the far inline start, and beside it
+ * either the record's title, facts and description or a grid of every photograph, with the
+ * photograph contained in the rest (prompt 19, pargar's detail layout).
+ *
+ * ═══ WHERE IT RENDERS ═════════════════════════════════════════════════════════════
+ * Through the library's `render.controls`, which renders arbitrary children inside its
+ * portal, in the carousel's container. So it is inside the dialog: in its focus handling,
+ * its Escape, its fade, and it closes with it. The carousel is narrowed by
+ * `padding-inline-start` on `.yarl__container` (`route.css`); the library measures its
+ * container's content box, so every slide is contained in what is left, exactly as
+ * pargar's stage is. Below 80rem this is `display: none` and the padding is 0: a CSS media
+ * query, not `matchMedia`, so there is no hydration mismatch and nothing flashes on open.
+ *
+ * ═══ THE RAIL ═════════════════════════════════════════════════════════════════════
+ * Pargar's `.controler-icons-holder`, less its share icon (the owner does not want one):
+ * Details, then All photographs, each an icon button with `aria-pressed`, a label from the
+ * catalogs and `aria-controls` on the panel it swaps. The view is held by the group and is
+ * back on Details every time the viewer opens.
+ *
+ * ═══ WHAT IT MUST NOT PASS TO THE CAROUSEL ═════════════════════════════════════════
+ * The container listens for pointer, wheel and key events (its "sensors") to swipe, zoom
+ * and navigate. Two of those must not fire from the sidebar:
+ *  - POINTER DOWN is stopped here (a React handler, like the sensors), or selecting a line
+ *    of the description would drag the carousel to the next photograph.
+ *  - WHEEL is stopped NATIVELY, on this element. With `scrollToZoom` the container's own
+ *    native listener calls `preventDefault()` on every vertical wheel, so the sidebar could
+ *    never scroll; and the Zoom plugin would zoom the photograph under a wheel over the
+ *    text. A native listener here runs first and ends the event's trip at the sidebar.
+ * KEYS ARE NOT STOPPED: Escape closes and the arrow keys step through the set from inside
+ * the sidebar too, as they do from the toolbar.
+ */
+import { use, useCallback, useId, type PointerEvent } from 'react';
+import { DetailsIcon, GridIcon } from '@/common/icons/outline';
+import { LightboxGrid } from './LightboxGrid';
+import { LightboxSideContext } from './side-context';
+
+function stopPropagation(event: Event | PointerEvent) {
+  event.stopPropagation();
+}
+
+export function LightboxSide() {
+  const side = use(LightboxSideContext);
+  const panel = useId();
+
+  const holdWheel = useCallback((node: HTMLDivElement | null) => {
+    if (!node) return;
+    node.addEventListener('wheel', stopPropagation, { passive: true });
+    return () => node.removeEventListener('wheel', stopPropagation);
+  }, []);
+
+  if (!side?.aside) return null;
+  const { aside, view, setView, labels } = side;
+
+  return (
+    <div ref={holdWheel} className="lbx-side" onPointerDown={stopPropagation}>
+      <div className="lbx-rail">
+        <button
+          type="button"
+          className="lbx-rail__btn"
+          aria-label={labels.details}
+          aria-pressed={view === 'details'}
+          aria-controls={panel}
+          onClick={() => setView('details')}
+        >
+          <DetailsIcon />
+        </button>
+        <button
+          type="button"
+          className="lbx-rail__btn"
+          aria-label={labels.allPhotos}
+          aria-pressed={view === 'grid'}
+          aria-controls={panel}
+          onClick={() => setView('grid')}
+        >
+          <GridIcon />
+        </button>
+      </div>
+      {/* Keyed on the view, so the panel's scroll starts at the top in each. */}
+      <section
+        key={view}
+        id={panel}
+        className="lbx-aside"
+        aria-label={view === 'grid' ? labels.allPhotos : aside.title}
+      >
+        {view === 'grid' ? <LightboxGrid /> : aside.content}
+      </section>
+    </div>
+  );
+}

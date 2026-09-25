@@ -32,6 +32,7 @@ const getProjectRowById = vi.fn();
 
 const readSession = vi.fn();
 const unknownTermErrors = vi.fn();
+const unknownFactLabelErrors = vi.fn();
 
 vi.mock('next/cache', () => ({
   updateTag: (...args: unknown[]) => updateTag(...args),
@@ -57,6 +58,11 @@ vi.mock('@/common/services/session', () => ({
  */
 vi.mock('@/common/services/taxonomy-service', () => ({
   unknownTermErrors: (...args: unknown[]) => unknownTermErrors(...args),
+}));
+
+/** The fact-label lookup (prompt 21), mocked for the same reason: it reads a table. */
+vi.mock('@/common/services/fact-label-service', () => ({
+  unknownFactLabelErrors: (...args: unknown[]) => unknownFactLabelErrors(...args),
 }));
 
 const { createProjectAction, deleteProjectAction, moveProjectAction, updateProjectAction } =
@@ -86,6 +92,7 @@ const VALID = {
   coverAltEn: '',
   coverAltFa: '',
   gallery: [],
+  credits: [],
 };
 
 const row = (overrides: Partial<ProjectRow> = {}): ProjectRow =>
@@ -123,6 +130,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   // Every value is a declared term unless a test says otherwise.
   unknownTermErrors.mockResolvedValue({});
+  unknownFactLabelErrors.mockResolvedValue({});
   signedIn();
   createProject.mockResolvedValue(row());
   updateProject.mockResolvedValue(row());
@@ -279,6 +287,53 @@ describe('validation', () => {
 /* ══════════════════════════════════════════════════════════════════════════════════ *
  *  The write path, and the tags                                                       *
  * ══════════════════════════════════════════════════════════════════════════════════ */
+
+describe('the fact rows (prompt 21)', () => {
+  const ROW = { labelId: 1, valueEn: 'Mansoureh Moslehi', valueFa: 'منصوره مصلحی' };
+
+  it('refuses a label id that names no fact label: 422 on `credits`, and writes nothing', async () => {
+    // The schema proves the id is a positive integer; only the table can say it is a label.
+    unknownFactLabelErrors.mockResolvedValue({
+      credits: [
+        'Fact label #99 does not exist. Add it under Fact labels first, or remove the row.',
+      ],
+    });
+
+    const result = await createProjectAction({ ...VALID, credits: [{ ...ROW, labelId: 99 }] });
+
+    if (result.ok) throw new Error('unreachable');
+    expect(result.status).toBe(422);
+    expect(result.body).toHaveProperty('credits');
+    expect(unknownFactLabelErrors).toHaveBeenCalledWith([{ ...ROW, labelId: 99 }]);
+    expect(createProject).not.toHaveBeenCalled();
+    expect(updateTag).not.toHaveBeenCalled();
+  });
+
+  it('refuses a row with a value in one language only — required means required', async () => {
+    for (const credits of [[{ ...ROW, valueFa: '' }], [{ ...ROW, valueEn: '   ' }]]) {
+      const result = await updateProjectAction(7, { ...VALID, credits });
+
+      if (result.ok) throw new Error('unreachable');
+      expect(result.status).toBe(422);
+      expect(result.body).toHaveProperty('credits');
+    }
+    expect(updateProject).not.toHaveBeenCalled();
+  });
+
+  it('refuses a row carrying a key the schema does not know', async () => {
+    const result = await createProjectAction({ ...VALID, credits: [{ ...ROW, label: 'Lead' }] });
+
+    expect(result.ok).toBe(false);
+    expect(createProject).not.toHaveBeenCalled();
+  });
+
+  it('writes a valid row through to the service, one list for both languages', async () => {
+    const result = await createProjectAction({ ...VALID, credits: [ROW] });
+
+    expect(result.ok).toBe(true);
+    expect(createProject).toHaveBeenCalledWith(expect.objectContaining({ credits: [ROW] }));
+  });
+});
 
 describe('updateProjectAction', () => {
   it('writes the row and purges BOTH the collection and the instance tag', async () => {

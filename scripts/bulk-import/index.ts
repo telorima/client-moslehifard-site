@@ -30,13 +30,14 @@ import type { RecordPlan, UploadedRef } from './kinds/kind';
 import { parseSpec } from './spec';
 import { ImportState } from './state';
 import { SEEDED_TERMS } from './taxonomy';
+import { SEEDED_FACT_LABELS, type FactLabel } from './credits';
 import { naturalCompare } from './text';
 
 /**
  * Printed first on every run, so it is obvious which copy of the script is running. Bump it
  * whenever the script changes: a stale copy on another computer is otherwise invisible.
  */
-const VERSION = '2026-09-18.3';
+const VERSION = '2026-09-24.1';
 
 /** Mirrors `MAX_UPLOAD_BYTES` in `src/common/constants/uploads.ts`. */
 const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
@@ -52,7 +53,7 @@ Usage: npm run import:projects -- <ROOT> [options]
   --only <folder>           Import only this folder (repeatable).
   --dry-run                 Parse and preview only: nothing is uploaded or created.
   --concurrency <n>         Parallel image uploads per project. Default: 3
-  --no-credits              Do not append the sheet's credits to the description.
+  --no-credits              Import no fact rows: ignore the sheet's credit lines (Lead Architect, …).
   --default-type <t>        Used when a sheet has no type.   (e.g. Residential)
   --default-status <s>      Used when a sheet has no status. (e.g. Completed)
   --default-scale <s>       Used when a sheet has no scale.  (e.g. Medium)
@@ -128,6 +129,7 @@ async function main(): Promise<number> {
   /* ── Connect ─────────────────────────────────────────────────────────────────── */
   const client = new ApiClient(baseUrl);
   let terms: readonly TaxonomyTerm[] = SEEDED_TERMS;
+  let factLabels: readonly FactLabel[] = SEEDED_FACT_LABELS;
   let existing = new Set<string>();
   let online = false;
 
@@ -137,6 +139,7 @@ async function main(): Promise<number> {
     if (!password) throw new Error('No password: pass --password or set BULK_IMPORT_PASSWORD.');
     await client.login(password);
     terms = await client.listTaxonomy(kind.taxonomySubject);
+    factLabels = await client.listFactLabels();
     existing = await kind.existingSlugs(client);
     online = true;
     console.log(`Signed in. ${existing.size} ${kind.name} already on the server.\n`);
@@ -148,7 +151,9 @@ async function main(): Promise<number> {
       }
       return 1;
     }
-    console.warn(`Offline preview (${message(error)}); resolving against the seeded taxonomy.\n`);
+    console.warn(
+      `Offline preview (${message(error)}); resolving against the seeded taxonomy and fact labels.\n`,
+    );
   }
 
   /* ── Phase 1: plan every folder ──────────────────────────────────────────────── */
@@ -186,6 +191,7 @@ async function main(): Promise<number> {
         sheet,
         images: scanned.images,
         terms,
+        factLabels,
         options: {
           includeCredits: !values['no-credits'],
           defaults: {

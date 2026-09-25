@@ -25,11 +25,12 @@ import {
   DetailPlates,
   GalleryBand,
   HEAD_PLATE_COUNT,
-  SpecRow,
 } from '@/common/components/collection';
+import { LightboxAside } from '@/common/components/lightbox';
 import type { Dictionary } from '@/common/i18n';
 import { localeHref } from '@/common/i18n/navigation';
 import type { Project } from '@/common/schemas/project';
+import { ProjectFacts } from './ProjectFacts';
 
 export interface ProjectDetailProps {
   project: Project;
@@ -37,11 +38,14 @@ export interface ProjectDetailProps {
 }
 
 export function ProjectDetail({ project, dictionary }: ProjectDetailProps) {
-  const { t, num, term, list, locale } = dictionary;
+  const { t, locale } = dictionary;
 
   // Cover first, then the gallery in its stored order — one list, split by the head's own
   // capacity so nothing is shown twice and nothing falls between the two components.
   const images = [...(project.cover ? [project.cover] : []), ...project.gallery];
+  // One element, rendered twice: on the page, and in the viewer's sidebar.
+  const description = <p>{project.description}</p>;
+  const facts = <ProjectFacts project={project} dictionary={dictionary} />;
 
   return (
     <div className="route route--solo" id="main">
@@ -52,27 +56,14 @@ export function ProjectDetail({ project, dictionary }: ProjectDetailProps) {
           <h1 className="detail__title">{project.title}</h1>
           <p className="detail__blurb">{project.blurb}</p>
 
+          {/* THE DESCRIPTION FIRST, then three photographs, then the facts (prompt 19):
+              pargar's reading order, with nothing removed. The blurb stays directly under
+              the title. */}
+          <div className="prose">{description}</div>
+
           <DetailPlates images={images} />
 
-          <div className="detail__cols">
-            <div className="spec">
-              <SpecRow
-                label={t('spec.type')}
-                value={list(project.types.map(type => term('type', type)))}
-              />
-              <SpecRow label={t('spec.status')} value={term('status', project.status)} />
-              <SpecRow label={t('spec.scale')} value={term('scale', project.scale)} />
-              <SpecRow label={t('spec.year')} value={num(project.year)} />
-              <SpecRow label={t('spec.location')} value={project.location} />
-              {/* `num` over the whole string, not the number: "4,180 m²" keeps its
-                  separator and its unit and gains Persian digits. */}
-              <SpecRow label={t('spec.area')} value={num(project.area)} />
-              <SpecRow label={t('spec.client')} value={project.client} />
-            </div>
-            <div className="prose">
-              <p>{project.description}</p>
-            </div>
-          </div>
+          {facts}
 
           {/* Everything past the head, in stored order. Renders nothing when there is
               nothing left, which is every project today. */}
@@ -81,6 +72,17 @@ export function ProjectDetail({ project, dictionary }: ProjectDetailProps) {
             heading={t('ui.photographs')}
             moreLabel={t('ui.morePhotos')}
           />
+
+          {/* Renders nothing here. The viewer shows it beside the photograph at ≥1280px:
+              the same facts and the same description, not a copy of them. */}
+          <LightboxAside
+            title={project.title}
+            facts={facts}
+            moreLabel={t('ui.more')}
+            lessLabel={t('ui.less')}
+          >
+            {description}
+          </LightboxAside>
         </article>
       </div>
     </div>

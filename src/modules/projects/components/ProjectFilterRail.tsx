@@ -28,7 +28,7 @@
 import Link from 'next/link';
 import { RailDrawer } from '@/common/components/collection';
 import type { Dictionary } from '@/common/i18n';
-import type { Project } from '@/common/schemas/project';
+import type { ProjectSummary } from '@/common/schemas/project';
 import type { TermOption } from '@/common/schemas/taxonomy';
 import {
   FILTER_KEYS,
@@ -58,7 +58,7 @@ export interface ProjectFilterRailProps {
   taxonomy: FilterTaxonomy;
   filters: ProjectFilters;
   /** Every project, unfiltered — the counts are computed against the whole archive. */
-  projects: readonly Project[];
+  projects: readonly ProjectSummary[];
   /** How many the current selection leaves. */
   shown: number;
   basePath: string;

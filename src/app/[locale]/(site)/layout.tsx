@@ -45,9 +45,13 @@ export default async function SiteLayout({ children, params }: LayoutProps) {
         `LightboxTrigger` joins this set, in page order, whichever component drew it. In
         the LAYOUT so a page gets it without asking. The slide-position template is built
         here because the catalogs may not contain `{`/`}` (next-intl reads them as ICU).
+        `sideLabels` name the sidebar rail a detail page's `LightboxAside` turns on at
+        ≥1280px (prompt 19); no other page shows them.
       */}
       <LightboxGroup
         counterSeparator={t('lightbox.of')}
+        locale={locale}
+        sideLabels={{ details: t('lightbox.details'), allPhotos: t('lightbox.allPhotos') }}
         labels={{
           Lightbox: t('lightbox.label'),
           'Photo gallery': t('ui.photographs'),
@@ -62,7 +66,6 @@ export default async function SiteLayout({ children, params }: LayoutProps) {
           'Enter Fullscreen': t('lightbox.fullscreenEnter'),
           'Exit Fullscreen': t('lightbox.fullscreenExit'),
           Thumbnails: t('lightbox.thumbnails'),
-          Caption: t('lightbox.caption'),
         }}
       >
         <Stage>

@@ -8,6 +8,7 @@
  * `POST /api/<kind>` endpoint on the server (see `src/modules/dashboard/api/import-api.ts`).
  */
 import type { ApiClient, TaxonomyTerm } from '../api-client';
+import type { FactLabel } from '../credits';
 import type { GalleryFolder, LocalImage } from '../folder';
 import type { SpecSheet } from '../spec';
 
@@ -17,6 +18,7 @@ export interface UploadedRef {
 }
 
 export interface BuildOptions {
+  /** `false` under `--no-credits`: the record gets no fact rows at all (prompt 21). */
   includeCredits: boolean;
   defaults: { type?: string; status?: string; scale?: string };
 }
@@ -44,6 +46,8 @@ export interface ImportKind {
     sheet: SpecSheet;
     images: readonly LocalImage[];
     terms: readonly TaxonomyTerm[];
+    /** The live fact labels (prompt 21) the sheet's credit lines are matched against. */
+    factLabels: readonly FactLabel[];
     options: BuildOptions;
   }): RecordPlan;
   existingSlugs(client: ApiClient): Promise<Set<string>>;

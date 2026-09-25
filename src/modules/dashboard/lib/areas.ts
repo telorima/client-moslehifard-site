@@ -1,6 +1,6 @@
 // src/modules/dashboard/lib/areas.ts
 /**
- * The seven content areas the dashboard manages, in the order they appear in the navigation.
+ * The content areas the dashboard manages, in the order they appear in the navigation.
  *
  * Prompt 13 added `index-cards` at the top — see the entry itself for why it goes there.
  *
@@ -71,6 +71,32 @@ export const DASHBOARD_AREAS = [
     label: 'Media',
     table: 'media',
     summary: 'Publications, awards, lectures and exhibitions.',
+    available: true,
+  },
+  /**
+   * PROMPT 23. The people under the portrait on `/about`. Right after Media and before the
+   * fact labels and Contact: the three content areas are what the site is made of, and the
+   * team is who made it.
+   */
+  {
+    segment: 'team',
+    label: 'Team',
+    table: 'team_members',
+    summary:
+      'The people under the portrait on /about: name, role and photograph, in both languages.',
+    available: true,
+  },
+  /**
+   * PROMPT 21. The labels of the extra rows in a detail page's facts table — shared by
+   * projects, design works and media, so it sits after the three of them rather than inside
+   * one, and before the two areas that are not about a record's content.
+   */
+  {
+    segment: 'fact-labels',
+    label: 'Fact labels',
+    table: 'fact_labels',
+    summary:
+      'The labels of the extra rows in a detail page’s facts table — Lead Architect, Photographer, Structure — in both languages.',
     available: true,
   },
   // HIDDEN FOR NOW (2026-09-18): Studio is switched off on the site, so its editor is too.

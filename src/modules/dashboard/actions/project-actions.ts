@@ -65,6 +65,7 @@ import {
 } from '@/common/services/project-service';
 import { readSession } from '@/common/services/session';
 import { checkTaxonomy } from '../lib/taxonomy-guard';
+import { checkFactLabels } from '../lib/fact-label-guard';
 import { projectSubmissionSchema, toProjectColumns } from '../schemas/project-form';
 import { reorderSubmissionSchema } from '../schemas/reorder';
 
@@ -147,6 +148,10 @@ export async function createProjectAction(input: unknown): Promise<ActionResult<
   ]);
   if (invalid) return invalid;
 
+  // Every fact row names a real label (prompt 21) — a table lookup, like the taxonomy's.
+  const unknownLabel = await checkFactLabels(parsed.data.credits);
+  if (unknownLabel) return unknownLabel;
+
   const result = await toActionResult(() => createProject(toProjectColumns(parsed.data)));
   // Inside `if (result.ok)`: purging on a failed write throws away a valid cache and makes
   // every reader pay for a refetch that changes nothing.
@@ -188,6 +193,10 @@ export async function updateProjectAction(
     { field: 'scale', axis: 'scale', values: [parsed.data.scale] },
   ]);
   if (invalid) return invalid;
+
+  // Every fact row names a real label (prompt 21) — a table lookup, like the taxonomy's.
+  const unknownLabel = await checkFactLabels(parsed.data.credits);
+  if (unknownLabel) return unknownLabel;
 
   /**
    * READ BEFORE WRITE, and the only reason is the cache tag.
