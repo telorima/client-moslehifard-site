@@ -167,7 +167,7 @@ Non-negotiables, all machine-checkable:
 - Types are derived with `z.infer`. Read schemas tolerant at the leaves, strict at the
   shape; write schemas exact (`z.strictObject`).
 
-### The eight tables (nine since prompt 21, ten since prompt 23)
+### The eight tables (nine since prompt 21, ten since prompt 23, eleven since prompt 24)
 
 Defined in `src/common/services/schema.ts`; migrations are **generated and committed** to
 `drizzle/`. `drizzle-kit push` is not the deploy path and must not become one.
@@ -184,6 +184,7 @@ Defined in `src/common/services/schema.ts`; migrations are **generated and commi
 | `index_cards`      | 5    | the words and the picture on each front-page column — prompt 13 |
 | `fact_labels`      | 1+   | the labels of a detail page's extra facts rows — prompt 21      |
 | `team_members`     | —    | the people under the portrait on `/about` — prompt 23           |
+| `filter_axes`      | 9    | the filter axes of each subject, as rows — prompt 24            |
 
 `contact` and `contact_messages` are two different things that share a word, and both
 exist deliberately: one is page content an editor changes, the other is mail a stranger
@@ -1619,7 +1620,9 @@ not need one. A term is a row now.
 ### The table, and the index that is not optional
 
 `taxonomy_terms`: `id`, `subject` (`project|design|media`), `axis`
-(`type|status|scale|category`), `value`, `label_en`, `label_fa`, `sort_order`, `visible`, and
+(~~`type|status|scale|category`~~ — **REVERSED IN PROMPT 24**: the axes are rows of
+`filter_axes`, and `axis` holds one of their keys; `subject` and `axis` are no longer both
+`z.enum`s, only `subject` is), `value`, `label_en`, `label_fa`, `sort_order`, `visible`, and
 the shared timestamps. **One table for all three subjects** — the axes differ but the shape
 does not, and three tables would be three migrations, three repositories and three editors
 for one change.
@@ -1677,7 +1680,9 @@ compose `getPublicTerms(subject)` with their own rows through `common/utils/taxo
 - **Labels degrade term → message catalog → raw value**, the same three steps the i18n layer
   documents for `term()`. Verified: a project whose `status` was `Mothballed` rendered
   `Mothballed` on the Persian rail and its detail page — never `status.Mothballed`, never blank.
-- **`year` is NOT a term** and stays derived from the rows. It has no label to translate and
+- **`year` is NOT a term** and stays derived from the rows. _(Still true after prompt 24 —
+  but **REVERSED IN PROMPT 24** in one respect: year IS an axis now, a `filter_axes` row of
+  kind `year`, with no terms; its options are still derived from the records, newest first.)_ It has no label to translate and
   no order to choose.
 
 ### The editor is on each subject's own page
@@ -4766,7 +4771,8 @@ owner to save once in the dashboard afterwards.
   `labelId` is a number (0 = not chosen); the conversion happens at the select.
 - On design works and media the old free-text section is renamed **"Other facts"** and sits
   below the new one.
-- **Validation**: a row needs a label and BOTH values (`requiredText`, so whitespace is empty).
+- **Validation**: ~~a row needs a label and BOTH values~~ **REVERSED IN PROMPT 24 (D1)** — a
+  label and AT LEAST ONE value (`requiredText`, so whitespace is empty).
   The submission schemas carry `credits` as a strict array of strict rows; after the parse,
   `checkFactLabels` answers 422 on `credits` for an id that names no label, like
   `checkTaxonomy`. Hidden labels still validate, so a record using one stays saveable.
@@ -4799,6 +4805,10 @@ Prompt 20's bold keys apply unchanged.
 
 ### `move-credits` — the credits already in descriptions, and how the owner runs it
 
+**SUPERSEDED IN PROMPT 24** by `scripts/move-facts.ts` (`npm run db:move-facts`); the
+`db:move-credits` script and file are gone. The "Statue" note below was wrong about the data —
+see "Dynamic filter axes and fact rows (prompt 24)".
+
 Projects imported before this prompt carry their credits as the LAST paragraph of both
 descriptions (`Label: value` joined by `·`). `npm run db:move-credits` splits that paragraph on
 each side, matches every label with `pairCredits`, and moves it into `credits` **only if every
@@ -4829,12 +4839,15 @@ Supervision), or the typo. Those seven need a hand edit in the dashboard.
 - **(ii) The importer stops a folder on an unknown or one-sided label** rather than creating a
   label. Recommended, taken: an auto-created label would have no text in its other language,
   and "required means required" would refuse the record anyway.
-- **(iii) The free-text `facts_en` / `facts_fa` on design works and media stay**, renamed "Other
+- ~~**(iii) The free-text `facts_en` / `facts_fa` on design works and media stay**~~
+  **REVERSED IN PROMPT 24** — "Other facts" left the forms and the pages; the columns are
+  retired, not dropped (D3). Was: they stay, renamed "Other
   facts" in the forms and rendered after the new rows. Recommended, taken — no migration. The
   dev database has no design works or media, so "Other facts" can be retired in a later prompt
   once the owner confirms nothing uses it.
 - **Assumptions, taken as written:** "types" means fact labels; rows exist on all three
-  subjects; a row needs both languages; only Lead Architect / معمار ارشد is seeded.
+  subjects; ~~a row needs both languages~~ (REVERSED IN PROMPT 24, D1); only Lead Architect /
+  معمار ارشد is seeded (prompt 24 seeded thirteen more).
 - **Also decided here:** list reads return `*Summary` types without credits (above); the loose
   duplicate check on labels; a hidden label is offered only on the row that already uses it.
 
@@ -5288,6 +5301,259 @@ digit (`catalog.test.ts`).
   a real phone. The dev-mode console notice "runtime data … outside `<Suspense>`" appears on
   every dashboard route, `/dashboard/login` included, and predates this prompt. The live and
   `data/kavan.db` databases were not migrated or seeded (by instruction).
+
+## Dynamic filter axes and fact rows (prompt 24)
+
+The filter AXES of projects, design works and media — type, status, scale, year — were
+constants and columns; they are rows an editor manages now, beside the terms, on each
+subject's own list page. Every other descriptive field (location, area, client, scope,
+materials, team, outlet, author, the free-text "Other facts") left the forms and became fact
+rows, and the 32 imported project descriptions — nothing but credit lines — moved into fact
+rows too. The public facts table is the filter rows, then the fact rows, and nothing else. The
+dashboard's contact editor lost its "Not shown on /contact" section.
+
+```
+  src/common/services/schema.ts                   filter_axes; `filters` on projects, design_works, media; retired columns defaulted
+  drizzle/0008_dynamic_filters.sql                generated + hand-written seeds and backfill (read its header)
+  src/common/schemas/filter-axis.ts               the axis row and write contracts, kinds, key pattern, reserved keys, view types
+  src/common/schemas/filters.ts                   filtersColumn (per-key tolerant read) · filtersWriteSchema
+  src/common/services/filter-axis-{repository,service}.ts   getPublicAxes (cached, `taxonomy-terms`) · dashboard half · catalogFallback
+  src/common/services/taxonomy-service.ts         getTaxonomyUsage over `filters` · filterIssues (the write check) · createTaxonomyTerm checks the axis
+  src/common/utils/filters.ts                     parse / match / href / counts · buildFilterTaxonomy · resolveFilterFacts · sortByYearAxis
+  src/common/components/collection/FilterRail.tsx the one rail (was ProjectFilterRail + FacetRail)
+  src/common/components/collection/FilterFactRows.tsx   the facts table's axis rows
+  src/modules/{projects,design,media}/components/*Facts.tsx, *Screen.tsx, *Card.tsx, MediaDetail.tsx
+  src/modules/dashboard/components/TaxonomyEditor.tsx   axes + their terms, one panel
+  src/modules/dashboard/components/FilterAxisFields.tsx the forms' Filters section
+  src/modules/dashboard/components/FilterColumns.tsx    the lists' axis columns
+  src/modules/dashboard/actions/filter-axis-actions.ts  five actions, two-tag purge
+  src/modules/dashboard/schemas/{filter-axis-form,filters-form}.ts
+  src/modules/dashboard/lib/taxonomy-guard.ts     checkFilters (was checkTaxonomy)
+  src/app/api/filter-axes/route.ts                the importer's read
+  scripts/move-facts.ts, scripts/move-facts-plan.ts   `npm run db:move-facts` (replaces move-credits)
+  scripts/bulk-import/*                           filters under live axes; Location/Area/Client rows; one-sided rows
+```
+
+### The table and the column
+
+- **`filter_axes`**: `id`, `subject`, `key`, `label_en`, `label_fa` (NOT NULL), `kind`
+  (`single` | `multi` | `year`), `required`, `sort_order`, `visible`, the timestamps;
+  **`UNIQUE (subject, key)`**. The key is the URL parameter and the key in a record's
+  `filters`; it matches `^[a-z][a-z0-9-]*$` and may not be one of the list's own names (`q`,
+  `sort`, `dir`, `title`, `slug`, `order`, `actions`, `project` — `RESERVED_FILTER_AXIS_KEYS`).
+  `multi` → checkbox group, rail matches with `includes`; `single` → select, equality; `year` →
+  number input, not term-backed, options derived from the records newest first, bounds
+  1900–2200 (the importer's). The read degrades an unknown `kind` to `single`.
+- **`filters`** on `projects`, `design_works`, `media`: TEXT holding ONE JSON object
+  `{ [axisKey]: string[] }`; a single or year axis holds at most one entry, a year is its
+  string. Nullable, no default. `filtersColumn` reads NULL, junk JSON, an array, a non-list
+  value and a non-string item as "no value", **per key** — pinned per table in
+  `common/schemas/__tests__/filters.test.ts` (the ban at the foot of this file).
+- **`taxonomy_terms.axis` is no longer an enum.** `taxonomyAxisValues`, `SUBJECT_AXES`,
+  `AXIS_TERM_GROUP` and `AXIS_LABEL` are gone. `createTaxonomyTerm` refuses (`no-axis` → 422 on
+  `axis`) a key that names no axis of the subject or names a `year` axis.
+- **Labels still degrade term → catalog → raw.** The catalog step is `catalogFallback` in
+  `filter-axis-service.ts`: the seeded axes map to their old groups (design `category` → `cat.*`,
+  media `type` → `kind.*`); an axis the owner adds has no group and falls straight to the raw
+  value. Resolution happens in the SERVICE, so rails and facts rows arrive as strings.
+
+### Migration 0008, and the backfill
+
+`drizzle-kit generate` with the `turso` dialect did **not** produce a table rebuild: it emitted
+libSQL's in-place `ALTER TABLE … ALTER COLUMN … TO …` to give the retired columns defaults, which
+rewrites the column definition and copies no row. It also emitted a `DROP INDEX
+"filter_axes_identity_unique"` for the table it had just created and never re-created it — that
+line was removed by hand. Verified on a copy of the dev database: every row of every table
+identical except `projects.credits`, every index present (`migration-0008.test.ts` pins the
+index too). **A comment-only chunk between breakpoints fails the whole migration on libSQL
+("not an error")** — the hand-written header is attached to the first statement for that reason.
+
+Hand-written, in order: the nine axes (`INSERT OR IGNORE`, labels verbatim from `filter.*`,
+every one `required`, keys = today's URL parameters, so every filtered link keeps working);
+thirteen fact labels (the fixed fields' from `spec.*`, the credits' from the descriptions),
+each placed last; the fixed fields PREPENDED to every record's `credits` (projects: Location,
+Area, Client; design: Client, Scope, Materials, Design Team; media: Outlet, Author), a row
+skipped only when empty on BOTH sides, Area's Persian side in Persian digits, the design team
+joined per locale with `list()`'s separator; then `filters` backfilled from the retired columns
+(an empty value is an empty list, never `[""]`). Both updates are guarded by `filters IS NULL`,
+so rerunning them changes nothing. `common/services/__tests__/migration-0008.test.ts` runs
+0000–0007 in-memory, writes one old-shape row per subject, runs 0008 and checks all of it.
+
+**Applied to the dev `kavan.db` on 2026-09-25** (it was at 0004: 0005–0008 applied; the copy
+taken first is `kavan.db.bak-before-prompt-24`, pre-0005). `data/kavan.db` and production are
+the owner's — see below.
+
+### The retired columns (D3)
+
+`projects.types/status/scale/year/area/location_*/client_*`; `design_works.category/status/
+year/client_*/scope_*/materials_*/team_*/facts_*`; `media.type/year/outlet_*/author_*/facts_*`.
+They stay in the table with their data, each marked "RETIRED IN PROMPT 24, dropped in a later
+prompt" in `schema.ts`, with a DEFAULT so an insert that no longer names them succeeds. They are
+not in the row schemas (a read drops them at the parse) nor the write schemas (`strictObject`
+refuses them). A rollback is a code revert. The free-text `facts_*` were NOT migrated into fact
+rows — the dev database has no design works or media; **production must be checked** for any
+before those columns are dropped.
+
+### The public site
+
+- **Facts table**: `FilterFactRows` (one `SpecRow` per VISIBLE axis the record holds, axis order,
+  axis label in the page locale, a multi axis joined with `list()`, a year through `num()`), then
+  the credits. No fixed row, no free-text pair. The detail reads resolve `filterFacts` next to
+  `resolveCredits` and carry `taxonomy-terms` as well as `fact-labels`.
+- **Rails**: `getProjectFilters` / `getDesignWorkFilters` / `getMediaFilters` return
+  `{ axes, groups }` — every axis's key and kind (for the URL), one group per VISIBLE axis
+  (term axes keep `optionsForAxis`' three-way rule; a year's options are the records' years).
+  `FilterRail` renders them with the projects rail's markup and CSS; a group with no option is
+  not rendered; the first is open. A HIDDEN axis's parameter still filters (never a 404).
+- **Order**: repositories order by `sort_order, id`; the services apply `sortByYearAxis` (first
+  axis of kind `year`, newest first, then `sort_order`) for the lists, the dashboard lists and
+  `move*`, so `planReorder` still renumbers by displayed position.
+- **Cards** read the SEEDED axes by key from `filters` and label them through the catalog, as
+  before — an owner-added axis is on the rail and the facts table, not the card. **Media lost
+  its outlet on the card, in the eyebrow and in the quote's byline** (Outlet and Author are fact
+  rows, and list reads carry no fact rows); the facts table shows both. No media rows exist in
+  dev, so nothing visible changed there. The project page and its viewer sidebar print no
+  `.prose` for an empty description (`LightboxAside` skips a `null` child).
+- `kindFor` needed no change: nothing calls it with record types since prompt 14.
+
+### The dashboard
+
+- **The filter editor** is `TaxonomyEditor`, extended — no second editor, no settings page.
+  Per axis: English and Persian labels, `?key=`, kind, "required", the record count, an "On
+  the site" checkbox, Edit (labels and `required` only — key and kind are immutable, D2),
+  Delete (refused **409 with `{ count }`**, `resolveRefusal` points at the toggle), a drag
+  handle (a `SortableList` of axes, each holding its terms' own `SortableList`), and for a term
+  axis its terms as before; a year axis says it has none. "Add a filter": key, labels, kind,
+  required (off by default, so existing records stay saveable). Deleting an unused axis deletes
+  its terms in the same batch.
+- **Actions** (`filter-axis-actions.ts`): session first, `strictObject` (the update refuses
+  `key`, `kind`, `subject`), duplicate key 409 on `key`, and every success purges
+  `taxonomy-terms` AND the subject's collection tag, the subject read from the returned row.
+- **The three forms** read Slug → Filters (`FilterAxisFields`: one control per visible axis, a
+  hidden axis only when the record holds a value on it, marked "(hidden)"; multi at
+  `filters.<key>`, single and year at `filters.<key>.0`) → Title / Blurb / Description (media:
+  Title / Blurb / Excerpt / Context, and its Related project after the filters, D4) → Facts →
+  Photographs. An optional single axis has a **Clear** button — a select has no empty item.
+  `requireFilters` gives the required and year messages in the browser; `checkFilters` →
+  `filterIssues` on the server refuses an unknown key (422 on `filters`), a missing required
+  VISIBLE axis, two values on a single axis, a bad year, an unknown term (422 on the control's
+  path). Hidden axes and hidden terms still validate; a hidden axis is never required.
+- **Lists**: one column per visible axis (`filterColumns`; a single or year column keeps the
+  axis key as its sort key, so `?sort=year` works); the project list filters on every axis.
+- **Fact rows (D1)**: a label and at least one value, in `credit-form.ts`, the submission
+  schemas, `creditWriteSchema` and the importer. `CreditRowsField` marks a one-sided row "Shown
+  in English only" / "Shown in Persian only"; its value boxes are no longer starred.
+- **Contact**: the "Not shown on /contact" section and every key it edited (postcode, press,
+  lat, lng, district, city, country, hours, careers) are gone from the form schema, the field
+  list, the form values, the submission (now REFUSED) and `toContactColumns` — a save leaves
+  those columns as they are, and they can come back without a migration. `CONTACT_LOCALE_FIELDS`
+  is deleted; its now-unused Persian entries went with it.
+- Every new `tr()` literal and schema message has Persian in `i18n/fa.ts`; the value-carrying
+  messages are `FA_PATTERNS`. Filter = فیلتر.
+
+### The importer
+
+`GET /api/filter-axes?subject=` (session first) → `ApiClient.listFilterAxes`, fetched after
+sign-in; `--dry-run` offline uses `SEEDED_AXES` and the fourteen `SEEDED_FACT_LABELS`. The
+projects kind puts type / status / scale / year under those axis keys (a value for an axis the
+site no longer has, an unknown term, or a visible REQUIRED axis the sheet cannot fill stops the
+folder); location, area and client become fact rows under Location / Area / Client BEFORE the
+sheet's credits (area's Persian side in Persian digits; a missing label stops the folder);
+`describe()` is prose only. `pairCredits` keeps a one-sided label as a row and reports it in
+`oneSided`; only an unknown label stops a folder. `--no-credits` ignores credit lines but not
+Location / Area / Client. Version `2026-09-25.1`.
+
+### `move-facts`, and the owner's commands
+
+`npm run db:move-facts` (DRY RUN) / `-- --apply`. For each project: each side must be ONE
+paragraph of `Label: value · …` segments (else it is prose — left alone, reported); segments are
+paired by label with `pairCredits`; rows are APPENDED after the existing credits; both
+descriptions become `''`. A one-sided segment is a row, reported by project. Idempotent. After
+`--apply` it prints the tags a running server needs purged (restart, or save one project).
+
+**The "Statue" typo was not what prompt 21 recorded.** The data holds ONE "Statue", on
+`dar-al-salam-dormitory`: "Statue: In Construction" — no سازه on that project (the only سازه is
+`parto-vision-pharmaceutical-factory`'s, Persian only); it reads as a typo for Status, which that
+project's Status filter already carries. Asked, **the owner chose the prompt's Structure mapping**,
+so dar-al-salam shows "Structure: In Construction" on `/en` only. One hand edit removes it.
+
+Run on the dev `kavan.db` 2026-09-25: 32 moved, 0 left untouched, 7 with a one-sided row —
+amir-apartment (Supervision fa), knockmaroon-villa (Construction Developer fa, Supervision fa),
+parto-vision-pharmaceutical-factory (Structure, Mechanical Consultant, Construction Developer,
+Supervision — all fa), dar-al-salam-dormitory (Structure en — the typo above),
+almahdi-mosque (Supervision fa), amaj-auto-showroom (Supervision fa), ajin-residence
+(Supervision en). `adib-apartment` names different builders per language and was paired as is.
+
+The owner, for `data/kavan.db` (compose) and for production:
+
+```bash
+cp data/kavan.db data/kavan.db.bak-before-prompt-24     # or the production database file
+npm run db:migrate                                       # compose runs this on deploy anyway
+npm run db:move-facts                                    # read the report
+npm run db:move-facts -- --apply                         # write
+# then restart the server, or open any project in /dashboard/projects and save it
+```
+
+Point both at another database with `TURSO_DATABASE_URL=file:/path/to/kavan.db npm run …`.
+The build reads the database, so migrate BEFORE building against it.
+
+### The decisions
+
+- **D1 — a fact row needs a label and at least one value.** Reverses prompt 21's "both values"
+  for fact rows only; the source data is one-sided.
+- **D2 — an axis's key and kind are immutable; an axis in use cannot be deleted, only hidden**
+  (409 + count).
+- **D3 — the retired columns are not dropped** (above).
+- **D4 — media keeps Excerpt and Context** as its prose fields after Blurb. Taken as
+  recommended: `context` is rendered as the page's note, not as a fact.
+- **D5 — design and media rails gain groups** (status and year; year). Taken as recommended;
+  the presence rule hides groups nothing uses (dev has no design or media rows).
+- **Also decided here:** a hidden axis is never required; reserved axis keys; a key no axis has
+  is dropped by the form rather than sent back (it could only be refused); the Clear button;
+  the lists show visible axes; the card keeps the seeded axes by key; media's outlet leaves the
+  card and the eyebrow; `migrate` needed no table rebuild (libSQL `ALTER COLUMN`).
+- **Found in the environment:** the project had been re-cloned; the owner supplied the old
+  `kavan.db` (at migration 0004) and `uploads/`. `.env.local`'s `UPLOAD_DIR` pointed at a
+  folder that no longer exists and was repointed at the project's `uploads/`; the uploaded
+  directories had no execute bit (`drw-------`) and were given `u+x`. `seed-contact` was not run
+  (the dev contact row's email is empty, so its save is refused until one is entered).
+
+### Verified, and what could not be
+
+- `npm run typecheck && npm run lint && npm run build && npm run test`: all pass — 76 test
+  files, 853 tests (783 after prompt 23). New: the `filters` tolerance per table; the axis
+  actions (401 for every write, key shape, reserved keys, kind, a smuggled `visible`, duplicate
+  409 on `key`, `key`/`kind`/`subject` refused on update, 404, in-use 409 with the count, the
+  two-tag purge from the row's subject, the no-op move); `filterIssues` against a migrated
+  database (unknown axis, missing required axis, unknown term, two values, bad year, hidden term
+  valid, hidden axis valid and not required, term on a year axis refused, duplicate key, in-use
+  delete counted, terms deleted with the axis); migration 0008 in memory; `move-facts` (one-sided
+  rows, different names paired as is, Statue → Structure, prose left alone, idempotent); the
+  filter helpers; `filters-form`; the facts components (axis rows first, then credits, no fixed
+  row, Persian digits and comma); the contact schema without the removed keys. Existing tests
+  were moved to `filters` and the reversed rules asserted rather than deleted.
+- **In a browser** (headless Chromium, the dev server on :3024 against the migrated and moved
+  dev `kavan.db`): `/en` and `/fa/projects/eyvan-residence` at 1440 and 390 — Type, Status,
+  Scale, Year, Location, Area, Client, Lead Architect, Design Team, Presentation Architect;
+  نوع، وضعیت، مقیاس، سال، موقعیت، مساحت (۹۲۷.۵۰ m²)، کارفرما then the credits; no description block;
+  the same ten rows in the viewer sidebar at 1440 in both locales; no sideways scroll.
+  `/en/projects?type=Residential&status=Completed` and its `/fa` twin: 13 cards, both options
+  selected. `/dashboard/projects`: added "Region / منطقه" (single, optional) and two terms, gave
+  eyvan North and saved — the rail gained a Region group, the facts table a Region row after
+  Year, `?region=North` returned eyvan alone; hid it — group and row gone, `?region=North` still
+  filtered, the edit form showed "Region (hidden)" and saved; delete refused with "1 record has
+  a value on “Region”…"; cleared the value (Clear), saved, deleted the axis (its terms went with
+  it). The editor reads Record → Filters → Content → Facts → Photographs (and رکورد → فیلترها →
+  محتوا → مشخصات → عکس‌ها in Persian) with no Location / Area / Client input; 390px, no sideways
+  scroll. `amaj-auto-showroom` shows "Shown in Persian only" and saved; `adib-apartment` saved.
+  `/dashboard/contact` has no "Not shown on /contact" section; a save with test values put in
+  the hidden columns first left every one of them identical (the row was restored after).
+  `/en/design?category=…` and `/en/media?type=…` answer 200 with the empty state — there are no
+  design or media rows to filter.
+- **Not verified:** design and media detail pages and rails with real rows (none exist in dev);
+  the drag by POINTER, and dragging an axis at all (keyboard path neither); the importer against
+  a live server; Safari, Firefox, a real phone; `data/kavan.db` and production (the owner's).
+  The dev overlay's "1 Issue" is the pre-existing "runtime data outside `<Suspense>`" notice.
 
 ## Deviations from the architecture playbook
 
