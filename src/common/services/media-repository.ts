@@ -17,10 +17,10 @@ import {
 type MediaInsert = typeof media.$inferInsert;
 
 /**
- * `credits` since prompt 21, `filters` since prompt 24 (the free-text facts are retired). A
- * JSON column missing here is written as `'[object Object]'`.
+ * `credits` since prompt 21, `filters` since prompt 24 (the free-text facts are retired),
+ * `videos` since prompt 26. A JSON column missing here is written as `'[object Object]'`.
  */
-const JSON_FIELDS = ['galleryEn', 'galleryFa', 'credits', 'filters'] as const;
+const JSON_FIELDS = ['galleryEn', 'galleryFa', 'credits', 'filters', 'videos'] as const;
 
 function toRow<T extends MediaCreate | MediaUpdate>(input: T) {
   const out: Record<string, unknown> = { ...input };

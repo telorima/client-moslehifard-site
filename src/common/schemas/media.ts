@@ -39,6 +39,7 @@ import {
 import { creditsColumn, creditWriteSchema, toLocaleCredits, type Credit } from './credit';
 import { filtersColumn, filtersWriteSchema } from './filters';
 import type { FilterFact } from './filter-axis';
+import { toLocaleVideos, videoItemWriteSchema, videosColumn, type LocaleVideo } from './video';
 
 /* ── READ ─────────────────────────────────────────────────────────────────────── */
 
@@ -81,6 +82,11 @@ export const mediaRowSchema = z.object({
   credits: creditsColumn,
   /** The filter values (prompt 24), per axis key — see `./filters`. */
   filters: filtersColumn,
+  /**
+   * The videos (prompt 26) — see `./video`. NULL on every row that predates migration 0009,
+   * read as `[]`; `__tests__/video.test.ts` pins that for this column by name.
+   */
+  videos: videosColumn,
 
   createdAt: z.date(),
   updatedAt: z.date(),
@@ -106,14 +112,26 @@ export function toLocaleMedia(row: MediaRow, locale: Locale) {
     gallery: toLocaleGallery(locale, row.galleryEn, row.galleryFa),
     /** Label ids still — the cached detail read resolves them. See `toLocaleProject`. */
     credits: toLocaleCredits(locale, row.credits),
+    /** Playable URLs and this locale's caption, in order (prompt 26). */
+    videos: toLocaleVideos(locale, row.videos),
   };
 }
 
-/** What a list carries — no fact rows. See `ProjectSummary`. */
-export type MediaSummary = Omit<ReturnType<typeof toLocaleMedia>, 'credits'>;
+/**
+ * What a list carries — no fact rows, and no videos (prompt 26): a card is a picture and a
+ * title, and nothing on a list plays anything. See `ProjectSummary`.
+ */
+export type MediaSummary = Omit<ReturnType<typeof toLocaleMedia>, 'credits' | 'videos'>;
 
-/** What a detail page carries: the summary plus its fact rows and its axis rows, resolved. */
-export type Media = MediaSummary & { credits: Credit[]; filterFacts: FilterFact[] };
+/**
+ * What a detail page carries: the summary plus its fact rows and its axis rows, resolved,
+ * and its videos.
+ */
+export type Media = MediaSummary & {
+  credits: Credit[];
+  filterFacts: FilterFact[];
+  videos: LocaleVideo[];
+};
 
 /* ── WRITE ────────────────────────────────────────────────────────────────────── */
 
@@ -151,6 +169,8 @@ export const mediaCreateSchema = z.strictObject({
 
   /** The fact rows (prompt 21). Label ids are checked by the action — see `projectCreateSchema`. */
   credits: z.array(creditWriteSchema),
+  /** The videos, in order (prompt 26). A stored video path each; see `./video`. */
+  videos: z.array(videoItemWriteSchema),
 });
 
 export type MediaCreate = z.infer<typeof mediaCreateSchema>;

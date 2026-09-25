@@ -83,6 +83,7 @@ async function main() {
     galleryEn: [],
     galleryFa: [],
     credits: [],
+    videos: [],
   });
 
   console.log('CI fixture rows written: 1 project, 1 design work, 1 media entry');

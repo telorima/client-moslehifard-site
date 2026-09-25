@@ -339,6 +339,19 @@ export const media = sqliteTable(
     credits: text('credits'),
     /** The filter values (prompt 24) — see `projects.filters`. */
     filters: text('filters'),
+    /**
+     * THE VIDEOS (prompt 26): a JSON array of `{ path, poster, captionEn, captionFa }`, in
+     * the order the entry's page plays them. `path` is a stored VIDEO path, `poster` a stored
+     * IMAGE path or null, and the captions optional strings, one per language — so, unlike
+     * the gallery, ONE column rather than an `_en` / `_fa` pair: the file and the poster are
+     * the same in both languages, and only the captions differ.
+     *
+     * NULLABLE with no default, like `gallery_en`, and every row that predates it holds NULL.
+     * `videosColumn` in `@/common/schemas/video` reads NULL and unparseable JSON as `[]` —
+     * the ban at the foot of AGENTS.md — and `__tests__/video.test.ts` pins it for this
+     * column by name. The files live under `UPLOAD_DIR` beside the photographs.
+     */
+    videos: text('videos'),
 
     ...timestamps,
   },

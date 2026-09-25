@@ -36,6 +36,7 @@ const entry: Media = {
     { label: 'Outlet', value: 'Domus' },
     { label: 'Author', value: 'A. Critic' },
   ],
+  videos: [],
 };
 
 function precedes(a: Element, b: Element): boolean {

@@ -89,6 +89,8 @@ const VALID = {
   coverAltFa: '',
   gallery: [],
   credits: [],
+  // Prompt 26. Required like `gallery`: `strictObject` requires the key.
+  videos: [],
 };
 
 const row = (overrides: Partial<MediaRow> = {}): MediaRow =>
@@ -235,5 +237,79 @@ describe('the write path', () => {
 
     expect(result).toEqual({ ok: true, data: undefined });
     expect(updateTag).toHaveBeenCalledWith(mediaTag('doomed'));
+  });
+});
+
+/**
+ * THE VIDEOS (prompt 26). The action re-validates what the form sent — a stored path is an
+ * ordinary form value on the way back, so a crafted submission is the case that matters —
+ * and writes the list in order with an empty poster as `null`.
+ */
+describe('videos', () => {
+  const VIDEO = '2026/09/0123456789abcdef0123456789abcdef.mp4';
+  const WEBM = '2026/09/11111111111111111111111111111111.webm';
+  const POSTER = '2026/09/22222222222222222222222222222222.jpg';
+
+  it.each([
+    ['a traversal', '../../etc/passwd'],
+    ['an image path', POSTER],
+    ['an empty row', ''],
+    ['a QuickTime extension', '2026/09/0123456789abcdef0123456789abcdef.mov'],
+  ])(
+    'refuses a video item whose path is %s, 422 on `videos`, writing nothing',
+    async (_l, path) => {
+      const result = await createMediaAction({
+        ...VALID,
+        videos: [{ path, poster: '', captionEn: '', captionFa: '' }],
+      });
+
+      if (result.ok) throw new Error('unreachable');
+      expect(result.status).toBe(422);
+      expect(result.body).toHaveProperty(['videos']);
+      expect(createMediaEntry).not.toHaveBeenCalled();
+      expect(updateTag).not.toHaveBeenCalled();
+    },
+  );
+
+  it('refuses a VIDEO path as the poster', async () => {
+    const result = await createMediaAction({
+      ...VALID,
+      videos: [{ path: VIDEO, poster: WEBM, captionEn: '', captionFa: '' }],
+    });
+    expect(result.ok).toBe(false);
+  });
+
+  it('writes a valid list in order, the empty poster as null, and purges the entry', async () => {
+    const videos = [
+      { path: WEBM, poster: '', captionEn: '', captionFa: 'فقط فارسی' },
+      { path: VIDEO, poster: POSTER, captionEn: 'The lecture', captionFa: 'سخنرانی' },
+    ];
+    const result = await updateMediaAction(5, { ...VALID, videos });
+
+    expect(result).toEqual({ ok: true, data: { slug: 'archdaily-qeytarieh-08' } });
+    const [, payload] = updateMediaEntry.mock.calls[0] as [number, Record<string, unknown>];
+    expect(payload.videos).toEqual([
+      { path: WEBM, poster: null, captionEn: '', captionFa: 'فقط فارسی' },
+      { path: VIDEO, poster: POSTER, captionEn: 'The lecture', captionFa: 'سخنرانی' },
+    ]);
+    expect(updateTag).toHaveBeenCalledWith(CACHE_TAGS.media);
+    expect(updateTag).toHaveBeenCalledWith(mediaTag('archdaily-qeytarieh-08'));
+  });
+
+  it('round-trips: the stored list reads back as the same form rows', async () => {
+    const { toMediaFormValues } = await import('../schemas/media-form');
+    const { mediaRowSchema } = await import('@/common/schemas/media');
+    const stored = JSON.stringify([
+      { path: VIDEO, poster: POSTER, captionEn: 'The lecture', captionFa: 'سخنرانی' },
+      { path: WEBM, poster: null, captionEn: '', captionFa: '' },
+    ]);
+    const parsedVideos = mediaRowSchema.shape.videos.parse(stored);
+
+    // `row()` is a partial fixture; the mapper reads every list column.
+    const storedRow = row({ galleryEn: [], galleryFa: [], credits: [], videos: parsedVideos });
+    expect(toMediaFormValues(storedRow).videos).toEqual([
+      { path: VIDEO, poster: POSTER, captionEn: 'The lecture', captionFa: 'سخنرانی' },
+      { path: WEBM, poster: '', captionEn: '', captionFa: '' },
+    ]);
   });
 });

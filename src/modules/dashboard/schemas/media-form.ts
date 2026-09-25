@@ -23,6 +23,10 @@
  * columns. Media has no description column, so its prose is the EXCERPT and the CONTEXT, kept
  * after the blurb (AGENTS.md, prompt 24, D4): they are prose, not facts. The submission is
  * `strictObject`: a POST carrying any retired key is refused.
+ *
+ * ─── PROMPT 26: VIDEOS ────────────────────────────────────────────────────────────
+ * `videos` is one ordered list of `{ path, poster, captionEn, captionFa }` rows — see
+ * `./video`. Like the gallery, its order is a field of the record and is saved with it.
  */
 import { z } from 'zod';
 import type { MediaCreate, MediaRow } from '@/common/schemas/media';
@@ -44,6 +48,7 @@ import {
   toCreditFormItems,
 } from './credit-form';
 import { filtersFormField, filtersSubmissionField, toFilterFormValues } from './filters-form';
+import { toVideoColumn, toVideoFormItems, videosField } from './video';
 
 export const MEDIA_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -84,6 +89,9 @@ export const mediaFormSchema = z
 
     /** The fact rows (prompt 21) — see `./credit-form`. */
     credits: creditsFormField,
+
+    /** The videos, in play order (prompt 26) — see `./video`. */
+    videos: videosField,
   })
   .superRefine(requireAltWithImage);
 
@@ -107,6 +115,7 @@ export const MEDIA_FORM_FIELDS = [
   'coverAltFa',
   'gallery',
   'credits',
+  'videos',
 ] as const satisfies ReadonlyArray<keyof MediaFormValues>;
 
 /** `filters` starts empty; `MediaForm` fills it before it mounts (`newFilterFormValues`). */
@@ -127,6 +136,7 @@ export const EMPTY_MEDIA_FORM: MediaFormValues = {
   coverAltFa: '',
   gallery: [],
   credits: [],
+  videos: [],
 };
 
 /** A stored row -> the edit form's values. Filter values carried through — see `toProjectFormValues`. */
@@ -152,6 +162,7 @@ export function toMediaFormValues(
     coverAltFa: row.coverAltFa,
     gallery: toGalleryFormItems(row.galleryEn, row.galleryFa),
     credits: toCreditFormItems(row.credits),
+    videos: toVideoFormItems(row.videos),
   };
 }
 
@@ -183,6 +194,8 @@ export const mediaSubmissionSchema = z
 
     /** The fact rows (prompt 21). Label ids are checked by the action after the parse. */
     credits: creditsSubmissionField,
+    /** The videos (prompt 26): a stored video path per row, a poster image or `''`. */
+    videos: videosField,
   })
   .superRefine(requireAltWithImage);
 
@@ -210,6 +223,7 @@ export function toMediaColumns(input: MediaSubmission): Omit<MediaCreate, 'sortO
     coverAltFa: toNullableAlt(input.coverAltFa),
     ...toGalleryColumns(input.gallery),
     credits: toCreditColumns(input.credits),
+    videos: toVideoColumn(input.videos),
   };
 }
 
