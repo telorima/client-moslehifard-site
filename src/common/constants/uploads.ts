@@ -215,14 +215,73 @@ export const STORED_VIDEO_PATH_PATTERN = new RegExp(
   `^\\d{4}/\\d{2}/[0-9a-f]{32}\\.(?:${ACCEPTED_VIDEO_EXTENSIONS.join('|')})$`,
 );
 
+/* ────────────────────────────────────────────────────────────────────────────────
+   PDFS (prompt 27)
+   ──────────────────────────────────────────────────────────────────────────────── */
+
 /**
- * Every extension `/api/media` will serve: the images and the videos.
+ * The one document type the endpoint accepts, keyed like `ACCEPTED_IMAGE_TYPES`.
  *
- * `resolveStoredPath`'s allowlist reads THIS, not either list alone, so a `.part`, a `.sql`
- * or an `.svg` in the volume stays unreachable exactly as before — the allowlist grew by two
+ * ═══ WHAT DEFENDS AGAINST A PDF'S OWN CONTENT (prompt 27, A3) ═════════════════════
+ * A PDF, like the SVG refused above, is a document and can carry JavaScript, forms and
+ * links. The difference is who reads it: an SVG served from this origin is rendered BY THE
+ * PAGE, with the session cookie in scope; a PDF is drawn to a `<canvas>` by pdf.js
+ * (`common/components/pdf/`), which parses it in a Web Worker and never runs a PDF's
+ * embedded scripts — react-pdf does not load pdf.js's scripting sandbox. pdfjs-dist 6 has no
+ * `eval` path left to disable (the `isEvalSupported` option of earlier versions is gone, and
+ * its code contains no `new Function`), and `/api/media` serves the file as
+ * `application/pdf` with `nosniff`, so a browser opening it directly hands it to its own
+ * PDF viewer, never to the HTML parser. The rest of the defence is who may upload at all:
+ * the signed-in owner, and nobody else. That is the whole of it, stated rather than implied.
+ */
+export const ACCEPTED_PDF_TYPES = {
+  'application/pdf': { extension: 'pdf' },
+} as const;
+
+/** The PDF MIME type this app stores. */
+export type AcceptedPdfType = keyof typeof ACCEPTED_PDF_TYPES;
+
+/** The stored PDF extension. */
+export const ACCEPTED_PDF_EXTENSIONS = Object.values(ACCEPTED_PDF_TYPES).map(
+  entry => entry.extension,
+) as readonly string[];
+
+/**
+ * The `accept` attribute for the PDF picker. A hint only — see `IMAGE_ACCEPT_ATTRIBUTE`. The
+ * extension is listed too because some platforms label a PDF with no MIME type at all.
+ */
+export const PDF_ACCEPT_ATTRIBUTE = 'application/pdf,.pdf';
+
+/**
+ * 50 MB (assumption A2 of prompt 27).
+ *
+ * A portfolio presentation of a design work — a few dozen pages of images — exported for the
+ * screen, which is the actual use. A PRODUCT limit like the other two, enforced the same way
+ * as a video's: on a running total while the body streams to disk (`storeStream`), never after
+ * buffering. A reverse proxy in front of this app would need a body limit at least this large;
+ * prompt 26's 500 MB for videos already covers it (AGENTS.md, prompt 26, A4).
+ */
+export const MAX_PDF_UPLOAD_BYTES = 50 * 1024 * 1024;
+
+/**
+ * `YYYY/MM/<32 hex characters>.pdf` — the only shape `/api/uploads/pdf` generates.
+ *
+ * A SEPARATE PATTERN, for the reason `STORED_VIDEO_PATH_PATTERN` gives: an image column must
+ * never accept a PDF path, and the PDF column must never accept an image's.
+ */
+export const STORED_PDF_PATH_PATTERN = new RegExp(
+  `^\\d{4}/\\d{2}/[0-9a-f]{32}\\.(?:${ACCEPTED_PDF_EXTENSIONS.join('|')})$`,
+);
+
+/**
+ * Every extension `/api/media` will serve: the images, the videos and, since prompt 27, PDFs.
+ *
+ * `resolveStoredPath`'s allowlist reads THIS, not any list alone, so a `.part`, a `.sql`
+ * or an `.svg` in the volume stays unreachable exactly as before — the allowlist grows by
  * named entries and nothing else.
  */
 export const SERVABLE_EXTENSIONS: readonly string[] = [
   ...ACCEPTED_IMAGE_EXTENSIONS,
   ...ACCEPTED_VIDEO_EXTENSIONS,
+  ...ACCEPTED_PDF_EXTENSIONS,
 ];

@@ -9,7 +9,7 @@
  * container.
  */
 import { describe, expect, it } from 'vitest';
-import { sniffVideo } from '../sniff';
+import { sniffPdf, sniffVideo } from '../sniff';
 
 const bytes = (...parts: Array<string | number[]>) =>
   new Uint8Array(
@@ -75,5 +75,43 @@ describe('sniffVideo — refused', () => {
       reason: 'unrecognized',
     });
     expect(sniffVideo(new Uint8Array(0))).toEqual({ ok: false, reason: 'unrecognized' });
+  });
+});
+
+/**
+ * The PDF sniff (prompt 27): `%PDF-` within the first 1024 bytes, which is where every reader
+ * looks for it — the specification lets junk precede the header, and some generators do.
+ */
+describe('sniffPdf', () => {
+  const ACCEPTED = { ok: true, type: 'application/pdf', extension: 'pdf' };
+  const REFUSED = { ok: false, reason: 'unrecognized' };
+
+  it('reads a real header at offset 0', () => {
+    expect(sniffPdf(bytes('%PDF-1.7', [0x0a, 0x25, 0xe2, 0xe3, 0xcf, 0xd3, 0x0a]))).toEqual(
+      ACCEPTED,
+    );
+  });
+
+  it('reads a header preceded by 100 bytes of junk, as the specification allows', () => {
+    expect(sniffPdf(bytes(new Array<number>(100).fill(0x20), '%PDF-1.4\n'))).toEqual(ACCEPTED);
+  });
+
+  it('refuses a header that starts past the first 1024 bytes', () => {
+    expect(sniffPdf(bytes(new Array<number>(1024).fill(0x20), '%PDF-1.4\n'))).toEqual(REFUSED);
+  });
+
+  it('refuses a text file renamed .pdf', () => {
+    expect(sniffPdf(bytes('These are my notes about the handle, saved as notes.pdf.'))).toEqual(
+      REFUSED,
+    );
+  });
+
+  it('refuses a JPEG renamed .pdf', () => {
+    expect(sniffPdf(bytes([0xff, 0xd8, 0xff, 0xe0, 0, 16], 'JFIF'))).toEqual(REFUSED);
+  });
+
+  it('refuses an empty buffer and a truncated header without reading past the end', () => {
+    expect(sniffPdf(new Uint8Array(0))).toEqual(REFUSED);
+    expect(sniffPdf(bytes('%PDF'))).toEqual(REFUSED);
   });
 });

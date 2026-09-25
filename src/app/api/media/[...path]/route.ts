@@ -1,6 +1,7 @@
 // src/app/api/media/[...path]/route.ts
 /**
- * GET /api/media/<stored path> — serves an uploaded image or, since prompt 26, video.
+ * GET /api/media/<stored path> — serves an uploaded image or, since prompt 26, video, or,
+ * since prompt 27, PDF.
  *
  * ═══ PUBLIC BY DESIGN, AND THAT IS THE DECISION ═══════════════════════════════════
  * This route does NOT read the session, and it is the one route handler in this app that
@@ -11,9 +12,9 @@
  * The authorization that matters here is over the FILE NAMESPACE rather than over the
  * caller, and it is total: a request can only ever reach a regular file that resolves
  * inside `UPLOAD_DIR` and carries one of the extensions this app stores
- * (`SERVABLE_EXTENSIONS`: the five image formats and, since prompt 26, `mp4` and
- * `webm`). Nothing else in that volume — a stray backup, a half-written `.part`, a symlink
- * somebody added — is reachable by anyone who guesses its name.
+ * (`SERVABLE_EXTENSIONS`: the five image formats, `mp4` and `webm` since prompt 26, and
+ * `pdf` since prompt 27). Nothing else in that volume — a stray backup, a half-written
+ * `.part`, a symlink somebody added — is reachable by anyone who guesses its name.
  *
  * ═══ NOTHING GATES IT EITHER ══════════════════════════════════════════════════════
  * `src/proxy.ts`'s matcher excludes `api`, so the locale leg never sees this path — which
@@ -80,7 +81,8 @@ export async function GET(
     // a fact about the file rather than a claim from whoever asked for it.
     'Content-Type': file.contentType,
     'Cache-Control': 'public, max-age=31536000, immutable',
-    // These are bitmaps and videos and are never interpreted as anything else, whatever a
+    // These are bitmaps, videos and PDFs and are never interpreted as anything else — a PDF
+    // opened directly goes to the browser's PDF viewer, never to its HTML parser — whatever a
     // browser's own sniffing might otherwise decide about a file whose bytes look ambiguous.
     'X-Content-Type-Options': 'nosniff',
     'Accept-Ranges': 'bytes',

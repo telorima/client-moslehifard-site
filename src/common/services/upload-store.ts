@@ -59,6 +59,7 @@ import { serverEnv } from '@/common/config/server-env';
 import {
   SERVABLE_EXTENSIONS,
   STORED_IMAGE_PATH_PATTERN,
+  STORED_PDF_PATH_PATTERN,
   STORED_VIDEO_PATH_PATTERN,
 } from '@/common/constants/uploads';
 import { displayedSize, SNIFF_BYTES } from '@/common/lib/images';
@@ -312,7 +313,8 @@ export async function resolveStoredPath(segments: readonly string[]): Promise<st
   if (segments.some(segment => segment.length === 0 || segment.includes('\0'))) return null;
 
   const extension = segments[segments.length - 1].split('.').pop()?.toLowerCase() ?? '';
-  // Images and, since prompt 26, videos — `SERVABLE_EXTENSIONS` is both lists and nothing else.
+  // Images, videos (prompt 26) and PDFs (prompt 27) — `SERVABLE_EXTENSIONS` is those lists
+  // and nothing else.
   if (!SERVABLE_EXTENSIONS.includes(extension)) return null;
 
   let root: string;
@@ -492,8 +494,14 @@ export async function listAllStoredPaths(): Promise<string[]> {
           .split(sep)
           .join('/'),
       )
-      // Videos too (prompt 26): the sweep's set difference has to see every stored file.
-      .filter(path => STORED_IMAGE_PATH_PATTERN.test(path) || STORED_VIDEO_PATH_PATTERN.test(path))
+      // Videos (prompt 26) and PDFs (prompt 27) too: the sweep's set difference has to see
+      // every stored file.
+      .filter(
+        path =>
+          STORED_IMAGE_PATH_PATTERN.test(path) ||
+          STORED_VIDEO_PATH_PATTERN.test(path) ||
+          STORED_PDF_PATH_PATTERN.test(path),
+      )
       .sort()
   );
 }
@@ -511,6 +519,9 @@ const CONTENT_TYPE_BY_EXTENSION: Record<string, string> = {
   // Prompt 26. The stored extension came from `sniffVideo`, like an image's from its sniff.
   mp4: 'video/mp4',
   webm: 'video/webm',
+  // Prompt 27. From `sniffPdf`. Range requests matter here too: pdf.js fetches a large
+  // linearised PDF in ranges rather than whole.
+  pdf: 'application/pdf',
 };
 
 /** A few chunks -> one buffer. Only ever the sniff head (a few KB), never a body. */

@@ -498,6 +498,8 @@ export const FA: Readonly<Record<string, string>> = {
   'That is a QuickTime (.mov) file. Export it as MP4 (H.264) and upload that.':
     'این یک فایل QuickTime (.mov) است. آن را با فرمت MP4 (H.264) خروجی بگیرید و همان را بارگذاری کنید.',
   'The upload was interrupted. Try again.': 'بارگذاری قطع شد. دوباره امتحان کنید.',
+  /* `/api/uploads/pdf` (prompt 27). */
+  'That file is not a PDF.': 'این فایل PDF نیست.',
   /* Words the patterns below put inside a sentence. */
   'cover image': 'تصویر کاور',
   portrait: 'پرتره',

@@ -1,6 +1,7 @@
 // src/common/lib/files/sniff.ts
 /**
- * What an uploaded VIDEO actually is, read from its own leading bytes (prompt 26).
+ * What an uploaded VIDEO actually is, read from its own leading bytes (prompt 26) — and,
+ * since prompt 27, whether an uploaded file is a PDF (`sniffPdf`, at the foot of the file).
  *
  * The same argument as `common/lib/images/sniff.ts`: the `Content-Type` header and the
  * extension are the caller's claim, and `mv notes.txt talk.mp4` is the whole attack. The
@@ -28,7 +29,12 @@
  *
  * PURE: one function of a `Uint8Array`, no filesystem, no `Buffer`-only API, no dependency.
  */
-import { ACCEPTED_VIDEO_TYPES, type AcceptedVideoType } from '@/common/constants/uploads';
+import {
+  ACCEPTED_PDF_TYPES,
+  ACCEPTED_VIDEO_TYPES,
+  type AcceptedPdfType,
+  type AcceptedVideoType,
+} from '@/common/constants/uploads';
 
 /**
  * How many leading bytes the sniff needs. The `ftyp` box is the first thing in an MP4 and
@@ -114,5 +120,47 @@ export function sniffVideo(bytes: Uint8Array): SniffedVideo {
       : { ok: false, reason: 'unrecognized' };
   }
 
+  return { ok: false, reason: 'unrecognized' };
+}
+
+/* ────────────────────────────────────────────────────────────────────────────────
+   PDF (prompt 27)
+   ──────────────────────────────────────────────────────────────────────────────── */
+
+/**
+ * How many leading bytes the PDF sniff reads: the window in which the header may sit.
+ *
+ * The file-header clause of the specification (ISO 32000, §7.5.2) puts `%PDF-` first; Acrobat's
+ * implementation notes (PDF Reference, Annex H) and pdf.js accept it anywhere in the first
+ * 1024 bytes, because some generators and mail gateways really do prepend junk. Accepting
+ * what readers open, and nothing they would not, is the rule; so the header is looked for in
+ * the first 1024 bytes and no further.
+ */
+export const PDF_SNIFF_BYTES = 1024;
+
+export type SniffedPdf =
+  { ok: true; type: AcceptedPdfType; extension: string } | { ok: false; reason: 'unrecognized' };
+
+const PDF_HEADER = '%PDF-';
+
+/**
+ * Is this a PDF? `%PDF-` within the first `PDF_SNIFF_BYTES` bytes, or no.
+ *
+ * It proves the HEADER, not the document: a file can open with `%PDF-` and be broken after
+ * it, and nothing short of parsing the cross-reference table — which can be at the very end —
+ * would say so. That is fine: pdf.js on the public page is the parser, and a PDF it cannot
+ * draw shows the viewer's error state with the download link still there.
+ */
+export function sniffPdf(bytes: Uint8Array): SniffedPdf {
+  const end = Math.min(bytes.length, PDF_SNIFF_BYTES) - PDF_HEADER.length;
+  for (let offset = 0; offset <= end; offset += 1) {
+    if (ascii(bytes, offset, PDF_HEADER)) {
+      return {
+        ok: true,
+        type: 'application/pdf',
+        extension: ACCEPTED_PDF_TYPES['application/pdf'].extension,
+      };
+    }
+  }
   return { ok: false, reason: 'unrecognized' };
 }
