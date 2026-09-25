@@ -27,9 +27,10 @@ import { toActionResult, type ActionResult } from '@/common/services/action-resu
 import { createProject, getProjectRow, listProjectRows } from '@/common/services/project-service';
 import { listTaxonomyRows } from '@/common/services/taxonomy-service';
 import { listFactLabelRows } from '@/common/services/fact-label-service';
+import { listFilterAxisRows } from '@/common/services/filter-axis-service';
 import { taxonomySubjectEnum } from '@/common/schemas/taxonomy';
 import { createSession, readSession, verifyAdminPassword } from '@/common/services/session';
-import { checkTaxonomy } from '../lib/taxonomy-guard';
+import { checkFilters } from '../lib/taxonomy-guard';
 import { checkFactLabels } from '../lib/fact-label-guard';
 import { canAttemptLogin, clearLoginFailures, recordLoginFailure } from '../lib/login-rate-limit';
 import { projectSubmissionSchema, toProjectColumns } from '../schemas/project-form';
@@ -144,6 +145,39 @@ export async function apiListFactLabels(): Promise<Response> {
 }
 
 /* ────────────────────────────────────────────────────────────────────────────────
+   GET /api/filter-axes?subject=project — the live axes (prompt 24)
+   ──────────────────────────────────────────────────────────────────────────────── */
+
+/**
+ * Every axis of one subject, hidden ones included, so the importer can put a sheet's type,
+ * status, scale and year under the axis KEYS the server actually has — and stop a folder
+ * whose value belongs on an axis that is not there, or that leaves a required one empty.
+ * Session first, like `apiListFactLabels`.
+ */
+export async function apiListFilterAxes(request: Request): Promise<Response> {
+  if (!(await isAuthorized())) return answer({ ok: false, status: 401 });
+
+  const subject = taxonomySubjectEnum.safeParse(new URL(request.url).searchParams.get('subject'));
+  if (!subject.success) {
+    return answer({ ok: false, status: 422, body: { subject: ['project, design or media.'] } });
+  }
+
+  const result = await toActionResult(async () =>
+    (await listFilterAxisRows(subject.data)).map(
+      ({ key, labelEn, labelFa, kind, required, visible }) => ({
+        key,
+        labelEn,
+        labelFa,
+        kind,
+        required,
+        visible,
+      }),
+    ),
+  );
+  return answer(result);
+}
+
+/* ────────────────────────────────────────────────────────────────────────────────
    GET /api/projects — every existing slug, so a re-run skips what is already there
    ──────────────────────────────────────────────────────────────────────────────── */
 
@@ -176,11 +210,7 @@ export async function apiCreateProject(request: Request): Promise<Response> {
     return answer({ ok: false, status: 422, body: z.flattenError(parsed.error).fieldErrors });
   }
 
-  const invalid = await checkTaxonomy('project', [
-    { field: 'types', axis: 'type', values: parsed.data.types },
-    { field: 'status', axis: 'status', values: [parsed.data.status] },
-    { field: 'scale', axis: 'scale', values: [parsed.data.scale] },
-  ]);
+  const invalid = await checkFilters('project', parsed.data.filters);
   if (invalid) return answer(invalid);
 
   // The fact rows' label ids (prompt 21) — the same check `createProjectAction` runs.

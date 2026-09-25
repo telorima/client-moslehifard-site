@@ -17,6 +17,16 @@ export interface TaxonomyTerm {
   labelFa: string;
 }
 
+/** What `GET /api/filter-axes` returns (prompt 24). */
+export interface FilterAxis {
+  key: string;
+  labelEn: string;
+  labelFa: string;
+  kind: 'single' | 'multi' | 'year';
+  required: boolean;
+  visible: boolean;
+}
+
 export interface UploadedImage {
   path: string;
   width: number;
@@ -124,6 +134,16 @@ export class ApiClient {
   listTaxonomy(subject: 'project' | 'design' | 'media'): Promise<TaxonomyTerm[]> {
     return this.withRetry(() =>
       this.call<TaxonomyTerm[]>('Reading the taxonomy', `api/taxonomy?subject=${subject}`),
+    );
+  }
+
+  /**
+   * Every filter axis of one subject (prompt 24), so a sheet's type, status, scale and year go
+   * under the keys the server has — and a required axis the sheet cannot fill stops a folder.
+   */
+  listFilterAxes(subject: 'project' | 'design' | 'media'): Promise<FilterAxis[]> {
+    return this.withRetry(() =>
+      this.call<FilterAxis[]>('Reading the filter axes', `api/filter-axes?subject=${subject}`),
     );
   }
 

@@ -16,7 +16,7 @@ dashboard's admin password. It is read from `--password`, then `$BULK_IMPORT_PAS
 `$ADMIN_PASSWORD` (the npm script loads `.env.local`, so a local import needs no flag).
 
 The target site must be running a build that includes the import endpoints
-(`/api/session`, `/api/taxonomy`, `/api/fact-labels`, `/api/projects`). A 404 at sign-in means that site has not
+(`/api/session`, `/api/taxonomy`, `/api/filter-axes`, `/api/fact-labels`, `/api/projects`). A 404 at sign-in means that site has not
 been redeployed yet.
 
 ## Folder layout
@@ -44,24 +44,37 @@ One line per field, in `Label: value` form. A line with no colon is the title fo
 language. The English and Persian halves can come in either order, and a two-column table
 works too.
 
-| Field               | English labels                  | Persian labels                  | Notes                                                                                                 |
-| ------------------- | ------------------------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Title               | line with no colon, or `Title:` | line with no colon, or `عنوان:` | **Required in both languages**                                                                        |
-| Type                | `Type:`                         | `نوع:`                          | Required. Matched against the dashboard's taxonomy. Several values allowed: `Residential, Office`     |
-| Status              | `Status:`                       | `وضعیت:`                        | Required. `در حال ساخت` → Under Construction, `ساخته شده` → Completed, …                              |
-| Scale               | `Scale:`                        | `اندازه:`                       | Required. Small / Medium / Large                                                                      |
-| Year                | `Date:`                         | `تاریخ:`                        | Required. The English year is used first. A solar year is converted (1404 → 2025)                     |
-| Area                | `Gross Floor Area:`             | `زیربنا:`                       | Normalised to `258.90 m²`                                                                             |
-| Location / Client   | `Location:` / `Client:`         | `محل اجرا:` / `کارفرما:`        |                                                                                                       |
-| Blurb / Description | `Blurb:` / `Description:`       | `خلاصه:` / `توضیحات:`           | Optional                                                                                              |
-| Slug                | `Slug:`                         |                                 | Optional. Defaults to the English title (`Leyli Residence` → `leyli-residence`)                       |
-| _anything else_     | `Lead Architect:`, …            | `معمار ارشد:`, …                | Credits. Each becomes a fact row on the project page — see "Fact labels" below (`--no-credits`: none) |
+| Field               | English labels                  | Persian labels                  | Notes                                                                                                      |
+| ------------------- | ------------------------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Title               | line with no colon, or `Title:` | line with no colon, or `عنوان:` | **Required in both languages**                                                                             |
+| Type                | `Type:`                         | `نوع:`                          | The `type` filter. Matched against the dashboard's taxonomy. Several values allowed: `Residential, Office` |
+| Status              | `Status:`                       | `وضعیت:`                        | The `status` filter. `در حال ساخت` → Under Construction, `ساخته شده` → Completed, …                        |
+| Scale               | `Scale:`                        | `اندازه:`                       | The `scale` filter. Small / Medium / Large                                                                 |
+| Year                | `Date:`                         | `تاریخ:`                        | The `year` filter. The English year is used first. A solar year is converted (1404 → 2025)                 |
+| Area                | `Gross Floor Area:`             | `زیربنا:`                       | An **Area** fact row. Normalised to `258.90 m²`; the Persian side gets Persian digits                      |
+| Location / Client   | `Location:` / `Client:`         | `محل اجرا:` / `کارفرما:`        | **Location** / **Client** fact rows, before the credits. One language is enough                            |
+| Blurb / Description | `Blurb:` / `Description:`       | `خلاصه:` / `توضیحات:`           | Optional                                                                                                   |
+| Slug                | `Slug:`                         |                                 | Optional. Defaults to the English title (`Leyli Residence` → `leyli-residence`)                            |
+| _anything else_     | `Lead Architect:`, …            | `معمار ارشد:`, …                | Credits. Each becomes a fact row on the project page — see "Fact labels" below (`--no-credits`: none)      |
+
+## Filters
+
+Type, status, scale and year go into the project's **filters**, under the filter axes of the
+same keys that the site has now (`/dashboard/projects` → Filters; read from `/api/filter-axes`).
+Which of them are required is the site's setting, not the importer's:
+
+- a filter that is **required** (and shown) on the site must have a line on the sheet, or a
+  `--default-<name>` — otherwise the folder is not imported;
+- a filter the owner **deleted** on the site stops a folder whose sheet still has a value for it;
+- a required filter the owner **added** (say "Region") has no line on a sheet, so every folder
+  stops until it is made optional or hidden.
 
 ## Fact labels
 
 A credit line — `Lead Architect: Mansoureh Moslehi` in English, `معمار ارشد: منصوره مصلحی` in
-Persian — becomes one row of the facts table on the project page, under Type, Status,
-Scale and the other fixed rows. It is no longer added to the description.
+Persian — becomes one row of the facts table on the project page, after the filter rows
+(Type, Status, Scale, Year) and after the Location, Area and Client rows. It is not added to
+the description, which holds only the sheet's prose.
 
 The label is matched against the dashboard's **Fact labels** list (`/dashboard/fact-labels`):
 the English line against a label's English text, the Persian line against its Persian text.
@@ -69,18 +82,18 @@ Case, spacing, Arabic/Persian letter variants and a trailing colon do not matter
 lines are paired through the label they both match, and the rows keep the English sheet's
 order.
 
-A folder is **not imported**, and the run reports why, when a credit line:
+A folder is **not imported**, and the run reports why, when a credit line names a label that
+is not in the list — add it under Fact labels (both languages) and re-run. The importer never
+creates a label itself. The Location, Area and Client labels, and the credit labels the
+existing projects use (Presentation Architect, Design Team, Construction Developer,
+Supervision, Mechanical Consultant, Structure), exist after migration 0008.
 
-- names a label that is not in the list — add it under Fact labels (both languages), or
-- appears in one language only — add the missing line to the sheet.
+A line in **one language only** is imported as a row in that language — the site shows it on
+that language's page and not the other — and the run notes it so the sheet can be completed.
+`--no-credits` ignores the sheet's credit lines; Location, Area and Client still become rows.
 
-Re-run once it is fixed. The importer never creates a label itself. Only
-`Lead Architect / معمار ارشد` exists after the migration; the rest (Photographer, Structure,
-Design Team, …) are added in the dashboard. `--no-credits` imports no fact rows at all.
-
-Projects imported before this change carry their credits as the last paragraph of the
-description. `npm run db:move-credits` moves them into fact rows; see the header of
-`scripts/move-credits.ts`.
+Projects imported before this change carry their credits as their whole description.
+`npm run db:move-facts` moves them into fact rows; see the header of `scripts/move-facts.ts`.
 
 Each image's alt text is built from the title and the image's folder, for example
 `Leyli Residence — plan 2` / `ساختمان مسکونی لیلی — پلان ۲`.

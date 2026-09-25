@@ -22,14 +22,14 @@ import { readdir } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
-import { ApiClient, ApiError, type TaxonomyTerm } from './api-client';
+import { ApiClient, ApiError, type FilterAxis, type TaxonomyTerm } from './api-client';
 import { readDocxLines } from './docx';
 import { scanFolder, type LocalImage } from './folder';
 import { KINDS } from './kinds';
 import type { RecordPlan, UploadedRef } from './kinds/kind';
 import { parseSpec } from './spec';
 import { ImportState } from './state';
-import { SEEDED_TERMS } from './taxonomy';
+import { SEEDED_AXES, SEEDED_TERMS } from './taxonomy';
 import { SEEDED_FACT_LABELS, type FactLabel } from './credits';
 import { naturalCompare } from './text';
 
@@ -37,7 +37,7 @@ import { naturalCompare } from './text';
  * Printed first on every run, so it is obvious which copy of the script is running. Bump it
  * whenever the script changes: a stale copy on another computer is otherwise invisible.
  */
-const VERSION = '2026-09-24.1';
+const VERSION = '2026-09-25.1';
 
 /** Mirrors `MAX_UPLOAD_BYTES` in `src/common/constants/uploads.ts`. */
 const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
@@ -129,6 +129,7 @@ async function main(): Promise<number> {
   /* ── Connect ─────────────────────────────────────────────────────────────────── */
   const client = new ApiClient(baseUrl);
   let terms: readonly TaxonomyTerm[] = SEEDED_TERMS;
+  let axes: readonly FilterAxis[] = SEEDED_AXES;
   let factLabels: readonly FactLabel[] = SEEDED_FACT_LABELS;
   let existing = new Set<string>();
   let online = false;
@@ -139,6 +140,7 @@ async function main(): Promise<number> {
     if (!password) throw new Error('No password: pass --password or set BULK_IMPORT_PASSWORD.');
     await client.login(password);
     terms = await client.listTaxonomy(kind.taxonomySubject);
+    axes = await client.listFilterAxes(kind.taxonomySubject);
     factLabels = await client.listFactLabels();
     existing = await kind.existingSlugs(client);
     online = true;
@@ -152,7 +154,7 @@ async function main(): Promise<number> {
       return 1;
     }
     console.warn(
-      `Offline preview (${message(error)}); resolving against the seeded taxonomy and fact labels.\n`,
+      `Offline preview (${message(error)}); resolving against the seeded axes, taxonomy and fact labels.\n`,
     );
   }
 
@@ -191,6 +193,7 @@ async function main(): Promise<number> {
         sheet,
         images: scanned.images,
         terms,
+        axes,
         factLabels,
         options: {
           includeCredits: !values['no-credits'],

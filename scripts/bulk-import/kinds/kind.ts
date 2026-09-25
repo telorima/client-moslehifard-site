@@ -7,7 +7,7 @@
  * Adding a kind is one file in this folder plus one line in `./index.ts`, and a matching
  * `POST /api/<kind>` endpoint on the server (see `src/modules/dashboard/api/import-api.ts`).
  */
-import type { ApiClient, TaxonomyTerm } from '../api-client';
+import type { ApiClient, FilterAxis, TaxonomyTerm } from '../api-client';
 import type { FactLabel } from '../credits';
 import type { GalleryFolder, LocalImage } from '../folder';
 import type { SpecSheet } from '../spec';
@@ -46,6 +46,8 @@ export interface ImportKind {
     sheet: SpecSheet;
     images: readonly LocalImage[];
     terms: readonly TaxonomyTerm[];
+    /** The live filter axes (prompt 24): the keys the sheet's values go under. */
+    axes: readonly FilterAxis[];
     /** The live fact labels (prompt 21) the sheet's credit lines are matched against. */
     factLabels: readonly FactLabel[];
     options: BuildOptions;
