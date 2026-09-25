@@ -52,10 +52,11 @@
  * `upload.onprogress` is the only real progress signal a browser exposes; `fetch` has none
  * and a Server Action has none. `references/07-forms.md` §6 is explicit that the alternative
  * to a real percentage is an indeterminate state, never a fake bar. The progress here is
- * real, and it is the reason `/api/uploads` takes raw bytes rather than multipart.
+ * real, and it is the reason `/api/uploads` takes raw bytes rather than multipart. Since
+ * prompt 26 the request itself is `useUploadRequest`, which `VideoUploadField` shares.
  */
 'use client';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useFormContext, type FieldValues, type Path } from 'react-hook-form';
 import { Button } from '@/common/components/ds';
 import { LightboxTrigger } from '@/common/components/lightbox';
@@ -66,13 +67,11 @@ import {
   FormLabel,
   FormMessage,
 } from '@/common/components/form';
-import { mapError, type NormalizedError } from '@/common/errors';
 import { IMAGE_ACCEPT_ATTRIBUTE, MAX_UPLOAD_BYTES, mediaUrl } from '@/common/constants/uploads';
-import type { ActionResult } from '@/common/services/action-result';
 import type { UploadedImage } from '@/common/schemas/image';
 import { ResultRegion } from './ResultRegion';
+import { formatBytes, useUploadRequest } from './useUploadRequest';
 import { useDashboardIntl } from '../i18n/DashboardIntlProvider';
-import type { DashboardIntl } from '../i18n/translate';
 
 export interface ImageUploadFieldProps<TValues extends FieldValues> {
   /** Holds the stored path as a string; `''` means no image. */
@@ -85,11 +84,6 @@ export interface ImageUploadFieldProps<TValues extends FieldValues> {
   itemLabel?: string;
 }
 
-type Phase =
-  | { kind: 'idle' }
-  | { kind: 'uploading'; percent: number; localPreview: string }
-  | { kind: 'failed'; error: NormalizedError | null; message: string | null };
-
 export function ImageUploadField<TValues extends FieldValues>({
   name,
   label,
@@ -101,27 +95,18 @@ export function ImageUploadField<TValues extends FieldValues>({
   const itemLabel = itemLabelProp ?? tr('image');
   const form = useFormContext<TValues>();
   const inputId = useId();
-  const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   /**
-   * The in-flight request, so a second file chosen while the first is uploading aborts it
-   * rather than racing it. Without this the two responses can land in either order and the
-   * field ends up holding the path of the file the editor replaced.
+   * The request itself — the XHR, its real percentage, abort-on-replace, the 401 copy and the
+   * local preview's object URL — lives in `useUploadRequest` since prompt 26, shared with the
+   * video field. Nothing about it changed in the move.
    */
-  const requestRef = useRef<XMLHttpRequest | null>(null);
-
-  // An object URL is leaked memory until it is revoked, and a stale one renders the
-  // PREVIOUS file — which on a replace is the single most confusing thing this control
-  // could do. Revoked when the phase leaves `uploading` and on unmount.
-  useEffect(() => {
-    const url = phase.kind === 'uploading' ? phase.localPreview : null;
-    return () => {
-      if (url) URL.revokeObjectURL(url);
-    };
-  }, [phase]);
-
-  useEffect(() => () => requestRef.current?.abort(), []);
+  const { phase, begin, abort } = useUploadRequest<UploadedImage>({
+    endpoint: '/api/uploads',
+    maxBytes: MAX_UPLOAD_BYTES,
+    localPreview: true,
+  });
 
   return (
     <FormField
@@ -130,98 +115,19 @@ export function ImageUploadField<TValues extends FieldValues>({
       render={({ field }) => {
         const storedPath = typeof field.value === 'string' ? field.value : '';
 
-        const beginUpload = (file: File) => {
-          // Client-side rejection is FEEDBACK, not enforcement: the endpoint checks the same
-          // number while streaming. Refusing here saves an 8 MB round trip that would end in
-          // a 413 the person cannot act on any differently.
-          if (file.size > MAX_UPLOAD_BYTES) {
-            setPhase({
-              kind: 'failed',
-              error: null,
-              message: tr('That file is {size}. The limit is {limit}.', {
-                size: formatBytes(file.size, tr),
-                limit: formatBytes(MAX_UPLOAD_BYTES, tr),
-              }),
-            });
-            return;
-          }
-
-          requestRef.current?.abort();
-          const localPreview = URL.createObjectURL(file);
-          setPhase({ kind: 'uploading', percent: 0, localPreview });
-
-          const request = new XMLHttpRequest();
-          requestRef.current = request;
-          request.open('POST', '/api/uploads');
-          request.responseType = 'json';
-
-          request.upload.addEventListener('progress', event => {
-            if (!event.lengthComputable) return;
-            setPhase(current =>
-              current.kind === 'uploading'
-                ? { ...current, percent: Math.round((event.loaded / event.total) * 100) }
-                : current,
-            );
+        const beginUpload = (file: File) =>
+          begin(file, data => {
+            // `shouldValidate` and `shouldDirty` are both required: without the first the
+            // cross-field alt rule never re-runs and the submit button stays disabled with no
+            // visible error, and without the second an edit form never becomes dirty so the
+            // button never enables at all. `references/07-forms.md` §4.
+            field.onChange(data.path);
+            form.setValue(name, data.path as never, { shouldValidate: true, shouldDirty: true });
           });
-
-          request.addEventListener('load', () => {
-            requestRef.current = null;
-            const result = request.response as ActionResult<UploadedImage> | null;
-
-            if (result?.ok) {
-              // `shouldValidate` and `shouldDirty` are both required: without the first the
-              // cross-field alt rule never re-runs and the submit button stays disabled with
-              // no visible error, and without the second an edit form never becomes dirty so
-              // the button never enables at all. `references/07-forms.md` §4.
-              field.onChange(result.data.path);
-              form.setValue(name, result.data.path as never, {
-                shouldValidate: true,
-                shouldDirty: true,
-              });
-              setPhase({ kind: 'idle' });
-              return;
-            }
-
-            const status = result && !result.ok ? result.status : request.status;
-            const body = result && !result.ok ? result.body : undefined;
-            /**
-             * Branching on the STATUS, never on the sentence. 401 is the only one that needs
-             * its own copy — the session died between loading this page and choosing a file,
-             * and "reload and sign in" is actionable where a generic failure is not, exactly
-             * as `RecordForm` handles the same status for a save.
-             */
-            if (status === 401) {
-              setPhase({
-                kind: 'failed',
-                error: null,
-                message: 'Your session has expired. Reload the page and sign in again.',
-              });
-              return;
-            }
-            setPhase({ kind: 'failed', error: mapError({ status, body }), message: null });
-          });
-
-          request.addEventListener('error', () => {
-            requestRef.current = null;
-            // `status: 0` — the request never reached the server. `mapError` refuses to show
-            // a status-0 body for exactly this case and answers with the network sentence.
-            setPhase({ kind: 'failed', error: mapError({ status: 0 }), message: null });
-          });
-
-          request.addEventListener('abort', () => {
-            requestRef.current = null;
-          });
-
-          // The body IS the file. No multipart, no hand-set `Content-Type` — the browser
-          // sets it from the `File`, and `/api/uploads` ignores it anyway and sniffs the
-          // bytes.
-          request.send(file);
-        };
 
         const clear = () => {
-          requestRef.current?.abort();
+          abort();
           form.setValue(name, '' as never, { shouldValidate: true, shouldDirty: true });
-          setPhase({ kind: 'idle' });
           // Without this, choosing the SAME file again fires no `change` event and the
           // control appears dead. `references/07-forms.md` §6.
           if (inputRef.current) inputRef.current.value = '';
@@ -374,13 +280,4 @@ export function ImageUploadField<TValues extends FieldValues>({
       }}
     />
   );
-}
-
-/** `8388608` -> `8 MB`. One decimal below 10 MB, because "8.4 MB" is more use than "8 MB". */
-function formatBytes(bytes: number, tr: DashboardIntl['tr']): string {
-  const megabytes = bytes / (1024 * 1024);
-  const value = megabytes < 10 ? Math.round(megabytes * 10) / 10 : Math.round(megabytes);
-  // Through `tr` so the unit is a word in the interface's script: a Latin "MB" beside
-  // Persian digits is reordered by the bidi algorithm into "MB 8".
-  return tr('{size} MB', { size: value });
 }
