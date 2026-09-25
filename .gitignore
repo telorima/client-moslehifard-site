@@ -43,6 +43,11 @@ yarn-error.log*
 # production and is never committed.
 /uploads/
 
+# pdf.js's cMaps, standard fonts and WebAssembly decoders (prompt 27), copied out of
+# node_modules/pdfjs-dist by scripts/copy-pdfjs-assets.mjs on every `predev` / `prebuild`.
+# A function of the installed version; committing them would let the two drift apart.
+/public/pdfjs/
+
 # vercel
 .vercel
 

@@ -44,3 +44,7 @@ compose.yaml
 
 # database backups: never part of the build context
 backups/
+
+# pdf.js's static files (prompt 27): the builder's `prebuild` copies them from its own
+# node_modules, so a host copy of another version must not ride into the context.
+public/pdfjs
