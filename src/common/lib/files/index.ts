@@ -8,3 +8,4 @@
  * `next/*` or `process.env`. The module that does is `common/services/upload-store.ts`.
  */
 export { parseByteRange, type ByteRangeDecision } from './range';
+export { sniffVideo, VIDEO_SNIFF_BYTES, type SniffedVideo } from './sniff';

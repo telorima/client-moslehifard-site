@@ -1,6 +1,6 @@
 // src/app/api/media/[...path]/route.ts
 /**
- * GET /api/media/<stored path> — serves an uploaded image.
+ * GET /api/media/<stored path> — serves an uploaded image or, since prompt 26, video.
  *
  * ═══ PUBLIC BY DESIGN, AND THAT IS THE DECISION ═══════════════════════════════════
  * This route does NOT read the session, and it is the one route handler in this app that
@@ -10,9 +10,10 @@
  *
  * The authorization that matters here is over the FILE NAMESPACE rather than over the
  * caller, and it is total: a request can only ever reach a regular file that resolves
- * inside `UPLOAD_DIR` and carries one of the five extensions this app stores. Nothing else
- * in that volume — a stray backup, a half-written `.part`, a symlink somebody added — is
- * reachable by anyone who guesses its name.
+ * inside `UPLOAD_DIR` and carries one of the extensions this app stores
+ * (`SERVABLE_EXTENSIONS`: the five image formats and, since prompt 26, `mp4` and
+ * `webm`). Nothing else in that volume — a stray backup, a half-written `.part`, a symlink
+ * somebody added — is reachable by anyone who guesses its name.
  *
  * ═══ NOTHING GATES IT EITHER ══════════════════════════════════════════════════════
  * `src/proxy.ts`'s matcher excludes `api`, so the locale leg never sees this path — which

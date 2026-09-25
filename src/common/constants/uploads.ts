@@ -159,3 +159,70 @@ export const PLACEHOLDER_IMAGE_SIZE = { width: 1080, height: 675 } as const;
 export const STORED_IMAGE_PATH_PATTERN = new RegExp(
   `^\\d{4}/\\d{2}/[0-9a-f]{32}\\.(?:${ACCEPTED_IMAGE_EXTENSIONS.join('|')})$`,
 );
+
+/* ────────────────────────────────────────────────────────────────────────────────
+   VIDEOS (prompt 26)
+   ──────────────────────────────────────────────────────────────────────────────── */
+
+/**
+ * The video containers the endpoint accepts, keyed like `ACCEPTED_IMAGE_TYPES`.
+ *
+ * TWO, AND NO QUICKTIME. MP4 and WebM are the containers every current browser plays in a
+ * plain `<video>`; a `.mov` often holds codecs Chrome and Firefox cannot decode, so it is
+ * refused at the door with its own message rather than accepted and shown as a black box on
+ * the public page. There is no server-side conversion (AGENTS.md, prompt 26, A3): the owner
+ * exports an MP4 and uploads that.
+ */
+export const ACCEPTED_VIDEO_TYPES = {
+  'video/mp4': { extension: 'mp4', label: 'MP4' },
+  'video/webm': { extension: 'webm', label: 'WebM' },
+} as const;
+
+/** A video MIME type this app stores. */
+export type AcceptedVideoType = keyof typeof ACCEPTED_VIDEO_TYPES;
+
+/** The stored video extensions. */
+export const ACCEPTED_VIDEO_EXTENSIONS = Object.values(ACCEPTED_VIDEO_TYPES).map(
+  entry => entry.extension,
+) as readonly string[];
+
+/** The `accept` attribute for the video picker. A hint only — see `IMAGE_ACCEPT_ATTRIBUTE`. */
+export const VIDEO_ACCEPT_ATTRIBUTE = Object.keys(ACCEPTED_VIDEO_TYPES).join(',');
+
+/**
+ * 500 MB (assumption A2 of prompt 26).
+ *
+ * A lecture or an exhibition walk-through at a web bitrate, which is the actual use. It is a
+ * PRODUCT limit like `MAX_UPLOAD_BYTES`, not an environment variable, and it is enforced the
+ * same way — on a running total while the body streams to disk (`storeStream`), never after
+ * buffering. A video is never held in memory at all, which is the difference from the image
+ * route: see `upload-store.ts`.
+ *
+ * If a reverse proxy is ever put in front of this app, its body limit (nginx's
+ * `client_max_body_size`) must be at least this number, or it answers 413 before a byte
+ * reaches the route. AGENTS.md, prompt 26, A4.
+ */
+export const MAX_VIDEO_UPLOAD_BYTES = 500 * 1024 * 1024;
+
+/**
+ * `YYYY/MM/<32 hex characters>.(mp4|webm)` — the only shape `/api/uploads/video` generates.
+ *
+ * A SEPARATE PATTERN, AND `STORED_IMAGE_PATH_PATTERN` IS NOT WIDENED. An image column must
+ * never accept a video path: `next/image` would be asked to optimize an MP4, and an `<img>`
+ * would render a broken frame. Each column's write schema names the one pattern it means.
+ */
+export const STORED_VIDEO_PATH_PATTERN = new RegExp(
+  `^\\d{4}/\\d{2}/[0-9a-f]{32}\\.(?:${ACCEPTED_VIDEO_EXTENSIONS.join('|')})$`,
+);
+
+/**
+ * Every extension `/api/media` will serve: the images and the videos.
+ *
+ * `resolveStoredPath`'s allowlist reads THIS, not either list alone, so a `.part`, a `.sql`
+ * or an `.svg` in the volume stays unreachable exactly as before — the allowlist grew by two
+ * named entries and nothing else.
+ */
+export const SERVABLE_EXTENSIONS: readonly string[] = [
+  ...ACCEPTED_IMAGE_EXTENSIONS,
+  ...ACCEPTED_VIDEO_EXTENSIONS,
+];

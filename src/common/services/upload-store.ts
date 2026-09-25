@@ -42,11 +42,25 @@
 import 'server-only';
 import { randomBytes } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { mkdir, open, readdir, realpath, rename, stat, unlink, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  open,
+  readdir,
+  realpath,
+  rename,
+  stat,
+  unlink,
+  writeFile,
+  type FileHandle,
+} from 'node:fs/promises';
 import { join, resolve, sep } from 'node:path';
 import { Readable } from 'node:stream';
 import { serverEnv } from '@/common/config/server-env';
-import { ACCEPTED_IMAGE_EXTENSIONS, STORED_IMAGE_PATH_PATTERN } from '@/common/constants/uploads';
+import {
+  SERVABLE_EXTENSIONS,
+  STORED_IMAGE_PATH_PATTERN,
+  STORED_VIDEO_PATH_PATTERN,
+} from '@/common/constants/uploads';
 import { displayedSize, SNIFF_BYTES } from '@/common/lib/images';
 import { parseByteRange } from '@/common/lib/files';
 
@@ -124,6 +138,140 @@ export async function storeImage(
   return { path, bytes: bytes.byteLength };
 }
 
+/** What `storeStream`'s caller says about the leading bytes: an extension, or why not. */
+export type StreamSniff<R extends string> =
+  { ok: true; extension: string } | { ok: false; reason: R };
+
+/** How `storeStream` ended. Only `ok: true` left a file behind. */
+export type StreamStoreResult<R extends string> =
+  | { ok: true; path: string; bytes: number }
+  | { ok: false; reason: 'too-large' | 'empty' | 'aborted' }
+  | { ok: false; reason: 'refused'; refusal: R };
+
+/**
+ * Stream a request body to a generated path, never holding it in memory (prompt 26).
+ *
+ * ─── WHY THIS IS NOT `storeImage` ─────────────────────────────────────────────────
+ * `/api/uploads` collects an image (8 MB at most) into ONE buffer, because it has to: the
+ * dimension check reads a JPEG's `SOFn` marker, which can sit 60 KB in, and the bytes are
+ * then written in one call. A video is up to 500 MB, and holding that per concurrent upload
+ * is how a small VPS runs out of memory. So this writes each chunk to the `.part` file AS IT
+ * ARRIVES, awaiting each write before reading the next chunk — the disk's pace is the
+ * socket's pace, and the heap holds one chunk at a time.
+ *
+ * ─── THE ORDER ────────────────────────────────────────────────────────────────────
+ *  1. Chunks are held only until `sniffBytes` have arrived (a few KB) — the head buffer.
+ *  2. The head is sniffed ONCE. A refusal cancels the reader and nothing was ever written:
+ *     no file is created for bytes that are not a video.
+ *  3. On a pass, the extension is known, so the path is generated and the `.part` file is
+ *     opened (`wx`: it must not already exist), the head written, and every later chunk
+ *     appended with a running total.
+ *  4. Past `limit` — or a body that stops arriving (the client gave up, the server's
+ *     request timeout fired) — cancels the reader, closes and UNLINKS the `.part`, and
+ *     answers why. A `.part` left behind matches no stored path, so the sweep would never
+ *     find it; the extension allowlist keeps it unservable in the meantime.
+ *  5. On success: close, then the same atomic `rename` `storeImage` does, so a reader sees
+ *     the whole file or none.
+ */
+export async function storeStream<R extends string>(
+  body: ReadableStream<Uint8Array>,
+  options: {
+    limit: number;
+    sniffBytes: number;
+    sniff: (head: Uint8Array) => StreamSniff<R>;
+  },
+): Promise<StreamStoreResult<R>> {
+  const reader = body.getReader();
+  const head: Uint8Array[] = [];
+  let headBytes = 0;
+  let total = 0;
+  /** The `.part` file once the sniff has passed — an object, so the helpers below share it. */
+  const part: { handle: FileHandle | null; temporary: string | null; path: string | null } = {
+    handle: null,
+    temporary: null,
+    path: null,
+  };
+
+  const abandon = async <T>(result: T): Promise<T> => {
+    await reader.cancel().catch(() => undefined);
+    await part.handle?.close().catch(() => undefined);
+    if (part.temporary) await unlink(part.temporary).catch(() => undefined);
+    part.handle = null;
+    part.temporary = null;
+    return result;
+  };
+
+  /** Sniff the head and open the `.part` file, or refuse. `null` means "go on". */
+  const begin = async (): Promise<StreamStoreResult<R> | null> => {
+    const joined = concat(head, headBytes);
+    head.length = 0;
+    const verdict = options.sniff(joined.subarray(0, options.sniffBytes));
+    if (!verdict.ok) return abandon({ ok: false, reason: 'refused', refusal: verdict.reason });
+
+    const path = generateStoredPath(verdict.extension);
+    const absolute = join(uploadRoot(), ...path.split('/'));
+    const temporary = `${absolute}.${randomBytes(6).toString('hex')}.part`;
+    await mkdir(join(absolute, '..'), { recursive: true });
+    part.path = path;
+    part.temporary = temporary;
+    part.handle = await open(/* turbopackIgnore: true */ temporary, 'wx');
+    await part.handle.write(joined);
+    return null;
+  };
+
+  try {
+    for (;;) {
+      let chunk: ReadableStreamReadResult<Uint8Array>;
+      try {
+        chunk = await reader.read();
+      } catch {
+        // The body stopped arriving: the client closed the tab, or Node's request timeout
+        // destroyed the socket. There is nobody to answer; clean up and say so.
+        return await abandon({ ok: false, reason: 'aborted' });
+      }
+      if (chunk.done) break;
+      const value = chunk.value;
+      if (value.byteLength === 0) continue;
+
+      total += value.byteLength;
+      if (total > options.limit) return await abandon({ ok: false, reason: 'too-large' });
+
+      if (part.handle) {
+        await part.handle.write(value);
+        continue;
+      }
+      head.push(value);
+      headBytes += value.byteLength;
+      if (headBytes >= options.sniffBytes) {
+        const refused = await begin();
+        if (refused) return refused;
+      }
+    }
+
+    if (total === 0) return await abandon({ ok: false, reason: 'empty' });
+    // A body shorter than the sniff window ends here without having been sniffed yet.
+    if (!part.handle) {
+      const refused = await begin();
+      if (refused) return refused;
+    }
+
+    const { handle, temporary, path } = part;
+    if (!handle || !temporary || !path) return await abandon({ ok: false, reason: 'empty' });
+    await handle.close();
+    part.handle = null;
+    await rename(temporary, join(uploadRoot(), ...path.split('/')));
+    part.temporary = null;
+    return { ok: true, path, bytes: total };
+  } catch (error) {
+    // A write or the rename failed (a full disk, a permission). Same cleanup; the failure is
+    // what propagates, and the route answers 500 through the framework.
+    await abandon(undefined);
+    throw error;
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 /* ────────────────────────────────────────────────────────────────────────────────
    Reading — and the path-traversal defence
    ──────────────────────────────────────────────────────────────────────────────── */
@@ -164,7 +312,8 @@ export async function resolveStoredPath(segments: readonly string[]): Promise<st
   if (segments.some(segment => segment.length === 0 || segment.includes('\0'))) return null;
 
   const extension = segments[segments.length - 1].split('.').pop()?.toLowerCase() ?? '';
-  if (!ACCEPTED_IMAGE_EXTENSIONS.includes(extension)) return null;
+  // Images and, since prompt 26, videos — `SERVABLE_EXTENSIONS` is both lists and nothing else.
+  if (!SERVABLE_EXTENSIONS.includes(extension)) return null;
 
   let root: string;
   try {
@@ -333,17 +482,20 @@ export async function readStoredImageSize(
 export async function listAllStoredPaths(): Promise<string[]> {
   const root = uploadRoot();
   const entries = await readdir(root, { recursive: true, withFileTypes: true }).catch(() => []);
-  return entries
-    .filter(entry => entry.isFile())
-    .map(entry =>
-      // `parentPath` is absolute; the stored spelling is relative with forward slashes.
-      join(entry.parentPath, entry.name)
-        .slice(root.length + 1)
-        .split(sep)
-        .join('/'),
-    )
-    .filter(path => STORED_IMAGE_PATH_PATTERN.test(path))
-    .sort();
+  return (
+    entries
+      .filter(entry => entry.isFile())
+      .map(entry =>
+        // `parentPath` is absolute; the stored spelling is relative with forward slashes.
+        join(entry.parentPath, entry.name)
+          .slice(root.length + 1)
+          .split(sep)
+          .join('/'),
+      )
+      // Videos too (prompt 26): the sweep's set difference has to see every stored file.
+      .filter(path => STORED_IMAGE_PATH_PATTERN.test(path) || STORED_VIDEO_PATH_PATTERN.test(path))
+      .sort()
+  );
 }
 
 /* ────────────────────────────────────────────────────────────────────────────────
@@ -356,7 +508,21 @@ const CONTENT_TYPE_BY_EXTENSION: Record<string, string> = {
   webp: 'image/webp',
   avif: 'image/avif',
   gif: 'image/gif',
+  // Prompt 26. The stored extension came from `sniffVideo`, like an image's from its sniff.
+  mp4: 'video/mp4',
+  webm: 'video/webm',
 };
+
+/** A few chunks -> one buffer. Only ever the sniff head (a few KB), never a body. */
+function concat(chunks: readonly Uint8Array[], length: number): Uint8Array {
+  const out = new Uint8Array(length);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return out;
+}
 
 /**
  * Read through `serverEnv`, never `process.env` — the same rule `db.ts` follows, and for
