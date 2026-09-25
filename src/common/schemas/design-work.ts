@@ -10,9 +10,15 @@
  * `legacy/data/works.fa.js` also carries a translated `status`. It is deliberately NOT
  * stored: it duplicates the `status.Completed` entry that the interface dictionary already
  * holds, and nine copies of one word is nine places for it to drift.
+ *
+ * ─── PROMPT 24: FILTERS AND FACT ROWS ─────────────────────────────────────────────
+ * `category`, `status` and `year` became `filters` (`./filters`); `client_*`, `scope_*`,
+ * `materials_*` and `team_*` became fact rows in `credits` (migration 0008); the free-text
+ * `facts_*` ("Other facts") left the form and the page. The retired columns stay in the table
+ * (AGENTS.md, D3) and are not in these schemas — see `./project`'s header.
  */
 import { z } from 'zod';
-import { jsonArray, looseString } from './helpers';
+import { looseString } from './helpers';
 import { pickLocale, type Locale } from './locale';
 import {
   galleryColumn,
@@ -22,35 +28,23 @@ import {
   toLocaleGallery,
   toLocaleImage,
 } from './image';
-import { factSchema, factWriteSchema } from './fact';
 import { creditsColumn, creditWriteSchema, toLocaleCredits, type Credit } from './credit';
+import { filtersColumn, filtersWriteSchema } from './filters';
+import type { FilterFact } from './filter-axis';
 
 /* ── READ ─────────────────────────────────────────────────────────────────────── */
 
 export const designWorkRowSchema = z.object({
   id: z.number(),
   slug: z.string().min(1),
-  category: z.string(),
-  year: z.number(),
-  status: z.string(),
   sortOrder: z.number(),
 
   titleEn: looseString,
   titleFa: looseString,
   blurbEn: looseString,
   blurbFa: looseString,
-  clientEn: looseString,
-  clientFa: looseString,
-  scopeEn: looseString,
-  scopeFa: looseString,
-  materialsEn: looseString,
-  materialsFa: looseString,
   descriptionEn: looseString,
   descriptionFa: looseString,
-  teamEn: jsonArray(z.string()),
-  teamFa: jsonArray(z.string()),
-  factsEn: jsonArray(factSchema),
-  factsFa: jsonArray(factSchema),
 
   /**
    * THE PHOTOGRAPHS (prompt 10). Optional throughout: a design work with no product shot
@@ -65,6 +59,8 @@ export const designWorkRowSchema = z.object({
 
   /** The fact rows (prompt 21) — see `./credit`. NULL on every older row, read as `[]`. */
   credits: creditsColumn,
+  /** The filter values (prompt 24), per axis key — see `./filters`. */
+  filters: filtersColumn,
 
   createdAt: z.date(),
   updatedAt: z.date(),
@@ -78,18 +74,12 @@ export function toLocaleDesignWork(row: DesignWorkRow, locale: Locale) {
   return {
     id: row.id,
     slug: row.slug,
-    category: row.category,
-    year: row.year,
-    status: row.status,
     sortOrder: row.sortOrder,
+    /** Raw values per axis key, not per locale — see `toLocaleProject`. */
+    filters: row.filters,
     title: pickLocale(locale, row.titleEn, row.titleFa),
     blurb: pickLocale(locale, row.blurbEn, row.blurbFa),
-    client: pickLocale(locale, row.clientEn, row.clientFa),
-    scope: pickLocale(locale, row.scopeEn, row.scopeFa),
-    materials: pickLocale(locale, row.materialsEn, row.materialsFa),
     description: pickLocale(locale, row.descriptionEn, row.descriptionFa),
-    team: pickLocale(locale, row.teamEn, row.teamFa),
-    facts: pickLocale(locale, row.factsEn, row.factsFa),
     cover: toLocaleImage(locale, row.coverImage, row.coverAltEn, row.coverAltFa),
     gallery: toLocaleGallery(locale, row.galleryEn, row.galleryFa),
     /** Label ids still — the cached detail read resolves them. See `toLocaleProject`. */
@@ -100,8 +90,8 @@ export function toLocaleDesignWork(row: DesignWorkRow, locale: Locale) {
 /** What a list carries — no fact rows. See `ProjectSummary`. */
 export type DesignWorkSummary = Omit<ReturnType<typeof toLocaleDesignWork>, 'credits'>;
 
-/** What a detail page carries: the summary plus its fact rows, labels resolved. */
-export type DesignWork = DesignWorkSummary & { credits: Credit[] };
+/** What a detail page carries: the summary plus its fact rows and its axis rows, resolved. */
+export type DesignWork = DesignWorkSummary & { credits: Credit[]; filterFacts: FilterFact[] };
 
 /* ── WRITE ────────────────────────────────────────────────────────────────────── */
 
@@ -110,34 +100,16 @@ export const designWorkCreateSchema = z.strictObject({
     .string()
     .min(1)
     .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'lowercase words separated by single hyphens'),
-  /**
-   * A TAXONOMY COLUMN, and no longer a `z.enum` — see `@/common/schemas/enums`'s header.
-   * The closed set moved into `taxonomy_terms` in prompt 9, so a value added five minutes
-   * ago must be accepted here; what rejects an arbitrary string is the runtime check
-   * `unknownTermErrors` in `services/taxonomy-service.ts`, which the write ACTION runs
-   * before it calls a service and reports as a 422 naming this field.
-   */
-  category: z.string().min(1),
-  year: z.number().int().min(1900).max(2200),
-  status: z.string().min(1),
+  /** The filter values (prompt 24). Checked against the axes by the action — see `./project`. */
+  filters: filtersWriteSchema,
   sortOrder: z.number().int().default(0),
 
   titleEn: z.string().min(1),
   titleFa: z.string().min(1),
   blurbEn: z.string(),
   blurbFa: z.string(),
-  clientEn: z.string(),
-  clientFa: z.string(),
-  scopeEn: z.string(),
-  scopeFa: z.string(),
-  materialsEn: z.string(),
-  materialsFa: z.string(),
   descriptionEn: z.string(),
   descriptionFa: z.string(),
-  teamEn: z.array(z.string().min(1)),
-  teamFa: z.array(z.string().min(1)),
-  factsEn: z.array(factWriteSchema),
-  factsFa: z.array(factWriteSchema),
 
   /** See `projectCreateSchema` — same columns, same nullability, same cross-field rule
    *  living on the dashboard's schemas rather than here. */

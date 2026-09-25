@@ -4,7 +4,7 @@
  * See `./project-repository` for the reasoning this file follows.
  */
 import 'server-only';
-import { asc, desc, eq } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 import { db } from './db';
 import { media } from './schema';
 import {
@@ -16,8 +16,11 @@ import {
 
 type MediaInsert = typeof media.$inferInsert;
 
-/** `credits` since prompt 21. A JSON column missing here is written as `'[object Object]'`. */
-const JSON_FIELDS = ['factsEn', 'factsFa', 'galleryEn', 'galleryFa', 'credits'] as const;
+/**
+ * `credits` since prompt 21, `filters` since prompt 24 (the free-text facts are retired). A
+ * JSON column missing here is written as `'[object Object]'`.
+ */
+const JSON_FIELDS = ['galleryEn', 'galleryFa', 'credits', 'filters'] as const;
 
 function toRow<T extends MediaCreate | MediaUpdate>(input: T) {
   const out: Record<string, unknown> = { ...input };
@@ -34,7 +37,8 @@ function toRow<T extends MediaCreate | MediaUpdate>(input: T) {
  * sticks; a drag across years is overruled by the year.
  */
 export async function list(): Promise<MediaRow[]> {
-  const rows = await db.select().from(media).orderBy(desc(media.year), asc(media.sortOrder));
+  // The year is in `filters` since prompt 24; the service orders by it (`sortByYearAxis`).
+  const rows = await db.select().from(media).orderBy(asc(media.sortOrder), asc(media.id));
   return rows.map(row => mediaRowSchema.parse(row));
 }
 
@@ -53,7 +57,7 @@ export async function byProjectSlug(projectSlug: string): Promise<MediaRow[]> {
     .select()
     .from(media)
     .where(eq(media.projectSlug, projectSlug))
-    .orderBy(desc(media.year), asc(media.sortOrder));
+    .orderBy(asc(media.sortOrder), asc(media.id));
   return rows.map(row => mediaRowSchema.parse(row));
 }
 

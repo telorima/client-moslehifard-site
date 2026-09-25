@@ -2,15 +2,15 @@
 /**
  * The contract for `taxonomy_terms` — the table that made every closed axis editable.
  *
- * ─── WHAT IS STILL A CONSTANT HERE, AND WHY ───────────────────────────────────────
- * `subject` and `axis` are `z.enum`s and stay that way. They are not taxonomy in the sense
- * prompt 9 opened up: a subject is a content TABLE and an axis is a COLUMN on it, so a new
- * one is a schema change, a migration and a screen — not something a studio adds on a
- * Tuesday. What became editable is the set of VALUES on an axis, and that set lives in rows.
- *
- * `SUBJECT_AXES` is the closed map between them, and it is the single source both the editor
- * and the write-time check read. Getting it from one place is what stops the editor
- * rendering a `scale` group for design works while the check quietly accepts one.
+ * ─── ~~WHAT IS STILL A CONSTANT HERE, AND WHY~~ REVERSED IN PROMPT 24 ─────────────
+ * ~~`subject` and `axis` are `z.enum`s and stay that way … a new one is a schema change, a
+ * migration and a screen.~~ `subject` is still a `z.enum` — a subject is a content TABLE. The
+ * AXIS is not any more: axes are rows of `filter_axes` (`./filter-axis`), an editor adds one
+ * on the subject's list page, and a record's values live in its `filters` JSON column rather
+ * than in a column per axis. So `taxonomyAxisValues`, `SUBJECT_AXES`, `AXIS_TERM_GROUP` and
+ * `AXIS_LABEL` are gone: which axes a subject has, in what order and under which label is a
+ * read of that table, and a term's `axis` is checked against it at write time — it must name
+ * an axis of the term's subject whose kind is `single` or `multi` (`createTaxonomyTerm`).
  *
  * ─── READ SCHEMA: TOLERANT LEAVES, STRICT SHAPE ───────────────────────────────────
  * `subject` and `axis` are parsed as plain strings on the way OUT rather than as their
@@ -29,47 +29,10 @@ import { pickLocale, type Locale } from './locale';
    ──────────────────────────────────────────────────────────────────────────────── */
 
 export const taxonomySubjectValues = ['project', 'design', 'media'] as const;
-export const taxonomyAxisValues = ['type', 'status', 'scale', 'category'] as const;
 
 export const taxonomySubjectEnum = z.enum(taxonomySubjectValues);
-export const taxonomyAxisEnum = z.enum(taxonomyAxisValues);
 
 export type TaxonomySubject = (typeof taxonomySubjectValues)[number];
-export type TaxonomyAxis = (typeof taxonomyAxisValues)[number];
-
-/**
- * Which axes each subject actually has, in the order the editor renders them.
- *
- * A design work has a category and a status but no scale; a media entry has one axis and it
- * is called `type`, matching its column. Nothing outside this file may hardcode that pairing.
- */
-export const SUBJECT_AXES = {
-  project: ['type', 'status', 'scale'],
-  design: ['category', 'status'],
-  media: ['type'],
-} as const satisfies Record<TaxonomySubject, readonly TaxonomyAxis[]>;
-
-/**
- * The `term()` group in the message catalog that backs an axis when a value has no term.
- *
- * The catalog's group names predate this table and are NOT renamed — AGENTS.md records that
- * `<group>.<value>` is load-bearing across the ported stylesheets and the projects module —
- * so `design.category` maps to `cat` and `media.type` maps to `kind` rather than the other
- * way round. This is the third step of the label degradation: term label → catalog → raw.
- */
-export const AXIS_TERM_GROUP = {
-  project: { type: 'type', status: 'status', scale: 'scale' },
-  design: { category: 'cat', status: 'status' },
-  media: { type: 'kind' },
-} as const;
-
-/** The human name of an axis, for the dashboard's English interface. */
-export const AXIS_LABEL: Record<TaxonomyAxis, string> = {
-  type: 'Type',
-  status: 'Status',
-  scale: 'Scale',
-  category: 'Category',
-};
 
 /* ────────────────────────────────────────────────────────────────────────────────
    The row
@@ -104,7 +67,8 @@ export type TaxonomyTermRow = z.infer<typeof taxonomyTermRowSchema>;
  */
 export const taxonomyTermCreateSchema = z.object({
   subject: taxonomySubjectEnum,
-  axis: taxonomyAxisEnum,
+  /** An axis KEY. Whether it names a term axis of `subject` is checked by the service. */
+  axis: z.string().min(1),
   value: z.string().min(1),
   labelEn: z.string().min(1),
   labelFa: z.string().min(1),

@@ -3,7 +3,14 @@
  * Contracts for the `media` table — 14 press, award, lecture and exhibition entries ported
  * from `legacy/data/works.js:273`.
  *
- * Persian translates title, outlet, blurb, author, excerpt, context and facts.
+ * Persian translates title, blurb, excerpt and context here.
+ *
+ * ─── PROMPT 24: FILTERS AND FACT ROWS ─────────────────────────────────────────────
+ * `type` and `year` became `filters` (`./filters`); `outlet_*` and `author_*` became fact rows
+ * in `credits` (migration 0008); the free-text `facts_*` left the form and the page. The
+ * retired columns stay in the table (AGENTS.md, D3) and are not in these schemas. What the
+ * paragraph below says about `outlet` is history: it is an Outlet fact row now, with a value
+ * per language like any other.
  *
  * `outlet` is the interesting one: it is translated in some records and left in Latin
  * script in others — `legacy/data/works.fa.js:283` keeps "ArchDaily" exactly as written,
@@ -19,7 +26,7 @@
  * tied to the building rather than to the magazine.
  */
 import { z } from 'zod';
-import { jsonArray, looseString } from './helpers';
+import { looseString } from './helpers';
 import { pickLocale, type Locale } from './locale';
 import {
   galleryColumn,
@@ -29,16 +36,15 @@ import {
   toLocaleGallery,
   toLocaleImage,
 } from './image';
-import { factSchema, factWriteSchema } from './fact';
 import { creditsColumn, creditWriteSchema, toLocaleCredits, type Credit } from './credit';
+import { filtersColumn, filtersWriteSchema } from './filters';
+import type { FilterFact } from './filter-axis';
 
 /* ── READ ─────────────────────────────────────────────────────────────────────── */
 
 export const mediaRowSchema = z.object({
   id: z.number(),
   slug: z.string().min(1),
-  type: z.string(),
-  year: z.number(),
   /**
    * The related project's slug, or `null` for the three entries about the practice rather
    * than a building (the brick essay, the Pars lecture and the biennale). Nullable, NOT optional: the column always exists, and making the key
@@ -49,23 +55,12 @@ export const mediaRowSchema = z.object({
 
   titleEn: looseString,
   titleFa: looseString,
-  outletEn: looseString,
-  outletFa: looseString,
   blurbEn: looseString,
   blurbFa: looseString,
-  /**
-   * Nullable in the database — an award has no byline (five of the fourteen records).
-   * `looseString` normalizes that `null` to `''` so nothing downstream needs a null check
-   * to render a line it was going to skip anyway.
-   */
-  authorEn: looseString,
-  authorFa: looseString,
   excerptEn: looseString,
   excerptFa: looseString,
   contextEn: looseString,
   contextFa: looseString,
-  factsEn: jsonArray(factSchema),
-  factsFa: jsonArray(factSchema),
 
   /**
    * A COVER AND A GALLERY (prompt 14 widened prompt 10's cover-only), usually absent.
@@ -84,6 +79,8 @@ export const mediaRowSchema = z.object({
 
   /** The fact rows (prompt 21) — see `./credit`. NULL on every older row, read as `[]`. */
   credits: creditsColumn,
+  /** The filter values (prompt 24), per axis key — see `./filters`. */
+  filters: filtersColumn,
 
   createdAt: z.date(),
   updatedAt: z.date(),
@@ -97,17 +94,14 @@ export function toLocaleMedia(row: MediaRow, locale: Locale) {
   return {
     id: row.id,
     slug: row.slug,
-    type: row.type,
-    year: row.year,
     projectSlug: row.projectSlug,
     sortOrder: row.sortOrder,
+    /** Raw values per axis key, not per locale — see `toLocaleProject`. */
+    filters: row.filters,
     title: pickLocale(locale, row.titleEn, row.titleFa),
-    outlet: pickLocale(locale, row.outletEn, row.outletFa),
     blurb: pickLocale(locale, row.blurbEn, row.blurbFa),
-    author: pickLocale(locale, row.authorEn, row.authorFa),
     excerpt: pickLocale(locale, row.excerptEn, row.excerptFa),
     context: pickLocale(locale, row.contextEn, row.contextFa),
-    facts: pickLocale(locale, row.factsEn, row.factsFa),
     cover: toLocaleImage(locale, row.coverImage, row.coverAltEn, row.coverAltFa),
     gallery: toLocaleGallery(locale, row.galleryEn, row.galleryFa),
     /** Label ids still — the cached detail read resolves them. See `toLocaleProject`. */
@@ -118,8 +112,8 @@ export function toLocaleMedia(row: MediaRow, locale: Locale) {
 /** What a list carries — no fact rows. See `ProjectSummary`. */
 export type MediaSummary = Omit<ReturnType<typeof toLocaleMedia>, 'credits'>;
 
-/** What a detail page carries: the summary plus its fact rows, labels resolved. */
-export type Media = MediaSummary & { credits: Credit[] };
+/** What a detail page carries: the summary plus its fact rows and its axis rows, resolved. */
+export type Media = MediaSummary & { credits: Credit[]; filterFacts: FilterFact[] };
 
 /* ── WRITE ────────────────────────────────────────────────────────────────────── */
 
@@ -128,15 +122,8 @@ export const mediaCreateSchema = z.strictObject({
     .string()
     .min(1)
     .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'lowercase words separated by single hyphens'),
-  /**
-   * A TAXONOMY COLUMN, and no longer a `z.enum` — see `@/common/schemas/enums`'s header.
-   * The closed set moved into `taxonomy_terms` in prompt 9, so a value added five minutes
-   * ago must be accepted here; what rejects an arbitrary string is the runtime check
-   * `unknownTermErrors` in `services/taxonomy-service.ts`, which the write ACTION runs
-   * before it calls a service and reports as a 422 naming this field.
-   */
-  type: z.string().min(1),
-  year: z.number().int().min(1900).max(2200),
+  /** The filter values (prompt 24). Checked against the axes by the action — see `./project`. */
+  filters: filtersWriteSchema,
   /**
    * Deliberately not constrained to an existing project slug. A press cutting about a
    * building does not stop existing when that building is un-published or re-slugged from
@@ -147,19 +134,12 @@ export const mediaCreateSchema = z.strictObject({
 
   titleEn: z.string().min(1),
   titleFa: z.string().min(1),
-  outletEn: z.string(),
-  outletFa: z.string(),
   blurbEn: z.string(),
   blurbFa: z.string(),
-  /** Write side keeps the distinction the column does: `null` means "no byline". */
-  authorEn: z.string().nullable(),
-  authorFa: z.string().nullable(),
   excerptEn: z.string(),
   excerptFa: z.string(),
   contextEn: z.string(),
   contextFa: z.string(),
-  factsEn: z.array(factWriteSchema),
-  factsFa: z.array(factWriteSchema),
 
   /** See `projectCreateSchema` — the same five columns, since prompt 14 gave this table a
    *  gallery too. The alt rule is cross-field and lives on the dashboard's schemas. */

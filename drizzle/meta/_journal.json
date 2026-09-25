@@ -57,6 +57,13 @@
       "when": 1790313963723,
       "tag": "0007_contact_lists",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1790328061893,
+      "tag": "0008_dynamic_filters",
+      "breakpoints": true
     }
   ]
 }

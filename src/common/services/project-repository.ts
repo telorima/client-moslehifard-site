@@ -24,7 +24,7 @@
  * JSON encoding and the dashboard's end up disagreeing.
  */
 import 'server-only';
-import { asc, desc, eq } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 import { db } from './db';
 import { projects } from './schema';
 import {
@@ -38,12 +38,12 @@ import {
 type ProjectInsert = typeof projects.$inferInsert;
 
 /**
- * The JSON columns. `types` since prompt 2, the two gallery columns since prompt 10,
- * `credits` since prompt 21 —
+ * The JSON columns. The two gallery columns since prompt 10, `credits` since prompt 21,
+ * `filters` since prompt 24 (which retired `types`) —
  * adding one to the schema means adding it here in the same commit, or the array reaches
  * drizzle as an object and is written as `'[object Object]'`.
  */
-const JSON_FIELDS = ['types', 'galleryEn', 'galleryFa', 'credits'] as const;
+const JSON_FIELDS = ['galleryEn', 'galleryFa', 'credits', 'filters'] as const;
 
 /**
  * Encode the JSON columns on the way IN. The exact inverse of the `jsonArray` leaves in
@@ -62,16 +62,16 @@ function toRow<T extends ProjectCreate | ProjectUpdate>(input: T) {
 }
 
 /**
- * Newest year first (2026, then 2025, then older), and within a year the dashboard's
- * drag order. Every list reads this, public and dashboard alike, so both show the same
- * order, and `planReorder` renumbers `sortOrder` by position in it. A drag within a year
- * sticks; a drag across years is overruled by the year.
+ * In the dashboard's drag order, `id` breaking ties.
+ *
+ * ~~Newest year first~~ — the year is a value in `filters` since prompt 24, under whichever
+ * axis is the subject's year axis, so the SERVICE orders by it (`sortByYearAxis`), newest
+ * first and then this order. Every list the site and the dashboard show goes through that,
+ * and `planReorder` renumbers `sortOrder` by position in it: a drag within a year sticks, a
+ * drag across years is overruled by the year.
  */
 export async function list(): Promise<ProjectRow[]> {
-  const rows = await db
-    .select()
-    .from(projects)
-    .orderBy(desc(projects.year), asc(projects.sortOrder));
+  const rows = await db.select().from(projects).orderBy(asc(projects.sortOrder), asc(projects.id));
   return rows.map(row => projectRowSchema.parse(row));
 }
 
