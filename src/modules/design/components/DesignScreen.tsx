@@ -57,7 +57,7 @@ export function DesignScreen({
       />
 
       <div className="route__main">
-        <div className="grid" id={GRID_ID}>
+        <div className="grid--tiles grid" id={GRID_ID}>
           {shown.map(work => (
             <DesignCard key={work.slug} work={work} dictionary={dictionary} />
           ))}
