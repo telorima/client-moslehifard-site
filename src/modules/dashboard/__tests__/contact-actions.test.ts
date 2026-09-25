@@ -16,22 +16,13 @@ vi.mock('@/common/services/session', () => ({ readSession: () => readSession() }
 
 const { updateContactAction } = await import('../actions/contact-actions');
 
+/**
+ * What the form sends since prompt 24: the email and the three lists. The postcode, the press
+ * inbox, the coordinates and the district / city / country / hours / careers pairs left with
+ * the "Not shown on /contact" section, and `strictObject` now REFUSES them.
+ */
 const VALID = {
-  postcode: '19899',
   email: 'studio@example.com',
-  press: 'press@example.com',
-  lat: '35.8112',
-  lng: '51.4383',
-  districtEn: 'Tajrish',
-  districtFa: '',
-  cityEn: '',
-  cityFa: '',
-  countryEn: '',
-  countryFa: '',
-  hoursEn: '',
-  hoursFa: '',
-  careersEn: '',
-  careersFa: '',
   socialsEn: [{ name: 'Instagram', handle: '@kavan', url: 'https://instagram.com/kavan' }],
   // Populated on both sides since prompt 14: `requireTranslatedList` refuses an English
   // list beside an empty Persian one, where `fallbackList` used to copy it across.
@@ -116,23 +107,14 @@ it('rejects a phone whose dial number is not digits-only, on the list', async ()
   expect(updateContact).not.toHaveBeenCalled();
 });
 
-it('rejects a non-decimal latitude', async () => {
-  const result = await updateContactAction({ ...VALID, lat: 'north-ish' });
-  expect(result.ok).toBe(false);
-});
-
 /**
- * ~~duplicates an empty Persian address from the English one~~ REVERSED IN PROMPT 14.
- * Inverted rather than deleted, for the reason `project-actions.test.ts` gives.
+ * ~~duplicates an empty Persian address from the English one~~ REVERSED IN PROMPT 14. The
+ * district pair this case used went with the "Not shown on /contact" section in prompt 24;
+ * the list it still guards is the socials.
  */
-it('stores an empty Persian district EMPTY rather than filling it from the English', async () => {
+it('stores the Persian socials exactly as sent rather than filling them from the English', async () => {
   await updateContactAction(VALID);
   const [payload] = updateContact.mock.calls[0] as [Record<string, unknown>];
-
-  // Every locale pair on this record is OPTIONAL on both sides, so an empty one is a valid
-  // save — what changed is that it is now stored empty rather than silently copied.
-  // (The address pair this case used until prompt 23 is no longer on the form.)
-  expect(payload.districtFa).toBe('');
   expect(payload.socialsFa).toEqual(VALID.socialsFa);
 });
 
@@ -191,13 +173,39 @@ describe('the lists /contact renders (prompt 23)', () => {
       'addressFa',
       'phone',
       'phoneHref',
+      // Prompt 24: the "Not shown on /contact" section.
+      'postcode',
+      'press',
+      'lat',
+      'lng',
+      'districtEn',
+      'districtFa',
+      'cityEn',
+      'cityFa',
+      'countryEn',
+      'countryFa',
+      'hoursEn',
+      'hoursFa',
+      'careersEn',
+      'careersFa',
     ]) {
       expect(payload).not.toHaveProperty(key);
     }
   });
 
   it('refuses the removed fields rather than obeying them', async () => {
-    for (const extra of [{ coverImage: '' }, { gallery: [] }, { phoneHref: '+98' }]) {
+    for (const extra of [
+      { coverImage: '' },
+      { gallery: [] },
+      { phoneHref: '+98' },
+      // Prompt 24 — refused, not silently ignored: a save leaves those columns alone.
+      { postcode: '19899' },
+      { press: '' },
+      { lat: '35.8112' },
+      { districtEn: 'Tajrish' },
+      { hoursFa: '' },
+      { careersEn: '' },
+    ]) {
       const result = await updateContactAction({ ...VALID, ...extra });
       expect(result).toMatchObject({ ok: false, status: 422 });
     }
@@ -263,10 +271,5 @@ describe('the lists /contact renders (prompt 23)', () => {
       socialsEn: [{ name: 'Instagram', handle: '@kavan', url: '' }],
     });
     expect(none).toEqual({ ok: true, data: undefined });
-  });
-
-  it('saves a record with no press inbox and no coordinates — the page shows neither', async () => {
-    const result = await updateContactAction({ ...VALID, press: '', lat: '', lng: '' });
-    expect(result).toEqual({ ok: true, data: undefined });
   });
 });

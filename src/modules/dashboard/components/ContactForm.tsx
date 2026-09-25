@@ -5,6 +5,10 @@
  * Since prompt 23 `/contact` lists the Instagram, the addresses, the phones and the email,
  * so those are the first two sections here — the lists — and the page has no picture, so
  * the cover and gallery fields are gone (their columns are kept; see the schema's header).
+ *
+ * Since prompt 24 there is no "Not shown on /contact" section either: the postcode, the press
+ * email, the coordinates and the district / city / country / hours / careers pairs are no
+ * longer edited here, and a save leaves their columns as they are — see the schema's header.
  */
 'use client';
 import { useRouter } from 'next/navigation';
@@ -14,13 +18,11 @@ import type { ContactRow } from '@/common/schemas/contact';
 import { updateContactAction } from '../actions/contact-actions';
 import {
   CONTACT_FORM_FIELDS,
-  CONTACT_LOCALE_FIELDS,
   contactFormSchema,
   toContactFormValues,
   type ContactFormValues,
 } from '../schemas/contact-form';
 import { RecordForm } from './RecordForm';
-import { LocaleFieldPair } from './LocaleFieldPair';
 import { RepeatableGroupField } from './RepeatableGroupField';
 import { useDashboardIntl } from '../i18n/DashboardIntlProvider';
 
@@ -146,52 +148,6 @@ export function ContactForm({ contact }: ContactFormProps) {
               lang="fa"
             />
           </div>
-        </section>
-
-        <section className="flex flex-col gap-5 border-t border-rule pt-8">
-          <div className="flex flex-col gap-1">
-            <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">
-              {tr('Not shown on /contact')}
-            </h2>
-            <p className="text-fs-xs tracking-flat-kavan text-t-xlo">
-              {tr(
-                'Kept on the record, but the contact page no longer shows them. All of them may be left empty.',
-              )}
-            </p>
-          </div>
-
-          <div className="grid gap-4 md:grid-cols-2">
-            <FormInput<ContactFormValues> name="postcode" label={tr('Postcode')} />
-            <FormInput<ContactFormValues>
-              name="press"
-              dir="ltr"
-              label={tr('Press email')}
-              type="email"
-            />
-            <FormInput<ContactFormValues>
-              name="lat"
-              dir="ltr"
-              label={tr('Latitude')}
-              classNames={{ input: 'font-mono' }}
-            />
-            <FormInput<ContactFormValues>
-              name="lng"
-              dir="ltr"
-              label={tr('Longitude')}
-              classNames={{ input: 'font-mono' }}
-            />
-          </div>
-
-          {CONTACT_LOCALE_FIELDS.map(field => (
-            <LocaleFieldPair<ContactFormValues>
-              key={field.en}
-              label={tr(field.label)}
-              en={field.en}
-              fa={field.fa}
-              multiline={field.multiline}
-              rows={'rows' in field ? field.rows : undefined}
-            />
-          ))}
         </section>
       </RecordForm>
     </div>
