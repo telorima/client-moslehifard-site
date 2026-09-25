@@ -4,12 +4,23 @@
  * band. Nothing is removed; the eyebrow and the quote stay directly under the title.
  */
 import { render, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { getIntl } from '@/common/i18n';
 import type { LocaleImage } from '@/common/schemas/image';
 import type { Media } from '@/common/schemas/media';
 import { MediaDetail } from '../MediaDetail';
 import { MediaFacts } from '../MediaFacts';
+
+/**
+ * The player is mocked (prompt 26): media-chrome registers custom elements that jsdom does
+ * not need to run, and what these tests assert is the PAGE — which videos, in which order,
+ * with which caption — not the library's controls. The stub carries its props as data.
+ */
+vi.mock('@/common/components/video', () => ({
+  VideoPlayer: ({ src, poster, label }: { src: string; poster: string | null; label: string }) => (
+    <div data-testid="player" data-src={src} data-poster={poster ?? ''} aria-label={label} />
+  ),
+}));
 
 function photo(n: number): LocaleImage {
   return { path: `2026/09/m${n}.webp`, alt: `Photograph ${n}`, width: 1200, height: 900 };
@@ -91,5 +102,70 @@ describe('MediaDetail', () => {
       <MediaDetail entry={entry} project={null} dictionary={getIntl('en')} />,
     );
     expect(container.querySelector('.detail__eyebrow')).toHaveTextContent('Publication · 2024');
+  });
+});
+
+describe('MediaDetail — videos (prompt 26)', () => {
+  const videos = [
+    { src: '/api/media/2026/09/a.mp4', poster: '/api/media/2026/09/p.jpg', caption: 'The lecture' },
+    { src: '/api/media/2026/09/b.webm', poster: null, caption: '' },
+  ];
+
+  it('renders no Videos section, and no heading, when the entry has none', () => {
+    const { container, queryByTestId } = render(
+      <MediaDetail entry={entry} project={null} dictionary={getIntl('en')} />,
+    );
+    expect(container.querySelector('.detail__videos')).toBeNull();
+    expect(queryByTestId('player')).toBeNull();
+    expect(container).not.toHaveTextContent('Videos');
+  });
+
+  it('renders one player per video, in order, each caption under its own video', () => {
+    const { container, getAllByTestId } = render(
+      <MediaDetail entry={{ ...entry, videos }} project={null} dictionary={getIntl('en')} />,
+    );
+    const players = getAllByTestId('player');
+    expect(players.map(player => player.dataset.src)).toEqual(videos.map(video => video.src));
+    expect(players[0]!.dataset.poster).toBe(videos[0]!.poster);
+
+    const figures = [...container.querySelectorAll('.vlist__figure')];
+    expect(figures).toHaveLength(2);
+    expect(figures[0]!.querySelector('figcaption')).toHaveTextContent('The lecture');
+    // No caption in this language: no empty figcaption either.
+    expect(figures[1]!.querySelector('figcaption')).toBeNull();
+    // Named by its caption, or by the title and its position when it has none.
+    expect(players[0]).toHaveAccessibleName('The lecture');
+    expect(players[1]).toHaveAccessibleName('A House on a Slope · 2');
+  });
+
+  it('sits after the note and before the head plates (D1), under its own heading', () => {
+    const { container } = render(
+      <MediaDetail entry={{ ...entry, videos }} project={null} dictionary={getIntl('en')} />,
+    );
+    const article = container.querySelector('article.detail') as HTMLElement;
+    const note = article.querySelector(':scope > .detail__note')!;
+    const section = article.querySelector(':scope > .detail__videos')!;
+    const firstPlate = article.querySelector('.detail__plate')!;
+
+    expect(precedes(note, section)).toBe(true);
+    expect(precedes(section, firstPlate)).toBe(true);
+    expect(within(section as HTMLElement).getByRole('heading', { level: 2 })).toHaveTextContent(
+      'Videos',
+    );
+  });
+
+  it('heads the section in Persian on /fa, with the number in Persian digits', () => {
+    const { container, getAllByTestId } = render(
+      <MediaDetail
+        entry={{
+          ...entry,
+          videos: [videos[1]!, videos[1]!].map((v, i) => ({ ...v, src: `${v.src}?${i}` })),
+        }}
+        project={null}
+        dictionary={getIntl('fa')}
+      />,
+    );
+    expect(container.querySelector('.detail__videos .sheet__h')).toHaveTextContent('ویدیوها');
+    expect(getAllByTestId('player')[1]).toHaveAccessibleName('A House on a Slope · ۲');
   });
 });

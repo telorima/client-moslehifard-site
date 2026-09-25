@@ -177,7 +177,8 @@
   "media": {
     "excerpt": "Excerpt",
     "note": "Note",
-    "related": "Related project"
+    "related": "Related project",
+    "videos": "Videos"
   },
   "design": {
     "about": "About",

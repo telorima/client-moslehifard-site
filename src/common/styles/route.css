@@ -1551,3 +1551,83 @@ html[data-theme='light'] .theme-switch__icon--to-dark { display: block; }
 @media (min-width: 80rem) {
   .lbx--aside .yarl__thumbnails_container { display: none; }
 }
+
+/* --------------------------------------------------------------------------
+   VIDEOS ON A MEDIA ENTRY (prompt 26)
+   --------------------------------------------------------------------------
+   The section sits between the note and the head plates (`MediaDetail`, D1), at the
+   plates' full content width rather than the note's 68ch measure: a video is a picture,
+   not a line of text.
+
+   `.vplayer` is media-chrome's `<media-controller>`, re-skinned ONLY through the custom
+   properties the library reads — it draws its controls in shadow DOM, so a selector
+   cannot reach them and a property is the one supported door. Every value is a token.
+   The controls sit over a video's frames, which do not change with the theme, so they
+   take the `*-on-image` tokens (`globals.css`), never `--t-hi` / `--rule`, which turn to
+   ink in the light theme.
+
+   The frame is 16:9 before the metadata arrives, so the page does not jump when it does;
+   a video of another shape is letterboxed on `--ground-on-image` (`object-fit: contain`),
+   never cropped. The radius is the site's, 0 — the range thumb included.
+
+   No transition is added here. The library's own (the control bar fading on idle) is on
+   light-DOM children of the controller, so `base.css`'s reduced-motion rule reaches it.
+
+   Under `html.has-cursor` the native pointer is hidden and the custom cursor draws the
+   ring; `--media-cursor` keeps the controls' own `cursor: pointer` (inside the shadow
+   root, where `base.css` cannot reach) from showing a second pointer on top of it. */
+.detail__videos { margin-block-start: var(--sp-6); }
+.detail__videos > .sheet__h { margin-block-start: 0; }
+
+.vlist {
+  display: grid;
+  gap: var(--sp-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vlist__figure { margin: 0; }
+.vlist__cap {
+  margin-block-start: var(--sp-2);
+  max-inline-size: 68ch;
+  font-size: var(--fs-sm);
+  letter-spacing: var(--tr-flat);
+  color: var(--t-lo);
+}
+
+.vplayer__frame { inline-size: 100%; }
+
+.vplayer {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 16 / 9;
+  background: var(--ground-on-image);
+
+  --media-object-fit: contain;
+  --media-primary-color: var(--t-on-image);
+  --media-secondary-color: transparent;
+  --media-text-color: var(--t-on-image);
+  --media-icon-color: var(--t-on-image);
+  --media-font-family: var(--f-sans);
+  --media-font-size: var(--fs-xs);
+  --media-control-background: transparent;
+  --media-control-hover-background: var(--scrim-on-image);
+  --media-range-track-background: var(--rule-on-image);
+  --media-time-range-buffered-color: var(--rule-on-image-hi);
+  --media-range-bar-color: var(--a-on-image);
+  --media-range-thumb-background: var(--a-on-image);
+  --media-range-thumb-border-radius: var(--radius-control);
+  --media-range-track-border-radius: var(--radius-control);
+  --media-focus-box-shadow: inset 0 0 0 1px var(--a-on-image);
+  --media-tooltip-background-color: var(--scrim-on-image);
+  --media-tooltip-border-radius: var(--radius-control);
+}
+
+.vplayer video { inline-size: 100%; block-size: 100%; }
+
+.vplayer__bar {
+  inline-size: 100%;
+  background: var(--scrim-on-image);
+}
+
+html.has-cursor .vplayer { --media-cursor: none; }

@@ -6,7 +6,10 @@
  * names the outlet, kind and year, the pull-quote carries the passage with its byline, and
  * the studio's own note on the piece follows it. ~~The note sat beside the specification
  * column.~~ Since prompt 19 the order is quote, note, head plates, facts, related project,
- * band: pargar's "description, photographs, table".
+ * band: pargar's "description, photographs, table". Since prompt 26 the entry's VIDEOS sit
+ * between the note and the head plates (D1): a recording is primary content for a lecture
+ * or an exhibition, so it comes before the photographs. The viewer's sidebar
+ * (`LightboxAside`) does not include them — it is a photograph viewer.
  *
  * THE RELATED PROJECT IS A REAL LINK, and it is resolved before it is rendered. The route
  * looks the slug up and hands in the project or `null`; a record pointing at a project
@@ -51,6 +54,7 @@ import type { RecordFilters } from '@/common/schemas/filters';
 import type { Media } from '@/common/schemas/media';
 import type { Project } from '@/common/schemas/project';
 import { MediaFacts } from './MediaFacts';
+import { MediaVideos } from './MediaVideos';
 
 /**
  * `.relate__f` is `width: 8.5rem` in `panel.css:705`, dropping to 6rem below 860px. Two
@@ -103,6 +107,9 @@ export function MediaDetail({ entry, project, dictionary }: MediaDetailProps) {
             <h2 className="sheet__h sheet__h--flush">{t('media.note')}</h2>
             <div className="prose">{note}</div>
           </div>
+
+          {/* The videos (prompt 26, D1) — nothing at all when there are none. */}
+          <MediaVideos videos={entry.videos} title={entry.title} dictionary={dictionary} />
 
           <DetailPlates images={images} />
 

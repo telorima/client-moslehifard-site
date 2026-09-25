@@ -217,6 +217,15 @@
      at them under the light theme, where `--t-hi` would be ink on a dark scrim. */
   --t-on-image: #f5f5f5;
   --a-on-image: #d0d3c0;
+  /* The video player (prompt 26), for the same reason: its controls sit over a video's
+     frames, which do not change with the theme. The ground is the dark theme's `--s-0`
+     (the letterbox around a video of another shape), the scrim that ground at 72% under
+     the control bar, and the two rules the dark theme's `--rule-hi` and a brighter step
+     for the buffered range. None is redefined in the light block. */
+  --ground-on-image: #0a0a0a;
+  --scrim-on-image: rgba(10, 10, 10, 0.72);
+  --rule-on-image: rgba(245, 245, 245, 0.34);
+  --rule-on-image-hi: rgba(245, 245, 245, 0.55);
 
   /* ---- type ----------------------------------------------------------- */
   /* Futura Bk BT first — the face pargar.studio sets, self-hosted and preloaded
