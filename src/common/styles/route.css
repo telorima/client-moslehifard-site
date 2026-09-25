@@ -857,11 +857,14 @@ a.detail__back { text-decoration: none; }
    (`globals.css`): 2vw between two cards, 1.2vw under each, Bootstrap's 1.5rem between the
    two halves, and 1vw under the title (0.9vw from 992 to 1199px).
 
-   `.grid` has exactly five users — the three screens and the two skeletons — so the
-   skeletons follow this rule with nothing of their own. It is restated here rather than
-   edited in `panel.css`, a byte-identical port. This rule has no media query, so it also
-   beats `panel.css:515-518`'s `≤860px` auto-fill rule on source order alone: that rule is
-   no more specific, and a media query adds no specificity.
+   `.grid` has exactly five users — the three screens and the two skeletons. Since prompt 25
+   two of the three screens (`design`, `media`) and one of the two skeletons (`GridSkeleton`,
+   shared by both) also carry `.grid--tiles` (below), which overrides this rule's
+   `grid-template-columns` / `gap` for them; only `ProjectsScreen` and `ProjectsScreenSkeleton`
+   still follow this rule with nothing of their own. It is restated here rather than edited in
+   `panel.css`, a byte-identical port. This rule has no media query, so it also beats
+   `panel.css:515-518`'s `≤860px` auto-fill rule on source order alone: that rule is no more
+   specific, and a media query adds no specificity.
 
    `align-items: start`: a card's height now follows its photograph (a portrait cover makes
    a taller card) and a row of two must not stretch the shorter one to match. */
@@ -935,8 +938,89 @@ a.detail__back { text-decoration: none; }
   .card__li { font-size: var(--fs-xs); }
 }
 
-/* The blurb on a design or media card stays, UNDER the facts. */
-.card__list + .card__note { padding-top: var(--sp-3); }
+/* ~~The blurb on a design or media card stays, UNDER the facts.~~ REVERSED IN PROMPT 25:
+   `DesignCard` and `MediaCard` no longer render `.card__list` or `.card__note`, and
+   `.card` never rendered them for projects either, so this compound selector now matches
+   nothing anywhere on the site. Deleted rather than left dead — `route.css` is ours, not a
+   port, and nothing else in this file is kept for a caller that no longer exists. The
+   blurb itself is not gone: it still prints on a work's or entry's detail page
+   (`DesignDetail` / `MediaDetail`), which this prompt does not touch. */
+
+/* --------------------------------------------------------------------------
+   PARGAR'S /design AND /media TILES (prompt 25)
+   --------------------------------------------------------------------------
+   pargar.studio's own `/design` and `/media` markup is `.each-design.col-4 > a > img +
+   h3`: a picture, then a title, nothing else. Three a row (`col-4`, Bootstrap's `lg`) at
+   ≥992px, `.col-sm-6` two a row from 576px, one below it — PARGAR'S OWN breakpoints, not
+   this site's 900px rail-stack or 1143px rail-floor thresholds the prompt-18 card above
+   answers to, which is why this rule and `CardPlate`'s `TILE_IMAGE_SIZES` derive their
+   bands on a different schedule from `CARD_IMAGE_SIZES`. Gutter 0.3vw either side of a
+   tile (0.6vw between two, `--tile-gap-x`) and 0.6vw under one (`--tile-gap-y`, floored —
+   see `globals.css`).
+
+   MUST BEAT TWO RULES ON SOURCE ORDER, checked rather than assumed: the prompt-18 `.grid`
+   rule above, including its own ≤767.98px one-column media rule, and `panel.css:517`'s
+   ≤860px auto-fill rule. `.grid--tiles` and `.grid` are equal specificity — one class
+   each — so a conflicting declaration is decided by which comes LATER in the cascade,
+   whichever media condition matched: this block is later than both, since it follows the
+   prompt-18 `.grid` rule in this file and this whole file is imported after `panel.css`
+   (`src/app/[locale]/layout.tsx`).
+
+   `align-items: start`: a photograph crops to a fixed square, so every tile in a row is
+   already the same height, but a title of one line beside one of two must not stretch the
+   shorter tile's frame to match. */
+.grid--tiles {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--tile-gap-y) var(--tile-gap-x);
+  align-items: start;
+}
+@media (max-width: 991.98px) {
+  .grid--tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 575.98px) {
+  .grid--tiles { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* `.card`'s own two-column text | picture grid (prompt 18, above) is undone: a tile is a
+   single block, the picture then the title, centred under it the way pargar's own is.
+
+   ─── `contain-intrinsic-size`, RE-MEASURED ────────────────────────────────────────
+   A tile's frame is a THIRD of the content column above 992px (`CardPlate`'s
+   `TILE_IMAGE_SIZES` header has the exact fractions): ≈272px square at 1440px, plus the
+   0.5rem gap and one line of the ≈14px title — ≈302px, 19rem, the common (desktop) tile,
+   the same choice the prompt-18 card's 9rem makes above. At 390px (one column, `<576px`)
+   a tile is ≈328px square plus its title, ≈22rem; `auto` keeps each tile's real size once
+   it has rendered, exactly as it does for the split card. */
+.card--tile {
+  display: block;
+  text-align: center;
+  contain-intrinsic-size: auto 19rem;
+}
+
+/* Centred, `--tile-title-gap` under the frame, the size closest to pargar's 0.9rem on
+   this site's ramp. Uppercase and tracking are `panel.css`'s `.card__title` and are kept
+   so the design and media titles read as one system with the projects grid (AGENTS.md,
+   decision D2) — pargar's own titles are mixed case, and this site's are not. Hyphenation
+   and `overflow-wrap` are the shared `.card__title` rule's, inherited rather than
+   restated. */
+.card--tile .card__title {
+  margin-block-start: var(--tile-title-gap);
+  font-size: var(--fs-md);
+  color: var(--t-hi);
+  text-align: center;
+}
+
+/* PARGAR'S SQUARE (prompt 25): the fixed frame `CardPlate`'s `tile` variant always
+   renders, whatever the photograph's measured shape — landscape, portrait, unmeasured or
+   the placeholder alike. `fill` + `cover`, the same pairing `--crop` uses above, just at
+   1:1 instead of 4:3 — see `CardPlate.tsx`'s header for why every branch collapses to
+   this one modifier in the tile variant. */
+.card__frame--square {
+  aspect-ratio: 1;
+}
+.card__frame--square > img {
+  object-fit: cover;
+}
 
 /* --------------------------------------------------------------------------
    No JavaScript

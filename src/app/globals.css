@@ -295,6 +295,16 @@
   --card-split: 1.5rem;
   --card-title-gap: 1vw;
 
+  /* PARGAR'S /design AND /media TILE GRID (prompt 25): 0.3vw either side of a tile
+     (0.6vw between two, `--tile-gap-x`) and 0.6vw under one (`--tile-gap-y`). The row
+     gap gets the SAME 0.75rem floor `--grid-gap-y` above already uses, and for the same
+     reason: 0.6vw is 2.3px on a 390px phone, where one tile a row would read as one
+     unbroken block without it; the floor only binds below ~800px. `route.css` reads both
+     by name. `--tile-title-gap`: pargar's own 0.5rem between a tile and its title. */
+  --tile-gap-x: 0.6vw;
+  --tile-gap-y: max(0.6vw, 0.75rem);
+  --tile-title-gap: 0.5rem;
+
   /* ---- motion ---------------------------------------------------------- */
   /* expo-out: the reference used anime's easeOutExpo. This bezier is a
      faithful stand-in and is compositor-friendly. */

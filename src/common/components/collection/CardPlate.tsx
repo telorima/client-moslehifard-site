@@ -75,6 +75,17 @@
  * Its placeholder height is `contain-intrinsic-size`, re-measured in `route.css` for this
  * card; `auto` keeps a card's real size once it has rendered, so a portrait card that has
  * been on screen is remembered as tall.
+ *
+ * ═══ THE `tile` VARIANT: PARGAR'S SQUARE, FOR DESIGN AND MEDIA ONLY (prompt 25) ═══════
+ * `ProjectCard` keeps the four branches above exactly as prompt 18 and 20 left them —
+ * `variant` defaults to `'split'`, which is all of the above unchanged. `DesignCard` and
+ * `MediaCard` pass `variant="tile"` instead: pargar's `/design` and `/media` card is a
+ * picture then a title, and the picture is a fixed SQUARE crop whatever the photograph's
+ * measured shape — landscape, portrait, unmeasured, or the placeholder alike. There is no
+ * branching left to do once `tile` is chosen: `fill` + `object-fit: cover` on a new fixed
+ * `.card__frame--square` (`aspect-ratio: 1`, `route.css`) is the whole variant, same `span
+ * .card__frame` element so the hairline border, the `--s-1` ground, the reveal's
+ * `clip-path` and the hover scale all still apply exactly as they do on `split`.
  */
 import Image from 'next/image';
 import {
@@ -111,12 +122,78 @@ import type { LocaleImage } from '@/common/schemas/image';
 const CARD_IMAGE_SIZES =
   '(max-width: 767px) 42vw, (max-width: 900px) 21vw, (max-width: 991px) 13vw, 15vw';
 
+/**
+ * DERIVED FROM THE TILE GRID, band by band like `CARD_IMAGE_SIZES` above — but the tile's
+ * own column-count breakpoints are pargar's (992px and 576px, `route.css`'s `.grid--tiles`),
+ * not this site's rail-stack breakpoints, so the two derivations diverge below 992px.
+ *
+ * The CONTENT COLUMN is the same one `CARD_IMAGE_SIZES` uses — the stage less the rail less
+ * the route gap, until the rail stacks at 900px, where it is the whole stage — re-verified
+ * here rather than trusted:
+ *
+ *   ≥1143px   content 60vw − 2rem (rail at its grown 21vw)
+ *   992–1142  content 81vw − 17rem (rail at its 15rem floor, `--stage-x` still 9.5vw)
+ *   901–991   content 84vw − 17rem (rail still at its floor, `--stage-x` now 8vw)
+ *   ≤900      the rail stacks: content 84vw
+ *
+ * A tile is a THIRD of the content column above 992px, a HALF from 576 to 991.98px, and the
+ * whole column below 576px (`.grid--tiles`), less the gaps BETWEEN tiles only — `gap` sizes
+ * the space between tracks, not around them, so three tiles subtract two `--tile-gap-x`
+ * (1.2vw) and two subtract one (0.6vw):
+ *
+ *   ≥1143px   (58.8vw − 2rem) / 3 = 19.6vw − 0.667rem, open-ended upward         → 20vw
+ *   992–1142  (79.8vw − 17rem) / 3 = 26.6vw − 5.667rem, 17.4vw at 992 to 18.7vw  → 19vw
+ *   901–991   (83.4vw − 17rem) / 2 = 41.7vw − 8.5rem, 26.6vw at 901 to 28.0vw    → 28vw
+ *   576–900   (84vw − 0.6vw) / 2 = 41.7vw, flat (no rail, no `rem` term)         → 42vw
+ *   <576      84vw / 1 = 84vw, flat                                             → 84vw
+ *
+ * Rounded UP throughout, the same rule `CARD_IMAGE_SIZES` states: too small is a blurry
+ * square, too large only wastes bytes. The 901–991 and 576–900 bands are worth reading
+ * side by side — the rail's disappearance at 900px roughly DOUBLES a tile's width, the same
+ * jump `CARD_IMAGE_SIZES`'s own 901–991 / 768–900 pair already shows.
+ */
+const TILE_IMAGE_SIZES =
+  '(max-width: 575px) 84vw, (max-width: 900px) 42vw, (max-width: 991px) 28vw, ' +
+  '(max-width: 1142px) 19vw, 20vw';
+
 export interface CardPlateProps {
   /** The record's photograph for this locale, or `null` — see `common/schemas/image.ts`. */
   image: LocaleImage | null;
+  /**
+   * `'split'` (the default) is `ProjectCard`'s frame, unchanged since prompt 18/20: the
+   * frame follows a landscape photograph, crops a portrait to 4:3, and pillarboxes an
+   * unmeasured one. `'tile'` is `DesignCard` and `MediaCard`'s pargar square (prompt 25):
+   * every branch above collapses to one fixed `aspect-ratio: 1` crop.
+   */
+  variant?: 'split' | 'tile';
 }
 
-export function CardPlate({ image }: CardPlateProps) {
+export function CardPlate({ image, variant = 'split' }: CardPlateProps) {
+  if (variant === 'tile') {
+    const frameClassName = 'card__frame card__frame--square';
+    if (!image) {
+      return (
+        <span className={frameClassName}>
+          <Image
+            src={PLACEHOLDER_IMAGE_PATH}
+            // DECORATIVE — see the `split` branch below for the full argument.
+            alt=""
+            fill
+            sizes={TILE_IMAGE_SIZES}
+            className="card__photo"
+          />
+        </span>
+      );
+    }
+
+    const src = mediaUrl(image.path);
+    return (
+      <span className={frameClassName}>
+        <Image src={src} alt={image.alt} fill sizes={TILE_IMAGE_SIZES} className="card__photo" />
+      </span>
+    );
+  }
+
   if (!image) {
     return (
       /*
