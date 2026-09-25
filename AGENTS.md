@@ -3501,7 +3501,9 @@ without the page building a slide list, and "next" is always the next picture do
 zoom and "all the features that library has", then cut the toolbar back to **zoom in, zoom
 out, fullscreen and close**. Current state, `LightboxGroup`:
 
-- **Loaded:** Zoom, Thumbnails (no toggle), Captions (no toggle), Counter, Fullscreen. Removed
+- **Loaded:** Zoom, Thumbnails (no toggle), ~~Captions (no toggle), Counter,~~ Fullscreen.
+  **AMENDED IN PROMPT 22: Captions and Counter are dropped**; their text is the viewer's header
+  row (see "The viewer's header row and the freeze (prompt 22)"). Removed
   after the second request: Download, Share, Slideshow, and the thumbnail and caption
   toggles. `Inline` and `Video` were never loaded: one replaces the modal with an in-page
   carousel, the other renders video slides, and there are none.
@@ -3510,16 +3512,19 @@ out, fullscreen and close**. Current state, `LightboxGroup`:
   sidebar's grid replaces it. The plugin is still loaded and its options are unchanged;
   every other viewer (studio, about, contact, the dashboard) keeps its strip at every width,
   and below 80rem nothing changed. See "Detail order and the viewer's sidebar (prompt 19)".
-- **One picture:** no strip and no counter (no strip of one, no "1 of 1").
+- **One picture:** no strip and no counter (no strip of one, no "1 of 1"). Since prompt 22 the
+  counter is the header's first segment, left out for one picture.
 - **Toolbar order is the plugin array REVERSED.** Each plugin puts its button in front of
   the ones already there, so the array lists Zoom last.
 - **Zoom:** `scrollToZoom: true` (the default `false` makes the wheel do nothing) and
-  `maxZoomPixelRatio: 2` over the largest copy.
-- **The counter sits under the toolbar (`--yarl__counter_top: 3.5rem`).** In its default
-  corner it covered Zoom in at 360 and 390px. Its separator is `lightbox.of` ("1 از 6"): a
-  slash between numbers is mirrored on the Persian site.
-- **Captions are the photo's `alt`.** Many live alts are just "1" or "۱", and the caption
-  shows exactly that.
+  `maxZoomPixelRatio: 2` over the largest copy (2048 since prompt 22, so 4096 px at most).
+- ~~**The counter sits under the toolbar (`--yarl__counter_top: 3.5rem`).** In its default
+  corner it covered Zoom in at 360 and 390px.~~ **REPLACED IN PROMPT 22:** the counter is the
+  first segment of the header row, a band above the photograph that the toolbar moved into.
+  Its separator is still `lightbox.of` ("۱ از ۶"): a slash between numbers is mirrored on the
+  Persian site. Its digits are Persian on `/fa` since prompt 22 (the library's were Latin).
+- ~~**Captions are the photo's `alt`.**~~ **REPLACED IN PROMPT 22:** the `alt` is the header's
+  image title, left out when it is only digits ("1", "۱") or repeats the record title.
 - Fullscreen hides itself where the browser has no Fullscreen API, including jsdom, so the
   unit tests expect `Zoom in | Zoom out | Close`.
 
@@ -3532,10 +3537,11 @@ never reproduced it, through keys, drags, touch flicks, pinches and wheel swipes
 sizes are the evidence. Now:
 
 - **Every slide is `next/image` optimizer URLs**, built by `buildSlide` when the lightbox
-  OPENS. There is a `srcSet` at 640/1080/1920/3840 (all in the default `deviceSizes`) with
+  OPENS. There is a `srcSet` at 640/1080/1920/~~3840~~ 2048 (prompt 22; all in the default `deviceSizes`) with
   each entry's width and height, from the ratio of the page copy's `naturalWidth` and
   `naturalHeight`. A picture not yet loaded gets a single 1920 copy.
-- Measured live: a slide opens at 1080w, and zooming in loads the 3840w copy. The lightbox
+- Measured live: a slide opens at 1080w, and zooming in loads the 3840w copy (**2048w since
+  prompt 22**: the cold 3840 AVIF took 17 to 20 s of server CPU per photograph). The lightbox
   fetched **zero** originals across 80 fast flicks.
 - **Thumbnails** are the optimizer's 192w copy (2× the 96 × 64 frame). Since prompt 19 the
   sidebar's grid shows the same `thumbnail` URL, so it adds no request for an original either.
@@ -4279,7 +4285,9 @@ resize. `--lbx-side` is the rail (2.5rem) plus the aside (`clamp(18rem, 22vw, 26
 at 1440, 328px at 1280. What else had to move, because it is positioned from the container's
 PADDING box:
 
-- the counter, through the library's own `--yarl__counter_left` / `--yarl__counter_rtl_right`;
+- ~~the counter, through the library's own `--yarl__counter_left` / `--yarl__counter_rtl_right`;~~
+  since prompt 22 the header row instead (`.lbx--aside .lbx-head { inset-inline-start:
+var(--lbx-side) }`), which replaced the counter;
 - the previous button, by `inset-inline-start` in a three-class selector (the library's own
   `[dir=rtl] .yarl__navigation_prev` has two, and the order of the two stylesheets is not
   ours to rely on);
@@ -4377,7 +4385,9 @@ unlayered button reset beats Tailwind utilities, 16.1 and 16.6):
 - **(ii) The grid keeps the stage visible**, beside it, as pargar does and as the owner's
   screenshot shows. As recommended.
 - **(iii) The toolbar is unchanged** at ≥80rem: zoom in, zoom out, fullscreen, close, at the top
-  inline-end corner. As recommended; the owner already cut it down once (16.2).
+  inline-end corner. As recommended; the owner already cut it down once (16.2). **AMENDED IN
+  PROMPT 22:** same buttons, same order, same corner, but the toolbar now sits in the header
+  row, a 64px band of its own above the photograph, at every width.
 - **Assumptions, taken as written:** the blurb, eyebrow and quote stay under the title; the
   sidebar shows the same facts as the page table and invents no field pargar has and this site
   does not (credits and lead architects are not in the schema — _no longer true since prompt 21:
@@ -4845,6 +4855,191 @@ Supervision), or the typo. Those seven need a hand edit in the dashboard.
   import of the first folder into the copy created the project with its row stored.
 - **Not verified:** the drag by POINTER (the keyboard path was used); Safari, Firefox, a real
   phone; `move-credits --apply` (by instruction — the owner runs it).
+
+## The viewer's header row and the freeze (prompt 22)
+
+The owner's items 10 and 11. (10) Nothing sits over an open photograph: the count, the title
+and the tool buttons get a row of their own above it. (11) Zooming in or going fullscreen
+"froze the photograph and the page: the cursor stops working". Three commits (the header row,
+the cursor while the viewer is open, the resolution cap) and this record.
+
+```
+  src/common/components/lightbox/LightboxHeader.tsx       new — the row's text, in render.controls
+  src/common/components/lightbox/header-text.ts           new — "2 of 13 - Sarv Residence - design 3"
+  src/common/components/lightbox/LightboxGroup.tsx        Counter and Captions dropped; locale; cursor hold
+  src/common/components/lightbox/slides.ts                2048, not 3840; no `description`
+  src/common/components/variants/lightbox.ts              --lbx-head, --lbx-tools, the style slots, the header's classes
+  src/common/lib/motion/cursor.ts                         CursorHandle.suspend
+  src/common/components/layout/SiteMotion.tsx             useSuspendCursor
+  src/common/styles/route.css                             the counter offsets out; the header after the sidebar
+  both layouts, both catalogs, the dashboard dictionary   `locale` passed; the orphaned "Caption" label removed
+```
+
+### The header row
+
+- **Its own band, reserved, not overlaid.** The container has `padding-block-start:
+var(--lbx-head)` (64px, `var(--sp-8)`: a 48px button with 8px of toolbar padding either
+  side). The library measures the container's content box (`useContainerRect`), so every
+  slide is contained below the row and re-measured on resize, the same mechanism as the
+  sidebar's `padding-inline-start`.
+- **Where its structure lives: the library's STYLE SLOTS in `variants/lightbox.ts`, not
+  `route.css`.** The dashboard layout loads only `globals.css`; the first browser pass showed
+  the dashboard viewer with no row at all. The slots are applied inline on both surfaces:
+  `container` (the padding), `slide` (`overflow: clip`), `toolbar` (row height, buttons
+  centred), `navigationPrev` / `navigationNext` (`inset-block-start: calc(50% +
+var(--lbx-head) / 2)`, centred on the photograph's area). The header element's own box is
+  Tailwind utilities (`lightboxHeaderVariants`). `route.css` keeps only the ≥80rem offset
+  after the sidebar. `--lbx-head` / `--lbx-tools` are set on the root through a separate
+  typed object spread into `styles.root`, because the library's style type only admits
+  `--yarl__…` names.
+- **The text** (`header-text.ts`, rendered by `LightboxHeader` through `render.controls`
+  beside `LightboxSide`, reading `useLightboxState()` and the side context): counter, record
+  title, image title, each only if it exists, joined by " - ". One line, ellipsis, the whole
+  line as `title`.
+  - counter: `{n} {lightbox.of} {total}`, only with more than one photograph. **Digits follow
+    the page: Persian on `/fa`** through `faDigits`, the transform `num()` uses
+    (`LightboxGroup` takes a new `locale` prop from both layouts). Before, the library's counter
+    was Latin on `/fa` ("3 از 13"); now "۳ از ۱۳". The grid cells' names (prompt 19) are still
+    Latin: the sidebar's content was out of scope.
+  - record title: the registered aside's title, so only on project, design and media detail
+    pages (registered at every width, so it shows below 80rem too).
+  - image title: the slide's `alt`, left out when it is only digits (Latin or Persian) or
+    equals the record title. **AND CUT WHEN IT STARTS WITH THE RECORD TITLE AND A SEPARATOR.**
+    The prompt assumed "design 3" was the alt; every one of the 1,132 project alts in the dev
+    database reads "<title> — <label>" ("Sarv Residence — design 3"), so the literal rule would
+    print the title twice. Asked when the prompt ran; the answer was to cut the prefix (em or en
+    dash, hyphen, colon or bar after the title; "Sarv Residence Garden" is not cut). Nothing
+    stored changes.
+  - The dashboard's upload preview passes the field's item label as its alt ("image"), so its
+    header reads "2 of 14 - image". Unchanged behaviour (it was the caption before); a better
+    alt there is a dashboard change, not this prompt's.
+- **Dropped: the Captions and Counter plugins**, their CSS imports, `CAPTIONS`, the `counter`
+  prop, the caption and counter variables (including `--yarl__counter_top`) and the ≥80rem
+  counter offsets. The captions' only content was the `alt`, now the image title; the counter
+  is now the first segment. Slides no longer carry `description`. The unused `Caption` label
+  was removed from both layouts, `lightbox.caption` from both catalogs and `Caption` from the
+  dashboard dictionary.
+- **The toolbar (decision i): the library's own, moved into the row.** Its buttons keep their
+  disabled states, icons, translated labels, the fullscreen button's self-hiding and the
+  plugins' keys; the order is unchanged (zoom in, zoom out, fullscreen, close, mirrored on
+  `/fa`). The header element is opaque and later in the container than the toolbar, so it
+  stops at `--lbx-tools` (four 48px buttons plus the toolbar's padding, 208px). At 390px that
+  leaves 182px of text, so the line is cut ("3 of 13 - Sarv Residence - d…").
+- **Nothing paints into the row at any zoom (4.1.6).** Two guarantees: each slide clips its
+  own content (`slide: { overflow: 'clip' }`: the zoomed photograph is a scaled wrapper inside
+  its slide, and the slide ends at the row's lower edge; `clip` rather than the library's own
+  `hidden`, so nothing can scroll it and a library stylesheet change cannot undo it), and the
+  header is opaque in `bg-s-0` and later in the container than the carousel. Proved in the
+  browser at maximum zoom (3.9× at 1440, 5.1× at 1279, 11.4× at 390), dragged to the top,
+  bottom, both sides and a corner: the header's pixels were byte-identical before and after
+  every drag, and `elementFromPoint` found no slide anywhere in the band, in all 12 runs.
+- The thumbnail strip below 80rem, the ≥80rem sidebar, rail and grid, keyboard, swipe and
+  Escape are unchanged. The header stops pointer down (like the sidebar), so a drag that starts
+  on the text does not swipe.
+
+### The freeze: measured, then fixed
+
+**How.** Production build (`npm run build && next start`) against a COPY of `kavan.db`, with
+every one of the 566 stored paths hardlinked to one of three generated 9449 × 7087 (or
+7087 × 9449) WebP files. WebP rather than the prompt's JPEG because the stored paths end in
+`.webp` and the media route sets the type from the extension; 9449 × 7087 is the live worst
+case. `/en/projects/sarv-residence` at 1440 × 900, DPR 1 and DPR 2, in Chromium 1243 (the full
+browser in new-headless mode; there is no X server for a headed run) on this machine (4 cores,
+15 GB, no GPU, so compositing is software), with the server on the same CPU. The optimizer's
+cache was emptied before each run. A Chrome trace over: open the third photograph, zoom in 3×
+with the button, zoom out, a wheel burst (60 × deltaY −8 and 30 × +6, 16ms apart), a drag
+while zoomed, enter and leave fullscreen, close. Main-thread `RunTask` over 50ms from the trace,
+plus long-animation-frame entries and the largest gap between two rAF callbacks per phase.
+
+**Before** (main-thread tasks over 50ms):
+
+| DPR | phase      | task | what                                                                                              |
+| --- | ---------- | ---- | ------------------------------------------------------------------------------------------------- |
+| 1   | first zoom | 60ms | `BeginMainFrame`, 55ms of it `WaitForCommitCompletion`: the main thread waiting on the compositor |
+| 2   | first zoom | 62ms | the same                                                                                          |
+
+Long animation frames: DPR 1, a 58ms frame at open (47ms of React rendering the viewer) and
+56ms at the first zoom. **DPR 2: eight frames of 56 to 408ms while the viewer opened, with no
+script in them (blocking 0), and rAF gaps up to 417ms (nine over 50ms).** Those are frames that
+could not be produced while the server encoded the copies on the same cores. Server time per
+cold copy (AVIF): **3840w 17.0 to 19.8 s**, 1920w 6.1 s, 1200w 3.2 to 6.5 s. At DPR 2 the
+3840 copy was requested on OPEN (a 1400px slide × 2 > 1920), at DPR 1 on the first zoom.
+Pointer: `html.has-cursor` stayed on throughout, the slide's cursor was `none`, and in
+fullscreen (`document.fullscreenElement` = `.yarl__fullscreen`) there was no pointer at all.
+
+**After** (the same runs on the final build): **no main-thread task over 50ms, and no long
+animation frame, at DPR 1 or DPR 2.** Largest rAF gap: 50ms (DPR 1, open), 33ms (DPR 2), 17ms
+in every zoom, wheel and fullscreen phase. The largest copy requested is 2048w: 4.5 s cold on
+its own, 5.5 to 7.7 s with four encodes at once (DPR 2). Pointer: `has-cursor` off and the
+native pointer back (`cursor: auto` on the slide) from open to close, fullscreen included; the
+custom cursor live again after close.
+
+The "done" bar was no task over 100ms after the first image loads; nothing is over 50.
+
+**Each cause, and what became of it:**
+
+- **(a) No pointer in fullscreen: confirmed, fixed.** `CursorHandle.suspend()` (new) removes
+  `html.has-cursor`, hides the ring (`is-live` off) and unsubscribes the cursor from the shared
+  ticker; the returned release puts all three back, and the ring jumps to the pointer on the
+  next move. Holds nest and a release is idempotent; a release after `destroy` does nothing.
+  `SiteMotion` exposes `useSuspendCursor()`, which reads the handle from the ref at call time
+  and is a no-op without a custom cursor or without a `SiteMotion` above it (the dashboard).
+  `LightboxGroup` holds it while `view !== null`. The pointer listeners stay attached (they only
+  store coordinates while suspended), so no layout is read over the open viewer.
+- **(b) and (c) The 3840 copy and its server encode: confirmed, fixed by the cap.**
+  `SLIDE_WIDTHS` is `[640, 1080, 1920, 2048]`; 192w thumbnails unchanged; no original is ever
+  requested (25-slide flick at DPR 2 with zooms: 0 requests to `/api/media`, widest 2048).
+- **(d) The 7680px rect: fixed by the cap (decision ii).** `maxZoomPixelRatio` stays 2, so the
+  zoomed photograph is at most 4096 wide, a quarter of the pixels, and past 2048 the copy is
+  upscaled. The cap is on the WIDTH, the optimizer's only axis: a portrait's zoomed rect is 4096
+  wide and taller than 4096. The 55ms compositor wait at the first zoom is gone.
+- **(e) The wheel: measured, nothing to fix.** The burst produced no task over 50ms before or
+  after, so `wheelZoomDistanceFactor` and the zoom animation are the library's defaults and
+  `scrollToZoom` stays.
+- **(f) The blended cursor over the viewer: removed** with (a); the loop is not subscribed
+  while the viewer is open.
+- Ruled out as the prompt said: the group does not re-render on zoom.
+
+### The decisions
+
+- **(i) The library's toolbar inside the header band.** As recommended; see above.
+- **(ii) 2048w and a 4096px rect.** As recommended.
+- **(iii) `next.config.ts` left alone.** The server encode is slow and now measured (a cold
+  2048 AVIF: 4.5 s alone, up to 7.7 s under load on this machine), but after (a) to (d) it no
+  longer stalls the page, even with server and browser on the same CPU. What remains is a delay,
+  not a freeze: on a cold cache the photograph stays at the copy it opened with, scaled, until
+  the 2048 copy arrives. If that delay matters, the two options are pre-warming the 2048 copy
+  on upload or WebP-only formats site-wide. Neither was done.
+- **Assumptions:** "right/left" are the English page's (the `/fa` row mirrors: buttons left,
+  text right); the header is on every viewer with only the segments that exist; dropping
+  Captions lost nothing. **One was wrong** ("design 3" is the alt), resolved as above.
+
+### Verified, and what could not be
+
+- `npm run typecheck && npm run lint && npm run build && npm run test`: all pass (65 files,
+  718 tests). New or changed: the header text with a sidebar ("1 of 3 - Adib Apartment -
+  First", and a title-prefixed alt cut to "design 3"), without one ("1 of 3 - First"), a single
+  photograph (no counter), digit-only alts omitted (Latin and Persian), Persian digits under
+  `locale="fa"`, `headerText` / `imageTitle` cases, no caption or library counter element, the
+  2048 `srcSet` and no `description`, `has-cursor` removed on open and restored on close under a
+  real `SiteMotion`, a no-op without one, and `suspend` nesting (`cursor.test.ts`). jest-axe
+  clean on every dialog state tested.
+- **In the browser** (the production build and database copy above): `/en` and `/fa`
+  `projects/sarv-residence`, light and dark, at 1440, 1279 and 390: the text ("3 of 13 - Sarv
+  Residence - design 3", "۳ از ۱۳ - ساختمان مسکونی سرو - طراحی ۳"), the 64px row, the toolbar at
+  the inline end, the photograph wholly below the row, previous/next centred on the photograph's
+  area (±1px), the header opaque in the backdrop's colour; at 1440 the sidebar full height and
+  the header starting exactly at its edge (x 357 on `/en`; ending at 1083 on `/fa`), the strip
+  hidden; at 1279 and 390 no sidebar and the strip. `/en/about` (one photograph, no sidebar):
+  only the image title. The dashboard (a project form's upload preview): the row, the strip,
+  "2 of 14 - image". Fullscreen WAS exercised (new-headless Chromium enters it; prompt 19's
+  headless shell did not).
+- **Not verified:** a GPU-composited browser, which is where a large raster costs the most
+  (this machine composites in software), and the owner's own machine; Safari, Firefox, a real
+  phone, touch pinch; a headed browser (no X server). `/en/studio` and `/en/contact` have no
+  photographs in the dev data. The photographs were generated, not the owner's.
+- The database copy and the generated photographs were deleted afterwards; `kavan.db` and
+  `uploads/` were not touched.
 
 ## Deviations from the architecture playbook
 
