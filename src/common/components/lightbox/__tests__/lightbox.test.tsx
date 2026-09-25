@@ -7,6 +7,7 @@ import { LightboxAside } from '../LightboxAside';
 import { LightboxGroup } from '../LightboxGroup';
 import { LightboxTrigger } from '../LightboxTrigger';
 import { headerText, imageTitle } from '../header-text';
+import { buildSlide } from '../slides';
 
 /* Plain <img> stand-ins for the `next/image` the pages pass through — the trigger only
    ever sees its children as opaque content. */
@@ -134,6 +135,27 @@ describe('LightboxGroup', () => {
       // fallback copy.
       expect(img.getAttribute('src')).toContain('w=1920');
     }
+  });
+
+  it('offers copies up to 2048 wide, never 3840, once the shape is known', () => {
+    // The 3840 copy took 17 to 20 seconds of server CPU per photograph to make, and allowed
+    // a 7680 px wide zoom (AGENTS.md, prompt 22).
+    const trigger = document.createElement('button');
+    const img = document.createElement('img');
+    Object.defineProperty(img, 'naturalWidth', { value: 1200 });
+    Object.defineProperty(img, 'naturalHeight', { value: 900 });
+    trigger.append(img);
+
+    const slide = buildSlide('/api/media/2026/09/big.webp', 'Plan', trigger);
+    expect(slide.srcSet?.map(copy => copy.width)).toEqual([640, 1080, 1920, 2048]);
+    expect(slide.srcSet?.at(-1)?.height).toBe(1536);
+    expect([slide.width, slide.height]).toEqual([2048, 1536]);
+    for (const copy of slide.srcSet ?? []) {
+      expect(copy.src).toMatch(/^\/_next\/image\?url=/);
+      expect(copy.src).not.toContain('w=3840');
+    }
+    // The alt is the header's image title; no caption is carried any more.
+    expect(slide).not.toHaveProperty('description');
   });
 
   it('shows no previous and next for a single picture', async () => {

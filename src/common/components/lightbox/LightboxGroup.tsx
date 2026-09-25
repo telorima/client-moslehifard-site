@@ -125,6 +125,11 @@ type LightboxOptions = ComponentProps<typeof Lightbox>;
 /**
  * Up to 2× the largest copy's own pixels, and the plain mouse wheel zooms: with the default
  * `scrollToZoom: false` a wheel does nothing inside the overlay, which reads as broken.
+ *
+ * The largest copy is 2048 wide since prompt 22 (`slides.ts`), so the zoomed photograph is
+ * at most 4096 px wide: a quarter of the pixels the 3840 copy at 2× allowed (7680 wide,
+ * about 5.5× a 1400 px slide), still sharper than a screen needs, and past 2048 the copy is
+ * upscaled, not swapped for a bigger one (decision ii).
  */
 const ZOOM: LightboxOptions['zoom'] = { maxZoomPixelRatio: 2, scrollToZoom: true };
 const CONTROLLER: LightboxOptions['controller'] = { closeOnBackdropClick: true };
