@@ -10,3 +10,7 @@ export { Details as DetailsIcon } from './Details';
 export { Grid as GridIcon } from './Grid';
 export { Sun as SunIcon } from './Sun';
 export { Moon as MoonIcon } from './Moon';
+export { Instagram as InstagramIcon } from './Instagram';
+export { MapPin as MapPinIcon } from './MapPin';
+export { Phone as PhoneIcon } from './Phone';
+export { Mail as MailIcon } from './Mail';

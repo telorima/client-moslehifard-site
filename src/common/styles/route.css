@@ -1079,6 +1079,62 @@ a.detail__back { text-decoration: none; }
   color: var(--t-lo);
 }
 
+/* ─── Contact: the list beside the form (prompt 23) ───────────────────────────
+   The page lost its pictures and its three-column detail grid. One section, two
+   columns from 900px — the list at the inline START, the form at the inline END; the
+   grid follows the document's direction, so `/fa` mirrors with no rule of its own —
+   and stacked below 900px, the list first (source order). Spacing is the sheet's
+   own ladder (`--sp-*`), and a line reads at the size `.cblock__v` did. */
+.contact-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-7);
+  align-items: start;
+  padding-top: var(--sp-5);
+}
+@media (min-width: 900px) {
+  .contact-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+}
+/* The form's heading opens its column; `.sheet__h`'s top margin is for a heading
+   BETWEEN sections, and here it would drop the form below the list's first line. */
+.contact-split .sheet__h { margin-top: 0; }
+
+.clist {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.clist__line {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  font-size: var(--fs-lg);
+  line-height: 1.45;
+  letter-spacing: var(--tr-flat);
+  color: var(--t-hi);
+}
+/* One line-box tall, so the icon centres on the FIRST line of a wrapped address. */
+.clist__icon {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 1.25rem;
+  block-size: 1lh;
+  color: var(--t-lo);
+}
+.clist__icon svg { inline-size: 1.1rem; block-size: 1.1rem; }
+.clist__v { min-width: 0; overflow-wrap: anywhere; }
+.clist__k { color: var(--t-lo); }
+.clist__v a {
+  border-bottom: 1px solid var(--rule-md);
+  transition: border-color var(--d-xs) var(--e-out), color var(--d-xs) var(--e-out);
+}
+.clist__v a:hover { color: var(--a-1); border-color: var(--a-1); }
+
 /* ─── Prompt 17: the light theme, the second logo, the theme switch ─────────────
    Everything below is keyed on `html[data-theme='light']`, which the head script
    writes before first paint (`common/lib/theme/`), or serves the switch that
