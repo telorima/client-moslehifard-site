@@ -1,6 +1,7 @@
 // src/common/components/lightbox/side-context.ts
 /**
- * What the viewer's sidebar reads from its `LightboxGroup` (prompt 19).
+ * What the viewer's sidebar (prompt 19) and its header row (prompt 22) read from their
+ * `LightboxGroup`.
  *
  * Its own file for one reason: `LightboxGroup` renders `LightboxSide` (through
  * `render.controls`), and `LightboxSide` reads this context. Declaring it in either of the
@@ -25,7 +26,7 @@ export interface AsideEntry {
 /** What the sidebar shows: the record's details, or a grid of every photograph. */
 export type SideView = 'details' | 'grid';
 
-/** The rail's two buttons and the grid cells' "3 of 12", translated by the layout. */
+/** The rail's two buttons, and the "3 of 12" of the grid cells and the header, translated by the layout. */
 export interface SideLabels {
   details: string;
   allPhotos: string;
@@ -44,6 +45,8 @@ export interface LightboxSideValue {
   /** Move the carousel to `index`. */
   show: (index: number) => void;
   labels: SideLabels;
+  /** The page's locale: `fa` puts Persian digits in the header's counter. */
+  locale?: string;
 }
 
 export const LightboxSideContext = createContext<LightboxSideValue | null>(null);

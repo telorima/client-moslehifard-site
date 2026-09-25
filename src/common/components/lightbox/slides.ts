@@ -54,14 +54,14 @@ function thumbnailUrl(src: string): string {
  * The slide for a picture, built when the lightbox OPENS (not when the trigger mounts), so
  * the page copy has had the time it needs to load and report its shape.
  *
- * `alt` is also the caption: it is the text the dashboard asks for under each upload.
+ * `alt` is also the image title in the viewer's header (`header-text.ts`): it is the text
+ * the dashboard asks for under each upload.
  */
 export function buildSlide(src: string, alt: string, trigger: HTMLElement): SlideImage {
   const img = trigger.querySelector('img');
   const ratio = img && img.naturalWidth > 0 ? img.naturalWidth / img.naturalHeight : null;
   const base = {
     alt,
-    description: alt || undefined,
     thumbnail: thumbnailUrl(src),
   };
 

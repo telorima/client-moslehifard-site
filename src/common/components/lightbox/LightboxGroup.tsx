@@ -31,19 +31,22 @@
  * ═══ THE PLUGINS, AND THE TOOLBAR THE OWNER ASKED FOR ══════════════════════════════
  * The toolbar holds exactly four buttons: zoom in, zoom out, fullscreen, close. That is the
  * owner's second request. The first asked for every feature the library has, and the second
- * cut the toolbar back to these, so download, share and slideshow are gone. So are the
- * thumbnail and caption TOGGLES, but not the strip or the captions themselves: those are
- * not buttons, and the strip was the first thing asked for.
+ * cut the toolbar back to these, so download, share and slideshow are gone. So is the
+ * thumbnail TOGGLE, but not the strip: it is not a button, and it was the first thing
+ * asked for.
  *  - Zoom: the two buttons, the wheel, pinch and double tap.
  *  - Thumbnails: the strip under the picture, no toggle.
- *  - Captions: the picture's `alt` under it, no toggle.
- *  - Counter: "3 of 12", not a button.
  *  - Fullscreen: its button hides itself where the browser has no Fullscreen API.
  * `Inline` and `Video` were never here: one replaces the modal with an in-page carousel,
  * the other renders video slides, and there are none.
  *
- * With ONE picture the set has no sequence, so the strip and the counter are left out
- * rather than showing a strip of one and "1 of 1".
+ * COUNTER AND CAPTIONS WERE DROPPED IN PROMPT 22. The owner asked for nothing to sit over the
+ * photograph: the counter was absolute over its top corner, and the captions a scrim over
+ * its bottom holding the `alt`. Both are now the text of the header row (`LightboxHeader`),
+ * a band of its own above the photograph, which the toolbar moved into.
+ *
+ * With ONE picture the set has no sequence, so the strip is left out and the header has no
+ * counter, rather than a strip of one and "1 of 1".
  *
  * ═══ THE SIDEBAR AT ≥1280px (prompt 19) ═══════════════════════════════════════════
  * A project, design or media detail page registers its title, facts and description with
@@ -67,8 +70,6 @@
  * when the page copy of every picture above the fold has loaded and can report its shape.
  */
 import 'yet-another-react-lightbox/styles.css';
-import 'yet-another-react-lightbox/plugins/captions.css';
-import 'yet-another-react-lightbox/plugins/counter.css';
 import 'yet-another-react-lightbox/plugins/thumbnails.css';
 import {
   createContext,
@@ -80,12 +81,11 @@ import {
   type ReactNode,
 } from 'react';
 import Lightbox, { type Labels, type Plugin, type SlideImage } from 'yet-another-react-lightbox';
-import Captions from 'yet-another-react-lightbox/plugins/captions';
-import Counter from 'yet-another-react-lightbox/plugins/counter';
 import Fullscreen from 'yet-another-react-lightbox/plugins/fullscreen';
 import Thumbnails from 'yet-another-react-lightbox/plugins/thumbnails';
 import Zoom from 'yet-another-react-lightbox/plugins/zoom';
 import { lightboxStyles, lightboxThumbnails } from '../variants/lightbox';
+import { LightboxHeader } from './LightboxHeader';
 import { LightboxSide } from './LightboxSide';
 import {
   LightboxSideContext,
@@ -101,9 +101,9 @@ import { buildSlide } from './slides';
  * there, so this array reads right to left in the toolbar. Measured order: zoom in, zoom
  * out, fullscreen, close.
  */
-const PLUGINS: Plugin[] = [Counter, Captions, Thumbnails, Fullscreen, Zoom];
-/** Only mean something when there is more than one picture to move between. */
-const SEQUENCE_PLUGINS = new Set<Plugin>([Counter, Thumbnails]);
+const PLUGINS: Plugin[] = [Thumbnails, Fullscreen, Zoom];
+/** Only means something when there is more than one picture to move between. */
+const SEQUENCE_PLUGINS = new Set<Plugin>([Thumbnails]);
 const SINGLE_PLUGINS = PLUGINS.filter(plugin => !SEQUENCE_PLUGINS.has(plugin));
 
 /** What `<Lightbox>` ACCEPTS: its settings are partial there, and complete on `LightboxProps`. */
@@ -118,26 +118,27 @@ type LightboxOptions = ComponentProps<typeof Lightbox>;
  * `scrollToZoom: false` a wheel does nothing inside the overlay, which reads as broken.
  */
 const ZOOM: LightboxOptions['zoom'] = { maxZoomPixelRatio: 2, scrollToZoom: true };
-const CAPTIONS: LightboxOptions['captions'] = {
-  showToggle: false,
-  descriptionTextAlign: 'start',
-  descriptionMaxLines: 3,
-};
 const CONTROLLER: LightboxOptions['controller'] = { closeOnBackdropClick: true };
 /** One picture has no previous and no next: no arrows, and no swipe that wraps around. */
 const SINGLE_CAROUSEL: LightboxOptions['carousel'] = { finite: true };
 const SEQUENCE_CAROUSEL: LightboxOptions['carousel'] = { finite: false };
 /**
- * The sidebar, rendered inside the portal. It reads what it shows from context, so this
- * function and the two objects that hold it stay module constants; with no sidebar
- * registered it renders nothing.
+ * The header row and the sidebar, rendered inside the portal, after the carousel. They read
+ * what they show from context and from the library's state, so this function and the two
+ * objects that hold it stay module constants; with no sidebar registered `LightboxSide`
+ * renders nothing, and the header shows only what exists.
  */
-const renderSide = () => <LightboxSide />;
-const SEQUENCE_RENDER: LightboxOptions['render'] = { controls: renderSide };
+const renderControls = () => (
+  <>
+    <LightboxHeader />
+    <LightboxSide />
+  </>
+);
+const SEQUENCE_RENDER: LightboxOptions['render'] = { controls: renderControls };
 const SINGLE_RENDER: LightboxOptions['render'] = {
   buttonPrev: () => null,
   buttonNext: () => null,
-  controls: renderSide,
+  controls: renderControls,
 };
 /**
  * On the viewer's root while a sidebar is registered. Every rule that narrows the carousel
@@ -177,11 +178,17 @@ export interface LightboxGroupProps {
    */
   labels?: Labels;
   /**
-   * The word between the counter's two numbers ("3 of 12"), translated by the caller. A
-   * word, not the library's "/": in a Persian page a slash between two numbers is mirrored
-   * by the bidi algorithm, and "12 / 3" is too easy to misread. "۳ از ۱۲" is not.
+   * The word between the two numbers of "3 of 12" (the header's counter and the grid's
+   * cells), translated by the caller. A word, not a "/": in a Persian page a slash between
+   * two numbers is mirrored by the bidi algorithm, and "12 / 3" is too easy to misread.
+   * "۳ از ۱۲" is not.
    */
   counterSeparator?: string;
+  /**
+   * The page's locale. `fa` writes the header's counter in Persian digits, as `num()` does
+   * everywhere else on the Persian site. Anything else, or nothing, is Latin.
+   */
+  locale?: string;
   /**
    * The sidebar rail's two buttons, translated by the caller (prompt 19). English stands
    * in for a key left out; a surface that registers no sidebar never shows them.
@@ -198,7 +205,8 @@ function byDocumentOrder(a: Entry, b: Entry): number {
 export function LightboxGroup({
   children,
   labels,
-  counterSeparator = '/',
+  counterSeparator = 'of',
+  locale,
   sideLabels,
 }: LightboxGroupProps) {
   const entries = useRef(new Map<string, Entry>());
@@ -251,6 +259,7 @@ export function LightboxGroup({
   );
 
   const close = useCallback(() => setView(null), []);
+
   const context = useMemo(
     () => ({ register, open, registerAside }),
     [register, open, registerAside],
@@ -266,11 +275,11 @@ export function LightboxGroup({
       index: view?.index ?? 0,
       show,
       labels: { details, allPhotos, of: counterSeparator },
+      locale,
     }),
-    [aside, sideView, view, show, details, allPhotos, counterSeparator],
+    [aside, sideView, view, show, details, allPhotos, counterSeparator, locale],
   );
   const single = (view?.slides.length ?? 0) <= 1;
-  const counter = useMemo(() => ({ separator: counterSeparator }), [counterSeparator]);
 
   return (
     <LightboxContext value={context}>
@@ -290,8 +299,6 @@ export function LightboxGroup({
           plugins={single ? SINGLE_PLUGINS : PLUGINS}
           zoom={ZOOM}
           thumbnails={lightboxThumbnails}
-          captions={CAPTIONS}
-          counter={counter}
           on={on}
         />
       </LightboxSideContext>

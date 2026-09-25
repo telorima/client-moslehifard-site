@@ -50,6 +50,7 @@ export default async function SiteLayout({ children, params }: LayoutProps) {
       */}
       <LightboxGroup
         counterSeparator={t('lightbox.of')}
+        locale={locale}
         sideLabels={{ details: t('lightbox.details'), allPhotos: t('lightbox.allPhotos') }}
         labels={{
           Lightbox: t('lightbox.label'),
@@ -65,7 +66,6 @@ export default async function SiteLayout({ children, params }: LayoutProps) {
           'Enter Fullscreen': t('lightbox.fullscreenEnter'),
           'Exit Fullscreen': t('lightbox.fullscreenExit'),
           Thumbnails: t('lightbox.thumbnails'),
-          Caption: t('lightbox.caption'),
         }}
       >
         <Stage>

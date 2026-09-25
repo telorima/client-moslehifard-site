@@ -14,7 +14,10 @@ import type { LightboxProps, SlotStyles } from 'yet-another-react-lightbox';
  *    pointed at this project's tokens. The library reads every colour and its z-index
  *    through `var(--yarl__…, default)`, so setting the variable on its root is the whole
  *    re-skin: no selector fights the library's stylesheet, and no literal enters a
- *    component.
+ *    component. Since prompt 22 it also holds the HEADER ROW's structure, in the library's
+ *    own style slots (below): they are applied inline by the library on every surface,
+ *    and the dashboard does not load `route.css`.
+ *  - `lightboxHeaderVariants` — the header row's own element (`LightboxHeader`).
  *
  * `--z-lightbox` sits BELOW `--z-cursor` on purpose. `base.css` hides the native pointer on
  * every element while the custom cursor is live, so an overlay painted over the cursor would
@@ -25,8 +28,29 @@ export const lightboxTriggerVariants = cva([
   'outline-none focus-visible:outline-1 focus-visible:-outline-offset-2 focus-visible:outline-a-1',
 ]);
 
+/**
+ * THE HEADER ROW (prompt 22): the viewer's own custom properties, read by the style slots
+ * below, the header's classes and `route.css`. A separate object because the library's
+ * style type admits only `--yarl__…` names; spread into the root below, they reach the
+ * same element.
+ */
+const viewerVars: Record<`--lbx-${string}`, string> = {
+  // The band above the photograph that holds the counter, the titles and the toolbar.
+  // `route.css` reserves it as the container's block-start padding, so the library contains
+  // every slide below it. Its height fits the toolbar: 8px of toolbar padding either side of
+  // a 48px button (a 32px icon in 8px of padding), 64px.
+  '--lbx-head': 'var(--sp-8)',
+  // The toolbar's width, which the header's text stops short of: four buttons and the
+  // toolbar's own padding, from the library's own sizes. Four, because fullscreen is the
+  // fourth wherever the browser has the Fullscreen API; where it has not, the text simply
+  // has one button's width to spare.
+  '--lbx-tools':
+    'calc(4 * (var(--yarl__icon_size, 32px) + 2 * var(--yarl__button_padding, 8px)) + 2 * var(--yarl__toolbar_padding, 8px))',
+};
+
 export const lightboxStyles: SlotStyles = {
   root: {
+    ...viewerVars,
     '--yarl__portal_zindex': 'var(--z-lightbox)',
     '--yarl__color_backdrop': 'var(--s-0)',
     '--yarl__color_button': 'var(--t-md)',
@@ -45,22 +69,57 @@ export const lightboxStyles: SlotStyles = {
     '--yarl__thumbnails_thumbnail_active_border_color': 'var(--a-1)',
     '--yarl__thumbnails_thumbnail_icon_color': 'var(--t-lo)',
     '--yarl__thumbnails_thumbnail_focus_box_shadow': '0 0 0 1px var(--a-1)',
-
-    // Captions and the counter: text tokens on a scrim of the backdrop, not the library's
-    // translucent black, so they read against a white floor plan as well as a photograph.
-    '--yarl__slide_captions_container_background':
-      'color-mix(in srgb, var(--s-0) 80%, transparent)',
-    '--yarl__slide_title_color': 'var(--t-hi)',
-    '--yarl__slide_description_color': 'var(--t-md)',
-    '--yarl__counter_color': 'var(--t-md)',
-    '--yarl__counter_filter': 'none',
-    // The counter sits UNDER the toolbar row (8px padding + a 48px button), not in it. The
-    // library puts it at the top start corner, and at phone width the eight toolbar buttons
-    // fill that whole row: measured at 360 and 390px, the counter lay on top of Zoom in and
-    // took its taps, in both directions. One place for every width, so it never collides.
-    '--yarl__counter_top': '3.5rem',
   },
+
+  /*
+    THE HEADER ROW (prompt 22, the owner's item 10): nothing drawn over the photograph. A band
+    of its own at the top, "2 of 13 - Sarv Residence - design 3" at the inline start and the
+    toolbar at the inline end, and the photograph's area below it, on every viewer.
+
+    The library's style SLOTS, not class rules: it applies them inline, on the site and in
+    the dashboard alike, and the dashboard does not load `route.css`. Inline also means no
+    stylesheet order or specificity can undo them.
+  */
+
+  // THE ROW IS RESERVED, NOT OVERLAID. The library measures its container's CONTENT box
+  // (client size less the paddings) and contains every slide in it, so a photograph starts
+  // below the row and is re-measured on resize, exactly as the sidebar's
+  // `padding-inline-start` narrows it at ≥80rem (`route.css`).
+  container: { paddingBlockStart: 'var(--lbx-head)' },
+
+  // NOTHING PAINTS INTO THE ROW AT ANY ZOOM. The container clips at its PADDING box, which
+  // includes the row; the zoomed photograph is a scaled wrapper INSIDE its slide, and the
+  // slide ends at the row's lower edge. So each slide clips its own content: `clip`, not
+  // `hidden`, so it is not a scroll container focus could scroll. (The library's stylesheet
+  // says `hidden`; this pins it where no upgrade of that stylesheet reaches.) Second
+  // guarantee: the header is opaque and later in the container than the carousel.
+  slide: { overflow: 'clip' },
+
+  // THE TOOLBAR, MOVED INTO THE ROW (decision i): the library's own buttons, icons, labels,
+  // disabled states and keys; only the box changes. It already sits at the top inline-end
+  // corner; here it takes the row's full height with the buttons centred in it.
+  toolbar: { blockSize: 'var(--lbx-head)', alignItems: 'center', paddingBlock: 0 },
+
+  // Previous and next are at `top: 50%` of the container's padding box, the whole viewer.
+  // The photograph's area is that box less the row, so its middle is half a row lower.
+  navigationPrev: { insetBlockStart: 'calc(50% + var(--lbx-head) / 2)' },
+  navigationNext: { insetBlockStart: 'calc(50% + var(--lbx-head) / 2)' },
 };
+
+/**
+ * The header row's element (`LightboxHeader`), in the row the container's padding reserves.
+ * OPAQUE in the backdrop's colour, and later in the container than the toolbar, so it would
+ * paint over the buttons: it stops at `--lbx-tools`, the toolbar's width. Utilities rather
+ * than `route.css`, because the dashboard's viewer has the row too. At ≥80rem with a sidebar,
+ * `route.css` moves its start past the sidebar (an unlayered rule, which beats `start-0`).
+ */
+export const lightboxHeaderVariants = cva([
+  'lbx-head absolute start-0 end-[var(--lbx-tools)] top-0 flex h-[var(--lbx-head)] items-center',
+  'bg-s-0 px-4',
+]);
+
+/** Its text: one line, cut with an ellipsis; the whole line is the element's `title`. */
+export const lightboxHeaderTextVariants = cva('min-w-0 truncate text-fs-sm leading-snug text-t-md');
 
 /** One thumbnail frame, in CSS pixels. `lightbox/slides.ts` sizes its optimizer URL from it. */
 export const LIGHTBOX_THUMBNAIL = { width: 96, height: 64 } as const;

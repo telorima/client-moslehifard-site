@@ -386,7 +386,6 @@ export const FA: Readonly<Record<string, string>> = {
   'Enter full screen': 'تمام‌صفحه',
   'Exit full screen': 'خروج از تمام‌صفحه',
   Thumbnails: 'تصاویر کوچک',
-  Caption: 'زیرنویس',
 
   /* ── Messages written by the schemas and Server Actions ─────────────────────────── */
   'A slug is required.': 'نامک الزامی است.',

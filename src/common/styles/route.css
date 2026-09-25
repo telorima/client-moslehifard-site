@@ -1115,10 +1115,10 @@ html[data-theme='light'] .theme-switch__icon--to-dark { display: block; }
    measures its container's CONTENT box (clientWidth less both paddings) and sizes every
    slide from that, so a photograph is contained in exactly the area beside the sidebar,
    and re-measures on resize. The sidebar is rendered by the library inside that same
-   container (`render.controls`), absolutely positioned over the padding. Three things
-   inside the container are positioned from its PADDING box and so have to be moved past
-   the sidebar by hand: the counter (through its own custom properties), the previous
-   button, and nothing else — the toolbar and the next button are at the inline end.
+   container (`render.controls`), absolutely positioned over the padding. Two things inside
+   the container are positioned from its PADDING box and so have to be moved past the
+   sidebar by hand: the header row (prompt 22; it replaced the counter that was moved here
+   before) and the previous button. The toolbar and the next button are at the inline end.
 
    A CSS media query, not `matchMedia`: no hydration mismatch, no flash on open. Below
    80rem the sidebar is `display: none` and the container has no padding, so the viewer is
@@ -1134,11 +1134,14 @@ html[data-theme='light'] .theme-switch__icon--to-dark { display: block; }
     --lbx-rail: 2.5rem;
     --lbx-aside: clamp(18rem, 22vw, 26rem);
     --lbx-side: calc(var(--lbx-rail) + var(--lbx-aside));
-    --yarl__counter_left: var(--lbx-side);
-    --yarl__counter_rtl_right: var(--lbx-side);
   }
 
   .lbx--aside .yarl__container { padding-inline-start: var(--lbx-side); }
+
+  /* The header row (prompt 22; its structure is in `variants/lightbox.ts`, because the
+     dashboard's viewer has it too) starts after the sidebar, and the sidebar keeps the
+     full height. Unlayered, so it beats the header's `start-0` utility. */
+  .lbx--aside .lbx-head { inset-inline-start: var(--lbx-side); }
 
   /* Three classes, because the library's own `[dir=rtl] .yarl__navigation_prev` has two
      and the order of the two stylesheets is not ours to rely on. */

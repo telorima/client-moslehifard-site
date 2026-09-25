@@ -49,6 +49,7 @@ export default async function DashboardShellLayout({ children }: { children: Rea
       <DashboardShell>
         <LightboxGroup
           counterSeparator={tr('of')}
+          locale={locale}
           labels={{
             Lightbox: tr('Image viewer'),
             'Photo gallery': tr('Photographs'),
@@ -63,7 +64,6 @@ export default async function DashboardShellLayout({ children }: { children: Rea
             'Enter Fullscreen': tr('Enter full screen'),
             'Exit Fullscreen': tr('Exit full screen'),
             Thumbnails: tr('Thumbnails'),
-            Caption: tr('Caption'),
           }}
         >
           {children}

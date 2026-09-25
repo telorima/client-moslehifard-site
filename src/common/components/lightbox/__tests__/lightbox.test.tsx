@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { LightboxAside } from '../LightboxAside';
 import { LightboxGroup } from '../LightboxGroup';
 import { LightboxTrigger } from '../LightboxTrigger';
+import { headerText, imageTitle } from '../header-text';
 
 /* Plain <img> stand-ins for the `next/image` the pages pass through — the trigger only
    ever sees its children as opaque content. */
@@ -78,7 +79,7 @@ describe('LightboxGroup', () => {
     expect(screen.getByRole('button', { name: 'Next' })).toBeInTheDocument();
   });
 
-  it('carries the strip, zoom, captions and counter, and ONLY zoom, fullscreen and close', async () => {
+  it('carries the strip, zoom and the header row, and ONLY zoom, fullscreen and close', async () => {
     const user = userEvent.setup();
     render(
       <LightboxGroup>
@@ -104,11 +105,13 @@ describe('LightboxGroup', () => {
     );
     expect(toolbar).toEqual(['Zoom in', 'Zoom out', 'Close']);
 
-    // The caption is the picture's own alt, and the counter reads "1 / 3".
-    expect(dialog.querySelector('.yarl__slide_current .yarl__slide_description')).toHaveTextContent(
-      'First',
-    );
-    expect(dialog.querySelector('.yarl__counter')).toHaveTextContent(/1\s*\/\s*3/);
+    // Nothing is drawn over the photograph (prompt 22): no caption scrim, no counter of the
+    // library's own. The header row says it instead, the picture's own alt as its title.
+    expect(
+      dialog.querySelector('.yarl__slide_captions_container, .yarl__slide_description'),
+    ).toBeNull();
+    expect(dialog.querySelector('.yarl__counter')).toBeNull();
+    expect(dialog.querySelector('.lbx-head')).toHaveTextContent('1 of 3 - First');
   });
 
   it('never hands the carousel the original upload', async () => {
@@ -126,6 +129,8 @@ describe('LightboxGroup', () => {
     expect(slides.length).toBeGreaterThan(0);
     for (const img of slides) {
       expect(img.getAttribute('src')).toMatch(/^\/_next\/image\?url=/);
+      // jsdom loads no image, so the page copy has no shape and the slide is the one
+      // fallback copy.
       expect(img.getAttribute('src')).toContain('w=1920');
     }
   });
@@ -141,9 +146,9 @@ describe('LightboxGroup', () => {
     await screen.findByRole('dialog');
     expect(screen.queryByRole('button', { name: 'Previous' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Next' })).toBeNull();
-    // Nothing to move between: no strip of one, no "1 / 1", no slideshow. Zoom stays.
+    // Nothing to move between: no strip of one, no "1 of 1", no slideshow. Zoom stays.
     expect(document.querySelector('.yarl__thumbnails_track')).toBeNull();
-    expect(document.querySelector('.yarl__counter')).toBeNull();
+    expect(document.querySelector('.lbx-head')).toHaveTextContent(/^Only$/);
     expect(screen.getByRole('button', { name: 'Zoom in' })).toBeInTheDocument();
   });
 
@@ -385,7 +390,7 @@ describe('the sidebar rail and its grid', () => {
     await user.click(grid.getByRole('button', { name: '3 of 3' }));
 
     expect(dialog.querySelector('.yarl__slide_current')).toHaveAttribute('aria-label', '3 of 3');
-    expect(dialog.querySelector('.yarl__counter')).toHaveTextContent(/3\s*of\s*3/);
+    expect(dialog.querySelector('.lbx-head')).toHaveTextContent('3 of 3 - Adib Apartment - Third');
     expect(grid.getByRole('button', { name: '3 of 3' })).toHaveAttribute('aria-current', 'true');
     expect(grid.getByRole('button', { name: '1 of 3' })).not.toHaveAttribute('aria-current');
   });
@@ -427,5 +432,126 @@ describe('the sidebar rail and its grid', () => {
     expect(within(dialog).queryByRole('button', { name: 'Details' })).toBeNull();
     expect(within(dialog).queryByRole('button', { name: 'All photographs' })).toBeNull();
     expect(dialog.querySelector('.lbx-rail, .lbx-grid')).toBeNull();
+  });
+});
+
+describe('the header row (prompt 22)', () => {
+  it('reads "1 of 3 - <record title> - <image title>" when a sidebar is registered', async () => {
+    render(
+      <LightboxGroup counterSeparator="of">
+        <Photo src="/1.webp" alt="First" />
+        <Photo src="/2.webp" alt="Adib Apartment — design 3" />
+        <Photo src="/3.webp" alt="Third" />
+        <Aside />
+      </LightboxGroup>,
+    );
+    const { user, dialog } = await openFirst();
+    const head = dialog.querySelector('.lbx-head__text')!;
+    expect(head).toHaveTextContent(/^1 of 3 - Adib Apartment - First$/);
+    // One line, cut with an ellipsis: the whole of it is the title attribute.
+    expect(head).toHaveAttribute('title', '1 of 3 - Adib Apartment - First');
+
+    // An alt that repeats the record title before a dash is cut to what follows it.
+    await user.click(within(dialog).getByRole('button', { name: 'Next' }));
+    expect(head).toHaveTextContent(/^2 of 3 - Adib Apartment - design 3$/);
+    expect(await axe(dialog)).toHaveNoViolations();
+  });
+
+  it('reads "1 of 3 - <alt>" with no sidebar', async () => {
+    render(
+      <LightboxGroup>
+        <Photo src="/1.webp" alt="First" />
+        <Photo src="/2.webp" alt="Second" />
+        <Photo src="/3.webp" alt="Third" />
+      </LightboxGroup>,
+    );
+    const { dialog } = await openFirst();
+    expect(dialog.querySelector('.lbx-head')).toHaveTextContent(/^1 of 3 - First$/);
+    expect(await axe(dialog)).toHaveNoViolations();
+  });
+
+  it('has no counter for a single photograph', async () => {
+    render(
+      <LightboxGroup>
+        <Photo src="/1.webp" alt="First" />
+        <Aside />
+      </LightboxGroup>,
+    );
+    const { dialog } = await openFirst();
+    expect(dialog.querySelector('.lbx-head')).toHaveTextContent(/^Adib Apartment - First$/);
+  });
+
+  it('leaves out an alt that is only digits', async () => {
+    const user = userEvent.setup();
+    render(
+      <LightboxGroup>
+        <LightboxTrigger src="/1.webp" alt="1" label="First">
+          <span aria-hidden="true">1</span>
+        </LightboxTrigger>
+        <LightboxTrigger src="/2.webp" alt="۲" label="Second">
+          <span aria-hidden="true">2</span>
+        </LightboxTrigger>
+        <Aside />
+      </LightboxGroup>,
+    );
+    await user.click(screen.getByRole('button', { name: 'First' }));
+    const dialog = await screen.findByRole('dialog');
+    const head = dialog.querySelector('.lbx-head')!;
+    expect(head).toHaveTextContent(/^1 of 2 - Adib Apartment$/);
+    await user.click(within(dialog).getByRole('button', { name: 'Next' }));
+    expect(head).toHaveTextContent(/^2 of 2 - Adib Apartment$/);
+  });
+
+  it('speaks Persian, with Persian digits, on /fa', async () => {
+    const user = userEvent.setup();
+    render(
+      <div dir="rtl" lang="fa">
+        <LightboxGroup
+          locale="fa"
+          counterSeparator="از"
+          labels={{ Close: 'بستن', Lightbox: 'نمایشگر تصویر' }}
+        >
+          <Photo src="/1.webp" alt="ساختمان مسکونی سرو — طراحی ۱" />
+          <Photo src="/2.webp" alt="ساختمان مسکونی سرو — طراحی ۲" />
+          <Photo src="/3.webp" alt="ساختمان مسکونی سرو — طراحی ۳" />
+          <Aside title="ساختمان مسکونی سرو" />
+        </LightboxGroup>
+      </div>,
+    );
+    await user.click(screen.getByRole('button', { name: 'ساختمان مسکونی سرو — طراحی ۲' }));
+    const dialog = await screen.findByRole('dialog', { name: 'نمایشگر تصویر' });
+    expect(dialog.querySelector('.lbx-head')).toHaveTextContent(
+      /^۲ از ۳ - ساختمان مسکونی سرو - طراحی ۲$/,
+    );
+    expect(await axe(dialog)).toHaveNoViolations();
+  });
+});
+
+describe('headerText and imageTitle', () => {
+  it('joins only the segments that exist', () => {
+    expect(
+      headerText({
+        index: 1,
+        total: 13,
+        of: 'of',
+        recordTitle: 'Sarv Residence',
+        alt: 'Sarv Residence — design 3',
+      }),
+    ).toBe('2 of 13 - Sarv Residence - design 3');
+    expect(headerText({ index: 0, total: 1, of: 'of', alt: 'Founders' })).toBe('Founders');
+    expect(headerText({ index: 0, total: 1, of: 'of', alt: '' })).toBe('');
+    expect(headerText({ index: 9, total: 12, of: 'از', locale: 'fa', alt: '۱' })).toBe('۱۰ از ۱۲');
+  });
+
+  it('cuts the record title only where a separator follows it', () => {
+    expect(imageTitle('Sarv Residence — plan 4', 'Sarv Residence')).toBe('plan 4');
+    expect(imageTitle('Sarv Residence - site 1', 'Sarv Residence')).toBe('site 1');
+    expect(imageTitle('Sarv Residence: north', 'Sarv Residence')).toBe('north');
+    expect(imageTitle('Sarv Residence Garden', 'Sarv Residence')).toBe('Sarv Residence Garden');
+    expect(imageTitle('Sarv Residence', 'Sarv Residence')).toBeNull();
+    // Only a number is left once the title is cut: still no title.
+    expect(imageTitle('Sarv Residence — 3', 'Sarv Residence')).toBeNull();
+    expect(imageTitle('12', null)).toBeNull();
+    expect(imageTitle('  ', null)).toBeNull();
   });
 });
