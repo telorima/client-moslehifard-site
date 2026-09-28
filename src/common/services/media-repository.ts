@@ -20,12 +20,23 @@ type MediaInsert = typeof media.$inferInsert;
  * `credits` since prompt 21, `filters` since prompt 24 (the free-text facts are retired),
  * `videos` since prompt 26. A JSON column missing here is written as `'[object Object]'`.
  */
-const JSON_FIELDS = ['galleryEn', 'galleryFa', 'credits', 'filters', 'videos'] as const;
+const JSON_FIELDS = [
+  'galleryEn',
+  'galleryFa',
+  'credits',
+  'filters',
+  'videos',
+  // The page's section order (prompt 28), or NULL — see `@/common/schemas/detail-layout`.
+  'sectionOrder',
+] as const;
 
 function toRow<T extends MediaCreate | MediaUpdate>(input: T) {
   const out: Record<string, unknown> = { ...input };
   for (const field of JSON_FIELDS) {
-    if (input[field] !== undefined) out[field] = JSON.stringify(input[field]);
+    // NULL stays SQL NULL (`sectionOrder`'s "default order"), never the string 'null'.
+    if (input[field] !== undefined && input[field] !== null) {
+      out[field] = JSON.stringify(input[field]);
+    }
   }
   return out;
 }

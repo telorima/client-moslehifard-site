@@ -64,6 +64,9 @@ async function main() {
     credits: [],
     // No PDF (prompt 27): the state of every work, and the one the build renders.
     pdfFile: null,
+    // The vertical page in the default order (prompt 28) — the state of every older row.
+    layout: 'vertical',
+    sectionOrder: null,
   });
 
   await mediaRepo.create({
@@ -86,6 +89,8 @@ async function main() {
     galleryFa: [],
     credits: [],
     videos: [],
+    layout: 'vertical',
+    sectionOrder: null,
   });
 
   console.log('CI fixture rows written: 1 project, 1 design work, 1 media entry');

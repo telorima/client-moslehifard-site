@@ -33,6 +33,8 @@ const JSON_FIELDS = [
   'credits',
   // The filter values (prompt 24), per axis key — see `@/common/schemas/filters`.
   'filters',
+  // The page's section order (prompt 28), or NULL — see `@/common/schemas/detail-layout`.
+  'sectionOrder',
 ] as const;
 
 /**
@@ -42,7 +44,10 @@ const JSON_FIELDS = [
 function toRow<T extends DesignWorkCreate | DesignWorkUpdate>(input: T) {
   const out: Record<string, unknown> = { ...input };
   for (const field of JSON_FIELDS) {
-    if (input[field] !== undefined) out[field] = JSON.stringify(input[field]);
+    // NULL stays SQL NULL (`sectionOrder`'s "default order"), never the string 'null'.
+    if (input[field] !== undefined && input[field] !== null) {
+      out[field] = JSON.stringify(input[field]);
+    }
   }
   return out;
 }

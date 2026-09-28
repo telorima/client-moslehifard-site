@@ -256,6 +256,21 @@ export const designWorks = sqliteTable(
      * also reads a malformed value as NULL (`common/schemas/pdf.ts`).
      */
     pdfFile: text('pdf_file'),
+    /**
+     * THE PAGE'S LAYOUT (prompt 28): `'vertical'` (one column, sections in `section_order`)
+     * or `'split'` (two columns, the PDF at the inline end). NOT NULL with a default, so every
+     * row that predates migration 0011 reads as the vertical page it already was. The read
+     * schema also reads any other value as vertical (`@/common/schemas/detail-layout`).
+     */
+    layout: text('layout', { enum: ['vertical', 'split'] })
+      .notNull()
+      .default('vertical'),
+    /**
+     * A JSON array of section keys (`DESIGN_SECTION_KEYS`), or NULL for the default order.
+     * NULLABLE with no default: NULL on every older row, which is exactly "the order the page
+     * had". Normalised on read — a missing key is appended, an unknown one dropped.
+     */
+    sectionOrder: text('section_order'),
 
     ...timestamps,
   },
@@ -359,6 +374,15 @@ export const media = sqliteTable(
      * column by name. The files live under `UPLOAD_DIR` beside the photographs.
      */
     videos: text('videos'),
+    /** The page's layout (prompt 28) — see `design_works.layout`. */
+    layout: text('layout', { enum: ['vertical', 'split'] })
+      .notNull()
+      .default('vertical'),
+    /**
+     * A JSON array of section keys (`MEDIA_SECTION_KEYS`), or NULL for the default order —
+     * see `design_works.section_order`.
+     */
+    sectionOrder: text('section_order'),
 
     ...timestamps,
   },

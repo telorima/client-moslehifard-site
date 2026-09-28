@@ -32,6 +32,15 @@ import { creditsColumn, creditWriteSchema, toLocaleCredits, type Credit } from '
 import { filtersColumn, filtersWriteSchema } from './filters';
 import type { FilterFact } from './filter-axis';
 import { pdfPath, pdfPathWrite, toLocalePdf, type LocalePdf } from './pdf';
+import {
+  DESIGN_SECTION_KEYS,
+  layoutColumn,
+  layoutWrite,
+  sectionOrderColumn,
+  sectionOrderWrite,
+  type DesignSectionKey,
+  type DetailLayout,
+} from './detail-layout';
 
 /* ── READ ─────────────────────────────────────────────────────────────────────── */
 
@@ -68,6 +77,13 @@ export const designWorkRowSchema = z.object({
    * as NULL too: the page then has no PDF section rather than no page.
    */
   pdfFile: pdfPath,
+  /**
+   * The page's layout and its section order (prompt 28) — see `./detail-layout`. Both read
+   * tolerantly: a row older than migration 0011 is `'vertical'` with the default order, and
+   * the order is always a full permutation of `DESIGN_SECTION_KEYS` once read.
+   */
+  layout: layoutColumn,
+  sectionOrder: sectionOrderColumn(DESIGN_SECTION_KEYS),
 
   createdAt: z.date(),
   updatedAt: z.date(),
@@ -93,14 +109,20 @@ export function toLocaleDesignWork(row: DesignWorkRow, locale: Locale) {
     credits: toLocaleCredits(locale, row.credits),
     /** The PDF viewer's source (prompt 27), or `null`. The same file in both locales. */
     pdf: toLocalePdf(row.pdfFile),
+    /** How the detail page lays the work out (prompt 28). The same in both locales. */
+    layout: row.layout,
+    sectionOrder: row.sectionOrder,
   };
 }
 
 /**
- * What a list carries — no fact rows, and no PDF (prompt 27): a card is a picture and a
- * title, as `MediaSummary` leaves out its videos. See `ProjectSummary`.
+ * What a list carries — no fact rows, no PDF (prompt 27) and no layout (prompt 28): a card is
+ * a picture and a title, as `MediaSummary` leaves out its videos. See `ProjectSummary`.
  */
-export type DesignWorkSummary = Omit<ReturnType<typeof toLocaleDesignWork>, 'credits' | 'pdf'>;
+export type DesignWorkSummary = Omit<
+  ReturnType<typeof toLocaleDesignWork>,
+  'credits' | 'pdf' | 'layout' | 'sectionOrder'
+>;
 
 /**
  * What a detail page carries: the summary plus its fact rows and its axis rows, resolved, and
@@ -110,6 +132,8 @@ export type DesignWork = DesignWorkSummary & {
   credits: Credit[];
   filterFacts: FilterFact[];
   pdf: LocalePdf | null;
+  layout: DetailLayout;
+  sectionOrder: DesignSectionKey[];
 };
 
 /* ── WRITE ────────────────────────────────────────────────────────────────────── */
@@ -143,6 +167,10 @@ export const designWorkCreateSchema = z.strictObject({
 
   /** The work's PDF (prompt 27): a path `/api/uploads/pdf` generated, or `null` for none. */
   pdfFile: pdfPathWrite,
+
+  /** The page's layout (prompt 28), and its section order: a permutation, or `null` for the default. */
+  layout: layoutWrite,
+  sectionOrder: sectionOrderWrite(DESIGN_SECTION_KEYS),
 });
 
 export type DesignWorkCreate = z.infer<typeof designWorkCreateSchema>;

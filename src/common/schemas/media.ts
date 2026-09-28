@@ -40,6 +40,15 @@ import { creditsColumn, creditWriteSchema, toLocaleCredits, type Credit } from '
 import { filtersColumn, filtersWriteSchema } from './filters';
 import type { FilterFact } from './filter-axis';
 import { toLocaleVideos, videoItemWriteSchema, videosColumn, type LocaleVideo } from './video';
+import {
+  MEDIA_SECTION_KEYS,
+  layoutColumn,
+  layoutWrite,
+  sectionOrderColumn,
+  sectionOrderWrite,
+  type DetailLayout,
+  type MediaSectionKey,
+} from './detail-layout';
 
 /* ── READ ─────────────────────────────────────────────────────────────────────── */
 
@@ -87,6 +96,12 @@ export const mediaRowSchema = z.object({
    * read as `[]`; `__tests__/video.test.ts` pins that for this column by name.
    */
   videos: videosColumn,
+  /**
+   * The page's layout and its section order (prompt 28) — see `./detail-layout`. A row older
+   * than migration 0011 is `'vertical'` with the default order.
+   */
+  layout: layoutColumn,
+  sectionOrder: sectionOrderColumn(MEDIA_SECTION_KEYS),
 
   createdAt: z.date(),
   updatedAt: z.date(),
@@ -114,14 +129,20 @@ export function toLocaleMedia(row: MediaRow, locale: Locale) {
     credits: toLocaleCredits(locale, row.credits),
     /** Playable URLs and this locale's caption, in order (prompt 26). */
     videos: toLocaleVideos(locale, row.videos),
+    /** How the detail page lays the entry out (prompt 28). The same in both locales. */
+    layout: row.layout,
+    sectionOrder: row.sectionOrder,
   };
 }
 
 /**
- * What a list carries — no fact rows, and no videos (prompt 26): a card is a picture and a
- * title, and nothing on a list plays anything. See `ProjectSummary`.
+ * What a list carries — no fact rows, no videos (prompt 26) and no layout (prompt 28): a card
+ * is a picture and a title, and nothing on a list plays anything. See `ProjectSummary`.
  */
-export type MediaSummary = Omit<ReturnType<typeof toLocaleMedia>, 'credits' | 'videos'>;
+export type MediaSummary = Omit<
+  ReturnType<typeof toLocaleMedia>,
+  'credits' | 'videos' | 'layout' | 'sectionOrder'
+>;
 
 /**
  * What a detail page carries: the summary plus its fact rows and its axis rows, resolved,
@@ -131,6 +152,8 @@ export type Media = MediaSummary & {
   credits: Credit[];
   filterFacts: FilterFact[];
   videos: LocaleVideo[];
+  layout: DetailLayout;
+  sectionOrder: MediaSectionKey[];
 };
 
 /* ── WRITE ────────────────────────────────────────────────────────────────────── */
@@ -171,6 +194,10 @@ export const mediaCreateSchema = z.strictObject({
   credits: z.array(creditWriteSchema),
   /** The videos, in order (prompt 26). A stored video path each; see `./video`. */
   videos: z.array(videoItemWriteSchema),
+
+  /** The page's layout (prompt 28), and its section order: a permutation, or `null` for the default. */
+  layout: layoutWrite,
+  sectionOrder: sectionOrderWrite(MEDIA_SECTION_KEYS),
 });
 
 export type MediaCreate = z.infer<typeof mediaCreateSchema>;
