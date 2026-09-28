@@ -201,7 +201,7 @@ export default function PdfDocument({ src, title, labels, locale, fileName }: Pd
             <Button
               variant="outline"
               size="sm"
-              className="pdfv__btn"
+              className="pdfv__btn tracking-normal"
               onClick={() => go(-1)}
               disabled={page <= 1}
             >
@@ -213,7 +213,7 @@ export default function PdfDocument({ src, title, labels, locale, fileName }: Pd
             <Button
               variant="outline"
               size="sm"
-              className="pdfv__btn"
+              className="pdfv__btn tracking-normal"
               onClick={() => go(1)}
               disabled={page >= pageCount}
             >
