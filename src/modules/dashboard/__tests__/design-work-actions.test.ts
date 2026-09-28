@@ -8,6 +8,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CACHE_TAGS, designWorkTag } from '@/common/services/cache-tags';
 import type { DesignWorkRow } from '@/common/schemas/design-work';
+import { DESIGN_SECTION_KEYS } from '@/common/schemas/detail-layout';
 
 const updateTag = vi.fn();
 const revalidateTagSpy = vi.fn();
@@ -97,6 +98,9 @@ const VALID = {
   credits: [],
   // No PDF (prompt 27) — the state of every existing work.
   pdfFile: '',
+  // The vertical page in the default order (prompt 28) — the state of every existing work.
+  layout: 'vertical',
+  sectionOrder: [...DESIGN_SECTION_KEYS],
 };
 
 const row = (overrides: Partial<DesignWorkRow> = {}): DesignWorkRow =>
@@ -362,6 +366,59 @@ describe('the PDF', () => {
     const { pdfFile, ...withoutPdf } = VALID;
     void pdfFile;
     const result = await createDesignWorkAction(withoutPdf);
+    expect(result.ok).toBe(false);
+    expect(createDesignWork).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * THE LAYOUT (prompt 28). The form always sends the full order; the action refuses anything
+ * that is not a permutation of the design keys, writes the DEFAULT order as NULL (so an
+ * untouched work follows the default), and a custom order as the array.
+ */
+describe('the layout', () => {
+  it('writes the default order as NULL, and the layout through', async () => {
+    await updateDesignWorkAction(3, { ...VALID, layout: 'split' });
+    const [, payload] = updateDesignWork.mock.calls[0] as [number, Record<string, unknown>];
+    expect(payload.layout).toBe('split');
+    expect(payload.sectionOrder).toBeNull();
+  });
+
+  it('writes a custom order as the array', async () => {
+    const sectionOrder = ['pdf', 'facts', 'description', 'photos', 'gallery'];
+    await updateDesignWorkAction(3, { ...VALID, sectionOrder });
+    const [, payload] = updateDesignWork.mock.calls[0] as [number, Record<string, unknown>];
+    expect(payload.sectionOrder).toEqual(sectionOrder);
+  });
+
+  it.each([
+    ['a missing section', ['pdf', 'facts', 'description', 'photos']],
+    ['a repeated section', ['pdf', 'pdf', 'facts', 'description', 'photos']],
+    ['an unknown section', ['pdf', 'facts', 'description', 'photos', 'videos']],
+    ['an empty order', []],
+  ])(
+    'refuses %s with a 422 on `sectionOrder`, and writes nothing',
+    async (_label, sectionOrder) => {
+      const result = await updateDesignWorkAction(3, { ...VALID, sectionOrder });
+      if (result.ok) throw new Error('unreachable');
+      expect(result.status).toBe(422);
+      expect(result.body).toHaveProperty('sectionOrder');
+      expect(updateDesignWork).not.toHaveBeenCalled();
+    },
+  );
+
+  it('refuses a layout that is not vertical or split', async () => {
+    const result = await updateDesignWorkAction(3, { ...VALID, layout: 'grid' });
+    if (result.ok) throw new Error('unreachable');
+    expect(result.body).toHaveProperty('layout');
+    expect(updateDesignWork).not.toHaveBeenCalled();
+  });
+
+  it('refuses a submission without the layout keys — strictObject, not a silent default', async () => {
+    const { layout, sectionOrder, ...without } = VALID;
+    void layout;
+    void sectionOrder;
+    const result = await createDesignWorkAction(without);
     expect(result.ok).toBe(false);
     expect(createDesignWork).not.toHaveBeenCalled();
   });

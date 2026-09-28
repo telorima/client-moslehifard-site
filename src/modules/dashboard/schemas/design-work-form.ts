@@ -20,6 +20,10 @@
  * ─── PROMPT 27: THE PDF ───────────────────────────────────────────────────────────
  * `pdfFile` is the work's one PDF, a stored path or `''` for none (`./pdf`), written as
  * `null` when empty. Optional: a work with no PDF has no PDF section.
+ *
+ * ─── PROMPT 28: THE LAYOUT ────────────────────────────────────────────────────────
+ * `layout` ('vertical' | 'split') and `sectionOrder` (every key of `DESIGN_SECTION_KEYS`,
+ * once) — see `./detail-layout-form`. The order is written as NULL when it is the default.
  */
 import { z } from 'zod';
 import type { DesignWorkCreate, DesignWorkRow } from '@/common/schemas/design-work';
@@ -42,6 +46,8 @@ import {
 } from './credit-form';
 import { filtersFormField, filtersSubmissionField, toFilterFormValues } from './filters-form';
 import { pdfPathField } from './pdf';
+import { DESIGN_SECTION_KEYS, toSectionOrderColumn } from '@/common/schemas/detail-layout';
+import { layoutField, sectionOrderField } from './detail-layout-form';
 
 export const DESIGN_WORK_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -78,6 +84,10 @@ export const designWorkFormSchema = z
 
     /** THE PDF (prompt 27). `''` is "no PDF" and stays a valid record. */
     pdfFile: pdfPathField,
+
+    /** THE PAGE'S LAYOUT (prompt 28) — see `./detail-layout-form`. */
+    layout: layoutField,
+    sectionOrder: sectionOrderField(DESIGN_SECTION_KEYS),
   })
   .superRefine(requireAltWithImage);
 
@@ -99,6 +109,8 @@ export const DESIGN_WORK_FORM_FIELDS = [
   'gallery',
   'credits',
   'pdfFile',
+  'layout',
+  'sectionOrder',
 ] as const satisfies ReadonlyArray<keyof DesignWorkFormValues>;
 
 /** `filters` starts empty; `DesignWorkForm` fills it before it mounts (`newFilterFormValues`). */
@@ -117,6 +129,8 @@ export const EMPTY_DESIGN_WORK_FORM: DesignWorkFormValues = {
   gallery: [],
   credits: [],
   pdfFile: '',
+  layout: 'vertical',
+  sectionOrder: [...DESIGN_SECTION_KEYS],
 };
 
 /** A stored row -> the edit form's values. Filter values carried through — see `toProjectFormValues`. */
@@ -142,6 +156,9 @@ export function toDesignWorkFormValues(
     credits: toCreditFormItems(row.credits),
     // `?? ''` for the reason `coverImage` gives: NULL on every row older than migration 0010.
     pdfFile: row.pdfFile ?? '',
+    // Already a full order: the read schema normalised it (`sectionOrderColumn`).
+    layout: row.layout,
+    sectionOrder: row.sectionOrder,
   };
 }
 
@@ -172,6 +189,10 @@ export const designWorkSubmissionSchema = z
 
     /** The PDF (prompt 27): `''` or a stored PDF path. */
     pdfFile: pdfPathField,
+
+    /** The layout (prompt 28): the enum, and a permutation of the section keys. */
+    layout: layoutField,
+    sectionOrder: sectionOrderField(DESIGN_SECTION_KEYS),
   })
   .superRefine(requireAltWithImage);
 
@@ -200,6 +221,9 @@ export function toDesignWorkColumns(
     credits: toCreditColumns(input.credits),
     /** `''` -> `null`: an empty field clears the column rather than writing an empty path. */
     pdfFile: toNullablePath(input.pdfFile),
+    layout: input.layout,
+    /** The default order -> `null`, so an untouched record follows the default. */
+    sectionOrder: toSectionOrderColumn(DESIGN_SECTION_KEYS, input.sectionOrder),
   };
 }
 

@@ -27,6 +27,10 @@
  * ─── PROMPT 26: VIDEOS ────────────────────────────────────────────────────────────
  * `videos` is one ordered list of `{ path, poster, captionEn, captionFa }` rows — see
  * `./video`. Like the gallery, its order is a field of the record and is saved with it.
+ *
+ * ─── PROMPT 28: THE LAYOUT ────────────────────────────────────────────────────────
+ * `layout` ('vertical' | 'split') and `sectionOrder` (every key of `MEDIA_SECTION_KEYS`,
+ * once) — see `./detail-layout-form`. The order is written as NULL when it is the default.
  */
 import { z } from 'zod';
 import type { MediaCreate, MediaRow } from '@/common/schemas/media';
@@ -49,6 +53,8 @@ import {
 } from './credit-form';
 import { filtersFormField, filtersSubmissionField, toFilterFormValues } from './filters-form';
 import { toVideoColumn, toVideoFormItems, videosField } from './video';
+import { MEDIA_SECTION_KEYS, toSectionOrderColumn } from '@/common/schemas/detail-layout';
+import { layoutField, sectionOrderField } from './detail-layout-form';
 
 export const MEDIA_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -92,6 +98,10 @@ export const mediaFormSchema = z
 
     /** The videos, in play order (prompt 26) — see `./video`. */
     videos: videosField,
+
+    /** THE PAGE'S LAYOUT (prompt 28) — see `./detail-layout-form`. */
+    layout: layoutField,
+    sectionOrder: sectionOrderField(MEDIA_SECTION_KEYS),
   })
   .superRefine(requireAltWithImage);
 
@@ -116,6 +126,8 @@ export const MEDIA_FORM_FIELDS = [
   'gallery',
   'credits',
   'videos',
+  'layout',
+  'sectionOrder',
 ] as const satisfies ReadonlyArray<keyof MediaFormValues>;
 
 /** `filters` starts empty; `MediaForm` fills it before it mounts (`newFilterFormValues`). */
@@ -137,6 +149,8 @@ export const EMPTY_MEDIA_FORM: MediaFormValues = {
   gallery: [],
   credits: [],
   videos: [],
+  layout: 'vertical',
+  sectionOrder: [...MEDIA_SECTION_KEYS],
 };
 
 /** A stored row -> the edit form's values. Filter values carried through — see `toProjectFormValues`. */
@@ -163,6 +177,9 @@ export function toMediaFormValues(
     gallery: toGalleryFormItems(row.galleryEn, row.galleryFa),
     credits: toCreditFormItems(row.credits),
     videos: toVideoFormItems(row.videos),
+    // Already a full order: the read schema normalised it (`sectionOrderColumn`).
+    layout: row.layout,
+    sectionOrder: row.sectionOrder,
   };
 }
 
@@ -196,6 +213,10 @@ export const mediaSubmissionSchema = z
     credits: creditsSubmissionField,
     /** The videos (prompt 26): a stored video path per row, a poster image or `''`. */
     videos: videosField,
+
+    /** The layout (prompt 28): the enum, and a permutation of the section keys. */
+    layout: layoutField,
+    sectionOrder: sectionOrderField(MEDIA_SECTION_KEYS),
   })
   .superRefine(requireAltWithImage);
 
@@ -224,6 +245,9 @@ export function toMediaColumns(input: MediaSubmission): Omit<MediaCreate, 'sortO
     ...toGalleryColumns(input.gallery),
     credits: toCreditColumns(input.credits),
     videos: toVideoColumn(input.videos),
+    layout: input.layout,
+    /** The default order -> `null`, so an untouched record follows the default. */
+    sectionOrder: toSectionOrderColumn(MEDIA_SECTION_KEYS, input.sectionOrder),
   };
 }
 

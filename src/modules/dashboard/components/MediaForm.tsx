@@ -14,7 +14,8 @@
  * then media's prose — Excerpt and Context (D4: media has no description column, and these
  * are prose, not facts); Facts; Photographs. ~~Outlet, author and the free-text "Other
  * facts"~~ are gone from the form: the first two are fact rows since migration 0008.
- * Prompt 26 put Videos between Facts and Photographs.
+ * Prompt 26 put Videos between Facts and Photographs. Prompt 28 added Page layout, last
+ * (`DetailLayoutField`).
  */
 'use client';
 import { useRouter } from 'next/navigation';
@@ -26,6 +27,7 @@ import type { TaxonomyTermRow } from '@/common/schemas/taxonomy';
 import type { FactLabelRow } from '@/common/schemas/fact-label';
 import type { FilterAxisRow } from '@/common/schemas/filter-axis';
 import type { MediaRow } from '@/common/schemas/media';
+import type { MediaSectionKey } from '@/common/schemas/detail-layout';
 import { createMediaAction, deleteMediaAction, updateMediaAction } from '../actions/media-actions';
 import {
   EMPTY_MEDIA_FORM,
@@ -42,6 +44,7 @@ import { LocaleFieldPair } from './LocaleFieldPair';
 import { ImageUploadField } from './ImageUploadField';
 import { GalleryField } from './GalleryField';
 import { VideoListField } from './VideoListField';
+import { DetailLayoutField } from './DetailLayoutField';
 import { CreditRowsField } from './CreditRowsField';
 import { FilterAxisFields } from './FilterAxisFields';
 import { DeleteRecordDialog } from './DeleteRecordDialog';
@@ -301,6 +304,30 @@ export function MediaForm({ media, projectOptions, terms, axes, factLabels }: Me
             description={tr(
               'Shown after the cover on the public page, in this order. Drag a row by its handle to reorder — or focus the handle and use the arrow keys. The order is saved with the record.',
             )}
+          />
+        </section>
+
+        <section className="flex flex-col gap-6 border-t border-rule pt-8">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">
+              {tr('Page layout')}
+            </h2>
+            <p className="text-fs-xs tracking-flat-kavan text-t-xlo">
+              {tr(
+                'How the public page is laid out. The title and what sits under it always come first.',
+              )}
+            </p>
+          </div>
+
+          <DetailLayoutField<MediaSectionKey>
+            sectionLabels={{
+              note: tr('Note'),
+              videos: tr('Videos'),
+              photos: tr('Photos'),
+              facts: tr('Facts'),
+              related: tr('Related project'),
+              gallery: tr('Gallery'),
+            }}
           />
         </section>
       </RecordForm>

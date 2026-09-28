@@ -7,6 +7,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CACHE_TAGS, mediaTag } from '@/common/services/cache-tags';
 import type { MediaRow } from '@/common/schemas/media';
+import { MEDIA_SECTION_KEYS } from '@/common/schemas/detail-layout';
 
 const updateTag = vi.fn();
 const createMediaEntry = vi.fn();
@@ -91,6 +92,9 @@ const VALID = {
   credits: [],
   // Prompt 26. Required like `gallery`: `strictObject` requires the key.
   videos: [],
+  // The vertical page in the default order (prompt 28) — the state of every existing entry.
+  layout: 'vertical',
+  sectionOrder: [...MEDIA_SECTION_KEYS],
 };
 
 const row = (overrides: Partial<MediaRow> = {}): MediaRow =>
@@ -311,5 +315,29 @@ describe('videos', () => {
       { path: VIDEO, poster: POSTER, captionEn: 'The lecture', captionFa: 'سخنرانی' },
       { path: WEBM, poster: '', captionEn: '', captionFa: '' },
     ]);
+  });
+});
+
+/** THE LAYOUT (prompt 28) — the media keys, the same rules as the design work's. */
+describe('the layout', () => {
+  it('writes the default order as NULL and a custom one as the array', async () => {
+    await updateMediaAction(5, { ...VALID, layout: 'split' });
+    const [, first] = updateMediaEntry.mock.calls[0] as [number, Record<string, unknown>];
+    expect(first.layout).toBe('split');
+    expect(first.sectionOrder).toBeNull();
+
+    const sectionOrder = ['videos', 'facts', 'note', 'photos', 'related', 'gallery'];
+    await updateMediaAction(5, { ...VALID, sectionOrder });
+    const [, second] = updateMediaEntry.mock.calls[1] as [number, Record<string, unknown>];
+    expect(second.sectionOrder).toEqual(sectionOrder);
+  });
+
+  it('refuses a design key in a media order, 422 on `sectionOrder`', async () => {
+    const sectionOrder = ['videos', 'facts', 'note', 'photos', 'related', 'pdf'];
+    const result = await updateMediaAction(5, { ...VALID, sectionOrder });
+    if (result.ok) throw new Error('unreachable');
+    expect(result.status).toBe(422);
+    expect(result.body).toHaveProperty('sectionOrder');
+    expect(updateMediaEntry).not.toHaveBeenCalled();
   });
 });

@@ -6,7 +6,8 @@
  *
  * ─── TOP TO BOTTOM (prompt 24) ────────────────────────────────────────────────────
  * Slug; Filters (`FilterAxisFields` — category, status, year as seeded); Title, Blurb,
- * Description; Facts; PDF (prompt 27, `PdfUploadField`); Photographs. ~~Client, scope, materials, the Team lists and the
+ * Description; Facts; PDF (prompt 27, `PdfUploadField`); Photographs; Page layout (prompt 28,
+ * `DetailLayoutField`). ~~Client, scope, materials, the Team lists and the
  * free-text "Other facts"~~ are gone from the form: the first four are fact rows since
  * migration 0008, and the free-text facts are retired with their columns.
  */
@@ -20,6 +21,7 @@ import type { TaxonomyTermRow } from '@/common/schemas/taxonomy';
 import type { FactLabelRow } from '@/common/schemas/fact-label';
 import type { FilterAxisRow } from '@/common/schemas/filter-axis';
 import type { DesignWorkRow } from '@/common/schemas/design-work';
+import type { DesignSectionKey } from '@/common/schemas/detail-layout';
 import {
   createDesignWorkAction,
   deleteDesignWorkAction,
@@ -39,6 +41,7 @@ import { LocaleFieldPair } from './LocaleFieldPair';
 import { ImageUploadField } from './ImageUploadField';
 import { GalleryField } from './GalleryField';
 import { PdfUploadField } from './PdfUploadField';
+import { DetailLayoutField } from './DetailLayoutField';
 import { CreditRowsField } from './CreditRowsField';
 import { FilterAxisFields } from './FilterAxisFields';
 import { DeleteRecordDialog } from './DeleteRecordDialog';
@@ -266,6 +269,29 @@ export function DesignWorkForm({ designWork, terms, axes, factLabels }: DesignWo
             description={tr(
               'Shown after the cover on the public page, in this order. Drag a row by its handle to reorder — or focus the handle and use the arrow keys. The order is saved with the record.',
             )}
+          />
+        </section>
+
+        <section className="flex flex-col gap-6 border-t border-rule pt-8">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">
+              {tr('Page layout')}
+            </h2>
+            <p className="text-fs-xs tracking-flat-kavan text-t-xlo">
+              {tr(
+                'How the public page is laid out. The title and what sits under it always come first.',
+              )}
+            </p>
+          </div>
+
+          <DetailLayoutField<DesignSectionKey>
+            sectionLabels={{
+              description: tr('Description'),
+              pdf: tr('PDF'),
+              photos: tr('Photos'),
+              facts: tr('Facts'),
+              gallery: tr('Gallery'),
+            }}
           />
         </section>
       </RecordForm>

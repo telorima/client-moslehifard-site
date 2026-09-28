@@ -437,6 +437,28 @@ export const FA: Readonly<Record<string, string>> = {
 
   /* ── A PDF on a design work (prompt 27) ─────────────────────────────────────────── */
   PDF: 'PDF',
+
+  /* ── The page's layout (prompt 28, `DetailLayoutField`) ─────────────────────────── */
+  'Page layout': 'چیدمان صفحه',
+  'How the public page is laid out. The title and what sits under it always come first.':
+    'صفحهٔ عمومی چگونه چیده شود. عنوان و آنچه زیر آن است همیشه اول می‌آید.',
+  Layout: 'چیدمان',
+  Vertical: 'عمودی',
+  'Two columns': 'دو ستونه',
+  'Vertical: one column, the sections in the order below. Two columns: the photographs, the facts and the text on one side, the PDF or the videos on the other — without a PDF or videos the page stays vertical.':
+    'عمودی: یک ستون، بخش‌ها به ترتیب فهرست زیر. دو ستونه: تصاویر، مشخصات و متن در یک سو و PDF یا ویدیوها در سوی دیگر — بدون PDF یا ویدیو صفحه عمودی می‌ماند.',
+  'Section order': 'ترتیب بخش‌ها',
+  'The sections of the public page, top to bottom, under the title. Move a section up or down with its buttons; the order is saved with the record.':
+    'بخش‌های صفحهٔ عمومی، از بالا به پایین، زیر عنوان. هر بخش را با دکمه‌هایش بالا یا پایین ببرید؛ ترتیب همراه رکورد ذخیره می‌شود.',
+  Photos: 'تصاویر',
+  Note: 'یادداشت',
+  Up: 'بالا',
+  Down: 'پایین',
+  'Move {section} up': 'بردن «{section}» به بالا',
+  'Move {section} down': 'بردن «{section}» به پایین',
+  '{section}: position {position} of {total}': '«{section}»: جایگاه {position} از {total}',
+  'Choose a layout.': 'یک چیدمان انتخاب کنید.',
+  'Every section must appear exactly once.': 'هر بخش باید دقیقاً یک بار بیاید.',
   'PDF file': 'فایل PDF',
   'Optional. One PDF for the work — a presentation, a set of drawings — shown on its page after the description, the same file in both languages. It is stored on this server.':
     'اختیاری. یک PDF برای این اثر — یک ارائه، یک مجموعه نقشه — که در صفحهٔ اثر پس از توضیحات نمایش داده می‌شود و در هر دو زبان همان فایل است. فایل روی همین سرور نگه‌داری می‌شود.',
