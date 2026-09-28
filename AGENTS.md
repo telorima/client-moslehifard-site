@@ -6361,6 +6361,241 @@ own verification left such files in its scratch upload directory.
   never sees it, but `npm ci` installs its native binary (~34 MB on linux-x64) into the build
   stages' `node_modules`.
 
+## Detail layouts on design and media (prompt 28)
+
+Every design work and every media entry has a LAYOUT the owner picks in the dashboard:
+**vertical** (one column, the sections in an owner-chosen order) or **split** (the header full
+width, then two equal columns — the photographs, the facts and the text on one side, the PDF or
+the videos on the other). On both, the facts table spans the full content width, and a PDF or a
+video never dominates the screen.
+
+```
+  src/common/schemas/detail-layout.ts            DETAIL_LAYOUTS, DESIGN/MEDIA_SECTION_KEYS, normalise, read + write leaves
+  src/common/services/schema.ts                  layout + section_order on design_works and media
+  drizzle/0011_detail_layouts.sql                two ALTER TABLE … ADD per table, nothing else
+  src/common/schemas/design-work.ts, media.ts    row leaves, locale mappers (layout, sectionOrder), write schemas
+  src/common/services/*-repository.ts            sectionOrder in JSON_FIELDS; NULL stays SQL NULL
+  src/modules/dashboard/schemas/detail-layout-form.ts   layoutField, sectionOrderField (a permutation)
+  src/modules/dashboard/components/DetailLayoutField.tsx the Layout select + the Section order list
+  src/modules/design/components/DesignDetail.tsx vertical in order / split / fallback
+  src/modules/media/components/MediaDetail.tsx   the same, with the related project after the split
+  src/common/components/collection/DetailPlates.tsx  `inSplitColumn` — a half-column `sizes` hint
+  src/common/components/pdf/PdfDocument.tsx      the page CONTAINED in width × height budget
+  src/app/globals.css                            --detail-video-h, --detail-pdf-h, --detail-view-h, --pdfv-max-h, --vplayer-max-h
+  src/common/styles/route.css                    "DETAIL LAYOUTS ON DESIGN AND MEDIA (prompt 28)"
+```
+
+### The columns, and migration 0011
+
+Two columns on BOTH `design_works` and `media`:
+
+- `layout` TEXT NOT NULL DEFAULT `'vertical'` — `'vertical' | 'split'`. Every existing row reads
+  as the vertical page it already was.
+- `section_order` TEXT NULL — a JSON array of that entity's section keys; NULL means the default
+  order.
+
+`drizzle/0011_detail_layouts.sql` (generated with `npm run db:generate -- --name detail_layouts`)
+is exactly four statements, two per table: `ALTER TABLE … ADD \`layout\` text DEFAULT 'vertical'
+NOT NULL`and`ALTER TABLE … ADD \`section_order\` text`. No table rebuild. The dev database was
+backed up to `kavan.db.bak-before-prompt-28`and migrated (12 rows in`__drizzle_migrations`); it
+still holds no design works and no media, so nothing needed a backfill.
+
+**The owner, for `data/kavan.db` (compose) and for production** — back up first, and migrate
+BEFORE building against it (the build reads the database):
+
+```bash
+cp data/kavan.db data/kavan.db.bak-before-prompt-28     # or the production database file
+npm run db:migrate                                       # compose's `migrate` service runs this on deploy anyway
+```
+
+### Section keys and defaults — `common/schemas/detail-layout.ts`
+
+One typed readonly constant per entity, read by the row schema, the write schema, the form and
+the page. The default order is the order each page had before this prompt:
+
+| Entity | Keys, in the default order                                |
+| ------ | --------------------------------------------------------- |
+| design | `description`, `pdf`, `photos`, `facts`, `gallery`        |
+| media  | `note`, `videos`, `photos`, `facts`, `related`, `gallery` |
+
+`photos` is `DetailPlates` (the cover first, then the first plates); `gallery` is `GalleryBand`;
+`facts` is the `.spec` table (`DesignFacts` / `MediaFacts`). **The header is not a section** and
+always comes first: design = BackLink, title, blurb; media = BackLink, eyebrow, title, quote.
+
+**Read tolerant, write exact (the Bans rule, pinned by name).** `sectionOrderColumn(keys)` reads
+NULL, junk JSON, a non-array and an absent key as the default order; it drops unknown and
+repeated keys and APPENDS every missing key in its default position order, so an old row and a
+section added by a later prompt never take a section off the page. `layoutColumn` reads anything
+but the two values as `'vertical'`. `common/schemas/__tests__/detail-layout.test.ts` pins both
+through `designWorkRowSchema.shape.*` / `mediaRowSchema.shape.*` and through whole rows. The write
+(`sectionOrderWrite`) is a permutation — every key once, none unknown — or NULL; the dashboard's
+`toSectionOrderColumn` writes the DEFAULT order as NULL, so a record nobody reordered keeps
+following the default if it ever changes. Both keys are required by the `strictObject`s (a
+submission without them is refused, as `pdfFile` is). `sectionOrder` joined both repositories'
+`JSON_FIELDS`, and their `toRow` now leaves a NULL as SQL NULL rather than the string `'null'`.
+`DesignWorkSummary` / `MediaSummary` leave both out (a card is a picture and a title).
+
+### The dashboard — `DetailLayoutField`
+
+A **Page layout** section, last in both `DesignWorkForm` and `MediaForm`: a `FormSelect` "Layout"
+(Vertical / Two columns — the forms' other choices are all `FormSelect`; the ds `TabSwitch` is
+the site's navigation and theme switch, not a form control) and, **only while "vertical" is
+selected**, a "Section order" list: one row per section with its position, its label and ds
+`Button`s "Up" / "Down", `aria-label` "Move Description up" etc., disabled at the ends. A move
+writes the whole order to `sectionOrder` through react-hook-form (`field.onChange`); nothing is
+posted until the record is saved through the existing Server Actions (Zod-validated, 422 on
+`sectionOrder` / `layout`). The focus stays on the moved row's button in the same direction, or
+on the other one when the row reached an end (seen in the browser: moving PDF to the top left the
+focus on "Move PDF down"); a polite live region says "Facts: position 1 of 5". With "split" the
+list is NOT rendered and the order is kept in the form and saved unchanged. No drag library, no
+new dependency. `components/__tests__/DetailLayoutField.test.tsx`: the list only for vertical and
+kept while hidden, the disabled ends, the moves and the focus by mouse and by Enter, Persian, axe.
+
+### The pages
+
+- **Vertical:** the sections in `sectionOrder`, as direct children of the article (so the
+  prompt-19 selectors still apply). A section with no content still renders nothing
+  (`DesignPdf` / `MediaVideos` return null; the related project needs a project).
+- **Split:** `.detail__split` under the header with `.detail__col--media` (the PDF, or the
+  videos) FIRST in the source and `.detail__col--body` (plates, facts, then the description or
+  the note). From 1024px it is `grid-template-columns: minmax(0, 1fr) minmax(0, 1fr)` with named
+  areas `"body media"`, so the body column is at the inline START — the right on /fa, the left on
+  /en — with no RTL rule. Below 1024px the areas go and the columns stack in source order: the
+  PDF or video first, then photographs, facts, text. The gallery band (and media's related
+  project before it) follows the split, full width. The article carries `.detail--design` /
+  `.detail--media`, plus `.detail--split` when the split is drawn.
+- **A split record with no PDF (design) or no videos (media) renders exactly like vertical in the
+  DEFAULT order** — never an empty half (the owner's custom order belongs to the vertical
+  layout; the fallback does not use it).
+- **Full-width facts:** `.detail--design > .spec`, `.detail--media > .spec` lift the 68ch
+  measure (and take a `--sp-6` top margin, which collapses into the plates' own when the table
+  follows them — needed now that the facts can come straight under the blurb). The prose and the
+  note keep 68ch. `ProjectDetail` has neither modifier and keeps its 68ch table.
+- `DetailPlates` gained `inSplitColumn`: in the split its `sizes` string is prefixed with the
+  half-column widths from 1024px (`41vw` = ⌈81 / 2⌉, shared out per plate the way `rowSizes`
+  does; one plate `min(41vw, 80vh × ratio)`), so a half-width plate does not fetch a full-width
+  photograph. The geometry is untouched; `ProjectDetail` does not pass it.
+
+### The height budgets, and how each medium honours them
+
+| Token (`globals.css`) | Value                                          | Used by                        |
+| --------------------- | ---------------------------------------------- | ------------------------------ |
+| `--detail-video-h`    | `75svh`                                        | the player's height cap        |
+| `--detail-pdf-h`      | `80svh`; `70svh` below 768px                   | the PDF page's height budget   |
+| `--detail-view-h`     | `calc(100svh - var(--head-h) - var(--foot-h))` | the scroller's height (split)  |
+| `--pdfv-max-h`        | `var(--detail-pdf-h)`; lowered in the split    | `.pdfv__stage`, `.pdfv__frame` |
+| `--vplayer-max-h`     | `var(--detail-video-h)`; lowered in the split  | `.vlist__figure`               |
+
+- **Vertical, ≥1024px:** `.detail > .detail__pdf` and `.detail > .detail__videos` are 75% (9/12)
+  of the content width, `margin-inline: auto`. Below 1024px, full width.
+- **Video:** `.vlist__figure` is `min(100%, var(--vplayer-max-h) × 16/9)` wide, centred; the
+  player stays 16:9 inside it, so it is never taller than the budget. A portrait video is still
+  contained (`--media-object-fit: contain`).
+- **PDF — contained, not width-fitted:** `.pdfv__stage` carries `max-block-size:
+var(--pdfv-max-h)`, and `PdfDocument` reads it back RESOLVED in pixels
+  (`getComputedStyle(stage).maxHeight`), so the number lives in the stylesheet once and follows
+  its media queries. `width = min(stage width, budget × page aspect)`, where the aspect is the
+  page's own from pdf.js (`getViewport({ scale: 1 })`, rotation included; A4 portrait until the
+  first page reports it). Re-fitted on the stage's width (`ResizeObserver`) and on the window's
+  height (`resize` — a taller window changes the budget, not the width). `.pdfv__frame` (the
+  placeholder, before and in place of a page) is the A4 page at the same budget, `min(100%,
+budget / 1.414)`, so nothing jumps. The bar under the page takes the page's width (an inline
+  `inlineSize`, `margin-inline: auto`), so its ends line up with the paper.
+- **Split:** the media column is `position: sticky; inset-block-start: var(--sp-5)` from 1024px
+  (`.detail__split--sticky`), and its budgets are lowered to what fits the scroller:
+  `--pdfv-max-h: min(--detail-pdf-h, --detail-view-h − 10rem)` (the sticky offset, the heading,
+  and an English bar wrapped onto two lines in a narrow column) and `--vplayer-max-h:
+min(--detail-video-h, --detail-view-h − 6rem)`. Stacked, nothing is sticky.
+
+### The decisions
+
+- **Assumptions held:** "the table" is the facts table (`.spec`); "cover" is the head plates
+  (`DetailPlates`, the cover first); "right/left" is the Persian site, mirrored on /en through
+  the grid's writing direction.
+- **Budgets, as recommended:** 75svh for a video, 80svh for a PDF page on a desktop and 70svh on
+  a phone (below 768px; a tablet takes 80svh).
+- **Media's quote belongs to the header, as recommended** — it plays the blurb's role; it is not
+  orderable and sits above the split.
+- **The sticky offset is `--sp-5`, not the header token.** The prompt said to take
+  `inset-block-start` from the header offset token; that would be wrong here. The stage is a
+  FIXED grid of head, route and foot (`shell.css`), and the page scrolls inside the middle row
+  (`.route__main` above 900px), which already starts under the masthead — so `--head-h` would
+  pin the column a further 15vh down. `--sp-5` is the route's own top padding. Measured: the
+  column holds 24px under the scroller's top while the other column scrolls on.
+- **A column of SEVERAL videos is not sticky.** A sticky box taller than its scroller hides its
+  own lower half until the split ends, so only ONE video (and always the PDF) pins;
+  `MediaDetail` adds `.detail__split--sticky` from the count it already knows.
+- **Layout control = `FormSelect`**, not `TabSwitch` (above). **The order list is a list of
+  buttons**, not a drag (the prompt forbade a drag library; `SortableList`'s dnd-kit exists but
+  five rows reorder in a press or two).
+- **The drizzle columns are in `common/services/schema.ts`**, where every table is declared —
+  the prompt placed them in `design-work.ts` / `media.ts`, which hold the Zod contracts, and
+  those gained the leaves.
+- **`sectionOrder` default written as NULL** (above), so an untouched record follows the default.
+
+### Labels (content fidelity) — authored Persian, owed a native reader
+
+Dashboard only (`i18n/fa.ts`, keyed by the English); the public catalogs gained nothing — the
+public page prints no new word.
+
+| English                                   | Persian                                   |
+| ----------------------------------------- | ----------------------------------------- |
+| Page layout                               | چیدمان صفحه                               |
+| Layout                                    | چیدمان                                    |
+| Vertical                                  | عمودی                                     |
+| Two columns                               | دو ستونه                                  |
+| Section order                             | ترتیب بخش‌ها                              |
+| Description / PDF / Videos                | توضیحات / PDF / ویدیوها (existing)        |
+| Photos                                    | تصاویر                                    |
+| Facts / Related project / Gallery         | مشخصات / پروژهٔ مرتبط / گالری (existing)  |
+| Note                                      | یادداشت                                   |
+| Up / Down                                 | بالا / پایین                              |
+| Move {section} up / down                  | بردن «{section}» به بالا / به پایین       |
+| {section}: position {position} of {total} | «{section}»: جایگاه {position} از {total} |
+| Choose a layout.                          | یک چیدمان انتخاب کنید.                    |
+| Every section must appear exactly once.   | هر بخش باید دقیقاً یک بار بیاید.          |
+
+Plus the Page layout section's description, the Layout field's help text and the order list's
+help text (all in `fa.ts`). "Photos" is a NEW key for «تصاویر» because "Photographs" already
+reads «عکس‌ها» elsewhere in the dashboard.
+
+### Verified, and what could not be
+
+- `npm run typecheck && npm run lint && npm run build && npm run test`: all pass (87 files, 1009
+  tests). New: `common/schemas/__tests__/detail-layout.test.ts`; `DetailLayoutField.test.tsx`;
+  layout cases in `DesignDetail.test.tsx` and `MediaDetail.test.tsx` (a custom vertical order;
+  the split's two columns and their children in order; several videos not sticky; split without
+  a PDF / videos falls back to the default order); layout cases in both action tests (default ->
+  NULL, custom -> the array, a missing / repeated / unknown / other entity's key -> 422, a bad
+  layout -> 422, the keys required).
+- **In a browser** (headless Chromium 1243 over playwright-core, `next dev` on :3217) against a
+  COPY of the migrated dev database and a scratch `UPLOAD_DIR`; `kavan.db` and `uploads/` were
+  not touched. Test files were generated in Chromium: a 3-page A4 PDF, a 2-slide 16:9 PDF and a
+  4 s 1280×720 WebM. In the dashboard: a design work with the PDF and a media entry with the
+  video were created; each was switched vertical (PDF / Videos moved to the top, then Facts moved
+  to the top) and split, and saved. The order list is present for vertical and absent for "Two
+  columns" (screenshots). `/fa` and `/en` at 390, 768, 1280 and 1920:
+  - facts table = the content width on vertical (1037 of 1037 at 1280) and the column's width on
+    split (502);
+  - vertical ≥1024: the PDF / videos section 778 of 1037 (75%) at 1280, centred; full width at
+    390 and 768; PDF page 452×639 at 1280×800 and 610×862 at 1920×1080 (80svh), 328×463 at 390
+    (width-bound); video 778×437 at 1280, 1166×656 at 1920 — none taller than the viewport, no
+    sideways scroll anywhere; the bar as wide as the page;
+  - split: equal columns (502 | 502 at 1280, 762 | 762 at 1920), the media column on the LEFT on
+    /fa and the RIGHT on /en, `position: sticky`; with a long description, scrolling 300px moved
+    the body column 300px and the PDF column 131–147px (then held 24px under the scroller's top);
+    at 390 and 768 the columns stack with the PDF / video first and nothing sticks. Split PDF at
+    1280×800: 328×463, the section 24 + 583px inside the 624px scroller (/en, bar on two lines);
+  - a landscape deck: 502×282 at 1280 (width-bound, its own aspect), and a height-only resize to
+    1920×600 re-fitted the page to 536×301.
+- **Not verified:** Safari / WebKit and Firefox (WebKit still does not launch here without host
+  libraries); a real phone; the dark theme's public page (the headless runs rendered light); a
+  record with real photographs (the scratch records had none, so the plates were the
+  placeholder, and `inSplitColumn`'s `sizes` was read, not measured by what the browser fetched);
+  a portrait video; the media column's sticky behaviour with a caption under the video.
+- **Seen, not caused here:** the dev overlay's "Next.js encountered runtime data during
+  prerendering" for `/dashboard/login` and `/dashboard/design/[slug]` (prompts 26 and 27 saw it).
+
 ## Deviations from the architecture playbook
 
 Each is deliberate. Re-enable conditions are stated so the next agent does not "fix" them.
