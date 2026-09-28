@@ -28,6 +28,7 @@ compose.yaml
 # transient sidecar into the context would only bust the build cache at random.
 *.db
 *.db-*
+*.db.*
 !data/kavan.db
 
 # Real env files are EXCLUDED and the example is kept. Secrets belong in the
@@ -44,6 +45,20 @@ compose.yaml
 
 # database backups: never part of the build context
 backups/
+
+# Uploaded files (the dev `UPLOAD_DIR`) and archives of them. They live on the `uploads`
+# volume at runtime; nothing in the build reads them, and `COPY . .` would otherwise put
+# hundreds of MB of photographs into the builder layer on every build.
+uploads/
+*.zip
+*.tar
+*.tar.gz
+
+# Dev and tooling files the build never reads.
+.claude
+.husky
+prompts/
+tsconfig.tsbuildinfo
 
 # pdf.js's static files (prompt 27): the builder's `prebuild` copies them from its own
 # node_modules, so a host copy of another version must not ride into the context.

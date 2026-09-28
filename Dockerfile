@@ -39,16 +39,31 @@
 # nowhere else. For the bind mount the HOST's ownership wins instead, which is why the
 # one-off `migrate` service in `compose.yaml` chowns `/data/db` to the same uid before the
 # web container ever starts.
+#
+# ONE IMAGE, AND IT IS SMALL. The runtime image also carries a single-file bundle of
+# `scripts/migrate.ts` plus `drizzle/`, so the `migrate` service in `compose.yaml` runs from
+# THIS image. It used to build the `builder` stage instead — full `node_modules`, source and
+# build output, over 3 GB on disk — only to run one migration script. The runner is also
+# plain Alpine plus the `node` binary, without the npm, yarn and corepack the official image
+# ships (nothing at runtime runs a package manager).
 
-FROM node:24-alpine AS base
+# Node and Alpine are pinned TOGETHER: the runner copies the node binary out of the node
+# image onto plain Alpine, so both must be the same Alpine release or the binary can miss a
+# libstdc++ symbol. Bump the two in one change.
+ARG NODE_VERSION=24
+ARG ALPINE_VERSION=3.24
+
+FROM node:${NODE_VERSION}-alpine${ALPINE_VERSION} AS base
 WORKDIR /app
 
 # ── Dependencies ──────────────────────────────────────────────────────────────────
 # Its own stage so this layer is cached on the lockfile alone: a source-only change
-# skips the install entirely.
+# skips the install entirely. The cache mount keeps npm's download cache across builds
+# without writing it into the layer.
 FROM base AS deps
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN --mount=type=cache,target=/root/.npm \
+    npm ci --no-audit --no-fund
 
 # ── Builder ───────────────────────────────────────────────────────────────────────
 FROM base AS builder
@@ -112,9 +127,38 @@ RUN --mount=type=bind,source=data,target=/mnt/seed \
     fi \
     && npm run build
 
+# ── Migrator bundle ───────────────────────────────────────────────────────────────
+# `scripts/migrate.ts` needs `tsx`, a devDependency the runner does not have. esbuild (already
+# installed as tsx's own dependency) folds it, drizzle-orm, zod and the schema into ONE file,
+# `migrate.cjs`, dropped into the standalone tree so the runner can migrate its own database.
+#
+#  • `--conditions=react-server` is the same flag `npm run db:migrate` passes: it resolves
+#    `import 'server-only'` to its empty module instead of the throwing one.
+#  • `@libsql/client` stays EXTERNAL. It loads a native binary per platform, which a bundle
+#    cannot carry; the standalone trace already ships it for the server, and `migrate.cjs`
+#    sits beside that `node_modules`.
+#
+# The glibc builds of libSQL are then deleted: the trace keeps every platform binary it
+# finds, and this image is musl — the glibc copy is ~10 MB nothing can load.
+RUN npx esbuild scripts/migrate.ts --bundle --platform=node --format=cjs --target=node24 \
+      --conditions=react-server --external:@libsql/client --log-level=warning \
+      --outfile=.next/standalone/migrate.cjs \
+    && cp -r drizzle .next/standalone/drizzle \
+    && rm -rf .next/standalone/node_modules/@libsql/linux-x64-gnu \
+              .next/standalone/node_modules/@libsql/linux-arm64-gnu
+
+# ── Node binary ───────────────────────────────────────────────────────────────────
+# The official image's `node` binary, and nothing else from it. See the pinning note at the
+# top of this file.
+FROM node:${NODE_VERSION}-alpine${ALPINE_VERSION} AS node
+
 # ── Runner ────────────────────────────────────────────────────────────────────────
-FROM node:24-alpine AS runner
+FROM alpine:${ALPINE_VERSION} AS runner
 WORKDIR /app
+
+# The only shared libraries `node` links beyond musl (`ldd /usr/local/bin/node`).
+RUN apk add --no-cache libstdc++ libgcc
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
 
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
@@ -127,10 +171,8 @@ ENV HOSTNAME=0.0.0.0
 # host-adjacent access. Create the user here and `--chown` on copy — a later `chown -R`
 # duplicates every copied layer and doubles the image size.
 RUN addgroup --system --gid 1001 nodejs \
-    && adduser --system --uid 1001 appuser
+    && adduser --system --uid 1001 --ingroup nodejs appuser
 
-# Standalone tracing DELIBERATELY omits `public/` and `.next/static`. Forgetting either
-# gives you a running app that serves HTML with no CSS, no JS chunks and no images.
 # THE UPLOAD DIRECTORY, CREATED BEFORE THE VOLUME EXISTS AND OWNED BY THE RUNTIME USER.
 #
 # Docker initializes an empty named volume FROM the image's contents at that path,
@@ -141,6 +183,9 @@ RUN addgroup --system --gid 1001 nodejs \
 # in `docker logs` (a production Next server logs no per-request access log).
 RUN mkdir -p /data/uploads /data/db && chown -R appuser:nodejs /data
 
+# Standalone tracing DELIBERATELY omits `public/` and `.next/static`. Forgetting either
+# gives you a running app that serves HTML with no CSS, no JS chunks and no images.
+# The standalone tree also carries `migrate.cjs` and `drizzle/` (the migrator bundle above).
 COPY --from=builder --chown=appuser:nodejs /app/public ./public
 COPY --from=builder --chown=appuser:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=appuser:nodejs /app/.next/static ./.next/static
