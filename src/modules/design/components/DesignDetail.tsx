@@ -7,10 +7,25 @@
  * the facts table. ~~With the description running beside the specification column.~~
  * Since prompt 19 the description comes first, then the head plates, then the facts.
  *
- * THE ORDER (prompt 27): BackLink, title, blurb, the description (`.prose`), the PDF
+ * ~~THE ORDER (prompt 27): BackLink, title, blurb, the description (`.prose`), the PDF
  * (`DesignPdf`, only when the work has one — D1), the head plates (`DetailPlates`), the facts,
- * the rest of the photographs (`GalleryBand`), then `LightboxAside`, which renders nothing
- * here. The viewer's sidebar is a photograph viewer and does not include the PDF.
+ * the rest of the photographs (`GalleryBand`).~~ SINCE PROMPT 28 THE OWNER PICKS IT, per work:
+ *
+ *  - THE HEADER — BackLink, title, blurb — is not a section and always comes first.
+ *  - `'vertical'`: the five sections (`DESIGN_SECTION_KEYS`: description, pdf, photos,
+ *    facts, gallery) in the work's `sectionOrder`, which defaults to the prompt-27 order.
+ *  - `'split'`: under the header, `.detail__split` — two equal columns from 1024px. The
+ *    inline-START column holds the head plates, the facts and the description; the inline-END
+ *    column holds the PDF, sticky while the other scrolls. The PDF column comes FIRST in the
+ *    source, so when the columns stack below 1024px a phone sees the PDF before the photographs
+ *    (and a screen reader meets it in the same order); the grid's named areas put it at the
+ *    inline end on a wide screen, on the left on /fa and the right on /en with no RTL rule.
+ *    The gallery band follows the split, full width.
+ *  - A `'split'` work with NO PDF renders exactly like `'vertical'` in the default order —
+ *    never a half-empty page.
+ *
+ * `LightboxAside` comes last and renders nothing here. The viewer's sidebar is a photograph
+ * viewer and does not include the PDF.
  *
  * TWO THINGS THAT LOOK LIKE DETAILS AND ARE NOT:
  *
@@ -28,6 +43,7 @@
  * taxonomy, not content. `legacy/data/works.fa.js` translates it per record and that value
  * is deliberately not stored (AGENTS.md).
  */
+import { Fragment, type ReactNode } from 'react';
 import {
   BackLink,
   DetailPlates,
@@ -37,7 +53,9 @@ import {
 import { LightboxAside } from '@/common/components/lightbox';
 import type { Dictionary } from '@/common/i18n';
 import { localeHref } from '@/common/i18n/navigation';
+import { cn } from '@/common/lib/utils';
 import type { DesignWork } from '@/common/schemas/design-work';
+import { DESIGN_SECTION_KEYS, type DesignSectionKey } from '@/common/schemas/detail-layout';
 import { DesignFacts } from './DesignFacts';
 import { DesignPdf } from './DesignPdf';
 
@@ -55,31 +73,54 @@ export function DesignDetail({ work, dictionary }: DesignDetailProps) {
   // Rendered twice: on the page, and in the viewer's sidebar (`LightboxAside`).
   const description = paragraphs.map(paragraph => <p key={paragraph.slice(0, 32)}>{paragraph}</p>);
   const facts = <DesignFacts work={work} dictionary={dictionary} />;
+  // No PDF, no split: the page falls back to the vertical default rather than an empty half.
+  const split = work.layout === 'split' && work.pdf !== null;
+  // The owner's order is the VERTICAL layout's; a split work that fell back takes the default.
+  const order = work.layout === 'vertical' ? work.sectionOrder : DESIGN_SECTION_KEYS;
+
+  const pdf = (
+    <DesignPdf pdf={work.pdf} title={work.title} slug={work.slug} dictionary={dictionary} />
+  );
+  const band = (
+    <GalleryBand
+      images={images.slice(HEAD_PLATE_COUNT)}
+      heading={t('ui.photographs')}
+      moreLabel={t('ui.morePhotos')}
+    />
+  );
+  const sections: Record<DesignSectionKey, ReactNode> = {
+    description: <div className="prose">{description}</div>,
+    pdf,
+    photos: <DetailPlates images={images} inSplitColumn={split} />,
+    facts,
+    gallery: band,
+  };
 
   return (
     <div className="route route--solo" id="main">
       <div className="route__main">
-        <article className="detail">
+        <article className={cn('detail detail--design', split && 'detail--split')}>
           <BackLink href={localeHref(locale, '/design')} label={t('ui.allWorks')} />
 
           <h1 className="detail__title">{work.title}</h1>
           <p className="detail__blurb">{work.blurb}</p>
 
-          {/* Description, three photographs, then the facts — see `ProjectDetail`. */}
-          <div className="prose">{description}</div>
-
-          {/* The PDF after the description, before the photographs (prompt 27, D1). */}
-          <DesignPdf pdf={work.pdf} title={work.title} slug={work.slug} dictionary={dictionary} />
-
-          <DetailPlates images={images} />
-
-          {facts}
-
-          <GalleryBand
-            images={images.slice(HEAD_PLATE_COUNT)}
-            heading={t('ui.photographs')}
-            moreLabel={t('ui.morePhotos')}
-          />
+          {split ? (
+            <>
+              {/* The PDF column first in the source — see the header. */}
+              <div className="detail__split detail__split--sticky">
+                <div className="detail__col detail__col--media">{sections.pdf}</div>
+                <div className="detail__col detail__col--body">
+                  {sections.photos}
+                  {sections.facts}
+                  {sections.description}
+                </div>
+              </div>
+              {sections.gallery}
+            </>
+          ) : (
+            order.map(key => <Fragment key={key}>{sections[key]}</Fragment>)
+          )}
 
           {/* Renders nothing here; see `ProjectDetail`. */}
           <LightboxAside

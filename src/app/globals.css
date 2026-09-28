@@ -314,6 +314,21 @@
   --tile-gap-y: max(0.6vw, 0.75rem);
   --tile-title-gap: 0.5rem;
 
+  /* THE DETAIL PAGE'S PICTURE BUDGETS (prompt 28). A design work's PDF page and a media
+     entry's video never dominate the screen: the player is at most `--detail-video-h` tall
+     (16:9, so its width follows), and a PDF page is CONTAINED in `--detail-pdf-h` of height
+     as well as the column's width (`PdfDocument` reads the resolved number back). 70svh on a
+     phone, below. `svh`, not `vh`: a phone's collapsing toolbar would otherwise leave the
+     bottom of a page under it. `--detail-view-h` is the scroller's own height — the stage is
+     a fixed grid of head, route and foot, so the page scrolls INSIDE the middle row — which
+     is what the split layout's sticky column must fit in. `route.css` reads all of them. */
+  --detail-video-h: 75svh;
+  --detail-pdf-h: 80svh;
+  --detail-view-h: calc(100svh - var(--head-h) - var(--foot-h));
+  /* What the viewer and the player read; the split layout's sticky column lowers them. */
+  --pdfv-max-h: var(--detail-pdf-h);
+  --vplayer-max-h: var(--detail-video-h);
+
   /* ---- motion ---------------------------------------------------------- */
   /* expo-out: the reference used anime's easeOutExpo. This bezier is a
      faithful stand-in and is compositor-friendly. */
@@ -362,6 +377,14 @@
 @media (min-width: 992px) and (max-width: 1199.98px) {
   :root {
     --card-title-gap: 0.9vw;
+  }
+}
+
+/* A phone's PDF budget (prompt 28): a smaller share of a small screen, so the page's bar is
+   still in view under it. */
+@media (max-width: 767.98px) {
+  :root {
+    --detail-pdf-h: 70svh;
   }
 }
 

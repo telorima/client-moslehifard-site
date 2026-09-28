@@ -8,6 +8,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { getIntl } from '@/common/i18n';
 import type { LocaleImage } from '@/common/schemas/image';
 import type { Media } from '@/common/schemas/media';
+import type { Project } from '@/common/schemas/project';
+import { MEDIA_SECTION_KEYS } from '@/common/schemas/detail-layout';
 import { MediaDetail } from '../MediaDetail';
 import { MediaFacts } from '../MediaFacts';
 
@@ -48,6 +50,8 @@ const entry: Media = {
     { label: 'Author', value: 'A. Critic' },
   ],
   videos: [],
+  layout: 'vertical',
+  sectionOrder: [...MEDIA_SECTION_KEYS],
 };
 
 function precedes(a: Element, b: Element): boolean {
@@ -167,5 +171,109 @@ describe('MediaDetail — videos (prompt 26)', () => {
     );
     expect(container.querySelector('.detail__videos .sheet__h')).toHaveTextContent('ویدیوها');
     expect(getAllByTestId('player')[1]).toHaveAccessibleName('A House on a Slope · ۲');
+  });
+});
+
+/**
+ * THE LAYOUT (prompt 28): the quote stays in the header; the vertical page follows the
+ * owner's order; the split puts the videos in their own column (sticky for ONE video only),
+ * with the related project and the band after it; no videos, no split.
+ */
+describe('MediaDetail — layouts', () => {
+  const video = { src: '/api/media/2026/09/a.mp4', poster: null, caption: '' };
+  // Only what the related-project link reads.
+  const project = {
+    slug: 'qeytarieh-08',
+    title: 'Qeytarieh 08',
+    cover: null,
+    filters: { type: ['Residential'], year: ['2020'] },
+  } as unknown as Project;
+
+  it('renders the vertical sections in a CUSTOM order — the videos first, then the facts', () => {
+    const { container } = render(
+      <MediaDetail
+        entry={{
+          ...entry,
+          videos: [video],
+          sectionOrder: ['videos', 'facts', 'note', 'photos', 'related', 'gallery'],
+        }}
+        project={project}
+        dictionary={getIntl('en')}
+      />,
+    );
+    const article = container.querySelector('article.detail')!;
+    expect(article).toHaveClass('detail--media');
+    const quote = article.querySelector(':scope > blockquote.quote')!;
+    const videos = article.querySelector(':scope > .detail__videos')!;
+    const spec = article.querySelector(':scope > .spec')!;
+    const note = article.querySelector(':scope > .detail__note')!;
+    const plates = article.querySelector(':scope > .detail__plates')!;
+    const related = article.querySelector(':scope > .detail__related')!;
+    expect(precedes(quote, videos)).toBe(true);
+    expect(precedes(videos, spec)).toBe(true);
+    expect(precedes(spec, note)).toBe(true);
+    expect(precedes(note, plates)).toBe(true);
+    expect(precedes(plates, related)).toBe(true);
+  });
+
+  it('renders the split: videos column first, plates-facts-note beside it, then related and band', () => {
+    const { container } = render(
+      <MediaDetail
+        entry={{ ...entry, videos: [video], layout: 'split' }}
+        project={project}
+        dictionary={getIntl('en')}
+      />,
+    );
+    const article = container.querySelector('article.detail')!;
+    expect(article).toHaveClass('detail--media', 'detail--split');
+    const split = article.querySelector(':scope > .detail__split')!;
+    expect(split).toHaveClass('detail__split--sticky');
+    const [media, body] = [...split.children];
+    expect(media).toHaveClass('detail__col--media');
+    expect(media!.querySelector(':scope > .detail__videos')).not.toBeNull();
+    expect(body).toHaveClass('detail__col--body');
+    expect([...body!.children].map(child => child.className)).toEqual([
+      'detail__plates',
+      'spec',
+      'detail__note',
+    ]);
+    // The quote is the header's, above the split; related, then the band, after it.
+    expect(precedes(article.querySelector(':scope > blockquote.quote')!, split)).toBe(true);
+    const related = article.querySelector(':scope > .detail__related')!;
+    expect(precedes(split, related)).toBe(true);
+    expect(precedes(related, article.querySelector('.gband__wrap')!)).toBe(true);
+  });
+
+  it('does not pin a column of SEVERAL videos — it would be taller than the screen', () => {
+    const { container } = render(
+      <MediaDetail
+        entry={{ ...entry, videos: [video, { ...video, src: `${video.src}?2` }], layout: 'split' }}
+        project={null}
+        dictionary={getIntl('en')}
+      />,
+    );
+    const split = container.querySelector('.detail__split')!;
+    expect(split).not.toHaveClass('detail__split--sticky');
+  });
+
+  it('falls back to the vertical DEFAULT order when a split entry has no videos', () => {
+    const { container } = render(
+      <MediaDetail
+        entry={{
+          ...entry,
+          layout: 'split',
+          sectionOrder: ['facts', 'gallery', 'related', 'photos', 'videos', 'note'],
+        }}
+        project={null}
+        dictionary={getIntl('en')}
+      />,
+    );
+    const article = container.querySelector('article.detail')!;
+    expect(article.querySelector('.detail__split')).toBeNull();
+    const note = article.querySelector(':scope > .detail__note')!;
+    const plates = article.querySelector(':scope > .detail__plates')!;
+    const spec = article.querySelector(':scope > .spec')!;
+    expect(precedes(note, plates)).toBe(true);
+    expect(precedes(plates, spec)).toBe(true);
   });
 });

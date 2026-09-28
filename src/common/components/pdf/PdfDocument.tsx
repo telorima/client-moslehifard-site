@@ -22,6 +22,20 @@
  * pdfjs-dist 6 has NO `isEvalSupported` option any more — its code contains no `eval` or
  * `new Function` path to disable — so it is not passed (the type would refuse it).
  *
+ * ═══ THE PAGE IS CONTAINED, NOT JUST FITTED TO THE WIDTH (prompt 28) ═════════════════
+ * ~~The page's width is the stage's.~~ A portrait page at the column's full width was 1650px
+ * tall at 1440px — the bar a whole screen below the page's top (prompt 27, D2). Now the page
+ * fits INSIDE a box: `width = min(stage width, height budget × page aspect)`. The budget is
+ * the stage's `max-block-size`, which `route.css` sets from a token (`--pdfv-max-h`: about
+ * 80svh on a desktop, 70svh on a phone, less in the split layout's sticky column) and which
+ * this reads back RESOLVED to pixels with `getComputedStyle` — so the number lives in the
+ * stylesheet once and follows its media queries. The aspect is the page's own, from pdf.js's
+ * viewport (rotation included), so a landscape deck and an A4 portrait both fit; until the
+ * first page reports it, A4 portrait is assumed — the placeholder frame's own shape. Re-fitted
+ * when the stage's width changes (`ResizeObserver`) and when the window's height does (a
+ * `resize` listener: a taller window changes the budget and not the width). The bar under the
+ * page takes the page's width, so its ends line up with the paper.
+ *
  * ═══ ONE PAGE, NOT A SCROLL (prompt 27, D2) ═══════════════════════════════════════
  * A 60-page presentation stacked would hold 60 canvases; one page keeps memory flat and
  * matches a portfolio's "leaf through" reading. While the next page renders, the stage
@@ -55,32 +69,56 @@ const OPTIONS = {
   wasmUrl: '/pdfjs/wasm/',
 };
 
+/** Width over height before the first page reports its own: A4 portrait, `.pdfv__frame`'s shape. */
+const A4_ASPECT = 1 / 1.414;
+
+/** The stage's content width and its `max-block-size` in px (`Infinity` for `none`). */
+interface StageBox {
+  width: number;
+  maxHeight: number;
+}
+
+function measureStage(stage: HTMLElement): StageBox {
+  const maxHeight = Number.parseFloat(getComputedStyle(stage).maxHeight);
+  return {
+    width: stage.clientWidth,
+    maxHeight: Number.isFinite(maxHeight) && maxHeight > 0 ? maxHeight : Infinity,
+  };
+}
+
 export default function PdfDocument({ src, title, labels, locale, fileName }: PdfViewerProps) {
   const [pageCount, setPageCount] = useState<number | null>(null);
   const [page, setPage] = useState(1);
-  const [width, setWidth] = useState<number | null>(null);
-  /** The last drawn page's height, held while the next one renders — see the header. */
-  const [heldHeight, setHeldHeight] = useState<number | null>(null);
+  const [box, setBox] = useState<StageBox | null>(null);
+  /** The current page's width over its height, from pdf.js — see the header. */
+  const [aspect, setAspect] = useState(A4_ASPECT);
+  /**
+   * The last drawn page's height, held while the next one renders — see the header — and the
+   * width it was drawn at: a new width draws a page of a new height, so the held one only
+   * applies while the width is unchanged.
+   */
+  const [held, setHeld] = useState<{ width: number; height: number } | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const isRTL = locale === 'fa';
   const digits = (value: number) => (isRTL ? faDigits(value) : String(value));
 
-  // Fit to the column: the page's width is the stage's, re-measured whenever it changes.
+  // Contain the page in the stage's width AND its height budget — see the header.
   // `devicePixelRatio` is left to react-pdf, which draws at the screen's density.
+  const width =
+    box && box.width > 0 ? Math.floor(Math.min(box.width, box.maxHeight * aspect)) : null;
+  const heldHeight = held && held.width === width ? held.height : null;
+
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
-    const observer = new ResizeObserver(([entry]) => {
-      const next = Math.floor(entry?.contentRect.width ?? 0);
-      if (next <= 0) return;
-      setWidth(current => {
-        // A new width draws a page of a new height; the held one would be wrong.
-        if (current !== next) setHeldHeight(null);
-        return next;
-      });
-    });
+    const measure = () => setBox(measureStage(stage));
+    const observer = new ResizeObserver(measure);
     observer.observe(stage);
-    return () => observer.disconnect();
+    window.addEventListener('resize', measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
   }, []);
 
   const go = useCallback(
@@ -142,13 +180,22 @@ export default function PdfDocument({ src, title, labels, locale, fileName }: Pd
               pageNumber={page}
               width={width}
               loading={heldHeight ? null : <PdfFrame label={labels.loading} />}
-              onRenderSuccess={() => setHeldHeight(stageRef.current?.offsetHeight ?? null)}
+              // The page's own shape, rotation included, for the contain fit above.
+              onLoadSuccess={loaded => {
+                const viewport = loaded.getViewport({ scale: 1 });
+                if (viewport.height > 0) setAspect(viewport.width / viewport.height);
+              }}
+              onRenderSuccess={() => {
+                const height = stageRef.current?.offsetHeight;
+                setHeld(height ? { width, height } : null);
+              }}
             />
           )}
         </Document>
       </div>
 
-      <div className="pdfv__bar">
+      {/* As wide as the page, so the controls line up with the paper — see the header. */}
+      <div className="pdfv__bar" style={width !== null ? { inlineSize: width } : undefined}>
         {pageCount !== null && (
           <>
             <Button

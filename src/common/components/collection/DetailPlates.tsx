@@ -137,6 +137,22 @@ function soloSizes(ratio: number): string {
   ].join(', ');
 }
 
+/**
+ * THE SPLIT LAYOUT'S START COLUMN (prompt 28). From 1024px a design work or media entry laid
+ * out as `'split'` puts these plates in HALF the content column: `(81vw − gap) / 2`, rounded
+ * up to 41vw. The same arithmetic as `rowSizes` and `soloSizes` on that width, as a prefix
+ * those strings follow — below 1024px the columns stack and the plates are full width again.
+ * `total` is `null` for one plate.
+ */
+const SPLIT_FROM = '(min-width: 1024px)';
+const SPLIT_COLUMN_VW = 41;
+
+function splitSizes(ratio: number, total: number | null): string {
+  if (total !== null) return `${SPLIT_FROM} ${Math.ceil((SPLIT_COLUMN_VW * ratio) / total)}vw`;
+  const past = `(min-aspect-ratio: ${Math.round(80 * ratio * 1000)}/${SPLIT_COLUMN_VW * 1000})`;
+  return `${SPLIT_FROM} and ${past} ${Math.ceil(80 * ratio)}vh, ${SPLIT_FROM} ${SPLIT_COLUMN_VW}vw`;
+}
+
 /** `w / h` for `aspect-ratio` and `flex-grow`, or `undefined` when the size is unknown. */
 function arStyle(width: number | null, height: number | null): CSSProperties | undefined {
   // A custom property is not in `CSSProperties`' key set, hence the one widening cast.
@@ -150,10 +166,18 @@ export interface DetailPlatesProps {
    * component renders one placeholder plate.
    */
   images?: readonly LocaleImage[];
+  /**
+   * `true` when the plates sit in the split layout's half-width column (prompt 28) — only
+   * the `sizes` hint changes, so the browser does not fetch a full-width photograph for a
+   * half-width plate. The geometry is the stylesheet's.
+   */
+  inSplitColumn?: boolean;
 }
 
-export function DetailPlates({ images = [] }: DetailPlatesProps) {
+export function DetailPlates({ images = [], inSplitColumn = false }: DetailPlatesProps) {
   const plates = images.slice(0, HEAD_PLATE_COUNT);
+  const withSplit = (sizes: string, ratio: number, total: number | null) =>
+    inSplitColumn ? `${splitSizes(ratio, total)}, ${sizes}` : sizes;
 
   if (plates.length === 0) {
     const { width, height } = PLACEHOLDER_IMAGE_SIZE;
@@ -169,7 +193,7 @@ export function DetailPlates({ images = [] }: DetailPlatesProps) {
             alt=""
             width={width}
             height={height}
-            sizes={soloSizes(width / height)}
+            sizes={withSplit(soloSizes(width / height), width / height, null)}
             className="detail__photo"
           />
         </figure>
@@ -191,7 +215,10 @@ export function DetailPlates({ images = [] }: DetailPlatesProps) {
     */
     <div className="detail__plates" data-count={plates.length}>
       {plates.map((image, i) => {
-        const sizes = plates.length === 1 ? soloSizes(ratios[i]!) : rowSizes(ratios[i]!, total);
+        const sizes =
+          plates.length === 1
+            ? withSplit(soloSizes(ratios[i]!), ratios[i]!, null)
+            : withSplit(rowSizes(ratios[i]!, total), ratios[i]!, total);
         const src = mediaUrl(image.path);
         return (
           /*

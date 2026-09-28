@@ -1718,3 +1718,110 @@ html.has-cursor .vplayer { --media-cursor: none; }
   outline: 1px solid var(--a-1);
   outline-offset: var(--sp-1);
 }
+
+/* --------------------------------------------------------------------------
+   DETAIL LAYOUTS ON DESIGN AND MEDIA (prompt 28)
+   --------------------------------------------------------------------------
+   The owner picks a layout per design work and per media entry (`layout`, migration 0011):
+   `'vertical'`, the sections one under another in the record's order, or `'split'`, two
+   equal columns under the header. `DesignDetail` and `MediaDetail` mark the article
+   `.detail--design` / `.detail--media`, and `.detail--split` when the split is drawn.
+
+   1. THE FACTS TABLE IS FULL WIDTH on these two pages: the prompt-19 68ch measure above is
+      lifted for `.spec` only — the key at the inline start, the value at the inline end,
+      across the whole column. The prose and the note keep 68ch. `ProjectDetail` has neither
+      modifier and keeps its 68ch table.
+
+   2. THE PICTURE BUDGETS (`globals.css`): a video's player is at most `--vplayer-max-h` tall
+      — `min(100%, budget × 16/9)` wide at 16:9 — so a 1920px screen never gets a 900px-tall
+      player; a portrait video is still contained in it (`--media-object-fit: contain`). A PDF
+      page is contained in the stage's width AND `--pdfv-max-h` of height: the stage carries
+      the budget as its `max-block-size`, which `PdfDocument` reads back in pixels and fits
+      the page to, at the page's own aspect. The placeholder frame is the A4 page at the same
+      budget, so nothing jumps when the first page draws.
+
+   3. VERTICAL, FROM 1024px: the PDF and the videos are 9/12 of the content width, centred.
+      Below 1024px they are full width. Only as direct children of the article, which is
+      where the vertical layout puts them.
+
+   4. SPLIT: the header full width, then `.detail__split`. From 1024px, two `minmax(0, 1fr)`
+      columns — equal, whatever a canvas's intrinsic width — by NAMED AREAS: `body` (plates,
+      facts, text) then `media` (the PDF or the videos). Grid columns follow the writing
+      direction, so `body` is the right-hand column on /fa and the left on /en with no RTL
+      rule. The media column comes first in the SOURCE, so below 1024px, where the areas are
+      gone and the columns stack, the PDF or video is the first thing under the header.
+
+      `--sticky` (a PDF, or ONE video) pins the media column while the other scrolls. The
+      page's scroller is `.route__main` (above 900px), which starts UNDER the masthead — the
+      stage is a fixed grid of head, route and foot — so the offset is the route's own top
+      padding (`--sp-5`), not the head's height: `--head-h` here would leave a 15vh gap. In
+      that column the budgets are lowered to what fits the scroller, `--detail-view-h`, less
+      the offset, the section heading and (for the PDF) the bar under the page — 10rem, which
+      holds an English bar wrapped onto two lines in a narrow column; 6rem for a video.
+      Measured at 1280 × 800 (/en, the bar on two lines): 24px + a 583px section inside the
+      624px scroller.
+      Stacked, nothing is sticky.
+
+   Logical properties throughout; every value is a token. */
+.detail--design > .spec,
+.detail--media > .spec {
+  max-inline-size: none;
+  /* The owner may put the facts straight under the blurb now; after the plates this
+     collapses into their own bottom margin, so the old spacing is unchanged. */
+  margin-block-start: var(--sp-6);
+}
+
+.vlist__figure {
+  inline-size: min(100%, calc(var(--vplayer-max-h) * 16 / 9));
+  margin-inline: auto;
+}
+
+.pdfv__stage { max-block-size: var(--pdfv-max-h); }
+.pdfv__frame {
+  inline-size: min(100%, calc(var(--pdfv-max-h) / 1.414));
+  margin-inline: auto;
+}
+/* `PdfDocument` gives the bar the page's width; it never outgrows the column. */
+.pdfv__bar {
+  max-inline-size: 100%;
+  margin-inline: auto;
+}
+
+@media (min-width: 1024px) {
+  .detail > .detail__pdf,
+  .detail > .detail__videos {
+    inline-size: 75%;
+    margin-inline: auto;
+  }
+}
+
+.detail__split {
+  display: grid;
+  gap: var(--sp-6);
+  margin-block-start: var(--sp-6);
+}
+.detail__col { min-inline-size: 0; }
+.detail__col > :first-child { margin-block-start: 0; }
+.detail__col--body > .prose,
+.detail__col--body > .detail__note { margin-block-start: var(--sp-5); }
+
+@media (min-width: 1024px) {
+  .detail__split {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "body media";
+    align-items: start;
+
+    --pdfv-max-h: min(
+      var(--detail-pdf-h),
+      calc(var(--detail-view-h) - var(--sp-10) - var(--sp-6))
+    );
+    --vplayer-max-h: min(var(--detail-video-h), calc(var(--detail-view-h) - var(--sp-9)));
+  }
+  .detail__col--body { grid-area: body; }
+  .detail__col--media { grid-area: media; }
+
+  .detail__split--sticky > .detail__col--media {
+    position: sticky;
+    inset-block-start: var(--sp-5);
+  }
+}

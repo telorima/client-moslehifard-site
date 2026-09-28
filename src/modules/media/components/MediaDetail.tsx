@@ -11,6 +11,19 @@
  * or an exhibition, so it comes before the photographs. The viewer's sidebar
  * (`LightboxAside`) does not include them — it is a photograph viewer.
  *
+ * ─── SINCE PROMPT 28 THE OWNER PICKS THE LAYOUT, per entry ────────────────────────
+ *  - THE HEADER — BackLink, eyebrow, title and the quote — is not a section and always comes
+ *    first. The quote belongs to it: it plays the role the blurb plays on a design work.
+ *  - `'vertical'`: the six sections (`MEDIA_SECTION_KEYS`: note, videos, photos, facts,
+ *    related, gallery) in the entry's `sectionOrder`, which defaults to the order above.
+ *  - `'split'`: under the header, `.detail__split` — two equal columns from 1024px: the head
+ *    plates, the facts and the note at the inline START; the videos at the inline END, FIRST
+ *    in the source so a phone sees them before the photographs when the columns stack. The
+ *    related project and the gallery band follow the split, full width, in that order. The
+ *    videos column is sticky only when it holds ONE video: a stack of several would be taller
+ *    than the screen, and a sticky box taller than its scroller hides its own lower half.
+ *  - A `'split'` entry with NO videos renders exactly like `'vertical'` in the default order.
+ *
  * THE RELATED PROJECT IS A REAL LINK, and it is resolved before it is rendered. The route
  * looks the slug up and hands in the project or `null`; a record pointing at a project
  * that has been un-published or re-slugged renders the rest of the page with NO link
@@ -38,6 +51,7 @@
  * fall back to the shipped placeholder instead of to nothing. That is one plate at the head
  * (`DetailPlates`' own decision, not this file's) and one thumbnail beside the link.
  */
+import { Fragment, type ReactNode } from 'react';
 import Link from 'next/link';
 import {
   BackLink,
@@ -50,8 +64,10 @@ import { PLACEHOLDER_IMAGE_PATH, mediaUrl } from '@/common/constants/uploads';
 import { LightboxAside } from '@/common/components/lightbox';
 import type { Dictionary } from '@/common/i18n';
 import { localeHref } from '@/common/i18n/navigation';
+import { cn } from '@/common/lib/utils';
 import type { RecordFilters } from '@/common/schemas/filters';
 import type { Media } from '@/common/schemas/media';
+import { MEDIA_SECTION_KEYS, type MediaSectionKey } from '@/common/schemas/detail-layout';
 import type { Project } from '@/common/schemas/project';
 import { MediaFacts } from './MediaFacts';
 import { MediaVideos } from './MediaVideos';
@@ -84,10 +100,85 @@ export function MediaDetail({ entry, project, dictionary }: MediaDetailProps) {
   const note = <p>{entry.context}</p>;
   const facts = <MediaFacts entry={entry} dictionary={dictionary} />;
 
+  // No videos, no split: the page falls back to the vertical default rather than an empty half.
+  const split = entry.layout === 'split' && entry.videos.length > 0;
+  // The owner's order is the VERTICAL layout's; a split entry that fell back takes the default.
+  const order = entry.layout === 'vertical' ? entry.sectionOrder : MEDIA_SECTION_KEYS;
+
+  const related = project && (
+    <div className="detail__related">
+      <h2 className="sheet__h">{t('media.related')}</h2>
+      <Link className="relate magnet" href={localeHref(locale, `/projects/${project.slug}`)}>
+        {/*
+                THE PROJECT'S OWN PHOTOGRAPH, OR THE PLACEHOLDER. This was a drawing
+                seeded from the project's slug until prompt 14 — the same rule the
+                cards followed, applied to a second slot outside `DetailPlates` — and
+                an empty frame from then until prompt 15. The frame is kept for the
+                same reason `CardPlate` keeps its own: it holds the link's
+                proportions, and dropping it would collapse the row.
+
+                A thumbnail beside a link is exactly where an empty box reads worst:
+                the row looked like a broken image rather than like a project without
+                photographs. Both branches are the same element with the same `sizes`.
+              */}
+        <span className="relate__f">
+          {project.cover ? (
+            <Image
+              src={mediaUrl(project.cover.path)}
+              alt={project.cover.alt}
+              fill
+              sizes={RELATE_SIZES}
+              className="relate__photo"
+            />
+          ) : (
+            <Image
+              src={PLACEHOLDER_IMAGE_PATH}
+              /*
+                      Decorative — and the link is already named by `.relate__t`
+                      beside it, so this picture has nothing left to describe.
+                    */
+              alt=""
+              fill
+              sizes={RELATE_SIZES}
+              className="relate__photo"
+            />
+          )}
+        </span>
+        <span className="relate__b">
+          <span className="relate__t">{project.title}</span>
+          <span className="relate__m">
+            {`${term('type', first(project.filters, 'type'))} — ${num(first(project.filters, 'year'))}`}
+          </span>
+        </span>
+      </Link>
+    </div>
+  );
+  const sections: Record<MediaSectionKey, ReactNode> = {
+    /* THE NOTE — this entry's description (prompt 19). */
+    note: (
+      <div className="detail__note">
+        <h2 className="sheet__h sheet__h--flush">{t('media.note')}</h2>
+        <div className="prose">{note}</div>
+      </div>
+    ),
+    /* The videos (prompt 26) — nothing at all when there are none. */
+    videos: <MediaVideos videos={entry.videos} title={entry.title} dictionary={dictionary} />,
+    photos: <DetailPlates images={images} inSplitColumn={split} />,
+    facts,
+    related,
+    gallery: (
+      <GalleryBand
+        images={images.slice(HEAD_PLATE_COUNT)}
+        heading={t('ui.photographs')}
+        moreLabel={t('ui.morePhotos')}
+      />
+    ),
+  };
+
   return (
     <div className="route route--solo" id="main">
       <div className="route__main">
-        <article className="detail">
+        <article className={cn('detail detail--media', split && 'detail--split')}>
           <BackLink href={localeHref(locale, '/media')} label={t('ui.allMedia')} />
 
           <p className="detail__eyebrow">
@@ -101,77 +192,28 @@ export function MediaDetail({ entry, project, dictionary }: MediaDetailProps) {
             <p className="quote__t">{entry.excerpt}</p>
           </blockquote>
 
-          {/* THE NOTE, then three photographs, then the facts (prompt 19) — see
-              `ProjectDetail`. The eyebrow and the quote stay directly under the title. */}
-          <div className="detail__note">
-            <h2 className="sheet__h sheet__h--flush">{t('media.note')}</h2>
-            <div className="prose">{note}</div>
-          </div>
-
-          {/* The videos (prompt 26, D1) — nothing at all when there are none. */}
-          <MediaVideos videos={entry.videos} title={entry.title} dictionary={dictionary} />
-
-          <DetailPlates images={images} />
-
-          {facts}
-
-          {project && (
-            <div className="detail__related">
-              <h2 className="sheet__h">{t('media.related')}</h2>
-              <Link
-                className="relate magnet"
-                href={localeHref(locale, `/projects/${project.slug}`)}
+          {split ? (
+            <>
+              {/* The videos column first in the source — see the header. */}
+              <div
+                className={cn(
+                  'detail__split',
+                  entry.videos.length === 1 && 'detail__split--sticky',
+                )}
               >
-                {/*
-                      THE PROJECT'S OWN PHOTOGRAPH, OR THE PLACEHOLDER. This was a drawing
-                      seeded from the project's slug until prompt 14 — the same rule the
-                      cards followed, applied to a second slot outside `DetailPlates` — and
-                      an empty frame from then until prompt 15. The frame is kept for the
-                      same reason `CardPlate` keeps its own: it holds the link's
-                      proportions, and dropping it would collapse the row.
-
-                      A thumbnail beside a link is exactly where an empty box reads worst:
-                      the row looked like a broken image rather than like a project without
-                      photographs. Both branches are the same element with the same `sizes`.
-                    */}
-                <span className="relate__f">
-                  {project.cover ? (
-                    <Image
-                      src={mediaUrl(project.cover.path)}
-                      alt={project.cover.alt}
-                      fill
-                      sizes={RELATE_SIZES}
-                      className="relate__photo"
-                    />
-                  ) : (
-                    <Image
-                      src={PLACEHOLDER_IMAGE_PATH}
-                      /*
-                            Decorative — and the link is already named by `.relate__t`
-                            beside it, so this picture has nothing left to describe.
-                          */
-                      alt=""
-                      fill
-                      sizes={RELATE_SIZES}
-                      className="relate__photo"
-                    />
-                  )}
-                </span>
-                <span className="relate__b">
-                  <span className="relate__t">{project.title}</span>
-                  <span className="relate__m">
-                    {`${term('type', first(project.filters, 'type'))} — ${num(first(project.filters, 'year'))}`}
-                  </span>
-                </span>
-              </Link>
-            </div>
+                <div className="detail__col detail__col--media">{sections.videos}</div>
+                <div className="detail__col detail__col--body">
+                  {sections.photos}
+                  {sections.facts}
+                  {sections.note}
+                </div>
+              </div>
+              {sections.related}
+              {sections.gallery}
+            </>
+          ) : (
+            order.map(key => <Fragment key={key}>{sections[key]}</Fragment>)
           )}
-
-          <GalleryBand
-            images={images.slice(HEAD_PLATE_COUNT)}
-            heading={t('ui.photographs')}
-            moreLabel={t('ui.morePhotos')}
-          />
 
           {/* Renders nothing here; see `ProjectDetail`. */}
           <LightboxAside

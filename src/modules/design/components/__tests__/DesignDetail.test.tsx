@@ -7,6 +7,7 @@ import { render, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { getIntl } from '@/common/i18n';
 import type { DesignWork } from '@/common/schemas/design-work';
+import { DESIGN_SECTION_KEYS } from '@/common/schemas/detail-layout';
 import type { LocaleImage } from '@/common/schemas/image';
 import { DesignDetail } from '../DesignDetail';
 import { DesignFacts } from '../DesignFacts';
@@ -54,6 +55,8 @@ const work: DesignWork = {
     { label: 'Design Team', value: 'M. Moslehi Fard' },
   ],
   pdf: null,
+  layout: 'vertical',
+  sectionOrder: [...DESIGN_SECTION_KEYS],
 };
 
 function precedes(a: Element, b: Element): boolean {
@@ -152,5 +155,92 @@ describe('DesignDetail — the PDF', () => {
       page: '{page} / {total}',
       download: 'دانلود PDF',
     });
+  });
+});
+
+/**
+ * THE LAYOUT (prompt 28): the vertical page in the owner's order, the split page's two
+ * columns, and the split that falls back to the vertical default when there is no PDF.
+ */
+describe('DesignDetail — layouts', () => {
+  const PDF = '/api/media/2026/09/0123456789abcdef0123456789abcdef.pdf';
+  const withPdf: DesignWork = { ...work, pdf: { src: PDF } };
+
+  it('marks the article so the facts table runs the full width (not the 68ch measure)', () => {
+    const { container } = render(<DesignDetail work={work} dictionary={getIntl('en')} />);
+    const article = container.querySelector('article.detail')!;
+    expect(article).toHaveClass('detail--design');
+    expect(article).not.toHaveClass('detail--split');
+  });
+
+  it('renders the vertical sections in a CUSTOM order — the PDF first, then the facts', () => {
+    const { container } = render(
+      <DesignDetail
+        work={{ ...withPdf, sectionOrder: ['pdf', 'facts', 'description', 'photos', 'gallery'] }}
+        dictionary={getIntl('en')}
+      />,
+    );
+    const article = container.querySelector('article.detail')!;
+    const blurb = article.querySelector(':scope > .detail__blurb')!;
+    const pdf = article.querySelector(':scope > .detail__pdf')!;
+    const spec = article.querySelector(':scope > .spec')!;
+    const prose = article.querySelector(':scope > .prose')!;
+    const plates = article.querySelector(':scope > .detail__plates')!;
+    const band = article.querySelector('.gband__wrap')!;
+
+    // The header is not a section: the blurb still comes first.
+    expect(precedes(blurb, pdf)).toBe(true);
+    expect(precedes(pdf, spec)).toBe(true);
+    expect(precedes(spec, prose)).toBe(true);
+    expect(precedes(prose, plates)).toBe(true);
+    expect(precedes(plates, band)).toBe(true);
+    expect(article.querySelector('.detail__split')).toBeNull();
+  });
+
+  it('renders the split: the PDF column first in the source, then plates, facts, description', () => {
+    const { container } = render(
+      <DesignDetail work={{ ...withPdf, layout: 'split' }} dictionary={getIntl('en')} />,
+    );
+    const article = container.querySelector('article.detail')!;
+    expect(article).toHaveClass('detail--design', 'detail--split');
+
+    const split = article.querySelector(':scope > .detail__split')!;
+    expect(split).toHaveClass('detail__split--sticky');
+    const columns = [...split.children];
+    expect(columns.map(column => column.className)).toEqual([
+      'detail__col detail__col--media',
+      'detail__col detail__col--body',
+    ]);
+    expect(columns[0]!.querySelector(':scope > .detail__pdf')).not.toBeNull();
+    expect([...columns[1]!.children].map(child => child.className)).toEqual([
+      'detail__plates',
+      'spec',
+      'prose',
+    ]);
+    // The header above the split, the band after it, full width.
+    expect(precedes(article.querySelector('.detail__blurb')!, split)).toBe(true);
+    expect(precedes(split, article.querySelector('.gband__wrap')!)).toBe(true);
+    expect(split.querySelector('.gband__wrap')).toBeNull();
+  });
+
+  it('falls back to the vertical DEFAULT order when a split work has no PDF', () => {
+    const { container } = render(
+      <DesignDetail
+        work={{
+          ...work,
+          layout: 'split',
+          sectionOrder: ['facts', 'gallery', 'photos', 'pdf', 'description'],
+        }}
+        dictionary={getIntl('en')}
+      />,
+    );
+    const article = container.querySelector('article.detail')!;
+    expect(article.querySelector('.detail__split')).toBeNull();
+    expect(article).not.toHaveClass('detail--split');
+    const prose = article.querySelector(':scope > .prose')!;
+    const plates = article.querySelector(':scope > .detail__plates')!;
+    const spec = article.querySelector(':scope > .spec')!;
+    expect(precedes(prose, plates)).toBe(true);
+    expect(precedes(plates, spec)).toBe(true);
   });
 });
