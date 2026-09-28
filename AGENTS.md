@@ -6612,6 +6612,37 @@ page (a design work with a PDF, on /fa and /en) and the dashboard's buttons in p
 check above used the built stylesheet on a minimal page. Read `getComputedStyle(button)
 .letterSpacing` on a real work to close that.
 
+## Production deploy (prompt 30)
+
+Production is the nginx-edge route `moslehifard.telorima.ir` to the container `kavan_studio`
+(port 3000), attached to the external `edge` network by
+`/root/srv/nginx/apps/client-moslehifard-site/edge.override.yaml`. **A plain `docker compose
+up` in this folder drops that override and the site answers 502**, so always use the edge CLI
+(as root):
+
+```bash
+cp -p data/kavan.db data/kavan.db.bak-before-<prompt>     # first, keeps uid 1001; gitignored
+/root/srv/nginx/edge app build client-moslehifard-site    # migrates a COPY of data/kavan.db, then prerenders
+/root/srv/nginx/edge app up client-moslehifard-site       # `migrate` (exit 0) applies the real one, then `web`
+```
+
+Never `docker compose down -v`, never remove the `./data` bind mount or the `uploads` volume,
+never `docker volume rm`. Do not edit `/root/srv/nginx` from this project.
+
+- **Deployed 2026-09-28** from `prompt-30-production-deploy` (prompts 28 and 29 included).
+  Backup: `data/kavan.db.bak-before-prompt-30` (kept; the pre-0011 database).
+- **Migration 0011 (`layout`, `section_order` on `design_works` and `media`) is applied in
+  production**: `__drizzle_migrations` went from 11 to 12 rows and both columns exist. Row
+  counts before and after are identical (projects 32, design_works 2, media 1, taxonomy_terms
+  33, fact_labels 14, filter_axes 9, index_cards 5, team_members 0, contact_messages 0).
+- The image is one 317 MB `kavan-studio:latest` (Alpine, the `node` binary, the standalone
+  tree and `migrate.cjs`); `migrate` runs the same image as `web`. `.dockerignore` keeps
+  `uploads/`, `*.zip`, `*.db.*` and `prompts/` out of the build context.
+- Checked on the live site: `/fa`, `/en`, `/fa/design`, `/fa/media` answer 200, and a design
+  work (PDF) and a media entry (video) render at 390 and 1440 px with no console error and no
+  sideways scroll. Not checked: the split layout on a live record (every record is still
+  `vertical`), Safari and Firefox, the dashboard after the deploy.
+
 ## Deviations from the architecture playbook
 
 Each is deliberate. Re-enable conditions are stated so the next agent does not "fix" them.
