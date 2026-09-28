@@ -6596,6 +6596,22 @@ reads «عکس‌ها» elsewhere in the dashboard.
 - **Seen, not caused here:** the dev overlay's "Next.js encountered runtime data during
   prerendering" for `/dashboard/login` and `/dashboard/design/[slug]` (prompts 26 and 27 saw it).
 
+## PDF buttons without tracking (prompt 29)
+
+The PDF viewer's previous/next page buttons (`PdfDocument.tsx`) pass `tracking-normal` after
+`pdfv__btn`, so they have no letter spacing: tracking on Persian script breaks the joining of
+letters. `buttonVariants`' base is untouched and every other Button keeps `tracking-mid-kavan`.
+`cn()`'s tailwind-merge tracking group lists the `-kavan` steps (`lib/utils.ts`), so
+`tracking-normal` replaces `tracking-mid-kavan` (checked by calling `cn` directly), and no CSS
+rule was needed. The download link, counter and other buttons are unchanged.
+
+Verified: the build emits `.tracking-normal` (`--tracking-normal: 0em`); in headless Chromium
+against the production CSS, a button with the merged class list computes `letter-spacing:
+normal` under `html.is-fa` while a plain Button computes `3.6px`. **Not verified:** the real
+page (a design work with a PDF, on /fa and /en) and the dashboard's buttons in place — the
+check above used the built stylesheet on a minimal page. Read `getComputedStyle(button)
+.letterSpacing` on a real work to close that.
+
 ## Deviations from the architecture playbook
 
 Each is deliberate. Re-enable conditions are stated so the next agent does not "fix" them.
