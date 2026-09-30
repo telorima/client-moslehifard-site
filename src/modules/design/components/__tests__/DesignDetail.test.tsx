@@ -57,6 +57,7 @@ const work: DesignWork = {
   pdf: null,
   layout: 'vertical',
   sectionOrder: [...DESIGN_SECTION_KEYS],
+  showCover: true,
 };
 
 function precedes(a: Element, b: Element): boolean {

@@ -95,6 +95,7 @@ const VALID = {
   // The vertical page in the default order (prompt 28) — the state of every existing entry.
   layout: 'vertical',
   sectionOrder: [...MEDIA_SECTION_KEYS],
+  showCover: true,
 };
 
 const row = (overrides: Partial<MediaRow> = {}): MediaRow =>
@@ -338,6 +339,27 @@ describe('the layout', () => {
     if (result.ok) throw new Error('unreachable');
     expect(result.status).toBe(422);
     expect(result.body).toHaveProperty('sectionOrder');
+    expect(updateMediaEntry).not.toHaveBeenCalled();
+  });
+});
+
+/** THE COVER SWITCH (prompt 31): a required boolean, written through as it is. */
+describe('the cover switch', () => {
+  it('writes showCover through, off and on', async () => {
+    await updateMediaAction(5, { ...VALID, showCover: false });
+    const [, off] = updateMediaEntry.mock.calls[0] as [number, Record<string, unknown>];
+    expect(off.showCover).toBe(false);
+
+    await updateMediaAction(5, VALID);
+    const [, on] = updateMediaEntry.mock.calls[1] as [number, Record<string, unknown>];
+    expect(on.showCover).toBe(true);
+  });
+
+  it('refuses a non-boolean showCover with a 422, and writes nothing', async () => {
+    const result = await updateMediaAction(5, { ...VALID, showCover: 1 });
+    if (result.ok) throw new Error('unreachable');
+    expect(result.status).toBe(422);
+    expect(result.body).toHaveProperty('showCover');
     expect(updateMediaEntry).not.toHaveBeenCalled();
   });
 });

@@ -101,6 +101,7 @@ const VALID = {
   // The vertical page in the default order (prompt 28) — the state of every existing work.
   layout: 'vertical',
   sectionOrder: [...DESIGN_SECTION_KEYS],
+  showCover: true,
 };
 
 const row = (overrides: Partial<DesignWorkRow> = {}): DesignWorkRow =>
@@ -421,5 +422,32 @@ describe('the layout', () => {
     const result = await createDesignWorkAction(without);
     expect(result.ok).toBe(false);
     expect(createDesignWork).not.toHaveBeenCalled();
+  });
+});
+
+/** THE COVER SWITCH (prompt 31): a required boolean, written through as it is. */
+describe('the cover switch', () => {
+  it('writes showCover through, off and on', async () => {
+    await updateDesignWorkAction(3, { ...VALID, showCover: false });
+    const [, off] = updateDesignWork.mock.calls[0] as [number, Record<string, unknown>];
+    expect(off.showCover).toBe(false);
+
+    await updateDesignWorkAction(3, VALID);
+    const [, on] = updateDesignWork.mock.calls[1] as [number, Record<string, unknown>];
+    expect(on.showCover).toBe(true);
+  });
+
+  it('refuses a missing or non-boolean showCover with a 422, and writes nothing', async () => {
+    const { showCover, ...without } = VALID;
+    void showCover;
+    const missing = await createDesignWorkAction(without);
+    expect(missing.ok).toBe(false);
+
+    const result = await updateDesignWorkAction(3, { ...VALID, showCover: 'yes' });
+    if (result.ok) throw new Error('unreachable');
+    expect(result.status).toBe(422);
+    expect(result.body).toHaveProperty('showCover');
+    expect(createDesignWork).not.toHaveBeenCalled();
+    expect(updateDesignWork).not.toHaveBeenCalled();
   });
 });

@@ -52,6 +52,7 @@ const entry: Media = {
   videos: [],
   layout: 'vertical',
   sectionOrder: [...MEDIA_SECTION_KEYS],
+  showCover: true,
 };
 
 function precedes(a: Element, b: Element): boolean {

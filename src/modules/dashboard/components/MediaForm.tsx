@@ -45,6 +45,7 @@ import { ImageUploadField } from './ImageUploadField';
 import { GalleryField } from './GalleryField';
 import { VideoListField } from './VideoListField';
 import { DetailLayoutField } from './DetailLayoutField';
+import { ShowCoverField } from './ShowCoverField';
 import { CreditRowsField } from './CreditRowsField';
 import { FilterAxisFields } from './FilterAxisFields';
 import { DeleteRecordDialog } from './DeleteRecordDialog';
@@ -318,6 +319,8 @@ export function MediaForm({ media, projectOptions, terms, axes, factLabels }: Me
               )}
             </p>
           </div>
+
+          <ShowCoverField />
 
           <DetailLayoutField<MediaSectionKey>
             sectionLabels={{

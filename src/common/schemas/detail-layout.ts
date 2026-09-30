@@ -12,6 +12,9 @@
  * The HEADER (back link, title, blurb — and on media the eyebrow and the quote) is not a
  * section: it is not orderable and always comes first, so it has no key here.
  *
+ * Since prompt 31 a third column sits beside them, `show_cover` (migration 0012): whether the
+ * page shows the record's cover in its head plates and viewer. The card keeps it either way.
+ *
  * ─── THE STORED ORDER IS NORMALISED ON READ, NEVER TRUSTED ────────────────────────
  * `section_order` is a JSON array of keys, or NULL for "the default order". A row written
  * before a section existed lacks its key; a row written by a later version may name one this
@@ -116,6 +119,18 @@ export const sectionOrderColumn = <const K extends string>(keys: readonly K[]) =
       }
     });
 
+/**
+ * `show_cover` (prompt 31) — NOT NULL DEFAULT 1, so every row that predates migration 0012
+ * reads as shown. The read is tolerant all the same (AGENTS.md's Bans): only an explicit
+ * `false` (or the raw `0` SQLite stores for it) hides the cover; NULL, a missing key and
+ * anything else read as `true`, because a page that silently lost its photograph is the
+ * failure the ban exists for.
+ */
+export const showCoverColumn = z
+  .unknown()
+  .optional()
+  .transform((value): boolean => value !== false && value !== 0);
+
 /* ── WRITE ────────────────────────────────────────────────────────────────────── */
 
 /** Every key once, and nothing else — the check the write and the dashboard schemas share. */
@@ -134,3 +149,6 @@ export const sectionOrderWrite = <const K extends string>(keys: readonly [K, ...
     .nullable();
 
 export const layoutWrite = z.enum(DETAIL_LAYOUTS);
+
+/** `show_cover` (prompt 31): a required boolean — a submission without it is refused. */
+export const showCoverWrite = z.boolean();

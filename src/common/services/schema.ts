@@ -266,6 +266,13 @@ export const designWorks = sqliteTable(
       .notNull()
       .default('vertical'),
     /**
+     * WHETHER THE PAGE SHOWS THE COVER (prompt 31). `false` leaves the cover out of the head
+     * plates and the viewer, so a PDF can be the first thing a visitor sees; the card on
+     * `/design` keeps it either way. NOT NULL DEFAULT 1, so every row that predates migration
+     * 0012 reads as shown — and the read schema reads a missing or NULL value as `true` too.
+     */
+    showCover: integer('show_cover', { mode: 'boolean' }).notNull().default(true),
+    /**
      * A JSON array of section keys (`DESIGN_SECTION_KEYS`), or NULL for the default order.
      * NULLABLE with no default: NULL on every older row, which is exactly "the order the page
      * had". Normalised on read — a missing key is appended, an unknown one dropped.
@@ -378,6 +385,8 @@ export const media = sqliteTable(
     layout: text('layout', { enum: ['vertical', 'split'] })
       .notNull()
       .default('vertical'),
+    /** Whether the page shows the cover (prompt 31) — see `design_works.show_cover`. */
+    showCover: integer('show_cover', { mode: 'boolean' }).notNull().default(true),
     /**
      * A JSON array of section keys (`MEDIA_SECTION_KEYS`), or NULL for the default order —
      * see `design_works.section_order`.

@@ -67,6 +67,7 @@ async function main() {
     // The vertical page in the default order (prompt 28) — the state of every older row.
     layout: 'vertical',
     sectionOrder: null,
+    showCover: true,
   });
 
   await mediaRepo.create({
@@ -91,6 +92,7 @@ async function main() {
     videos: [],
     layout: 'vertical',
     sectionOrder: null,
+    showCover: true,
   });
 
   console.log('CI fixture rows written: 1 project, 1 design work, 1 media entry');

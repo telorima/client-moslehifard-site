@@ -38,6 +38,8 @@ import {
   layoutWrite,
   sectionOrderColumn,
   sectionOrderWrite,
+  showCoverColumn,
+  showCoverWrite,
   type DesignSectionKey,
   type DetailLayout,
 } from './detail-layout';
@@ -84,6 +86,11 @@ export const designWorkRowSchema = z.object({
    */
   layout: layoutColumn,
   sectionOrder: sectionOrderColumn(DESIGN_SECTION_KEYS),
+  /**
+   * Whether the page shows the cover (prompt 31) — see `./detail-layout`. NULL or absent reads
+   * as `true`: a row older than migration 0012 keeps its cover on the page.
+   */
+  showCover: showCoverColumn,
 
   createdAt: z.date(),
   updatedAt: z.date(),
@@ -112,16 +119,19 @@ export function toLocaleDesignWork(row: DesignWorkRow, locale: Locale) {
     /** How the detail page lays the work out (prompt 28). The same in both locales. */
     layout: row.layout,
     sectionOrder: row.sectionOrder,
+    /** Whether the detail page shows the cover (prompt 31). The card shows it either way. */
+    showCover: row.showCover,
   };
 }
 
 /**
- * What a list carries — no fact rows, no PDF (prompt 27) and no layout (prompt 28): a card is
- * a picture and a title, as `MediaSummary` leaves out its videos. See `ProjectSummary`.
+ * What a list carries — no fact rows, no PDF (prompt 27), no layout (prompt 28) and no cover
+ * switch (prompt 31: the card shows its cover either way): a card is a picture and a title, as
+ * `MediaSummary` leaves out its videos. See `ProjectSummary`.
  */
 export type DesignWorkSummary = Omit<
   ReturnType<typeof toLocaleDesignWork>,
-  'credits' | 'pdf' | 'layout' | 'sectionOrder'
+  'credits' | 'pdf' | 'layout' | 'sectionOrder' | 'showCover'
 >;
 
 /**
@@ -134,6 +144,7 @@ export type DesignWork = DesignWorkSummary & {
   pdf: LocalePdf | null;
   layout: DetailLayout;
   sectionOrder: DesignSectionKey[];
+  showCover: boolean;
 };
 
 /* ── WRITE ────────────────────────────────────────────────────────────────────── */
@@ -171,6 +182,8 @@ export const designWorkCreateSchema = z.strictObject({
   /** The page's layout (prompt 28), and its section order: a permutation, or `null` for the default. */
   layout: layoutWrite,
   sectionOrder: sectionOrderWrite(DESIGN_SECTION_KEYS),
+  /** Whether the page shows the cover (prompt 31). Required, like the layout keys. */
+  showCover: showCoverWrite,
 });
 
 export type DesignWorkCreate = z.infer<typeof designWorkCreateSchema>;

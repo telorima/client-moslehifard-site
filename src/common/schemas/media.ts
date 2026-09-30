@@ -46,6 +46,8 @@ import {
   layoutWrite,
   sectionOrderColumn,
   sectionOrderWrite,
+  showCoverColumn,
+  showCoverWrite,
   type DetailLayout,
   type MediaSectionKey,
 } from './detail-layout';
@@ -102,6 +104,11 @@ export const mediaRowSchema = z.object({
    */
   layout: layoutColumn,
   sectionOrder: sectionOrderColumn(MEDIA_SECTION_KEYS),
+  /**
+   * Whether the page shows the cover (prompt 31) — see `./detail-layout`. NULL or absent reads
+   * as `true`: a row older than migration 0012 keeps its cover on the page.
+   */
+  showCover: showCoverColumn,
 
   createdAt: z.date(),
   updatedAt: z.date(),
@@ -132,16 +139,19 @@ export function toLocaleMedia(row: MediaRow, locale: Locale) {
     /** How the detail page lays the entry out (prompt 28). The same in both locales. */
     layout: row.layout,
     sectionOrder: row.sectionOrder,
+    /** Whether the detail page shows the cover (prompt 31). The card shows it either way. */
+    showCover: row.showCover,
   };
 }
 
 /**
- * What a list carries — no fact rows, no videos (prompt 26) and no layout (prompt 28): a card
- * is a picture and a title, and nothing on a list plays anything. See `ProjectSummary`.
+ * What a list carries — no fact rows, no videos (prompt 26), no layout (prompt 28) and no cover
+ * switch (prompt 31: the card shows its cover either way): a card is a picture and a title, and
+ * nothing on a list plays anything. See `ProjectSummary`.
  */
 export type MediaSummary = Omit<
   ReturnType<typeof toLocaleMedia>,
-  'credits' | 'videos' | 'layout' | 'sectionOrder'
+  'credits' | 'videos' | 'layout' | 'sectionOrder' | 'showCover'
 >;
 
 /**
@@ -154,6 +164,7 @@ export type Media = MediaSummary & {
   videos: LocaleVideo[];
   layout: DetailLayout;
   sectionOrder: MediaSectionKey[];
+  showCover: boolean;
 };
 
 /* ── WRITE ────────────────────────────────────────────────────────────────────── */
@@ -198,6 +209,8 @@ export const mediaCreateSchema = z.strictObject({
   /** The page's layout (prompt 28), and its section order: a permutation, or `null` for the default. */
   layout: layoutWrite,
   sectionOrder: sectionOrderWrite(MEDIA_SECTION_KEYS),
+  /** Whether the page shows the cover (prompt 31). Required, like the layout keys. */
+  showCover: showCoverWrite,
 });
 
 export type MediaCreate = z.infer<typeof mediaCreateSchema>;

@@ -42,6 +42,7 @@ import { ImageUploadField } from './ImageUploadField';
 import { GalleryField } from './GalleryField';
 import { PdfUploadField } from './PdfUploadField';
 import { DetailLayoutField } from './DetailLayoutField';
+import { ShowCoverField } from './ShowCoverField';
 import { CreditRowsField } from './CreditRowsField';
 import { FilterAxisFields } from './FilterAxisFields';
 import { DeleteRecordDialog } from './DeleteRecordDialog';
@@ -283,6 +284,8 @@ export function DesignWorkForm({ designWork, terms, axes, factLabels }: DesignWo
               )}
             </p>
           </div>
+
+          <ShowCoverField />
 
           <DetailLayoutField<DesignSectionKey>
             sectionLabels={{

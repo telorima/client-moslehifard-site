@@ -24,6 +24,9 @@
  * ─── PROMPT 28: THE LAYOUT ────────────────────────────────────────────────────────
  * `layout` ('vertical' | 'split') and `sectionOrder` (every key of `DESIGN_SECTION_KEYS`,
  * once) — see `./detail-layout-form`. The order is written as NULL when it is the default.
+ *
+ * ─── PROMPT 31: THE COVER SWITCH ──────────────────────────────────────────────────
+ * `showCover`, a boolean, `true` by default: whether the public page shows the cover.
  */
 import { z } from 'zod';
 import type { DesignWorkCreate, DesignWorkRow } from '@/common/schemas/design-work';
@@ -47,7 +50,7 @@ import {
 import { filtersFormField, filtersSubmissionField, toFilterFormValues } from './filters-form';
 import { pdfPathField } from './pdf';
 import { DESIGN_SECTION_KEYS, toSectionOrderColumn } from '@/common/schemas/detail-layout';
-import { layoutField, sectionOrderField } from './detail-layout-form';
+import { layoutField, sectionOrderField, showCoverField } from './detail-layout-form';
 
 export const DESIGN_WORK_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -88,6 +91,8 @@ export const designWorkFormSchema = z
     /** THE PAGE'S LAYOUT (prompt 28) — see `./detail-layout-form`. */
     layout: layoutField,
     sectionOrder: sectionOrderField(DESIGN_SECTION_KEYS),
+    /** The cover switch (prompt 31) — see `./detail-layout-form`. */
+    showCover: showCoverField,
   })
   .superRefine(requireAltWithImage);
 
@@ -111,6 +116,7 @@ export const DESIGN_WORK_FORM_FIELDS = [
   'pdfFile',
   'layout',
   'sectionOrder',
+  'showCover',
 ] as const satisfies ReadonlyArray<keyof DesignWorkFormValues>;
 
 /** `filters` starts empty; `DesignWorkForm` fills it before it mounts (`newFilterFormValues`). */
@@ -131,6 +137,7 @@ export const EMPTY_DESIGN_WORK_FORM: DesignWorkFormValues = {
   pdfFile: '',
   layout: 'vertical',
   sectionOrder: [...DESIGN_SECTION_KEYS],
+  showCover: true,
 };
 
 /** A stored row -> the edit form's values. Filter values carried through — see `toProjectFormValues`. */
@@ -159,6 +166,7 @@ export function toDesignWorkFormValues(
     // Already a full order: the read schema normalised it (`sectionOrderColumn`).
     layout: row.layout,
     sectionOrder: row.sectionOrder,
+    showCover: row.showCover,
   };
 }
 
@@ -193,6 +201,8 @@ export const designWorkSubmissionSchema = z
     /** The layout (prompt 28): the enum, and a permutation of the section keys. */
     layout: layoutField,
     sectionOrder: sectionOrderField(DESIGN_SECTION_KEYS),
+    /** The cover switch (prompt 31) — see `./detail-layout-form`. */
+    showCover: showCoverField,
   })
   .superRefine(requireAltWithImage);
 
@@ -224,6 +234,7 @@ export function toDesignWorkColumns(
     layout: input.layout,
     /** The default order -> `null`, so an untouched record follows the default. */
     sectionOrder: toSectionOrderColumn(DESIGN_SECTION_KEYS, input.sectionOrder),
+    showCover: input.showCover,
   };
 }
 

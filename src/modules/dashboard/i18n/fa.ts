@@ -459,6 +459,11 @@ export const FA: Readonly<Record<string, string>> = {
   '{section}: position {position} of {total}': '«{section}»: جایگاه {position} از {total}',
   'Choose a layout.': 'یک چیدمان انتخاب کنید.',
   'Every section must appear exactly once.': 'هر بخش باید دقیقاً یک بار بیاید.',
+
+  /* ── The cover switch (prompt 31, `ShowCoverField`) ─────────────────────────────── */
+  'Show the cover image on this page': 'نمایش تصویر کاور در این صفحه',
+  'Turn this off when the PDF or the videos should be the first thing a visitor sees. The card on the list page keeps its cover either way.':
+    'وقتی می‌خواهید PDF یا ویدیوها نخستین چیزی باشند که بازدیدکننده می‌بیند، این گزینه را خاموش کنید. کارت در صفحهٔ فهرست در هر حال تصویر کاورش را نگه می‌دارد.',
   'PDF file': 'فایل PDF',
   'Optional. One PDF for the work — a presentation, a set of drawings — shown on its page after the description, the same file in both languages. It is stored on this server.':
     'اختیاری. یک PDF برای این اثر — یک ارائه، یک مجموعه نقشه — که در صفحهٔ اثر پس از توضیحات نمایش داده می‌شود و در هر دو زبان همان فایل است. فایل روی همین سرور نگه‌داری می‌شود.',

@@ -85,6 +85,13 @@
       "when": 1790610375550,
       "tag": "0011_detail_layouts",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1790784127535,
+      "tag": "0012_show_cover",
+      "breakpoints": true
     }
   ]
 }
