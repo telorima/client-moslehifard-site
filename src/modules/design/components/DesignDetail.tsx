@@ -14,7 +14,7 @@
  *  - THE HEADER — BackLink, title, blurb — is not a section and always comes first.
  *  - `'vertical'`: the five sections (`DESIGN_SECTION_KEYS`: description, pdf, photos,
  *    facts, gallery) in the work's `sectionOrder`, which defaults to the prompt-27 order.
- *  - `'split'`: under the header, `.detail__split` — two equal columns from 1024px. The
+ *  - `'split'`: under the header, `.detail__split` — two columns from 1024px. The
  *    inline-START column holds the head plates, the facts and the description; the inline-END
  *    column holds the PDF, sticky while the other scrolls. The PDF column comes FIRST in the
  *    source, so when the columns stack below 1024px a phone sees the PDF before the photographs
@@ -23,6 +23,19 @@
  *    The gallery band follows the split, full width.
  *  - A `'split'` work with NO PDF renders exactly like `'vertical'` in the default order —
  *    never a half-empty page.
+ *
+ * ─── ONE CONTENT COLUMN, AND THE COVER SWITCH (prompt 31) ─────────────────────────
+ *  - Everything after the header is in ONE `.detail__body` — the split or the vertical
+ *    sections, the gallery band — which is 10/12 of the article from 1024px, centred, and full
+ *    width below (`route.css`). Every section shares its two edges; the header stays flush with
+ *    the masthead. The split is ~~two equal columns~~ `5fr` body and `7fr` PDF since prompt 31,
+ *    and the PDF column's heading is visually hidden from 1024px so both columns start on one
+ *    line.
+ *  - `showCover` (migration 0012, on by default): off, the cover is not put in front of the
+ *    gallery, so the head plates, the band's split (`HEAD_PLATE_COUNT`) and the viewer all
+ *    follow from the gallery alone. With no gallery either there is NO photos section — not the
+ *    placeholder (`placeholder={false}`): the owner asked for the photograph to go away. The
+ *    card on `/design` keeps the cover either way.
  *
  * `LightboxAside` comes last and renders nothing here. The viewer's sidebar is a photograph
  * viewer and does not include the PDF.
@@ -46,9 +59,11 @@
 import { Fragment, type ReactNode } from 'react';
 import {
   BackLink,
+  DETAIL_BODY_FRACTION,
   DetailPlates,
   GalleryBand,
   HEAD_PLATE_COUNT,
+  SPLIT_BODY_SHARE,
 } from '@/common/components/collection';
 import { LightboxAside } from '@/common/components/lightbox';
 import type { Dictionary } from '@/common/i18n';
@@ -68,8 +83,10 @@ export function DesignDetail({ work, dictionary }: DesignDetailProps) {
   const { t, locale } = dictionary;
   const paragraphs = work.description.split(/\n+/).filter(Boolean);
   // Cover first, then the gallery — see `ProjectDetail` for why the split uses the shared
-  // constant rather than a literal.
-  const images = [...(work.cover ? [work.cover] : []), ...work.gallery];
+  // constant rather than a literal. Without the cover when the owner switched it off (prompt
+  // 31): the head, the band and the viewer all read this one list.
+  const cover = work.showCover && work.cover ? [work.cover] : [];
+  const images = [...cover, ...work.gallery];
   // Rendered twice: on the page, and in the viewer's sidebar (`LightboxAside`).
   const description = paragraphs.map(paragraph => <p key={paragraph.slice(0, 32)}>{paragraph}</p>);
   const facts = <DesignFacts work={work} dictionary={dictionary} />;
@@ -79,7 +96,13 @@ export function DesignDetail({ work, dictionary }: DesignDetailProps) {
   const order = work.layout === 'vertical' ? work.sectionOrder : DESIGN_SECTION_KEYS;
 
   const pdf = (
-    <DesignPdf pdf={work.pdf} title={work.title} slug={work.slug} dictionary={dictionary} />
+    <DesignPdf
+      pdf={work.pdf}
+      title={work.title}
+      slug={work.slug}
+      dictionary={dictionary}
+      inSplitColumn={split}
+    />
   );
   const band = (
     <GalleryBand
@@ -91,7 +114,14 @@ export function DesignDetail({ work, dictionary }: DesignDetailProps) {
   const sections: Record<DesignSectionKey, ReactNode> = {
     description: <div className="prose">{description}</div>,
     pdf,
-    photos: <DetailPlates images={images} inSplitColumn={split} />,
+    photos: (
+      <DetailPlates
+        images={images}
+        columnFraction={split ? DETAIL_BODY_FRACTION * SPLIT_BODY_SHARE : DETAIL_BODY_FRACTION}
+        // The cover switched off and no gallery: no photos section at all — see the header.
+        placeholder={work.showCover}
+      />
+    ),
     facts,
     gallery: band,
   };
@@ -105,22 +135,25 @@ export function DesignDetail({ work, dictionary }: DesignDetailProps) {
           <h1 className="detail__title">{work.title}</h1>
           <p className="detail__blurb">{work.blurb}</p>
 
-          {split ? (
-            <>
-              {/* The PDF column first in the source — see the header. */}
-              <div className="detail__split detail__split--sticky">
-                <div className="detail__col detail__col--media">{sections.pdf}</div>
-                <div className="detail__col detail__col--body">
-                  {sections.photos}
-                  {sections.facts}
-                  {sections.description}
+          {/* ONE content column under the header — see the header comment (prompt 31). */}
+          <div className="detail__body">
+            {split ? (
+              <>
+                {/* The PDF column first in the source — see the header. */}
+                <div className="detail__split detail__split--sticky">
+                  <div className="detail__col detail__col--media">{sections.pdf}</div>
+                  <div className="detail__col detail__col--body">
+                    {sections.photos}
+                    {sections.facts}
+                    {sections.description}
+                  </div>
                 </div>
-              </div>
-              {sections.gallery}
-            </>
-          ) : (
-            order.map(key => <Fragment key={key}>{sections[key]}</Fragment>)
-          )}
+                {sections.gallery}
+              </>
+            ) : (
+              order.map(key => <Fragment key={key}>{sections[key]}</Fragment>)
+            )}
+          </div>
 
           {/* Renders nothing here; see `ProjectDetail`. */}
           <LightboxAside

@@ -62,6 +62,11 @@
  *   rectangles' failure `CardPlate`'s header warns about, arriving through a different
  *   door: three empty boxes at the top of every one of 76 project pages."
  *
+ * SINCE PROMPT 31 A CALLER MAY ASK FOR NOTHING INSTEAD (`placeholder={false}`): a design work
+ * or media entry whose owner switched its cover off and that has no gallery renders no photos
+ * section at all. That is the owner's explicit request, not the no-photographs-yet case this
+ * header argues about, so the project page, which never passes it, keeps its placeholder.
+ *
  * The card's call and this one now AGREE where they used to differ, and for one reason:
  * both slots have a picture in every state. What is still different is the COUNT — a card
  * has one frame either way, and a head that would hold three holds one.
@@ -138,19 +143,30 @@ function soloSizes(ratio: number): string {
 }
 
 /**
- * THE SPLIT LAYOUT'S START COLUMN (prompt 28). From 1024px a design work or media entry laid
+ * ~~THE SPLIT LAYOUT'S START COLUMN (prompt 28). From 1024px a design work or media entry laid
  * out as `'split'` puts these plates in HALF the content column: `(81vw − gap) / 2`, rounded
- * up to 41vw. The same arithmetic as `rowSizes` and `soloSizes` on that width, as a prefix
- * those strings follow — below 1024px the columns stack and the plates are full width again.
- * `total` is `null` for one plate.
+ * up to 41vw.~~ SINCE PROMPT 31 THE HINT TAKES A FRACTION. On design and media everything under
+ * the header sits in `.detail__body`, 10/12 of the content width from 1024px
+ * (`DETAIL_BODY_FRACTION`, `--detail-body-w` in `globals.css`), and the split's body column is
+ * 5/12 of that (`SPLIT_BODY_SHARE`, the `7fr 5fr` grid in `route.css`). The caller passes the
+ * product as `columnFraction`; from 1024px the plates' column is `81 × fraction` vw — 68vw =
+ * ⌈81 × 10/12⌉ for the column, 29vw = ⌈81 × 10/12 × 5/12⌉ for the split's body column — and the
+ * same arithmetic as `rowSizes` and `soloSizes` runs on that width, as a prefix those strings
+ * follow. Below 1024px the column is the full content width again. The gaps are dropped, which
+ * rounds UP, the safe direction. `total` is `null` for one plate.
  */
-const SPLIT_FROM = '(min-width: 1024px)';
-const SPLIT_COLUMN_VW = 41;
+const COLUMN_FROM = '(min-width: 1024px)';
 
-function splitSizes(ratio: number, total: number | null): string {
-  if (total !== null) return `${SPLIT_FROM} ${Math.ceil((SPLIT_COLUMN_VW * ratio) / total)}vw`;
-  const past = `(min-aspect-ratio: ${Math.round(80 * ratio * 1000)}/${SPLIT_COLUMN_VW * 1000})`;
-  return `${SPLIT_FROM} and ${past} ${Math.ceil(80 * ratio)}vh, ${SPLIT_FROM} ${SPLIT_COLUMN_VW}vw`;
+/** `.detail__body`'s share of the content width from 1024px — `--detail-body-w`. */
+export const DETAIL_BODY_FRACTION = 10 / 12;
+/** The split's body column's share of `.detail__body` — the `5fr` of `7fr 5fr`. */
+export const SPLIT_BODY_SHARE = 5 / 12;
+
+function columnSizes(fraction: number, ratio: number, total: number | null): string {
+  const column = Math.ceil(81 * fraction);
+  if (total !== null) return `${COLUMN_FROM} ${Math.ceil((column * ratio) / total)}vw`;
+  const past = `(min-aspect-ratio: ${Math.round(80 * ratio * 1000)}/${column * 1000})`;
+  return `${COLUMN_FROM} and ${past} ${Math.ceil(80 * ratio)}vh, ${COLUMN_FROM} ${column}vw`;
 }
 
 /** `w / h` for `aspect-ratio` and `flex-grow`, or `undefined` when the size is unknown. */
@@ -167,19 +183,32 @@ export interface DetailPlatesProps {
    */
   images?: readonly LocaleImage[];
   /**
-   * `true` when the plates sit in the split layout's half-width column (prompt 28) — only
-   * the `sizes` hint changes, so the browser does not fetch a full-width photograph for a
-   * half-width plate. The geometry is the stylesheet's.
+   * The plates' column as a fraction of the content width from 1024px (prompt 31; it replaced
+   * prompt 28's `inSplitColumn`). `1`, the default, is the full content width — the project
+   * page. Only the `sizes` hint changes, so the browser does not fetch a full-width photograph
+   * for a narrower plate; the geometry is the stylesheet's. See `columnSizes`.
    */
-  inSplitColumn?: boolean;
+  columnFraction?: number;
+  /**
+   * `false` renders NOTHING when there are no images, instead of the placeholder plate
+   * (prompt 31): a design work or media entry whose owner switched its cover off and that has
+   * no gallery asked for the photograph to go away, not for a grey stand-in. Default `true` —
+   * the project page keeps its placeholder.
+   */
+  placeholder?: boolean;
 }
 
-export function DetailPlates({ images = [], inSplitColumn = false }: DetailPlatesProps) {
+export function DetailPlates({
+  images = [],
+  columnFraction = 1,
+  placeholder = true,
+}: DetailPlatesProps) {
   const plates = images.slice(0, HEAD_PLATE_COUNT);
-  const withSplit = (sizes: string, ratio: number, total: number | null) =>
-    inSplitColumn ? `${splitSizes(ratio, total)}, ${sizes}` : sizes;
+  const withColumn = (sizes: string, ratio: number, total: number | null) =>
+    columnFraction < 1 ? `${columnSizes(columnFraction, ratio, total)}, ${sizes}` : sizes;
 
   if (plates.length === 0) {
+    if (!placeholder) return null;
     const { width, height } = PLACEHOLDER_IMAGE_SIZE;
     return (
       // ONE plate, not three — see the header. `data-count="1"` is the same attribute the
@@ -193,7 +222,7 @@ export function DetailPlates({ images = [], inSplitColumn = false }: DetailPlate
             alt=""
             width={width}
             height={height}
-            sizes={withSplit(soloSizes(width / height), width / height, null)}
+            sizes={withColumn(soloSizes(width / height), width / height, null)}
             className="detail__photo"
           />
         </figure>
@@ -217,8 +246,8 @@ export function DetailPlates({ images = [], inSplitColumn = false }: DetailPlate
       {plates.map((image, i) => {
         const sizes =
           plates.length === 1
-            ? withSplit(soloSizes(ratios[i]!), ratios[i]!, null)
-            : withSplit(rowSizes(ratios[i]!, total), ratios[i]!, total);
+            ? withColumn(soloSizes(ratios[i]!), ratios[i]!, null)
+            : withColumn(rowSizes(ratios[i]!, total), ratios[i]!, total);
         const src = mediaUrl(image.path);
         return (
           /*

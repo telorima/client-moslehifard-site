@@ -15,15 +15,27 @@
  */
 import { VideoPlayer } from '@/common/components/video';
 import type { Dictionary } from '@/common/i18n';
+import { cn } from '@/common/lib/utils';
 import type { LocaleVideo } from '@/common/schemas/video';
 
 export interface MediaVideosProps {
   videos: readonly LocaleVideo[];
   title: string;
   dictionary: Dictionary;
+  /**
+   * `true` in the split layout's media column (prompt 31): from 1024px the heading is visually
+   * hidden — still in the accessibility tree — so the player's top lines up with the first
+   * plate beside it. See `DesignPdf`.
+   */
+  inSplitColumn?: boolean;
 }
 
-export function MediaVideos({ videos, title, dictionary }: MediaVideosProps) {
+export function MediaVideos({
+  videos,
+  title,
+  dictionary,
+  inSplitColumn = false,
+}: MediaVideosProps) {
   const { t, num } = dictionary;
   if (videos.length === 0) return null;
   // A client leaf takes no catalog (prompt 8): the player's own words, resolved here.
@@ -31,7 +43,7 @@ export function MediaVideos({ videos, title, dictionary }: MediaVideosProps) {
 
   return (
     <section className="detail__videos" aria-labelledby="media-videos">
-      <h2 id="media-videos" className="sheet__h">
+      <h2 id="media-videos" className={cn('sheet__h', inSplitColumn && 'lg:sr-only')}>
         {t('media.videos')}
       </h2>
       <ol className="vlist">

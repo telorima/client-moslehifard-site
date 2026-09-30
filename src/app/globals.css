@@ -329,6 +329,15 @@
   --pdfv-max-h: var(--detail-pdf-h);
   --vplayer-max-h: var(--detail-video-h);
 
+  /* THE DETAIL CONTENT COLUMN (prompt 31). Under the header, a design work's or a media
+     entry's page is one column, `.detail__body`: from 1024px 10 of the content width's 12
+     columns — one column's margin a side, centred — and the full width below. A percentage,
+     so it resolves against the article that holds it. `DetailPlates` spells the same 10/12
+     (`DETAIL_BODY_FRACTION`) for its `sizes` hint; change both together. */
+  --detail-body-w: calc(100% * 10 / 12);
+  /* The split's gap, stepped per the responsive contract's gap ladder for a two-column split:
+     32px (`--sp-6`) from 1024px, 40px from 1280px (below). Stacked, it is the same 32px. */
+  --detail-split-gap: var(--sp-6);
   /* The PDF arrows at rest (prompt 31): visible, since touch has no hover, but quieter than
      the paper under them; full opacity on hover and focus. */
   --opacity-rest: 0.72;
@@ -381,6 +390,13 @@
 @media (min-width: 992px) and (max-width: 1199.98px) {
   :root {
     --card-title-gap: 0.9vw;
+  }
+}
+
+/* The split's gap from 1280px (prompt 31) — the contract's `xl:gap-10`, 40px. */
+@media (min-width: 1280px) {
+  :root {
+    --detail-split-gap: 2.5rem;
   }
 }
 

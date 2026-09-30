@@ -59,6 +59,13 @@ function precedes(a: Element, b: Element): boolean {
   return Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 }
 
+/** The one content column under the header (prompt 31): every section is its child. */
+function body(article: Element): Element {
+  const column = article.querySelector(':scope > .detail__body');
+  if (!column) throw new Error('no .detail__body');
+  return column;
+}
+
 describe('MediaFacts', () => {
   it('prints the FILTER rows in axis order, then the FACT rows, and nothing else', () => {
     const withCredits: Media = {
@@ -86,9 +93,9 @@ describe('MediaDetail', () => {
     const eyebrow = article.querySelector('.detail__eyebrow')!;
     const title = within(article).getByRole('heading', { level: 1 });
     const quote = article.querySelector('blockquote.quote')!;
-    const note = article.querySelector(':scope > .detail__note')!;
+    const note = body(article).querySelector(':scope > .detail__note')!;
     const plates = [...article.querySelectorAll('.detail__plate')];
-    const spec = article.querySelector(':scope > .spec')!;
+    const spec = body(article).querySelector(':scope > .spec')!;
     const band = article.querySelector('.gband__wrap')!;
 
     expect(plates).toHaveLength(3);
@@ -148,8 +155,8 @@ describe('MediaDetail — videos (prompt 26)', () => {
       <MediaDetail entry={{ ...entry, videos }} project={null} dictionary={getIntl('en')} />,
     );
     const article = container.querySelector('article.detail') as HTMLElement;
-    const note = article.querySelector(':scope > .detail__note')!;
-    const section = article.querySelector(':scope > .detail__videos')!;
+    const note = body(article).querySelector(':scope > .detail__note')!;
+    const section = body(article).querySelector(':scope > .detail__videos')!;
     const firstPlate = article.querySelector('.detail__plate')!;
 
     expect(precedes(note, section)).toBe(true);
@@ -205,11 +212,11 @@ describe('MediaDetail — layouts', () => {
     const article = container.querySelector('article.detail')!;
     expect(article).toHaveClass('detail--media');
     const quote = article.querySelector(':scope > blockquote.quote')!;
-    const videos = article.querySelector(':scope > .detail__videos')!;
-    const spec = article.querySelector(':scope > .spec')!;
-    const note = article.querySelector(':scope > .detail__note')!;
-    const plates = article.querySelector(':scope > .detail__plates')!;
-    const related = article.querySelector(':scope > .detail__related')!;
+    const videos = body(article).querySelector(':scope > .detail__videos')!;
+    const spec = body(article).querySelector(':scope > .spec')!;
+    const note = body(article).querySelector(':scope > .detail__note')!;
+    const plates = body(article).querySelector(':scope > .detail__plates')!;
+    const related = body(article).querySelector(':scope > .detail__related')!;
     expect(precedes(quote, videos)).toBe(true);
     expect(precedes(videos, spec)).toBe(true);
     expect(precedes(spec, note)).toBe(true);
@@ -227,20 +234,20 @@ describe('MediaDetail — layouts', () => {
     );
     const article = container.querySelector('article.detail')!;
     expect(article).toHaveClass('detail--media', 'detail--split');
-    const split = article.querySelector(':scope > .detail__split')!;
+    const split = body(article).querySelector(':scope > .detail__split')!;
     expect(split).toHaveClass('detail__split--sticky');
-    const [media, body] = [...split.children];
+    const [media, bodyColumn] = [...split.children];
     expect(media).toHaveClass('detail__col--media');
     expect(media!.querySelector(':scope > .detail__videos')).not.toBeNull();
-    expect(body).toHaveClass('detail__col--body');
-    expect([...body!.children].map(child => child.className)).toEqual([
+    expect(bodyColumn).toHaveClass('detail__col--body');
+    expect([...bodyColumn!.children].map(child => child.className)).toEqual([
       'detail__plates',
       'spec',
       'detail__note',
     ]);
     // The quote is the header's, above the split; related, then the band, after it.
     expect(precedes(article.querySelector(':scope > blockquote.quote')!, split)).toBe(true);
-    const related = article.querySelector(':scope > .detail__related')!;
+    const related = body(article).querySelector(':scope > .detail__related')!;
     expect(precedes(split, related)).toBe(true);
     expect(precedes(related, article.querySelector('.gband__wrap')!)).toBe(true);
   });
@@ -271,10 +278,119 @@ describe('MediaDetail — layouts', () => {
     );
     const article = container.querySelector('article.detail')!;
     expect(article.querySelector('.detail__split')).toBeNull();
-    const note = article.querySelector(':scope > .detail__note')!;
-    const plates = article.querySelector(':scope > .detail__plates')!;
-    const spec = article.querySelector(':scope > .spec')!;
+    const note = body(article).querySelector(':scope > .detail__note')!;
+    const plates = body(article).querySelector(':scope > .detail__plates')!;
+    const spec = body(article).querySelector(':scope > .spec')!;
     expect(precedes(note, plates)).toBe(true);
     expect(precedes(plates, spec)).toBe(true);
+  });
+});
+
+/**
+ * THE CONTENT COLUMN AND THE COVER SWITCH (prompt 31): everything under the header is in one
+ * `.detail__body`; `showCover` off leaves the cover out of the plates, and with no gallery
+ * either there is no photos section at all — not the placeholder.
+ */
+describe('MediaDetail — the content column and the cover switch', () => {
+  const video = { src: '/api/media/2026/09/a.mp4', poster: null, caption: '' };
+  // Only what the related-project link reads — see 'MediaDetail — layouts'.
+  const project = {
+    slug: 'qeytarieh-08',
+    title: 'Qeytarieh 08',
+    cover: null,
+    filters: { type: ['Residential'], year: ['2020'] },
+  } as unknown as Project;
+  const header = ['detail__back', 'detail__eyebrow', 'detail__title', 'quote', 'detail__body'];
+
+  it.each([
+    ['vertical', entry],
+    ['split', { ...entry, videos: [video], layout: 'split' as const }],
+  ])('puts every section inside .detail__body (%s)', (_label, record) => {
+    const { container } = render(
+      <MediaDetail entry={record} project={project} dictionary={getIntl('en')} />,
+    );
+    const article = container.querySelector('article.detail')!;
+    // The article holds the header and the column, nothing else.
+    expect([...article.children].map(child => child.classList[0])).toEqual(header);
+    const column = body(article);
+    for (const selector of [
+      '.detail__plates',
+      '.spec',
+      '.detail__note',
+      '.detail__related',
+      '.gband__wrap',
+    ]) {
+      expect(column.querySelector(selector)).not.toBeNull();
+    }
+  });
+
+  it('leaves the cover out of the plates when showCover is off', () => {
+    const { container } = render(
+      <MediaDetail
+        entry={{ ...entry, showCover: false }}
+        project={null}
+        dictionary={getIntl('en')}
+      />,
+    );
+    const plates = [...container.querySelectorAll('.detail__plate img')];
+    expect(plates).toHaveLength(3);
+    expect(plates.map(img => img.getAttribute('alt'))).toEqual([
+      'Photograph 1',
+      'Photograph 2',
+      'Photograph 3',
+    ]);
+    expect(container.innerHTML).not.toContain('m0.webp');
+  });
+
+  it('renders NO photos section and no placeholder with the cover off and no gallery', () => {
+    const { container } = render(
+      <MediaDetail
+        entry={{ ...entry, showCover: false, gallery: [] }}
+        project={null}
+        dictionary={getIntl('en')}
+      />,
+    );
+    expect(container.querySelector('.detail__plates')).toBeNull();
+    expect(container.querySelector('.detail__plate')).toBeNull();
+  });
+
+  it('keeps the placeholder for an entry with no photographs whose cover switch is on', () => {
+    const { container } = render(
+      <MediaDetail
+        entry={{ ...entry, cover: null, gallery: [] }}
+        project={null}
+        dictionary={getIntl('en')}
+      />,
+    );
+    expect(container.querySelectorAll('.detail__plate')).toHaveLength(1);
+  });
+
+  it('keeps the videos heading in the accessibility tree in the split, visually hidden from lg', () => {
+    const { container } = render(
+      <MediaDetail
+        entry={{ ...entry, videos: [video], layout: 'split' }}
+        project={null}
+        dictionary={getIntl('en')}
+      />,
+    );
+    const heading = within(container).getByRole('heading', { name: 'Videos' });
+    expect(heading).toHaveClass('sheet__h', 'lg:sr-only');
+    expect(container.querySelector('.detail__videos')).toHaveAttribute(
+      'aria-labelledby',
+      heading.id,
+    );
+  });
+
+  it('shows the videos heading in the vertical layout', () => {
+    const { container } = render(
+      <MediaDetail
+        entry={{ ...entry, videos: [video] }}
+        project={null}
+        dictionary={getIntl('en')}
+      />,
+    );
+    expect(within(container).getByRole('heading', { name: 'Videos' })).not.toHaveClass(
+      'lg:sr-only',
+    );
   });
 });

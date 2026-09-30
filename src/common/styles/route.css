@@ -1285,8 +1285,14 @@ html[data-theme='light'] .theme-switch__icon--to-dark { display: block; }
    `68ch` mean what it means on `.prose` (`--fs-md`). It sizes no text. The same goes for
    the note and related blocks, whose heading sets its own size too.
 
-   `.detail > .prose` also takes a gap above it: it follows the blurb now, not a plate. */
+   `.detail > .prose` also takes a gap above it: it follows the blurb now, not a plate.
+
+   Since prompt 31 design and media put everything under the header in `.detail__body`, so
+   their prose is `.detail__body > .prose` — the same measure, and the same start edge: a
+   block with a `max-inline-size` and no auto margin starts at its column's inline start,
+   never centred. `ProjectDetail` has no body column and keeps `.detail > .prose`. */
 .detail > .prose,
+.detail__body > .prose,
 .detail > .spec,
 .detail__note,
 .detail__related {
@@ -1294,7 +1300,8 @@ html[data-theme='light'] .theme-switch__icon--to-dark { display: block; }
   font-size: var(--fs-md);
 }
 
-.detail > .prose { margin-block-start: var(--sp-5); }
+.detail > .prose,
+.detail__body > .prose { margin-block-start: var(--sp-5); }
 
 /* --------------------------------------------------------------------------
    THE FACTS TABLE'S KEYS ARE BOLD (prompt 20)
@@ -1875,12 +1882,14 @@ html.has-cursor .vplayer { --media-cursor: none; }
       the page to, at the page's own aspect. The placeholder frame is the A4 page at the same
       budget, so nothing jumps when the first page draws.
 
-   3. VERTICAL, FROM 1024px: the PDF and the videos are 9/12 of the content width, centred.
+   3. ~~VERTICAL, FROM 1024px: the PDF and the videos are 9/12 of the content width, centred.
       Below 1024px they are full width. Only as direct children of the article, which is
-      where the vertical layout puts them.
+      where the vertical layout puts them.~~ REMOVED IN PROMPT 31: it gave one page three
+      different edges. The PDF and the videos are the full width of `.detail__body` (below).
 
-   4. SPLIT: the header full width, then `.detail__split`. From 1024px, two `minmax(0, 1fr)`
-      columns — equal, whatever a canvas's intrinsic width — by NAMED AREAS: `body` (plates,
+   4. SPLIT: the header full width, then `.detail__split`. From 1024px, two ~~`minmax(0, 1fr)`
+      columns — equal,~~ columns, `5fr` body and `7fr` media since prompt 31 (below), whatever
+      a canvas's intrinsic width — by NAMED AREAS: `body` (plates,
       facts, text) then `media` (the PDF or the videos). Grid columns follow the writing
       direction, so `body` is the right-hand column on /fa and the left on /en with no RTL
       rule. The media column comes first in the SOURCE, so below 1024px, where the areas are
@@ -1891,15 +1900,47 @@ html.has-cursor .vplayer { --media-cursor: none; }
       stage is a fixed grid of head, route and foot — so the offset is the route's own top
       padding (`--sp-5`), not the head's height: `--head-h` here would leave a 15vh gap. In
       that column the budgets are lowered to what fits the scroller, `--detail-view-h`, less
-      the offset, the section heading and (for the PDF) the bar under the page — 10rem, which
-      holds an English bar wrapped onto two lines in a narrow column; 6rem for a video.
-      Measured at 1280 × 800 (/en, the bar on two lines): 24px + a 583px section inside the
-      624px scroller.
+      the offset, the section heading and (for the PDF) the bar under the page — ~~10rem, which
+      holds an English bar wrapped onto two lines in a narrow column~~ (prompt 31, see 6); 6rem
+      for a video.
+      ~~Measured at 1280 × 800 (/en, the bar on two lines): 24px + a 583px section inside the
+      624px scroller.~~
       Stacked, nothing is sticky.
 
+   5. THE CONTENT COLUMN (prompt 31). Everything under the header — the split, the vertical
+      sections, the related project, the gallery band — is in ONE `.detail__body`: the full
+      content width below 1024px, and `--detail-body-w` (10/12 of the article, the site's
+      12-column content width less one column a side) from 1024px, centred. Every section in
+      it is 100% of it, so the plates, the facts, the PDF and videos sections' rules, the
+      related project and the band share both edges; the prose and the note keep their 68ch
+      measure from the SAME start edge. The header stays flush with the masthead and overhangs
+      the column by 1/12 at the inline start — the owner's choice.
+
+   6. THE SPLIT, REBUILT (prompt 31): `minmax(0, 5fr)` body and `minmax(0, 7fr)` media — the
+      PDF or the video is the page's focus, so it gets the wider column (equal halves left a
+      portrait page with bars on both sides). The gap is the responsive contract's step for a
+      two-column split: 32px from 1024px, 40px from 1280px (`--detail-split-gap`). Both
+      columns start on one line: the media column's heading is visually hidden from 1024px
+      (`lg:sr-only`, still in the accessibility tree), so the page's first pixel and the first
+      plate share a top edge. The PDF budget is recomputed for a heading-less column and a
+      ONE-line bar: the scroller less the route's top padding, the sticky offset above and the
+      same `--sp-5` below, the viewer's `--sp-3` gap and the bar's `--height-control`.
+
    Logical properties throughout; every value is a token. */
-.detail--design > .spec,
-.detail--media > .spec {
+.detail__body { inline-size: 100%; }
+
+@media (min-width: 1024px) {
+  .detail__body {
+    inline-size: var(--detail-body-w);
+    margin-inline: auto;
+  }
+}
+
+/* The related project's link row takes the whole column; its heading's rule does too. */
+.detail__body > .detail__related { max-inline-size: none; }
+
+/* ~~`.detail--design > .spec, .detail--media > .spec`~~ — the table's parent since prompt 31. */
+.detail__body > .spec {
   max-inline-size: none;
   /* The owner may put the facts straight under the blurb now; after the plates this
      collapses into their own bottom margin, so the old spacing is unchanged. */
@@ -1922,17 +1963,12 @@ html.has-cursor .vplayer { --media-cursor: none; }
   margin-inline: auto;
 }
 
-@media (min-width: 1024px) {
-  .detail > .detail__pdf,
-  .detail > .detail__videos {
-    inline-size: 75%;
-    margin-inline: auto;
-  }
-}
+/* ~~`.detail > .detail__pdf, .detail > .detail__videos { inline-size: 75% }` from 1024px~~ —
+   removed in prompt 31; the sections are the full width of `.detail__body`. */
 
 .detail__split {
   display: grid;
-  gap: var(--sp-6);
+  gap: var(--detail-split-gap);
   margin-block-start: var(--sp-6);
 }
 .detail__col { min-inline-size: 0; }
@@ -1942,13 +1978,21 @@ html.has-cursor .vplayer { --media-cursor: none; }
 
 @media (min-width: 1024px) {
   .detail__split {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    /* body 5 : media 7 — see 6 above. The areas keep the body at the inline start. */
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
     grid-template-areas: "body media";
     align-items: start;
 
+    /* ~~`- var(--sp-10) - var(--sp-6)`~~ (10rem): the heading is hidden and the bar is one
+       line now. Three `--sp-5`: `.route`'s top padding, which sits OUTSIDE the scroller and
+       which `--detail-view-h` does not subtract (measured: 624 vs a 600px scroller at
+       1280 × 800), the sticky offset, and as much air below; then the viewer's gap and the
+       bar. Measured at 1280 × 800: the stuck column is 551px, 168–719 in a 144–744 scroller. */
     --pdfv-max-h: min(
       var(--detail-pdf-h),
-      calc(var(--detail-view-h) - var(--sp-10) - var(--sp-6))
+      calc(
+        var(--detail-view-h) - 3 * var(--sp-5) - var(--sp-3) - var(--height-control)
+      )
     );
     --vplayer-max-h: min(var(--detail-video-h), calc(var(--detail-view-h) - var(--sp-9)));
   }

@@ -16,13 +16,21 @@
  *    first. The quote belongs to it: it plays the role the blurb plays on a design work.
  *  - `'vertical'`: the six sections (`MEDIA_SECTION_KEYS`: note, videos, photos, facts,
  *    related, gallery) in the entry's `sectionOrder`, which defaults to the order above.
- *  - `'split'`: under the header, `.detail__split` — two equal columns from 1024px: the head
+ *  - `'split'`: under the header, `.detail__split` — two columns from 1024px: the head
  *    plates, the facts and the note at the inline START; the videos at the inline END, FIRST
  *    in the source so a phone sees them before the photographs when the columns stack. The
  *    related project and the gallery band follow the split, full width, in that order. The
  *    videos column is sticky only when it holds ONE video: a stack of several would be taller
  *    than the screen, and a sticky box taller than its scroller hides its own lower half.
  *  - A `'split'` entry with NO videos renders exactly like `'vertical'` in the default order.
+ *
+ * ─── ONE CONTENT COLUMN, AND THE COVER SWITCH (prompt 31) ─────────────────────────
+ *  - Everything after the header (the quote included in the header) is in ONE `.detail__body`,
+ *    10/12 of the article from 1024px, centred — the split or the vertical sections, the
+ *    related project and the band all share its edges. The split is `5fr` body and `7fr`
+ *    videos, and the videos' heading is visually hidden from 1024px in it. See `DesignDetail`.
+ *  - `showCover` off leaves the cover out of `images` (head, band, viewer); with no gallery
+ *    either there is no photos section and no placeholder. The card keeps the cover.
  *
  * THE RELATED PROJECT IS A REAL LINK, and it is resolved before it is rendered. The route
  * looks the slug up and hands in the project or `null`; a record pointing at a project
@@ -55,9 +63,11 @@ import { Fragment, type ReactNode } from 'react';
 import Link from 'next/link';
 import {
   BackLink,
+  DETAIL_BODY_FRACTION,
   DetailPlates,
   GalleryBand,
   HEAD_PLATE_COUNT,
+  SPLIT_BODY_SHARE,
 } from '@/common/components/collection';
 import Image from 'next/image';
 import { PLACEHOLDER_IMAGE_PATH, mediaUrl } from '@/common/constants/uploads';
@@ -93,8 +103,10 @@ export function MediaDetail({ entry, project, dictionary }: MediaDetailProps) {
   const { t, num, term, locale } = dictionary;
 
   // Cover first, then the gallery this table gained in prompt 14 — one list, split by the
-  // head's own capacity so nothing is shown twice. See `ProjectDetail`.
-  const images = [...(entry.cover ? [entry.cover] : []), ...entry.gallery];
+  // head's own capacity so nothing is shown twice. See `ProjectDetail`. Without the cover when
+  // the owner switched it off (prompt 31) — see the header.
+  const cover = entry.showCover && entry.cover ? [entry.cover] : [];
+  const images = [...cover, ...entry.gallery];
   // Rendered twice: on the page, and in the viewer's sidebar (`LightboxAside`). The note
   // is this entry's description.
   const note = <p>{entry.context}</p>;
@@ -162,8 +174,22 @@ export function MediaDetail({ entry, project, dictionary }: MediaDetailProps) {
       </div>
     ),
     /* The videos (prompt 26) — nothing at all when there are none. */
-    videos: <MediaVideos videos={entry.videos} title={entry.title} dictionary={dictionary} />,
-    photos: <DetailPlates images={images} inSplitColumn={split} />,
+    videos: (
+      <MediaVideos
+        videos={entry.videos}
+        title={entry.title}
+        dictionary={dictionary}
+        inSplitColumn={split}
+      />
+    ),
+    photos: (
+      <DetailPlates
+        images={images}
+        columnFraction={split ? DETAIL_BODY_FRACTION * SPLIT_BODY_SHARE : DETAIL_BODY_FRACTION}
+        // The cover switched off and no gallery: no photos section at all — see the header.
+        placeholder={entry.showCover}
+      />
+    ),
     facts,
     related,
     gallery: (
@@ -192,28 +218,31 @@ export function MediaDetail({ entry, project, dictionary }: MediaDetailProps) {
             <p className="quote__t">{entry.excerpt}</p>
           </blockquote>
 
-          {split ? (
-            <>
-              {/* The videos column first in the source — see the header. */}
-              <div
-                className={cn(
-                  'detail__split',
-                  entry.videos.length === 1 && 'detail__split--sticky',
-                )}
-              >
-                <div className="detail__col detail__col--media">{sections.videos}</div>
-                <div className="detail__col detail__col--body">
-                  {sections.photos}
-                  {sections.facts}
-                  {sections.note}
+          {/* ONE content column under the header — see the header comment (prompt 31). */}
+          <div className="detail__body">
+            {split ? (
+              <>
+                {/* The videos column first in the source — see the header. */}
+                <div
+                  className={cn(
+                    'detail__split',
+                    entry.videos.length === 1 && 'detail__split--sticky',
+                  )}
+                >
+                  <div className="detail__col detail__col--media">{sections.videos}</div>
+                  <div className="detail__col detail__col--body">
+                    {sections.photos}
+                    {sections.facts}
+                    {sections.note}
+                  </div>
                 </div>
-              </div>
-              {sections.related}
-              {sections.gallery}
-            </>
-          ) : (
-            order.map(key => <Fragment key={key}>{sections[key]}</Fragment>)
-          )}
+                {sections.related}
+                {sections.gallery}
+              </>
+            ) : (
+              order.map(key => <Fragment key={key}>{sections[key]}</Fragment>)
+            )}
+          </div>
 
           {/* Renders nothing here; see `ProjectDetail`. */}
           <LightboxAside

@@ -14,7 +14,13 @@ export { BackLink, type BackLinkProps } from './BackLink';
 export { CardFacts, type CardFactsProps } from './CardFacts';
 export { CardPlate, type CardPlateProps } from './CardPlate';
 export { CardReveal } from './CardReveal';
-export { DetailPlates, HEAD_PLATE_COUNT, type DetailPlatesProps } from './DetailPlates';
+export {
+  DETAIL_BODY_FRACTION,
+  DetailPlates,
+  HEAD_PLATE_COUNT,
+  SPLIT_BODY_SHARE,
+  type DetailPlatesProps,
+} from './DetailPlates';
 export { GalleryBand, type GalleryBandProps } from './GalleryBand';
 export { FilterFactRows, type FilterFactRowsProps } from './FilterFactRows';
 export { FilterRail, type FilterRailProps } from './FilterRail';

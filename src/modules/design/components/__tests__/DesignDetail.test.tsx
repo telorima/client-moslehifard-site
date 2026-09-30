@@ -64,6 +64,13 @@ function precedes(a: Element, b: Element): boolean {
   return Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 }
 
+/** The one content column under the header (prompt 31): every section is its child. */
+function body(article: Element): Element {
+  const column = article.querySelector(':scope > .detail__body');
+  if (!column) throw new Error('no .detail__body');
+  return column;
+}
+
 describe('DesignFacts', () => {
   it('prints the FILTER rows in axis order, then the FACT rows, and nothing else', () => {
     const { container } = render(<DesignFacts work={work} dictionary={getIntl('en')} />);
@@ -92,9 +99,9 @@ describe('DesignDetail', () => {
     const article = container.querySelector('article.detail') as HTMLElement;
     const title = within(article).getByRole('heading', { level: 1 });
     const blurb = article.querySelector(':scope > .detail__blurb')!;
-    const prose = article.querySelector(':scope > .prose')!;
+    const prose = body(article).querySelector(':scope > .prose')!;
     const plates = [...article.querySelectorAll('.detail__plate')];
-    const spec = article.querySelector(':scope > .spec')!;
+    const spec = body(article).querySelector(':scope > .spec')!;
     const band = article.querySelector('.gband__wrap')!;
 
     expect(plates).toHaveLength(3);
@@ -134,8 +141,8 @@ describe('DesignDetail — the PDF', () => {
     expect(viewers[0]).toHaveAttribute('data-title', 'Brass Handle');
 
     const article = container.querySelector('article.detail')!;
-    const section = article.querySelector(':scope > .detail__pdf')!;
-    const prose = article.querySelector(':scope > .prose')!;
+    const section = body(article).querySelector(':scope > .detail__pdf')!;
+    const prose = body(article).querySelector(':scope > .prose')!;
     const firstPlate = article.querySelector('.detail__plate')!;
     expect(within(section as HTMLElement).getByRole('heading', { level: 2 })).toHaveTextContent(
       'PDF',
@@ -184,10 +191,10 @@ describe('DesignDetail — layouts', () => {
     );
     const article = container.querySelector('article.detail')!;
     const blurb = article.querySelector(':scope > .detail__blurb')!;
-    const pdf = article.querySelector(':scope > .detail__pdf')!;
-    const spec = article.querySelector(':scope > .spec')!;
-    const prose = article.querySelector(':scope > .prose')!;
-    const plates = article.querySelector(':scope > .detail__plates')!;
+    const pdf = body(article).querySelector(':scope > .detail__pdf')!;
+    const spec = body(article).querySelector(':scope > .spec')!;
+    const prose = body(article).querySelector(':scope > .prose')!;
+    const plates = body(article).querySelector(':scope > .detail__plates')!;
     const band = article.querySelector('.gband__wrap')!;
 
     // The header is not a section: the blurb still comes first.
@@ -206,7 +213,7 @@ describe('DesignDetail — layouts', () => {
     const article = container.querySelector('article.detail')!;
     expect(article).toHaveClass('detail--design', 'detail--split');
 
-    const split = article.querySelector(':scope > .detail__split')!;
+    const split = body(article).querySelector(':scope > .detail__split')!;
     expect(split).toHaveClass('detail__split--sticky');
     const columns = [...split.children];
     expect(columns.map(column => column.className)).toEqual([
@@ -239,10 +246,82 @@ describe('DesignDetail — layouts', () => {
     const article = container.querySelector('article.detail')!;
     expect(article.querySelector('.detail__split')).toBeNull();
     expect(article).not.toHaveClass('detail--split');
-    const prose = article.querySelector(':scope > .prose')!;
-    const plates = article.querySelector(':scope > .detail__plates')!;
-    const spec = article.querySelector(':scope > .spec')!;
+    const prose = body(article).querySelector(':scope > .prose')!;
+    const plates = body(article).querySelector(':scope > .detail__plates')!;
+    const spec = body(article).querySelector(':scope > .spec')!;
     expect(precedes(prose, plates)).toBe(true);
     expect(precedes(plates, spec)).toBe(true);
+  });
+});
+
+/**
+ * THE CONTENT COLUMN AND THE COVER SWITCH (prompt 31): everything under the header is in one
+ * `.detail__body`; `showCover` off leaves the cover out of the plates, and with no gallery
+ * either there is no photos section at all — not the placeholder.
+ */
+describe('DesignDetail — the content column and the cover switch', () => {
+  const PDF = '/api/media/2026/09/0123456789abcdef0123456789abcdef.pdf';
+  const withPdf: DesignWork = { ...work, pdf: { src: PDF } };
+  const header = ['detail__back', 'detail__title', 'detail__blurb', 'detail__body'];
+
+  it.each([
+    ['vertical', withPdf],
+    ['split', { ...withPdf, layout: 'split' as const }],
+  ])('puts every section inside .detail__body (%s)', (_label, record) => {
+    const { container } = render(<DesignDetail work={record} dictionary={getIntl('en')} />);
+    const article = container.querySelector('article.detail')!;
+    // The article holds the header and the column, nothing else.
+    expect([...article.children].map(child => child.classList[0])).toEqual(header);
+    const column = body(article);
+    for (const selector of ['.detail__plates', '.spec', '.prose', '.detail__pdf', '.gband__wrap']) {
+      expect(column.querySelector(selector)).not.toBeNull();
+    }
+  });
+
+  it('leaves the cover out of the plates when showCover is off', () => {
+    const { container } = render(
+      <DesignDetail work={{ ...work, showCover: false }} dictionary={getIntl('en')} />,
+    );
+    const plates = [...container.querySelectorAll('.detail__plate img')];
+    expect(plates.map(img => img.getAttribute('alt'))).toEqual([
+      'Photograph 1',
+      'Photograph 2',
+      'Photograph 3',
+    ]);
+    expect(container.innerHTML).not.toContain('d0.webp');
+  });
+
+  it('renders NO photos section and no placeholder with the cover off and no gallery', () => {
+    const { container } = render(
+      <DesignDetail
+        work={{ ...withPdf, showCover: false, gallery: [] }}
+        dictionary={getIntl('en')}
+      />,
+    );
+    expect(container.querySelector('.detail__plates')).toBeNull();
+    expect(container.querySelector('.detail__plate')).toBeNull();
+    // The rest of the page is still there.
+    expect(container.querySelector('.detail__pdf')).not.toBeNull();
+  });
+
+  it('keeps the placeholder for a work with no photographs whose cover switch is on', () => {
+    const { container } = render(
+      <DesignDetail work={{ ...work, cover: null, gallery: [] }} dictionary={getIntl('en')} />,
+    );
+    expect(container.querySelectorAll('.detail__plate')).toHaveLength(1);
+  });
+
+  it('keeps the PDF heading in the accessibility tree in the split, visually hidden from lg', () => {
+    const { container } = render(
+      <DesignDetail work={{ ...withPdf, layout: 'split' }} dictionary={getIntl('en')} />,
+    );
+    const heading = within(container).getByRole('heading', { name: 'PDF' });
+    expect(heading).toHaveClass('sheet__h', 'lg:sr-only');
+    expect(container.querySelector('.detail__pdf')).toHaveAttribute('aria-labelledby', heading.id);
+  });
+
+  it('shows the PDF heading in the vertical layout', () => {
+    const { container } = render(<DesignDetail work={withPdf} dictionary={getIntl('en')} />);
+    expect(within(container).getByRole('heading', { name: 'PDF' })).not.toHaveClass('lg:sr-only');
   });
 });

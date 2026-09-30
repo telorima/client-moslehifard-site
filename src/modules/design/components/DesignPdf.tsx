@@ -17,6 +17,7 @@
  */
 import { PdfViewer } from '@/common/components/pdf';
 import type { Dictionary } from '@/common/i18n';
+import { cn } from '@/common/lib/utils';
 import type { LocalePdf } from '@/common/schemas/pdf';
 
 const PAGE_COUNTER = '{page} / {total}';
@@ -28,15 +29,21 @@ export interface DesignPdfProps {
   /** The work's slug — the name the download saves the file under. */
   slug: string;
   dictionary: Dictionary;
+  /**
+   * `true` in the split layout's media column (prompt 31): from 1024px the heading is visually
+   * hidden — still in the accessibility tree, still naming the section — so the page's top
+   * lines up with the first plate beside it.
+   */
+  inSplitColumn?: boolean;
 }
 
-export function DesignPdf({ pdf, title, slug, dictionary }: DesignPdfProps) {
+export function DesignPdf({ pdf, title, slug, dictionary, inSplitColumn = false }: DesignPdfProps) {
   const { t, locale } = dictionary;
   if (!pdf) return null;
 
   return (
     <section className="detail__pdf" aria-labelledby="design-pdf">
-      <h2 id="design-pdf" className="sheet__h">
+      <h2 id="design-pdf" className={cn('sheet__h', inSplitColumn && 'lg:sr-only')}>
         {t('design.pdf')}
       </h2>
       <PdfViewer
