@@ -6204,8 +6204,8 @@ worker.
   The server never evaluates pdf.js: no `GlobalWorkerOptions` in `.next/server`, and neither
   `pdfjs-dist` nor `@napi-rs/canvas` is in the standalone trace. A page without a PDF requests
   none of it (seen in the browser: zero pdf.js requests on a work with no PDF).
-- **The fallback is the page's shape.** `PdfFrame` — A4 portrait (`aspect-ratio: 1 / 1.414`) on
-  the `--s-1` ground with the loading label — is what the server renders and what
+- **The fallback is the page's shape.** `PdfFrame` — A4 portrait (`aspect-ratio: 1 / 1.414`) ~~on
+  the `--s-1` ground~~ (outlined by a 1px `--rule` since prompt 31) with the loading label — is what the server renders and what
   `PdfDocument` shows until its first page is drawn, so one box stands from the HTML to the first
   page. `next/dynamic`'s `loading` receives no props from its caller, so the label reaches it
   through a small context. `PdfFrame` has its own module because importing it from
@@ -6214,18 +6214,20 @@ worker.
   the PDF clickable) and renders a `<Document>` (`file={src}`, `options={OPTIONS}`,
   `suspense={false}`, `loading`, `error`) with ONE `<Page pageNumber width>`. The width is the stage's, from a
   `ResizeObserver` (re-fits on resize — measured 1166 → 724 px); `devicePixelRatio` is react-pdf's
-  default. While the next page renders the stage keeps the last page's height, so the bar does not
-  jump. An internal link in the PDF (`onItemClick`) turns to its page; an external one opens in a
+  default. While the next page renders the ~~stage~~ page's box (prompt 31) keeps the last page's
+  height, so the bar does not jump. An internal link in the PDF (`onItemClick`) turns to its page; an external one opens in a
   new tab with `rel="noopener noreferrer"`.
-- **Controls:** previous and next (ds `Button`, outline, small; disabled at the ends), a counter
+- **Controls:** ~~previous and next (ds `Button`, outline, small; disabled at the ends),~~ (since
+  prompt 31: two arrow buttons OVER the page, and a reload button in the bar) a counter
   in an `aria-live="polite"` paragraph, and a download link. The viewer is focusable (`tabIndex=0`,
   `role="group"`, `aria-roledescription="PDF"`, named by the work's title), and the left/right
   arrow keys turn the page while focus is anywhere inside it (without modifiers).
 - **Direction.** The stage is `dir="ltr"` in both languages — the page is a picture of paper and
   its text layer sits in the page's coordinates — so it is never mirrored (`transform: none` on
-  `/fa`). The bar follows the document: on `/fa` "previous" is at the inline start, the RIGHT
-  (measured x = 1239 vs next at 1120 at 1440 px). **The arrow keys follow the buttons they sit
-  beside**, so on `/fa` ArrowLeft is "next" and ArrowRight "previous" — a decision this prompt did
+  `/fa`). ~~The bar follows the document~~ The arrows follow the document (prompt 31): on `/fa`
+  "previous" is at the inline start, the RIGHT (~~measured x = 1239 vs next at 1120 at 1440 px~~
+  measured x = 567 vs next at 285 at 1280 px, prompt 31). **The arrow keys follow the buttons
+  they sit beside**, so on `/fa` ArrowLeft is "next" and ArrowRight "previous" — a decision this prompt did
   not spell out; flip the one line in `onKeyDown` if the owner reads it the other way.
 - **The error state** shows the error label in the same frame and keeps the download link, so a
   PDF pdf.js cannot draw is still reachable.
@@ -6365,7 +6367,7 @@ own verification left such files in its scratch upload directory.
 
 Every design work and every media entry has a LAYOUT the owner picks in the dashboard:
 **vertical** (one column, the sections in an owner-chosen order) or **split** (the header full
-width, then two equal columns — the photographs, the facts and the text on one side, the PDF or
+width, then two ~~equal~~ columns (`5fr` / `7fr` since prompt 31) — the photographs, the facts and the text on one side, the PDF or
 the videos on the other). On both, the facts table spans the full content width, and a PDF or a
 video never dominates the screen.
 
@@ -6379,7 +6381,7 @@ video never dominates the screen.
   src/modules/dashboard/components/DetailLayoutField.tsx the Layout select + the Section order list
   src/modules/design/components/DesignDetail.tsx vertical in order / split / fallback
   src/modules/media/components/MediaDetail.tsx   the same, with the related project after the split
-  src/common/components/collection/DetailPlates.tsx  `inSplitColumn` — a half-column `sizes` hint
+  src/common/components/collection/DetailPlates.tsx  ~~`inSplitColumn` — a half-column `sizes` hint~~ `columnFraction` (prompt 31)
   src/common/components/pdf/PdfDocument.tsx      the page CONTAINED in width × height budget
   src/app/globals.css                            --detail-video-h, --detail-pdf-h, --detail-view-h, --pdfv-max-h, --vplayer-max-h
   src/common/styles/route.css                    "DETAIL LAYOUTS ON DESIGN AND MEDIA (prompt 28)"
@@ -6453,28 +6455,31 @@ kept while hidden, the disabled ends, the moves and the focus by mouse and by En
 
 ### The pages
 
-- **Vertical:** the sections in `sectionOrder`, as direct children of the article (so the
-  prompt-19 selectors still apply). A section with no content still renders nothing
+- **Vertical:** the sections in `sectionOrder`, ~~as direct children of the article (so the
+  prompt-19 selectors still apply)~~ as direct children of `.detail__body` since prompt 31. A section with no content still renders nothing
   (`DesignPdf` / `MediaVideos` return null; the related project needs a project).
 - **Split:** `.detail__split` under the header with `.detail__col--media` (the PDF, or the
   videos) FIRST in the source and `.detail__col--body` (plates, facts, then the description or
-  the note). From 1024px it is `grid-template-columns: minmax(0, 1fr) minmax(0, 1fr)` with named
+  the note). From 1024px it is ~~`grid-template-columns: minmax(0, 1fr) minmax(0, 1fr)`~~
+  `minmax(0, 5fr) minmax(0, 7fr)` (prompt 31) with named
   areas `"body media"`, so the body column is at the inline START — the right on /fa, the left on
   /en — with no RTL rule. Below 1024px the areas go and the columns stack in source order: the
   PDF or video first, then photographs, facts, text. The gallery band (and media's related
-  project before it) follows the split, full width. The article carries `.detail--design` /
+  project before it) follows the split, ~~full width~~ the full width of `.detail__body`. The article carries `.detail--design` /
   `.detail--media`, plus `.detail--split` when the split is drawn.
 - **A split record with no PDF (design) or no videos (media) renders exactly like vertical in the
   DEFAULT order** — never an empty half (the owner's custom order belongs to the vertical
   layout; the fallback does not use it).
-- **Full-width facts:** `.detail--design > .spec`, `.detail--media > .spec` lift the 68ch
+- **Full-width facts:** ~~`.detail--design > .spec`, `.detail--media > .spec`~~
+  `.detail__body > .spec` (prompt 31) lift the 68ch
   measure (and take a `--sp-6` top margin, which collapses into the plates' own when the table
   follows them — needed now that the facts can come straight under the blurb). The prose and the
   note keep 68ch. `ProjectDetail` has neither modifier and keeps its 68ch table.
-- `DetailPlates` gained `inSplitColumn`: in the split its `sizes` string is prefixed with the
+- ~~`DetailPlates` gained `inSplitColumn`: in the split its `sizes` string is prefixed with the
   half-column widths from 1024px (`41vw` = ⌈81 / 2⌉, shared out per plate the way `rowSizes`
   does; one plate `min(41vw, 80vh × ratio)`), so a half-width plate does not fetch a full-width
-  photograph. The geometry is untouched; `ProjectDetail` does not pass it.
+  photograph.~~ Replaced by `columnFraction` in prompt 31 (68vw for the column, 29vw for the
+  split's body column). The geometry is untouched; `ProjectDetail` does not pass it.
 
 ### The height budgets, and how each medium honours them
 
@@ -6486,8 +6491,9 @@ kept while hidden, the disabled ends, the moves and the focus by mouse and by En
 | `--pdfv-max-h`        | `var(--detail-pdf-h)`; lowered in the split    | `.pdfv__stage`, `.pdfv__frame` |
 | `--vplayer-max-h`     | `var(--detail-video-h)`; lowered in the split  | `.vlist__figure`               |
 
-- **Vertical, ≥1024px:** `.detail > .detail__pdf` and `.detail > .detail__videos` are 75% (9/12)
-  of the content width, `margin-inline: auto`. Below 1024px, full width.
+- ~~**Vertical, ≥1024px:** `.detail > .detail__pdf` and `.detail > .detail__videos` are 75% (9/12)
+  of the content width, `margin-inline: auto`. Below 1024px, full width.~~ Removed in prompt 31:
+  both are the full width of `.detail__body`.
 - **Video:** `.vlist__figure` is `min(100%, var(--vplayer-max-h) × 16/9)` wide, centred; the
   player stays 16:9 inside it, so it is never taller than the budget. A portrait video is still
   contained (`--media-object-fit: contain`).
@@ -6503,8 +6509,10 @@ budget / 1.414)`, so nothing jumps. The bar under the page takes the page's widt
   `inlineSize`, `margin-inline: auto`), so its ends line up with the paper.
 - **Split:** the media column is `position: sticky; inset-block-start: var(--sp-5)` from 1024px
   (`.detail__split--sticky`), and its budgets are lowered to what fits the scroller:
-  `--pdfv-max-h: min(--detail-pdf-h, --detail-view-h − 10rem)` (the sticky offset, the heading,
-  and an English bar wrapped onto two lines in a narrow column) and `--vplayer-max-h:
+  ~~`--pdfv-max-h: min(--detail-pdf-h, --detail-view-h − 10rem)` (the sticky offset, the heading,
+  and an English bar wrapped onto two lines in a narrow column)~~ since prompt 31
+  `--pdfv-max-h` is the scroller less three `--sp-5`, `--sp-3` and `--height-control`,
+  and `--vplayer-max-h:
 min(--detail-video-h, --detail-view-h − 6rem)`. Stacked, nothing is sticky.
 
 ### The decisions
@@ -6598,8 +6606,10 @@ reads «عکس‌ها» elsewhere in the dashboard.
 
 ## PDF buttons without tracking (prompt 29)
 
-The PDF viewer's previous/next page buttons (`PdfDocument.tsx`) pass `tracking-normal` after
-`pdfv__btn`, so they have no letter spacing: tracking on Persian script breaks the joining of
+~~The PDF viewer's previous/next page buttons (`PdfDocument.tsx`) pass `tracking-normal` after
+`pdfv__btn`, so they have no letter spacing:~~ SUPERSEDED BY PROMPT 31: the two text buttons are
+gone (icon arrows over the page carry no text), so nothing here applies to the viewer any more.
+The rule stands for anything new: no letter spacing on Persian text. The original note: tracking on Persian script breaks the joining of
 letters. `buttonVariants`' base is untouched and every other Button keeps `tracking-mid-kavan`.
 `cn()`'s tailwind-merge tracking group lists the `-kavan` steps (`lib/utils.ts`), so
 `tracking-normal` replaces `tracking-mid-kavan` (checked by calling `cn` directly), and no CSS
@@ -6642,6 +6652,286 @@ never `docker volume rm`. Do not edit `/root/srv/nginx` from this project.
   work (PDF) and a media entry (video) render at 390 and 1440 px with no console error and no
   sideways scroll. Not checked: the split layout on a live record (every record is still
   `vertical`), Safari and Firefox, the dashboard after the deploy.
+
+## Detail content column, cover switch, reload and PDF arrows (prompt 31)
+
+Four fixes on the public design-work and media detail pages. (1) Everything under the header
+sits in ONE centred content column, `.detail__body`: 10/12 of the article from 1024px, the full
+width below. Every section shares its edges. (2) The split is rebuilt as a media-first `5fr` /
+`7fr` split in that column, with both columns starting on one line. (3) A per-record switch,
+`show_cover` (migration 0012, on by default), takes the cover off the page. (4) The PDF viewer
+loses its grey ground and its text buttons and gets arrows over the page, and both viewers get
+a reload button.
+
+```
+  src/app/globals.css                              --detail-body-w, --detail-split-gap, --opacity-rest
+  src/common/styles/route.css                      the column, the split, the viewer, the player's reload
+  src/common/services/schema.ts, drizzle/0012_show_cover.sql   show_cover on design_works and media
+  src/common/schemas/detail-layout.ts              showCoverColumn (read, tolerant), showCoverWrite
+  src/common/schemas/design-work.ts, media.ts      row leaf, locale mapper, Summary Omit, write key
+  src/modules/dashboard/schemas/*-form.ts          showCover threaded like layout; detail-layout-form.ts
+  src/modules/dashboard/components/ShowCoverField.tsx   the FormCheckbox, in both "Page layout" sections
+  src/common/components/collection/DetailPlates.tsx     columnFraction (was inSplitColumn), placeholder
+  src/modules/design/components/DesignDetail.tsx, DesignPdf.tsx   .detail__body, cover switch, lg:sr-only
+  src/modules/media/components/MediaDetail.tsx, MediaVideos.tsx   the same
+  src/common/components/pdf/PdfDocument.tsx, PdfFrame.tsx, PdfViewer.tsx   arrows, reload, action slot
+  src/common/components/video/VideoPlayer.tsx      reload button, error overlay
+  src/common/icons/outline/Reload.tsx              the one new icon (ReloadIcon)
+```
+
+### The content column
+
+- **`<div className="detail__body">`** wraps everything after the header in `DesignDetail` and
+  `MediaDetail`: the split or the vertical sections, the related project and the gallery band.
+  `LightboxAside` stays where it was. The header (BackLink, title, blurb; on media the eyebrow,
+  title and quote) does not move. It stays flush with the masthead and overhangs the column by
+  1/12 at the inline start, which is the owner's choice.
+- **Width: one token.** `--detail-body-w: calc(100% * 10 / 12)` in `globals.css`. The article is
+  the site's 12-column content width, and the column is 10 of those columns, with one column's
+  margin on each side. `.detail__body` is `inline-size: 100%`. From 1024px it is
+  `var(--detail-body-w)` with `margin-inline: auto`. `DetailPlates` spells the same fraction as
+  `DETAIL_BODY_FRACTION` for its `sizes` hint. Change both together.
+- **Removed:** the prompt-28 rule on `.detail > .detail__pdf` and `.detail > .detail__videos`
+  (`inline-size: 75%`, `margin-inline: auto`) from 1024px. It is what gave one page three different edges
+  (measured by the owner at 1440 on `/fa/design/test-test`: title and prose to 1303, the PDF
+  283–1157).
+- **Retargeted selectors** (route.css; panel.css needed nothing):
+  - `.detail--design > .spec, .detail--media > .spec` → `.detail__body > .spec` (full width,
+    `--sp-6` top margin). Without this the facts table would fall back to 68ch.
+  - The prompt-19 measure `.detail > .prose` gained `.detail__body > .prose`, for both the 68ch
+    measure and the `--sp-5` top margin. `ProjectDetail` has no body column and keeps
+    `.detail > .prose`. `.detail__note` keeps 68ch as before.
+  - `.detail__body > .detail__related { max-inline-size: none }`. The related project's heading
+    rule and its link row span the column. The prompt-19 68ch measure on `.detail__related` was the
+    only thing narrowing it, and the block holds no running text.
+  - The 68ch blocks have no auto margin, so they start at the column's inline start and are
+    never centred.
+- **`DetailPlates.columnFraction`** replaced `inSplitColumn`. It is the plates' column as a
+  fraction of the content width from 1024px, and the `sizes` hint is prefixed with that
+  column's width. The column is ⌈81 × 10/12⌉ = 68vw, and the split's body column
+  ⌈81 × 10/12 × 5/12⌉ = 29vw (`SPLIT_BODY_SHARE = 5/12`). `rowSizes` / `soloSizes` do the
+  same arithmetic on that width. The plate geometry is unchanged. `ProjectDetail` passes nothing,
+  so its hints are byte for byte what they were.
+- **The PDF in the column.** A landscape page fills the column's width (`test-test` at 1280:
+  864 × 432, at 1920: 1296 × 649). A portrait page stays inside `--pdfv-max-h` and is narrower,
+  centred. **The video** keeps `min(100%, budget × 16/9)`, so it fills the column at every width
+  measured (1296 × 729 at 1920).
+
+### The split, rebuilt
+
+- **`grid-template-columns: minmax(0, 5fr) minmax(0, 7fr)`** with the areas `"body media"`
+  unchanged. The body stays at the inline start (the right on /fa) and the PDF or video column is
+  the wider one. The source order (media first) and the stacking below 1024px are unchanged.
+- **The gap** is `--detail-split-gap`: 32px (`--sp-6`) from 1024px and 40px from 1280px. These are
+  the responsive contract's stepped gap-ladder values for a two-column content split
+  (`lg:gap-8`, `xl:gap-10`), not a guess.
+- **One top line.** In the split, the media column's heading ("PDF" / "Videos") carries
+  `lg:sr-only`, which is Tailwind's existing visually-hidden utility with `lg` = 1024px. It stays in
+  the accessibility tree and still names its section (`aria-labelledby`). `DesignPdf` and
+  `MediaVideos` take `inSplitColumn` for it. Stacked and in vertical, the heading is visible.
+  The route stylesheets are unlayered and `.sheet__h`'s margin, padding and border outrank the
+  utility's, but `sr-only`'s `clip-path: inset(50%)` and absolute position still hide it
+  (measured: `position: absolute`, `clip-path: inset(50%)`).
+- **The PDF budget, recomputed:** `--pdfv-max-h` is the smaller of `--detail-pdf-h` and
+  `--detail-view-h` less three `--sp-5`, `--sp-3` and `--height-control`. The heading is hidden and the bar is one 44px line. The
+  three `--sp-5` are the sticky offset, as much air below it, and `.route`'s own top padding. That
+  padding sits OUTSIDE the scroller, and `--detail-view-h` (prompt 28) does not subtract it:
+  at 1280 × 800 the token resolves to 624px against a 600px scroller. The prompt-28 token is left
+  alone, and the budget accounts for it. The video budget and the sticky rules are unchanged.
+
+### `show_cover` and migration 0012
+
+- **The column:** `integer('show_cover', { mode: 'boolean' }).notNull().default(true)` on
+  `design_works` and `media`, beside `layout`. `drizzle/0012_show_cover.sql` (generated with
+  `npm run db:generate -- --name show_cover`) is exactly two `ALTER TABLE … ADD` statements with no
+  rebuild. **It reads `DEFAULT true NOT NULL`, not `DEFAULT 1`**: that is drizzle's own output for a
+  boolean default, the same as `visible` in 0001, 0005 and 0006. SQLite stores `true` as the
+  integer 1. Checked on the migrated copy of production: every existing row reads
+  `show_cover = 1`, `typeof` integer. The generated file was not hand-edited.
+- **Read tolerant (the Bans rule), pinned by name:** `showCoverColumn` reads only `false` or the
+  stored `0` as hidden. NULL, a missing key and junk read as shown.
+  `common/schemas/__tests__/show-cover.test.ts` pins it through
+  `designWorkRowSchema.shape.showCover` and `mediaRowSchema.shape.showCover`, and through whole
+  rows without it.
+- **Write exact:** `showCover` is a required boolean in both `strictObject`s. Both action tests
+  gained a case for it: written through off and on, and a missing or non-boolean value is a 422.
+  `DesignWorkSummary` / `MediaSummary` omit it, because a card never reads it.
+- **Dashboard:** `ShowCoverField`, a `FormCheckbox` "Show the cover image on this page" with the
+  help text from the prompt. It sits in the "Page layout" section of `DesignWorkForm` and
+  `MediaForm`, above `DetailLayoutField`. It is one small component rather than two inline copies
+  so the label and help cannot drift apart, and so it can be tested. There are no
+  `DesignWorkForm` / `MediaForm` component tests to add a case to, so
+  `components/__tests__/ShowCoverField.test.tsx` covers it: checked by default, toggles by box and
+  label, opens unchecked, Persian, axe. `showCover` is threaded wherever `layout` is: the form and
+  submission schemas, the allow-list, `EMPTY_*_FORM` (`true`), row → form, form → columns.
+- **The page:** with the switch off, `images` is the gallery alone, so the head plates, the band's
+  split (`HEAD_PLATE_COUNT`) and the viewer all follow from that one list. With the cover off and
+  no gallery there is no photos section at all. `DetailPlates` gained `placeholder` (default
+  `true`), and the pages pass `placeholder={showCover}`. A record with the switch ON and no
+  photographs keeps the placeholder, and `ProjectDetail` never passes it. The card on `/design` /
+  `/media` keeps its cover. The Open Graph image is unchanged, as the prompt said.
+
+**The owner, for production** — back up first. The build migrates a copy and `migrate` applies
+0012 to the real file (as in prompt 30):
+
+```bash
+cp -p data/kavan.db data/kavan.db.bak-before-prompt-31
+/root/srv/nginx/edge app build client-moslehifard-site
+/root/srv/nginx/edge app up client-moslehifard-site
+```
+
+The dev `kavan.db` was backed up to `kavan.db.bak-before-prompt-31` and migrated (13 rows in
+`__drizzle_migrations`).
+
+### The PDF viewer
+
+- **No ground.** `.pdfv__stage` and `.pdfv__frame` lost `background: var(--s-1)` (#f0f0ed in the
+  light theme). The frame (the placeholder and the error frame) keeps its A4 shape, drawn with a
+  1px `--rule` border. The page itself is still paper, painted white by pdf.js as the document's
+  own content. Measured: the stage computes `rgba(0, 0, 0, 0)` in both themes.
+- **No text buttons.** The two outline `Button`s in the bar are gone, and so is prompt 29's
+  `tracking-normal` on them.
+- **Arrows over the page.** `.pdfv__page` is a `position: relative` box exactly the page's width
+  (the inline `inlineSize` PdfDocument already computed) and height (its content, the canvas).
+  The held height of the previous page moved onto it from the stage. `.pdfv__arrows` fills it
+  (`position: absolute; inset: 0`) and carries `dir={isRTL ? 'rtl' : 'ltr'}`, because the stage
+  is `dir="ltr"`. Its two buttons are absolute, vertically centred (`inset-block-start: 50%`,
+  `translate`), inset `--sp-3` from the paper at their inline ends. So on /fa "previous" is on the
+  right, which agrees with the prompt-27 keyboard mapping (ArrowRight = previous on /fa).
+  - Icon: the icon set's own `ChevronIcon` (`common/icons/outline/`, inline SVG, `currentColor`,
+    `aria-hidden`), rotated to point outward. The side comes from the placement, and it is one icon,
+    not two. The prompt said the site had no icon library. It has no dependency one, but it does
+    have this inline-SVG set, so the chevron is reused and the reload icon joined the set.
+  - Hit area `--height-control` (44px). `--scrim-on-image` / `--t-on-image` /
+    `--radius-control`. At rest the opacity is the new `--opacity-rest` (0.72), and on hover and
+    `:focus-visible` it is 1. `:focus-visible` gets the site's `1px solid var(--a-1)` outline. The
+    transition is opacity over `--d-xs`, and none under `prefers-reduced-motion`.
+  - `aria-label` = `labels.previous` / `labels.next` (the existing `design.pdfPrevious` /
+    `pdfNext`). They are disabled at the ends, and an arrow that goes disabled while focused hands
+    the focus to the other one (the `DetailLayoutField` pattern: the arrow that had the focus is
+    recorded when the page turns and checked after).
+  - Hidden while the page count is unknown, on the error frame, **and for a one-page PDF** — a
+    decision this prompt did not spell out. Production's `test-test` is one page, and two disabled
+    arrows over it read as a broken control.
+- **The bar is one line**, as wide as the page: the counter (`aria-live="polite"`) at the inline
+  start (`margin-inline-end: auto`), then the reload button and the download link. Nothing added
+  carries letter spacing.
+- **Reload** (`labels.reload`, `ReloadIcon`) remounts `<Document>` through a `key`, which
+  re-requests the file and clears react-pdf's error state. The page is kept and clamped to the new
+  count in `onLoadSuccess`. `PdfFrame` gained an optional `action` slot. The error frame shows the
+  message and the same reload button, and the bar hides its own reload while the frame has one.
+  The download link stays.
+
+### The video player
+
+- **Reload:** a plain `<button className="vplayer__reload">` in the `MediaControlBar` (light DOM,
+  styled through `route.css` with the on-image tokens, 44px), with the same icon and
+  `labels.reload`. It calls `video.load()`, restores `currentTime` once `loadedmetadata` fires, and
+  calls `play()` only if the video was playing.
+- **Its keys are its own.** `<media-controller>` listens for keydown on itself. It
+  `preventDefault`s Space (so a plain button would never be clicked by it) and toggles playback on
+  keyup. The button therefore handles Enter and Space with a NATIVE listener (a ref callback) and
+  stops them. A React `stopPropagation` would come too late, because React handles events at the
+  root, after they have bubbled through the controller. The unit test caught this.
+- **The error overlay:** on the `<video>`'s `error` event, a `role="alert"` box in the
+  `centered-chrome` slot shows `labels.error` and the same reload button. **Two things found in
+  the browser:**
+  - A missing file fails BEFORE hydration, because the server-rendered `<video>` starts loading
+    at once. The event was missed (`error.code` 4, no overlay), so the player also reads
+    `video.error` on mount.
+  - `MediaLoadingIndicator` shares the slot and its box pushed the overlay ~50px low, so it is not
+    rendered once the video has failed (then the overlay is centred: 648 vs 648).
+- `VideoPlayer` takes `labels: { reload, error }`, and `MediaVideos` resolves them from the
+  catalog (a client leaf takes no catalog, prompt 8).
+
+### Strings — authored Persian, owed a native reader
+
+| Key / literal       | English                           | Persian                      |
+| ------------------- | --------------------------------- | ---------------------------- |
+| `design.pdfReload`  | Reload PDF                        | بارگذاری دوبارهٔ PDF         |
+| `media.videoReload` | Reload video                      | بارگذاری دوبارهٔ ویدیو       |
+| `media.videoError`  | The video could not be played.    | پخش ویدیو ممکن نشد.          |
+| dashboard (`fa.ts`) | Show the cover image on this page | نمایش تصویر کاور در این صفحه |
+
+The dashboard help text ("Turn this off when the PDF or the videos should be the first thing a
+visitor sees. …") is in `fa.ts` too. "Cover" is «کاور», matching the existing «تصویر کاور».
+
+### The decisions
+
+- **Assumptions held:** the centred 10/12 column with a flush header; the flag per record, on by
+  default, design and media only; "the white background" = the `--s-1` ground; "card title image"
+  = `cover_image`. Production held the records the prompt listed (`test-test` vertical with a
+  one-page landscape PDF; `aaa` split with a 13-page portrait PDF and a cover; media `aaa` split,
+  one video, no cover).
+- **7fr : 5fr, as recommended.** The responsive contract names no standard ratio for a
+  media/content split (its column rule is "fractions derived by division"). Its gap ladder is
+  what the split uses.
+- **10/12 at every width, as recommended — not 9/12 from 1440.** Measured at 1920: the column is
+  1296px, the prose and note are held to 68ch (562px on /en), and the facts table is 1296px. That
+  is narrower than the 1555px full-width table the owner accepted in prompt 28, so nothing reads
+  wider than before.
+- **Arrows always visible, as recommended**, at `--opacity-rest`, on hover-capable devices too.
+- **Beyond the prompt, each stated above:** `DEFAULT true` rather than `DEFAULT 1`; `ShowCoverField`
+  as a component; the icon set reused; no arrows for one page; the budget counts `.route`'s padding;
+  the native key listener on the video's reload; the pre-hydration error read; no loading
+  indicator after a failure.
+
+### Verified, and what could not be
+
+- `npm run typecheck && npm run lint && npm run build && npm run test`: all pass (91 files, 1058
+  tests). New: `show-cover.test.ts`, `ShowCoverField.test.tsx`, `pdf/__tests__/PdfDocument.test.tsx`
+  (react-pdf mocked: no text buttons, two arrows, disabled ends, focus handover, one page, /fa
+  order and keys, reload remounts and clamps, the error frame's reload),
+  `video/__tests__/VideoPlayer.test.tsx` (load, position, paused stays paused, Enter/Space never
+  reach the controller, the overlay on the event and on mount). There are new cases in
+  `plates.test.tsx`, `DesignDetail.test.tsx` and `MediaDetail.test.tsx` (every section in
+  `.detail__body`, the cover out, no photos section and no placeholder, the heading in the tree),
+  and in both action tests.
+- **In a browser** (headless Chromium 1243, `next dev`), against COPIES of production's
+  `data/kavan.db` migrated to 0012 and a scratch copy of the `client-moslehifard-site_uploads`
+  volume (`docker cp` from the container). `data/kavan.db`, the volume and `uploads/` were not
+  written. A second copy gave the records a gallery, a related project and a long description, so
+  the band, the related row and the sticky column could be measured. A third pointed a PDF and a
+  video at missing files. /fa and /en at 390, 768, 1024, 1280 and 1920:
+  - Vertical (`test-test`; media `aaa` switched to vertical): the plates, the facts, the PDF and
+    videos sections (and their heading rules), the related project and the band all report the
+    column's left and right. At 1280 the article is 122–1158 and everything is 208–1072 (864 = 10/12
+    of 1036). At 1024 it is 166–858, at 1920 312–1608, and at 390 / 768 it is the article's own
+    edges. The prose and the note start on the column's start edge (/fa right edge 1072, /en left
+    208). There is no sideways scroll anywhere.
+  - Split (design `aaa`, media `aaa`): 343 | 481 at 1280 and 523 | 733 at 1920 (5 : 7), with gaps
+    of 40 / 32 / 40 at 1280 / 1024 / 1920. Both columns' tops are on one y (265). The media is on the
+    left on /fa and the right on /en, and it is `position: sticky`. With a long description,
+    scrolled at 1280 × 800, the PDF column holds at 168–719 (page 495, arrows 394–438, bar 675–719)
+    inside the 144–744 scroller. At 1024 × 768 it is 163–688 in 139–714, and at 1920 × 1080 it is
+    210–979 in 186–1004.
+  - PDF: the stage's computed background is transparent in the light and dark themes. On /fa
+    "previous" is at x 567 and "next" at 285 (1280), and on /en the reverse. The chevrons are rotated
+    −90° / 90° outward. Opacity is 0.72 at rest and 1 on hover. Disabled at 1 and 13. ArrowLeft on
+    /fa and ArrowRight on /en turn forward. Focus moved to "previous" at 13 / 13. Reload
+    re-requested the file (2 requests in the network log) and kept page 2. The error frame
+    (a missing file): message, one reload, the download link, transparent with a 1px rule, and its
+    reload re-requested the file.
+  - Video: reload clicked at 1.92s → `emptied`, `loadedmetadata`, seeked to 1.95s, playing. A
+    paused video at 5s stayed paused at 5s. Space on the reload button did not toggle playback.
+    The error overlay appears for a missing file (after the pre-hydration fix) and is centred.
+  - The cover switch: unticked and saved in the dashboard for design `aaa`, it reopened unticked
+    with `show_cover = 0`. The page then had no plates and no placeholder, and the `/design` card
+    still showed the cover. With a gallery added, the page showed three gallery plates and no
+    cover.
+  - `/fa/projects` and `/en/projects` (two slugs, at 390, 1024 and 1440): the geometry of every
+    element in the article was identical to the branch point's, and the screenshots were
+    pixel-identical except the footer's live clock.
+- **Not verified:** Safari / WebKit and Firefox; a real phone; a screen reader (the hidden heading
+  and the alert were checked in the DOM and by jsdom, not heard); whether `columnFraction`'s
+  `sizes` changed what the browser fetched (read, not measured); the video reload's network
+  request (Playwright logged none on reload; Chromium likely served it from its media cache — the
+  restored position was verified); a split media entry pinned beside a long note (only the PDF
+  column was measured pinned); the dashboard in Persian in the browser (jsdom only); the live
+  site — nothing was deployed.
+- **Seen, not caused here:** a body of identical paragraphs (my scratch fixture) logs React's
+  duplicate-key warning, because `DesignDetail` keys paragraphs by their first 32 characters.
+  The media-chrome controls are still English on /fa (prompt 26).
 
 ## Deviations from the architecture playbook
 
