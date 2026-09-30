@@ -26,6 +26,8 @@ export interface MediaVideosProps {
 export function MediaVideos({ videos, title, dictionary }: MediaVideosProps) {
   const { t, num } = dictionary;
   if (videos.length === 0) return null;
+  // A client leaf takes no catalog (prompt 8): the player's own words, resolved here.
+  const labels = { reload: t('media.videoReload'), error: t('media.videoError') };
 
   return (
     <section className="detail__videos" aria-labelledby="media-videos">
@@ -42,6 +44,7 @@ export function MediaVideos({ videos, title, dictionary }: MediaVideosProps) {
                 label={
                   video.caption || (videos.length > 1 ? `${title} · ${num(index + 1)}` : title)
                 }
+                labels={labels}
               />
               {video.caption && <figcaption className="vlist__cap">{video.caption}</figcaption>}
             </figure>

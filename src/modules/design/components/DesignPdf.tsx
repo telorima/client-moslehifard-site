@@ -51,6 +51,7 @@ export function DesignPdf({ pdf, title, slug, dictionary }: DesignPdfProps) {
           next: t('design.pdfNext'),
           page: PAGE_COUNTER,
           download: t('design.pdfDownload'),
+          reload: t('design.pdfReload'),
         }}
       />
     </section>

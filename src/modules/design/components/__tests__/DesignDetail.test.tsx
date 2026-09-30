@@ -155,6 +155,7 @@ describe('DesignDetail — the PDF', () => {
       next: 'صفحهٔ بعد',
       page: '{page} / {total}',
       download: 'دانلود PDF',
+      reload: 'بارگذاری دوبارهٔ PDF',
     });
   });
 });

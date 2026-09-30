@@ -13,7 +13,7 @@
  * page replaces the frame. The library's JavaScript is fetched only by a page that has a PDF.
  *
  * ═══ THE FALLBACK IS THE PAGE'S SHAPE ═════════════════════════════════════════════
- * `loading` is `PdfFrame` at A4 portrait on the `--s-1` ground with the loading label, and
+ * `loading` is `PdfFrame` at A4 portrait (outlined, since prompt 31) with the loading label, and
  * `PdfDocument` shows the same frame until its first page is drawn — one box from the server
  * HTML to the first page, so nothing below it jumps. The label reaches the fallback through a
  * context, because `next/dynamic`'s `loading` receives no props from its caller.
@@ -39,11 +39,15 @@ export interface PdfViewerProps {
   labels: {
     loading: string;
     error: string;
+    /** The arrow over the page's previous-page side — its `aria-label`. */
     previous: string;
+    /** The arrow over the page's next-page side — its `aria-label`. */
     next: string;
     /** `{page} / {total}` — filled in by the viewer. */
     page: string;
     download: string;
+    /** The reload button's `aria-label` (prompt 31), in the bar and on the error frame. */
+    reload: string;
   };
   locale: Locale;
   /** The name the download link saves the file under, e.g. `brass-handle.pdf`. */

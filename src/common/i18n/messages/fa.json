@@ -178,7 +178,9 @@
     "excerpt": "گزیده",
     "note": "یادداشت",
     "related": "پروژه مرتبط",
-    "videos": "ویدیوها"
+    "videos": "ویدیوها",
+    "videoReload": "بارگذاری دوبارهٔ ویدیو",
+    "videoError": "پخش ویدیو ممکن نشد."
   },
   "design": {
     "about": "درباره",
@@ -188,7 +190,8 @@
     "pdfError": "نمایش PDF ممکن نشد.",
     "pdfPrevious": "صفحهٔ قبل",
     "pdfNext": "صفحهٔ بعد",
-    "pdfDownload": "دانلود PDF"
+    "pdfDownload": "دانلود PDF",
+    "pdfReload": "بارگذاری دوبارهٔ PDF"
   },
   "brand": {
     "name": "مصلحی فرد",

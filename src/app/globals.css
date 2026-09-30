@@ -329,6 +329,10 @@
   --pdfv-max-h: var(--detail-pdf-h);
   --vplayer-max-h: var(--detail-video-h);
 
+  /* The PDF arrows at rest (prompt 31): visible, since touch has no hover, but quieter than
+     the paper under them; full opacity on hover and focus. */
+  --opacity-rest: 0.72;
+
   /* ---- motion ---------------------------------------------------------- */
   /* expo-out: the reference used anime's easeOutExpo. This bezier is a
      faithful stand-in and is compositor-friendly. */

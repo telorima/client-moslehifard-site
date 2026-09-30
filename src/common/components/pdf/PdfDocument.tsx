@@ -2,7 +2,8 @@
 'use client';
 /**
  * The PDF itself: react-pdf (pdf.js) drawing ONE page at a time, fitted to the column, with
- * previous / next, a page counter and a download link (prompt 27).
+ * ~~previous / next,~~ a page counter and a download link (prompt 27) — and, since prompt 31, two
+ * arrows OVER the page and a reload button.
  *
  * THIS IS THE ONLY MODULE THAT IMPORTS react-pdf, and it is only ever loaded by
  * `PdfViewer`'s `next/dynamic(…, { ssr: false })` — pdf.js needs a worker, a canvas and
@@ -47,13 +48,33 @@
  * languages. The CONTROLS follow the page's language: on `/fa` "previous" sits at the
  * inline start — the right — and the arrow keys follow the buttons they sit beside, so
  * ArrowRight is "previous" there and ArrowLeft "next".
+ *
+ * ═══ THE ARROWS SIT ON THE PAGE (prompt 31) ═══════════════════════════════════════
+ * ~~Previous and next were outline Buttons in the bar under the page.~~ They are two icon
+ * buttons over the page now: `.pdfv__page` is a box exactly the page's width and height
+ * (`position: relative`), and `.pdfv__arrows` fills it with one button at each inline end,
+ * vertically centred. The arrow box carries the DOCUMENT's direction (`dir`), because the
+ * stage around it is `dir="ltr"` — so on `/fa` "previous" is at the right, where the keys and
+ * the prompt-27 bar already put it. Each chevron points outward, toward its own side: ONE
+ * icon (`ChevronIcon`), turned by the side the placement gave it. Hidden until the page count
+ * is known, on the error frame, and for a ONE-page PDF (two disabled arrows over a page with
+ * nowhere to turn read as a broken control); disabled at the ends, and a button that goes disabled
+ * while focused hands the focus to the other arrow (the `DetailLayoutField` pattern).
+ *
+ * ═══ RELOAD (prompt 31) ═══════════════════════════════════════════════════════════
+ * The bar is one line, as wide as the page: the counter at the inline start, then the reload
+ * button and the download link at the inline end. Reload REMOUNTS `<Document>` (`key`), which
+ * re-requests the file and clears react-pdf's error state; the current page is kept and
+ * clamped to the new page count on load. On an error the frame shows the message and the same
+ * reload button, and the download link stays.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Document, Page, pdfjs } from 'react-pdf';
 import 'react-pdf/dist/Page/TextLayer.css';
 import 'react-pdf/dist/Page/AnnotationLayer.css';
-import { Button } from '@/common/components/ds';
+import { ChevronIcon, ReloadIcon } from '@/common/icons/outline';
 import { faDigits } from '@/common/i18n/digits';
+import { cn } from '@/common/lib/utils';
 import { PdfFrame } from './PdfFrame';
 import type { PdfViewerProps } from './PdfViewer';
 
@@ -86,6 +107,8 @@ function measureStage(stage: HTMLElement): StageBox {
   };
 }
 
+type Arrow = 'previous' | 'next';
+
 export default function PdfDocument({ src, title, labels, locale, fileName }: PdfViewerProps) {
   const [pageCount, setPageCount] = useState<number | null>(null);
   const [page, setPage] = useState(1);
@@ -98,7 +121,14 @@ export default function PdfDocument({ src, title, labels, locale, fileName }: Pd
    * applies while the width is unchanged.
    */
   const [held, setHeld] = useState<{ width: number; height: number } | null>(null);
+  /** Bumped by reload: the `<Document>`'s key, so a reload remounts it — see the header. */
+  const [reloadKey, setReloadKey] = useState(0);
+  const [failed, setFailed] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
+  const pageRef = useRef<HTMLDivElement>(null);
+  const arrows = useRef(new Map<Arrow, HTMLButtonElement>());
+  /** The arrow that had the focus when the page turned — see the header. */
+  const focusedArrow = useRef<Arrow | null>(null);
   const isRTL = locale === 'fa';
   const digits = (value: number) => (isRTL ? faDigits(value) : String(value));
 
@@ -121,13 +151,36 @@ export default function PdfDocument({ src, title, labels, locale, fileName }: Pd
     };
   }, []);
 
+  // An arrow that the turn disabled while it had the focus hands it to the other one.
+  useEffect(() => {
+    const from = focusedArrow.current;
+    focusedArrow.current = null;
+    if (from === null || pageCount === null) return;
+    if (from === 'previous' && page <= 1) arrows.current.get('next')?.focus();
+    if (from === 'next' && page >= pageCount) arrows.current.get('previous')?.focus();
+  }, [page, pageCount]);
+
   const go = useCallback(
-    (delta: number) =>
+    (delta: number) => {
+      const active = document.activeElement;
+      focusedArrow.current =
+        active === arrows.current.get('previous')
+          ? 'previous'
+          : active === arrows.current.get('next')
+            ? 'next'
+            : null;
       setPage(current =>
         pageCount === null ? current : Math.min(pageCount, Math.max(1, current + delta)),
-      ),
+      );
+    },
     [pageCount],
   );
+
+  const reload = () => {
+    setFailed(false);
+    setPageCount(null);
+    setReloadKey(key => key + 1);
+  };
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
@@ -135,6 +188,8 @@ export default function PdfDocument({ src, title, labels, locale, fileName }: Pd
     // viewer itself or from its buttons and link — none of which use the arrows.
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     event.preventDefault();
+    // The key turns the way the arrow on its side does: the arrows follow the document's
+    // direction, so on /fa ArrowLeft is "next" — see the header.
     const forward = event.key === (isRTL ? 'ArrowLeft' : 'ArrowRight');
     go(forward ? 1 : -1);
   };
@@ -143,6 +198,34 @@ export default function PdfDocument({ src, title, labels, locale, fileName }: Pd
     pageCount === null
       ? ''
       : labels.page.replace('{page}', digits(page)).replace('{total}', digits(pageCount));
+
+  const reloadButton = (
+    <button type="button" className="pdfv__reload" aria-label={labels.reload} onClick={reload}>
+      <ReloadIcon />
+    </button>
+  );
+
+  /** One arrow. It sits at the inline START for "previous" in the document's direction. */
+  const arrow = (which: Arrow) => {
+    const disabled = which === 'previous' ? page <= 1 : pageCount === null || page >= pageCount;
+    // Outward, toward its own side: "previous" is on the left in LTR and on the right in RTL.
+    const onLeft = (which === 'previous') !== isRTL;
+    return (
+      <button
+        type="button"
+        ref={element => {
+          if (element) arrows.current.set(which, element);
+          else arrows.current.delete(which);
+        }}
+        className="pdfv__arrow"
+        aria-label={which === 'previous' ? labels.previous : labels.next}
+        disabled={disabled}
+        onClick={() => go(which === 'previous' ? -1 : 1)}
+      >
+        <ChevronIcon className={cn('pdfv__chev', onLeft && 'pdfv__chev--left')} />
+      </button>
+    );
+  };
 
   return (
     <div
@@ -154,73 +237,66 @@ export default function PdfDocument({ src, title, labels, locale, fileName }: Pd
       aria-label={title}
       onKeyDown={onKeyDown}
     >
-      <div
-        ref={stageRef}
-        className="pdfv__stage"
-        dir="ltr"
-        style={heldHeight ? { minBlockSize: heldHeight } : undefined}
-      >
+      <div ref={stageRef} className="pdfv__stage" dir="ltr">
         <Document
+          key={reloadKey}
           file={src}
           options={OPTIONS}
           suspense={false}
           loading={<PdfFrame label={labels.loading} />}
-          error={<PdfFrame label={labels.error} />}
+          error={<PdfFrame label={labels.error} action={reloadButton} />}
           onLoadSuccess={document => {
+            setFailed(false);
             setPageCount(document.numPages);
             setPage(current => Math.min(current, document.numPages));
           }}
+          onLoadError={() => setFailed(true)}
           // A link inside the PDF to another of its pages: turn to it.
           onItemClick={({ pageNumber }) => setPage(pageNumber)}
           externalLinkTarget="_blank"
           externalLinkRel="noopener noreferrer"
         >
           {width !== null && (
-            <Page
-              pageNumber={page}
-              width={width}
-              loading={heldHeight ? null : <PdfFrame label={labels.loading} />}
-              // The page's own shape, rotation included, for the contain fit above.
-              onLoadSuccess={loaded => {
-                const viewport = loaded.getViewport({ scale: 1 });
-                if (viewport.height > 0) setAspect(viewport.width / viewport.height);
-              }}
-              onRenderSuccess={() => {
-                const height = stageRef.current?.offsetHeight;
-                setHeld(height ? { width, height } : null);
-              }}
-            />
+            // Exactly the page's box — its width, and the canvas's height — so the arrows
+            // centre on the paper. See the header.
+            <div
+              ref={pageRef}
+              className="pdfv__page"
+              style={{ inlineSize: width, minBlockSize: heldHeight ?? undefined }}
+            >
+              <Page
+                pageNumber={page}
+                width={width}
+                loading={heldHeight ? null : <PdfFrame label={labels.loading} />}
+                // The page's own shape, rotation included, for the contain fit above.
+                onLoadSuccess={loaded => {
+                  const viewport = loaded.getViewport({ scale: 1 });
+                  if (viewport.height > 0) setAspect(viewport.width / viewport.height);
+                }}
+                onRenderSuccess={() => {
+                  const height = pageRef.current?.offsetHeight;
+                  setHeld(height ? { width, height } : null);
+                }}
+              />
+              {/* Not before the count is known, not on an error, and not for ONE page. */}
+              {pageCount !== null && pageCount > 1 && !failed && (
+                <div className="pdfv__arrows" dir={isRTL ? 'rtl' : 'ltr'}>
+                  {arrow('previous')}
+                  {arrow('next')}
+                </div>
+              )}
+            </div>
           )}
         </Document>
       </div>
 
-      {/* As wide as the page, so the controls line up with the paper — see the header. */}
+      {/* One line, as wide as the page, so its ends line up with the paper — see the header. */}
       <div className="pdfv__bar" style={width !== null ? { inlineSize: width } : undefined}>
-        {pageCount !== null && (
-          <>
-            <Button
-              variant="outline"
-              size="sm"
-              className="pdfv__btn tracking-normal"
-              onClick={() => go(-1)}
-              disabled={page <= 1}
-            >
-              {labels.previous}
-            </Button>
-            <p className="pdfv__count" aria-live="polite">
-              {counter}
-            </p>
-            <Button
-              variant="outline"
-              size="sm"
-              className="pdfv__btn tracking-normal"
-              onClick={() => go(1)}
-              disabled={page >= pageCount}
-            >
-              {labels.next}
-            </Button>
-          </>
-        )}
+        <p className="pdfv__count" aria-live="polite">
+          {counter}
+        </p>
+        {/* On an error the frame carries the reload; one is enough. */}
+        {!failed && reloadButton}
         {/* Always there — a PDF pdf.js cannot draw is still one click from the reader. */}
         <a className="pdfv__dl" href={src} download={fileName ?? true}>
           {labels.download}

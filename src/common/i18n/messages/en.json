@@ -178,7 +178,9 @@
     "excerpt": "Excerpt",
     "note": "Note",
     "related": "Related project",
-    "videos": "Videos"
+    "videos": "Videos",
+    "videoReload": "Reload video",
+    "videoError": "The video could not be played."
   },
   "design": {
     "about": "About",
@@ -188,7 +190,8 @@
     "pdfError": "The PDF could not be shown.",
     "pdfPrevious": "Previous page",
     "pdfNext": "Next page",
-    "pdfDownload": "Download PDF"
+    "pdfDownload": "Download PDF",
+    "pdfReload": "Reload PDF"
   },
   "brand": {
     "name": "Moslehi Fard",

@@ -39,8 +39,21 @@
  * had no pointer at all. The lightbox met the same thing in prompt 22; the answer is the
  * same: while THIS player is fullscreen the custom cursor is suspended (`useSuspendCursor`)
  * and the page gets the native pointer back. A no-op with no custom cursor.
+ *
+ * ═══ RELOAD, AND THE ERROR OVERLAY (prompt 31) ════════════════════════════════════
+ * A plain `<button>` in the control bar (media-chrome takes light-DOM children there; it is
+ * styled through `.vplayer__bar` with the on-image tokens) reloads the video: `load()`, then,
+ * once `loadedmetadata` fires, the position it had and — only if it was playing — playback.
+ * When the `<video>` fires `error` — or already holds one when the player mounts, because a
+ * missing file fails before hydration — a centred overlay in the `centered-chrome` slot (where
+ * the loading indicator sits) says so, with the same button. Its words arrive in `labels`.
+ *
+ * THE BUTTON TAKES ITS OWN ENTER AND SPACE. `<media-controller>` listens for keys on itself:
+ * it cancels Space's keydown (so a plain button would never be clicked by it) and toggles
+ * playback on the keyup. The button handles both keys and stops them there, so pressing it
+ * reloads and does nothing else.
  */
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   MediaControlBar,
   MediaController,
@@ -52,6 +65,7 @@ import {
   MediaTimeRange,
   MediaVolumeRange,
 } from 'media-chrome/react';
+import { ReloadIcon } from '@/common/icons/outline';
 import { useSuspendCursor } from '../layout/SiteMotion';
 
 export interface VideoPlayerProps {
@@ -61,11 +75,76 @@ export interface VideoPlayerProps {
   poster: string | null;
   /** The video's accessible name — the entry's title, numbered when there are several. */
   label: string;
+  /** The player's own words (prompt 31): the reload button's name and the error message. */
+  labels: {
+    reload: string;
+    error: string;
+  };
 }
 
-export function VideoPlayer({ src, poster, label }: VideoPlayerProps) {
+export function VideoPlayer({ src, poster, label, labels }: VideoPlayerProps) {
   const frame = useRef<HTMLDivElement>(null);
+  const video = useRef<HTMLVideoElement>(null);
+  const [failed, setFailed] = useState(false);
   const suspendCursor = useSuspendCursor();
+
+  // A file that fails fast fails BEFORE hydration: the server-rendered `<video>` starts loading
+  // at once, and its `error` event fires before React has attached `onError` (seen in the
+  // browser with a missing file: `error.code` 4 and no overlay). So the element is asked too.
+  useEffect(() => {
+    if (video.current?.error) setFailed(true);
+  }, []);
+
+  /** Load the file again, and come back to where it was — see the header. */
+  const reload = useCallback(() => {
+    const element = video.current;
+    if (!element) return;
+    const time = element.currentTime;
+    const playing = !element.paused && !element.ended;
+    setFailed(false);
+    element.addEventListener(
+      'loadedmetadata',
+      () => {
+        element.currentTime = time;
+        // A refused play (autoplay policy) leaves the video paused at its place; nothing to do.
+        if (playing) element.play().catch(() => undefined);
+      },
+      { once: true },
+    );
+    element.load();
+  }, []);
+
+  /**
+   * Enter and Space are the button's, not the controller's hotkeys — see the header. A NATIVE
+   * listener on the button: React handles events at the root, after they have bubbled through
+   * `<media-controller>`, so a React `stopPropagation` would come too late.
+   */
+  const ownKeys = useCallback(
+    (button: HTMLButtonElement | null) => {
+      if (!button) return;
+      const onKeyDown = (event: KeyboardEvent) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        event.stopPropagation();
+        reload();
+      };
+      button.addEventListener('keydown', onKeyDown);
+      return () => button.removeEventListener('keydown', onKeyDown);
+    },
+    [reload],
+  );
+
+  const reloadButton = (
+    <button
+      type="button"
+      className="vplayer__reload"
+      aria-label={labels.reload}
+      ref={ownKeys}
+      onClick={reload}
+    >
+      <ReloadIcon />
+    </button>
+  );
 
   useEffect(() => {
     let release: (() => void) | null = null;
@@ -89,6 +168,7 @@ export function VideoPlayer({ src, poster, label }: VideoPlayerProps) {
     <div ref={frame} className="vplayer__frame">
       <MediaController className="vplayer">
         <video
+          ref={video}
           slot="media"
           src={src}
           poster={poster ?? undefined}
@@ -102,14 +182,24 @@ export function VideoPlayer({ src, poster, label }: VideoPlayerProps) {
             arrows, `f`, `m`), and its buttons are the tab stops; the element itself is not.
           */
           tabIndex={-1}
+          onError={() => setFailed(true)}
         />
-        <MediaLoadingIndicator slot="centered-chrome" noAutohide />
+        {/* Nothing is loading once it has failed — and the indicator's box would push the
+            overlay off centre in the shared slot. */}
+        {failed ? null : <MediaLoadingIndicator slot="centered-chrome" noAutohide />}
+        {failed && (
+          <div slot="centered-chrome" className="vplayer__error" role="alert">
+            <p className="vplayer__msg">{labels.error}</p>
+            {reloadButton}
+          </div>
+        )}
         <MediaControlBar className="vplayer__bar" dir="ltr">
           <MediaPlayButton />
           <MediaTimeRange />
           <MediaTimeDisplay showDuration />
           <MediaMuteButton />
           <MediaVolumeRange />
+          {reloadButton}
           <MediaFullscreenButton />
         </MediaControlBar>
       </MediaController>

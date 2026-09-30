@@ -1632,6 +1632,49 @@ html[data-theme='light'] .theme-switch__icon--to-dark { display: block; }
 
 html.has-cursor .vplayer { --media-cursor: none; }
 
+/* RELOAD, AND THE ERROR OVERLAY (prompt 31). A plain button in the bar, beside media-chrome's
+   own: the same height as they are (`--height-control`, the 44px touch target), the same
+   on-image colours and hover wash, square. The overlay sits in the controller's centred layer
+   on the letterbox ground, the message and the same button. */
+.vplayer__reload {
+  display: grid;
+  place-items: center;
+  inline-size: var(--height-control);
+  block-size: var(--height-control);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--t-on-image);
+  cursor: pointer;
+}
+.vplayer__reload:hover { background: var(--scrim-on-image); }
+.vplayer__reload:focus-visible {
+  outline: 1px solid var(--a-on-image);
+  outline-offset: calc(-1 * var(--sp-1));
+}
+.vplayer__reload svg {
+  inline-size: var(--sp-5);
+  block-size: var(--sp-5);
+}
+
+.vplayer__error {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+  background: var(--scrim-on-image);
+  color: var(--t-on-image);
+  pointer-events: auto;
+}
+.vplayer__msg {
+  margin: 0;
+  text-align: center;
+  font-size: var(--fs-xs);
+  color: var(--t-on-image);
+}
+.vplayer__error .vplayer__reload { border: 1px solid var(--rule-on-image); }
+
 /* --------------------------------------------------------------------------
    A PDF ON A DESIGN WORK (prompt 27)
    --------------------------------------------------------------------------
@@ -1639,16 +1682,31 @@ html.has-cursor .vplayer { --media-cursor: none; }
    plates' full content width like the videos: a page of a presentation is a picture.
 
    `.pdfv` is `common/components/pdf/`'s viewer: the stage (one page, drawn by pdf.js to a
-   canvas, fitted to the column), then a bar of previous · counter · next and the download
-   link at the inline end. The stage is `dir="ltr"` in both languages — the page is never
-   mirrored — while the bar follows the document: on `/fa` "previous" is at the right.
+   canvas, fitted to the column), then ~~a bar of previous · counter · next and the download
+   link at the inline end~~ since prompt 31 two arrows OVER the page and a one-line bar under
+   it: the counter at the inline start, the reload button and the download link at the inline
+   end. The stage is `dir="ltr"` in both languages — the page is never mirrored — while the
+   arrows and the bar follow the document: on `/fa` "previous" is at the right.
 
    `.pdfv__frame` is the box before a page is drawn and in place of one that cannot be: A4
-   portrait, 1 : 1.414, on the `--s-1` ground, so the first page lands without a jump. The
-   ground is also what shows around a page narrower than the column. The page itself is
-   paper — pdf.js paints it white in both themes, as the document does.
+   portrait, 1 : 1.414, ~~on the `--s-1` ground~~ outlined by a 1px `--rule` since prompt 31,
+   so the first page lands without a jump and the empty frame does not vanish. ~~The ground is
+   also what shows around a page narrower than the column.~~ The viewer has NO ground of its
+   own any more (prompt 31): a page narrower than the column sits on the page's background,
+   with nothing grey around it. The page itself is paper — pdf.js paints it white in both
+   themes, as the document does; that is the document's content, not ours.
 
-   Logical properties throughout; every value is a token. No transition is added. */
+   THE ARROWS (prompt 31). `.pdfv__page` is a box exactly the page's width and height,
+   `position: relative`; `.pdfv__arrows` fills it and carries the document's `dir`, so its
+   two buttons sit at its inline ends — inset `--sp-3` from the paper's edges, vertically
+   centred. They sit over paper in both themes, so they take the video controls' on-image
+   tokens (`--scrim-on-image`, `--t-on-image`). The hit area is `--height-control`, 44px — the
+   responsive contract's touch target. Visible at rest at `--opacity-rest` (touch has no
+   hover), full on hover and on `:focus-visible`, which also gets the site's outline; the
+   opacity changes over `--d-xs`, and not at all under `prefers-reduced-motion`. The chevron
+   is the icon set's downward one, turned to point outward.
+
+   Logical properties throughout; every value is a token. */
 .detail__pdf { margin-block-start: var(--sp-6); }
 .detail__pdf > .sheet__h { margin-block-start: 0; }
 
@@ -1666,7 +1724,6 @@ html.has-cursor .vplayer { --media-cursor: none; }
   display: flex;
   justify-content: center;
   inline-size: 100%;
-  background: var(--s-1);
 }
 .pdfv__stage .react-pdf__Document,
 .pdfv__stage .react-pdf__Page { inline-size: 100%; }
@@ -1677,7 +1734,12 @@ html.has-cursor .vplayer { --media-cursor: none; }
   place-items: center;
   inline-size: 100%;
   aspect-ratio: 1 / 1.414;
-  background: var(--s-1);
+  border: 1px solid var(--rule);
+}
+.pdfv__frame-body {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-2);
 }
 .pdfv__msg {
   margin: 0;
@@ -1689,23 +1751,96 @@ html.has-cursor .vplayer { --media-cursor: none; }
   color: var(--t-lo);
 }
 
+/* The page's own box: the arrows are placed in it. */
+.pdfv__page {
+  position: relative;
+  max-inline-size: 100%;
+  margin-inline: auto;
+}
+.pdfv__arrows {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.pdfv__arrow {
+  position: absolute;
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  inline-size: var(--height-control);
+  block-size: var(--height-control);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--scrim-on-image);
+  color: var(--t-on-image);
+  opacity: var(--opacity-rest);
+  pointer-events: auto;
+  cursor: pointer;
+  transition: opacity var(--d-xs) var(--e-out);
+}
+.pdfv__arrow:first-child { inset-inline-start: var(--sp-3); }
+.pdfv__arrow:last-child { inset-inline-end: var(--sp-3); }
+.pdfv__arrow:hover:not(:disabled),
+.pdfv__arrow:focus-visible { opacity: 1; }
+.pdfv__arrow:focus-visible {
+  outline: 1px solid var(--a-1);
+  outline-offset: var(--sp-1);
+}
+.pdfv__arrow:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pdfv__arrow { transition: none; }
+}
+/* `ChevronIcon` points down; turned, it points outward — right, or left on the left arrow. */
+.pdfv__chev {
+  inline-size: var(--sp-5);
+  block-size: var(--sp-5);
+  rotate: -90deg;
+}
+.pdfv__chev--left { rotate: 90deg; }
+
+/* One line: the counter at the inline start, the reload and the download at the inline end. */
 .pdfv__bar {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-3);
 }
 .pdfv__count {
   margin: 0;
+  margin-inline-end: auto;
   min-inline-size: 5ch;
-  text-align: center;
   font-size: var(--fs-xs);
   letter-spacing: var(--tr-mid);
   font-variant-numeric: tabular-nums;
   color: var(--t-md);
 }
+.pdfv__reload {
+  display: grid;
+  place-items: center;
+  inline-size: var(--height-control);
+  block-size: var(--height-control);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--t-md);
+  cursor: pointer;
+  transition: color var(--d-xs) var(--e-out);
+}
+.pdfv__reload:hover { color: var(--t-hi); }
+.pdfv__reload:focus-visible {
+  outline: 1px solid var(--a-1);
+  outline-offset: calc(-1 * var(--sp-1));
+}
+.pdfv__reload svg {
+  inline-size: var(--sp-5);
+  block-size: var(--sp-5);
+}
 .pdfv__dl {
-  margin-inline-start: auto;
   font-size: var(--fs-xs);
   letter-spacing: var(--tr-mid);
   text-transform: uppercase;
