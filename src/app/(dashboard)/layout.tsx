@@ -60,7 +60,7 @@ export const viewport: Viewport = {
   // controls and scrollbars to match before first paint, which matters more here — this
   // surface is mostly controls. The one literal a viewport may carry; it equals `--s-0`.
   colorScheme: 'dark',
-  themeColor: '#0a0a0a',
+  themeColor: '#0d0e08',
 };
 
 export const metadata: Metadata = {

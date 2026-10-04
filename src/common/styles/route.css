@@ -517,6 +517,13 @@ details > .fgroup__body { grid-template-rows: 1fr; }
   transition: opacity var(--d-sm) var(--e-out);
 }
 
+/* A front-page column under the pointer or the focus is RAISED (prompt 36): `--s-2`, the
+   "raised / hovered" step, a sage tint in the light theme and a green-black in the dark. No
+   transition — only transform, opacity and clip-path animate on this site — and nothing on an
+   OPEN stage, whose expanding column must stay on the page ground during the FLIP. */
+.stage:not(.is-open) .col.is-hover,
+.stage:not(.is-open) .col.is-focus { background: var(--s-2); }
+
 
 /* --------------------------------------------------------------------------
    The footer bar carries one thing (prompt 12)
@@ -1115,7 +1122,7 @@ a.detail__back { text-decoration: none; }
   transition: color var(--d-sm) var(--e-out);
 }
 .team__head::-webkit-details-marker { display: none; }
-.team__head:hover { color: var(--t-md); }
+.team__head:hover { color: var(--a-1); } /* the accent marks a hover (prompt 36) */
 .team[open] > .team__head { color: var(--t-hi); }
 .team__caret {
   width: 8px;
@@ -1533,7 +1540,7 @@ html[data-theme='light'] .theme-switch__icon--to-dark { display: block; }
   text-transform: uppercase;
   color: var(--t-lo);
 }
-.lbx-fold__toggle:hover { color: var(--t-hi); }
+.lbx-fold__toggle:hover { color: var(--a-1); }
 
 /* THE DESCRIPTION: pargar's 0.9rem, justified. Justified text with no hyphenation leaves
    rivers in a column this narrow, so English hyphenates; Persian must not be hyphenated,
@@ -1572,8 +1579,9 @@ html[data-theme='light'] .theme-switch__icon--to-dark { display: block; }
   padding: var(--sp-1);
   color: var(--t-lo);
 }
-.lbx-rail__btn:hover,
-.lbx-rail__btn[aria-pressed='true'] { color: var(--t-hi); }
+.lbx-rail__btn:hover { color: var(--t-hi); }
+/* The pressed view is a SELECTION, so it takes the accent (prompt 36), as `.fopt` does. */
+.lbx-rail__btn[aria-pressed='true'] { color: var(--a-1); }
 
 /* THE MASTHEAD'S TWO SWITCHES IN THE RAIL (prompt 33), under a hairline as wide as an icon.
    They are `ThemeSwitch` and `LanguageSwitch` themselves; only their box is resized, by
@@ -1926,7 +1934,7 @@ html.has-cursor .vplayer { --media-cursor: none; }
   cursor: pointer;
   transition: color var(--d-xs) var(--e-out);
 }
-.pdfv__reload:hover { color: var(--t-hi); }
+.pdfv__reload:hover { color: var(--a-1); }
 .pdfv__reload:focus-visible {
   outline: 1px solid var(--a-1);
   outline-offset: calc(-1 * var(--sp-1));
@@ -1943,7 +1951,7 @@ html.has-cursor .vplayer { --media-cursor: none; }
   text-decoration: underline;
   text-underline-offset: var(--sp-1);
 }
-.pdfv__dl:hover { color: var(--t-hi); }
+.pdfv__dl:hover { color: var(--a-1); }
 .pdfv__dl:focus-visible {
   outline: 1px solid var(--a-1);
   outline-offset: var(--sp-1);

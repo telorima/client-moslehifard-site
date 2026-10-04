@@ -81,7 +81,7 @@ export function Dialog({
             // Icon-only, so the accessible name comes from aria-label. Without
             // it this is an axe violation and a voice-control dead end.
             aria-label={closeLabel}
-            className="absolute end-5 top-5 text-t-lo transition-colors duration-[var(--d-xs)] ease-out-kavan outline-none hover:text-t-hi focus-visible:outline-1 focus-visible:outline-offset-[3px] focus-visible:outline-a-1"
+            className="absolute end-5 top-5 text-t-lo transition-colors duration-[var(--d-xs)] ease-out-kavan outline-none hover:text-a-1 focus-visible:outline-1 focus-visible:outline-offset-[3px] focus-visible:outline-a-1"
           >
             <CloseIcon className="size-4" />
           </BaseDialogClose>

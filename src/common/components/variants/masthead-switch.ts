@@ -23,8 +23,10 @@ import { cva } from 'class-variance-authority';
  */
 export const mastheadSwitchVariants = cva([
   'relative inline-flex h-7 min-w-9 shrink-0 items-center justify-center',
-  'rounded-control border border-rule text-t-lo',
-  'transition-colors duration-[var(--d-xs)] ease-out-kavan hover:text-t-hi',
+  // `bg-s-3` (prompt 36): in the light theme `--s-3` IS the business card's sage, so these
+  // two chips are the sage surface on every page; in the dark theme a raised green-black.
+  'rounded-control border border-rule bg-s-3 text-t-lo',
+  'transition-colors duration-[var(--d-xs)] ease-out-kavan hover:border-a-1 hover:text-a-1',
 ]);
 
 export const mastheadSwitchControlVariants = cva([

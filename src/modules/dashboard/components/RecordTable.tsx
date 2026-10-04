@@ -175,7 +175,7 @@ function SortLink<T>({
        * otherwise be announced as a character.
        */
       aria-sort={active ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'}
-      className="inline-flex items-center gap-1.5 text-t-lo transition-colors duration-[var(--d-xs)] ease-out-kavan hover:text-t-hi aria-[sort=ascending]:text-a-1 aria-[sort=descending]:text-a-1"
+      className="inline-flex items-center gap-1.5 text-t-lo transition-colors duration-[var(--d-xs)] ease-out-kavan hover:text-a-1 aria-[sort=ascending]:text-a-1 aria-[sort=descending]:text-a-1"
     >
       {column.header}
       <span aria-hidden className="text-fs-xs">

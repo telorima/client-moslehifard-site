@@ -51,7 +51,7 @@ export function DashboardNav({ items, unavailableTitle, unavailableMarker }: Das
               // `aria-current="page"` is the machine-readable half of the highlight.
               // Colour alone tells a screen reader nothing about where it is.
               aria-current={active?.segment === item.segment ? 'page' : undefined}
-              className="flex items-baseline justify-between gap-3 px-3 py-2.5 text-fs-sm tracking-tight-kavan text-t-md uppercase transition-colors duration-[var(--d-xs)] ease-out-kavan hover:bg-s-2 hover:text-t-hi aria-[current=page]:bg-s-3 aria-[current=page]:text-a-1"
+              className="flex items-baseline justify-between gap-3 border-s-2 border-transparent px-3 py-2.5 text-fs-sm tracking-tight-kavan text-t-md uppercase transition-colors duration-[var(--d-xs)] ease-out-kavan hover:bg-s-2 hover:text-a-1 aria-[current=page]:border-a-1 aria-[current=page]:bg-s-3 aria-[current=page]:text-a-1"
             >
               {item.label}
               <span className="font-mono text-fs-xs tracking-flat-kavan text-t-xlo lowercase">

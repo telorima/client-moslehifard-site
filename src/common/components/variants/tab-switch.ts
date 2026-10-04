@@ -29,7 +29,7 @@ export const tabSwitchSegmentVariants = cva(
     variants: {
       active: {
         true: 'bg-a-1 text-s-0',
-        false: 'text-t-lo hover:bg-s-3 hover:text-t-hi',
+        false: 'text-t-lo hover:bg-s-3 hover:text-a-1',
       },
     },
     defaultVariants: { active: false },
