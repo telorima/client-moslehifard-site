@@ -1,0 +1,626 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-01T10:09:57Z",
+  "generatedBy": {
+    "skill": "project-analyzer",
+    "scriptVersion": "1.0.0",
+    "mode": "init"
+  },
+  "summary": {
+    "stack": "TypeScript / next 16.3.2 / npm",
+    "description": "Kavan Studio: a bilingual (English/Persian) architecture-studio website with its own content-management dashboard at /dashboard, built on Next.js 16 App Router with Cache Components (README.md)."
+  },
+  "project": {
+    "name": "kavan-studio",
+    "version": "0.1.0",
+    "description": null,
+    "license": null,
+    "private": true,
+    "repository": null
+  },
+  "workspace": {
+    "type": "single",
+    "tool": null,
+    "packages": []
+  },
+  "ecosystems": [
+    {
+      "id": "node",
+      "language": "TypeScript",
+      "manifest": "package.json",
+      "lockfile": "package-lock.json",
+      "packageManager": {
+        "name": "npm",
+        "version": null,
+        "source": "package-lock.json"
+      },
+      "runtime": {
+        "name": "node",
+        "version": null,
+        "source": null
+      }
+    }
+  ],
+  "languages": [
+    {
+      "name": "TypeScript",
+      "version": "5.9.3",
+      "source": "package-lock.json",
+      "primary": true,
+      "fileCount": 495
+    },
+    {
+      "name": "SQL",
+      "version": null,
+      "source": null,
+      "primary": false,
+      "fileCount": 13
+    },
+    {
+      "name": "CSS",
+      "version": null,
+      "source": null,
+      "primary": false,
+      "fileCount": 7
+    },
+    {
+      "name": "HTML",
+      "version": null,
+      "source": null,
+      "primary": false,
+      "fileCount": 7
+    },
+    {
+      "name": "JavaScript",
+      "version": null,
+      "source": null,
+      "primary": false,
+      "fileCount": 7
+    },
+    {
+      "name": "Shell",
+      "version": null,
+      "source": null,
+      "primary": false,
+      "fileCount": 1
+    }
+  ],
+  "frameworks": [
+    {
+      "name": "next",
+      "version": "16.3.2",
+      "category": "meta-framework",
+      "ecosystem": "node",
+      "evidence": "package-lock.json"
+    },
+    {
+      "name": "react",
+      "version": "19.2.8",
+      "category": "ui-library",
+      "ecosystem": "node",
+      "evidence": "package-lock.json"
+    },
+    {
+      "name": "react-dom",
+      "version": "19.2.8",
+      "category": "ui-library",
+      "ecosystem": "node",
+      "evidence": "package-lock.json"
+    },
+    {
+      "name": "@tanstack/react-query",
+      "version": "5.102.2",
+      "category": "state",
+      "ecosystem": "node",
+      "evidence": "package-lock.json"
+    },
+    {
+      "name": "@testing-library/react",
+      "version": "16.3.2",
+      "category": "test",
+      "ecosystem": "node",
+      "evidence": "package-lock.json"
+    },
+    {
+      "name": "drizzle-orm",
+      "version": "0.45.2",
+      "category": "orm",
+      "ecosystem": "node",
+      "evidence": "package-lock.json"
+    },
+    {
+      "name": "eslint",
+      "version": "9.39.5",
+      "category": "other",
+      "ecosystem": "node",
+      "evidence": "package-lock.json"
+    },
+    {
+      "name": "prettier",
+      "version": "3.9.6",
+      "category": "other",
+      "ecosystem": "node",
+      "evidence": "package-lock.json"
+    },
+    {
+      "name": "tailwindcss",
+      "version": "4.3.3",
+      "category": "styling",
+      "ecosystem": "node",
+      "evidence": "package-lock.json"
+    },
+    {
+      "name": "typescript",
+      "version": "5.9.3",
+      "category": "other",
+      "ecosystem": "node",
+      "evidence": "package-lock.json"
+    },
+    {
+      "name": "vitest",
+      "version": "4.1.11",
+      "category": "test",
+      "ecosystem": "node",
+      "evidence": "package-lock.json"
+    },
+    {
+      "name": "zustand",
+      "version": "5.0.15",
+      "category": "state",
+      "ecosystem": "node",
+      "evidence": "package-lock.json"
+    }
+  ],
+  "dependencies": {
+    "node": {
+      "runtime": [
+        {
+          "name": "@dnd-kit/core",
+          "declared": "^6.3.1",
+          "resolved": "6.3.1",
+          "source": "package-lock.json"
+        },
+        {
+          "name": "@dnd-kit/sortable",
+          "declared": "^10.0.0",
+          "resolved": "10.0.0",
+          "source": "package-lock.json"
+        },
+        {
+          "name": "@dnd-kit/utilities",
+          "declared": "^3.2.2",
+          "resolved": "3.2.2",
+          "source": "package-lock.json"
+        },
+        {
+          "name": "@hookform/resolvers",
+          "declared": "^5.9.1",
+          "resolved": "5.9.1",
+          "source": "package-lock.json"
+        },
+        {
+          "name": "@libsql/client",
+          "declared": "^0.17.4",
+          "resolved": "0.17.4",
+          "source": "package-lock.json"
+        },
+        {
+          "name": "@tanstack/react-query",
+          "declared": "^5.102.2",
+          "resolved": "5.102.2",
+          "source": "package-lock.json"
+        },
+        {
+          "name": "@tanstack/react-query-devtools",
+          "declared": "^5.102.2",
+          "resolved": "5.102.2",
+          "source": "package-lock.json"
+        },
+        {
+          "name": "class-variance-authority",
+          "declared": "^0.7.1",
+          "resolved": "0.7.1",
+          "source": "package-lock.json"
+        },
+        {
+          "name": "clsx",
+          "declared": "^2.1.1",
+          "resolved": "2.1.1",
+          "source": "package-lock.json"
+        },
+        {
+          "name": "drizzle-orm",
+          "declared": "^0.45.2",
+          "resolved": "0.45.2",
+          "source": "package-lock.json"
+        },
+        {
+          "name": "media-chrome",
+          "declared": "^4.19.2",
+          "resolved": "4.19.2",
+          "source": "package-lock.json"
+        },
+        {
+          "name": "next",
+          "declared": "~16.3.0",
+          "resolved": "16.3.2",
+          "source": "package-lock.json"
+        },
+        {
+          "name": "next-intl",
+          "declared": "^4.14.0",
+          "resolved": "4.14.0",
+          "source": "package-lock.json"
+        },
+        {
+          "name": "radix-ui",
+          "declared": "^1.6.7",
+          "resolved": "1.6.7",
+          "source": "package-lock.json"
+        },
+        {
+          "name": "react",
+          "declared": "19.2.8",
+          "resolved": "19.2.8",
+          "source": "package-lock.json"
+        },
+        {
+          "name": "react-dom",
+          "declared": "19.2.8",
+          "resolved": "19.2.8",
+          "source": "package-lock.json"
+        },
+        {
+          "name": "react-hook-form",
+          "declared": "^7.86.0",
+          "resolved": "7.86.0",
+          "source": "package-lock.json"
+        },
+        {
+          "name": "react-pdf",
+          "declared": "^11.0.0",
+          "resolved": "11.0.0",
+          "source": "package-lock.json"
+        },
+        {
+          "name": "server-only",
+          "declared": "^0.0.1",
+          "resolved": "0.0.1",
+          "source": "package-lock.json"
+        },
+        {
+          "name": "tailwind-merge",
+          "declared": "^3.6.0",
+          "resolved": "3.6.0",
+          "source": "package-lock.json"
+        },
+        {
+          "name": "yet-another-react-lightbox",
+          "declared": "^3.32.2",
+          "resolved": "3.32.2",
+          "source": "package-lock.json"
+        },
+        {
+          "name": "zod",
+          "declared": "^4.4.3",
+          "resolved": "4.4.3",
+          "source": "package-lock.json"
+        },
+        {
+          "name": "zustand",
+          "declared": "^5.0.15",
+          "resolved": "5.0.15",
+          "source": "package-lock.json"
+        }
+      ],
+      "dev": [
+        {
+          "name": "@commitlint/cli",
+          "declared": "^21.2.2",
+          "resolved": "21.2.2",
+          "source": "package-lock.json"
+        },
+        {
+          "name": "@commitlint/config-conventional",
+          "declared": "^21.2.2",
+          "resolved": "21.2.2",
+          "source": "package-lock.json"
+        },
+        {
+          "name": "@tailwindcss/postcss",
+          "declared": "^4",
+          "resolved": "4.3.3",
+          "source": "package-lock.json"
+        },
+        {
+          "name": "@testing-library/jest-dom",
+          "declared": "^7.0.1",
+          "resolved": "7.0.1",
+          "source": "package-lock.json"
+        },
+        {
+          "name": "@testing-library/react",
+          "declared": "^16.3.2",
+          "resolved": "16.3.2",
+          "source": "package-lock.json"
+        },
+        {
+          "name": "@testing-library/user-event",
+          "declared": "^14.6.6",
+          "resolved": "14.6.6",
+          "source": "package-lock.json"
+        },
+        {
+          "name": "@types/jest-axe",
+          "declared": "^3.5.9",
+          "resolved": "3.5.9",
+          "source": "package-lock.json"
+        },
+        {
+          "name": "@types/node",
+          "declared": "^20",
+          "resolved": "20.19.43",
+          "source": "package-lock.json"
+        },
+        {
+          "name": "@types/react",
+          "declared": "^19",
+          "resolved": "19.2.18",
+          "source": "package-lock.json"
+        },
+        {
+          "name": "@types/react-dom",
+          "declared": "^19",
+          "resolved": "19.2.5",
+          "source": "package-lock.json"
+        },
+        {
+          "name": "@vitejs/plugin-react",
+          "declared": "^6.1.0",
+          "resolved": "6.1.0",
+          "source": "package-lock.json"
+        },
+        {
+          "name": "drizzle-kit",
+          "declared": "^0.31.10",
+          "resolved": "0.31.10",
+          "source": "package-lock.json"
+        },
+        {
+          "name": "eslint",
+          "declared": "^9",
+          "resolved": "9.39.5",
+          "source": "package-lock.json"
+        },
+        {
+          "name": "eslint-config-next",
+          "declared": "16.3.2",
+          "resolved": "16.3.2",
+          "source": "package-lock.json"
+        },
+        {
+          "name": "husky",
+          "declared": "^9.1.7",
+          "resolved": "9.1.7",
+          "source": "package-lock.json"
+        },
+        {
+          "name": "jest-axe",
+          "declared": "^11.0.0",
+          "resolved": "11.0.0",
+          "source": "package-lock.json"
+        },
+        {
+          "name": "jsdom",
+          "declared": "^30.0.1",
+          "resolved": "30.0.1",
+          "source": "package-lock.json"
+        },
+        {
+          "name": "lint-staged",
+          "declared": "^17.3.0",
+          "resolved": "17.3.0",
+          "source": "package-lock.json"
+        },
+        {
+          "name": "prettier",
+          "declared": "^3.9.6",
+          "resolved": "3.9.6",
+          "source": "package-lock.json"
+        },
+        {
+          "name": "prettier-plugin-tailwindcss",
+          "declared": "^0.8.1",
+          "resolved": "0.8.1",
+          "source": "package-lock.json"
+        },
+        {
+          "name": "tailwindcss",
+          "declared": "^4",
+          "resolved": "4.3.3",
+          "source": "package-lock.json"
+        },
+        {
+          "name": "tsx",
+          "declared": "^4.23.12",
+          "resolved": "4.23.12",
+          "source": "package-lock.json"
+        },
+        {
+          "name": "typescript",
+          "declared": "^5",
+          "resolved": "5.9.3",
+          "source": "package-lock.json"
+        },
+        {
+          "name": "vitest",
+          "declared": "^4.1.11",
+          "resolved": "4.1.11",
+          "source": "package-lock.json"
+        }
+      ],
+      "peer": [],
+      "optional": []
+    }
+  },
+  "tooling": {
+    "packageManagers": [
+      {
+        "name": "npm",
+        "version": null,
+        "config": "package-lock.json"
+      }
+    ],
+    "linters": [
+      {
+        "name": "eslint",
+        "version": "9.39.5",
+        "config": "eslint.config.mjs"
+      }
+    ],
+    "formatters": [],
+    "testRunners": [
+      {
+        "name": "vitest",
+        "version": "4.1.11",
+        "config": "vitest.config.mts"
+      }
+    ],
+    "typeCheckers": [
+      {
+        "name": "typescript",
+        "version": "5.9.3",
+        "config": "tsconfig.json"
+      }
+    ],
+    "buildTools": [
+      {
+        "name": "next",
+        "version": "16.3.2",
+        "config": "next.config.ts"
+      },
+      {
+        "name": "postcss",
+        "version": null,
+        "config": "postcss.config.mjs"
+      }
+    ],
+    "gitHooks": [
+      {
+        "name": "husky",
+        "version": "9.1.7",
+        "config": ".husky/pre-commit"
+      }
+    ],
+    "ci": [
+      {
+        "name": "github-actions",
+        "version": null,
+        "config": ".github/workflows"
+      }
+    ],
+    "containers": [
+      {
+        "name": "docker",
+        "version": null,
+        "config": "Dockerfile"
+      },
+      {
+        "name": "docker-compose",
+        "version": null,
+        "config": "compose.yaml"
+      }
+    ]
+  },
+  "scripts": {
+    "node": {
+      "build": "next build",
+      "db:generate": "drizzle-kit generate",
+      "db:migrate": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/migrate.ts",
+      "db:move-facts": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/move-facts.ts",
+      "db:seed": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/seed-taxonomy.ts",
+      "db:seed-contact": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/seed-contact.ts",
+      "dev": "next dev",
+      "format": "prettier --write .",
+      "format:check": "prettier --check .",
+      "import:projects": "tsx --env-file-if-exists=.env.local scripts/bulk-import/index.ts --kind projects",
+      "lint": "eslint .",
+      "lint:fix": "eslint . --fix",
+      "prebuild": "node scripts/copy-pdfjs-assets.mjs",
+      "predev": "node scripts/copy-pdfjs-assets.mjs",
+      "prepare": "husky",
+      "start": "next start --port 5624",
+      "test": "vitest run --passWithNoTests",
+      "test:watch": "vitest",
+      "typecheck": "tsc --noEmit",
+      "typegen": "next typegen"
+    }
+  },
+  "commands": {
+    "install": "npm install",
+    "dev": "npm run dev",
+    "build": "npm run build",
+    "test": "npm run test",
+    "lint": "npm run lint",
+    "typecheck": "npm run typecheck",
+    "format": "npm run format"
+  },
+  "entryPoints": [],
+  "structure": {
+    "sourceRoots": ["src"],
+    "testRoots": [],
+    "configFiles": [
+      ".env.example",
+      ".prettierrc.json5",
+      "Dockerfile",
+      "commitlint.config.ts",
+      "compose.yaml",
+      "drizzle.config.ts",
+      "eslint.config.mjs",
+      "next.config.ts",
+      "package.json",
+      "postcss.config.mjs",
+      "tsconfig.json",
+      "tsconfig.tsbuildinfo",
+      "vitest.config.mts"
+    ],
+    "docRoots": ["README.md"]
+  },
+  "analysis": {
+    "architecture": "Three layers app -> modules -> common, one-way, machine-enforced in eslint.config.mjs (MODULES: projects, design, media, studio, contact, dashboard). Server Components read a libSQL database through drizzle-orm (src/common/services/schema.ts) behind 'use cache' + cacheLife('max'); dashboard Server Actions write and purge tags with updateTag. Uploaded images, videos and PDFs are stored on local disk under UPLOAD_DIR and served by the app itself at /api/media/<path>. Builds to a standalone Node server (output: 'standalone', README Deploying).",
+    "conventions": [
+      "Bilingual content is per-locale columns on one row (title_en/title_fa), never a translations table (AGENTS.md)",
+      "Modules are consumed only through their index.ts barrel; no cross-module imports (eslint.config.mjs)",
+      "Migrations are generated with drizzle-kit and committed to drizzle/; drizzle-kit push is never the deploy path (README)",
+      "Commit messages follow commitlint (commitlint.config.ts): feat|fix|docs|style|refactor|perf|test|chore, scope required"
+    ],
+    "services": {
+      "databases": [
+        "libSQL/SQLite file via @libsql/client + drizzle-orm; TURSO_DATABASE_URL=file:... locally and in Docker (/data/db), libsql:// Turso supported (.env.example)"
+      ],
+      "caches": [],
+      "queues": [],
+      "external": [
+        "Local-disk upload store at UPLOAD_DIR, absolute path required, /data/uploads in the container (.env.example, src/common/services/upload-store.ts)"
+      ]
+    },
+    "constraints": [
+      "Gate: npm run typecheck && npm run lint && npm run build && npm run test (AGENTS.md)",
+      "The database file and UPLOAD_DIR must live on persistent storage outside the image, or a redeploy destroys the archive (README Deploying)",
+      "NEXT_PUBLIC_SITE_URL and NEXT_PUBLIC_MEDIA_URL are inlined at build time; changing them needs a rebuild (.env.example)",
+      "'use client' must never be added under src/common/lib/art/ (README)"
+    ],
+    "notes": [
+      "prebuild/predev copy pdf.js assets into gitignored public/pdfjs/ (scripts/copy-pdfjs-assets.mjs)",
+      "The production build prerenders from the database; scripts/ci-fixture.ts is the fallback when none exists (README)",
+      "No seed script: a new environment is restored from a database backup (README)"
+    ]
+  },
+  "unresolved": [
+    "node: 35 dependencies are not in the framework table and were left unclassified: @commitlint/cli, @commitlint/config-conventional, @dnd-kit/core, @dnd-kit/sortable, @dnd-kit/utilities, @hookform/resolvers, @libsql/client, @tailwindcss/postcss, @tanstack/react-query-devtools, @testing-library/jest-dom, @testing-library/user-event, @types/jest-axe, @types/node, @types/react, @types/react-dom, @vitejs/plugin-react, class-variance-authority, clsx, drizzle-kit, eslint-config-next, husky, jest-axe, jsdom, lint-staged, media-chrome, next-intl, prettier-plugin-tailwindcss, radix-ui, react-hook-form, react-pdf, server-only, tailwind-merge, tsx, yet-another-react-lightbox, zod"
+  ],
+  "fingerprints": {
+    "package-lock.json": "c391801fbc2efeaa020d71fc6e6f48fa6d6b76babb9d09c2d6836153e566c7af",
+    "package.json": "b532f29601c7d1337ab2d05c21284c9282c1db2f2c8f7303290e151ebfb8f4c8"
+  }
+}

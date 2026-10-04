@@ -7052,3 +7052,25 @@ Each is deliberate. Re-enable conditions are stated so the next agent does not "
   Prompt 14 added `gallery_en` / `gallery_fa` to three more tables and pinned the tolerance
   per table, by name, in `common/schemas/__tests__/image.test.ts` — an abstract test of
   `galleryColumn` would not have caught a single column declared wrong.
+
+<!-- project-analyzer:start -->
+
+## Project stack
+
+`project-info.json` at the repository root is the generated description of this project's
+stack: ecosystems, frameworks, every dependency with its resolved version, the tooling, and the
+commands to run. **Read it at the start of every session, before searching for the stack by
+hand.** The `summary`, `frameworks` and `commands` blocks are first in the file, so
+`sed -n '1,60p' project-info.json` is usually enough.
+
+Refresh it after adding, removing or upgrading a package — this costs no tokens:
+
+```bash
+python3 .claude/scripts/update-project-info.py
+```
+
+`--check` exits non-zero when the file is stale, which makes it usable in CI or a pre-commit
+hook. The `analysis` block is written by a model and preserved across refreshes; everything else
+is regenerated from the manifests. Re-run the `project-analyzer` skill only when the project's
+architecture changes, never for a routine dependency bump.
+<!-- project-analyzer:end -->
