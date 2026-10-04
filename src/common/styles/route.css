@@ -1285,7 +1285,9 @@ html[data-theme='light'] .theme-switch__icon--to-dark { display: block; }
    `68ch` mean what it means on `.prose` (`--fs-md`). It sizes no text. The same goes for
    the note and related blocks, whose heading sets its own size too.
 
-   `.detail > .prose` also takes a gap above it: it follows the blurb now, not a plate.
+   `.detail > .prose` also takes a gap above it: it followed the blurb then. Since prompt 32
+   the project page's prose follows its single plate, whose own `--sp-6` bottom margin it
+   collapses into, so the rule changes nothing there and is kept for the archived order.
 
    Since prompt 31 design and media put everything under the header in `.detail__body`, so
    their prose is `.detail__body > .prose` — the same measure, and the same start edge: a
@@ -2003,4 +2005,31 @@ html.has-cursor .vplayer { --media-cursor: none; }
     position: sticky;
     inset-block-start: var(--sp-5);
   }
+}
+
+/* --------------------------------------------------------------------------
+   THE PROJECT PAGE'S ORDER AND ITS DESKTOP VIEWER ENTRY (prompt 32)
+   --------------------------------------------------------------------------
+   The project page reads title, blurb, FACTS, one plate, description, band. The facts now
+   follow the blurb, which has no bottom margin, so the table takes the same `--sp-6` gap the
+   design and media table takes (`.detail__body > .spec`); its width is unchanged, the 68ch
+   measure `.detail > .spec` has had since prompt 19. The plate's own `--sp-6` margins
+   (`panel.css`) space it from the table above and the prose below, and the band's
+   `margin-top` is `--sp-6` too, so every step down the page is the same gap.
+
+   FROM 80rem A PROJECT PAGE IS THE IMAGE VIEWER. `ProjectViewerEntry` opens the viewer on
+   the first photograph as the page mounts, and this hides the article underneath so it never
+   shows before the viewer covers it, nor behind its backdrop. The viewer is a portal outside
+   the article, so it is not hidden with it. `visibility`, not `display`: the plates and the
+   band keep their layout, and the viewer's slides read each picture's loaded shape from them.
+
+   `(scripting: enabled)` IS LOAD-BEARING: with JavaScript off nothing opens the viewer, and
+   the page must then be readable. `[data-viewer-entry]` is written only for a project with a
+   photograph; one with none has no slide to open and is a page at every width. 80rem is
+   `LIGHTBOX_SIDE_QUERY`, the width from which the viewer's sidebar exists — between 1024 and
+   1279 a viewer without its sidebar would hide the facts and the description entirely. */
+.detail--project > .spec { margin-block-start: var(--sp-6); }
+
+@media (min-width: 80rem) and (scripting: enabled) {
+  .detail--project[data-viewer-entry] { visibility: hidden; }
 }
