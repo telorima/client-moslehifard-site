@@ -52,6 +52,13 @@
  * it cancels Space's keydown (so a plain button would never be clicked by it) and toggles
  * playback on the keyup. The button handles both keys and stops them there, so pressing it
  * reloads and does nothing else.
+ *
+ * ═══ IT STOPS WHEN ITS PAGE IS LEFT (prompt 33) ══════════════════════════════════
+ * A page navigated away from is HIDDEN by React's `<Activity>`, not unmounted (Cache
+ * Components), so a playing `<video>` went on playing — and was heard — on the next page.
+ * `usePauseOnLeave` pauses it, and leaves fullscreen if this player's frame holds it, in the
+ * layout-effect cleanup Activity runs when it hides the page (and React on a real unmount).
+ * Coming back shows it paused where it was; nothing resumes on its own.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -65,6 +72,7 @@ import {
   MediaTimeRange,
   MediaVolumeRange,
 } from 'media-chrome/react';
+import { usePauseOnLeave } from '@/common/hooks/usePauseOnLeave';
 import { ReloadIcon } from '@/common/icons/outline';
 import { useSuspendCursor } from '../layout/SiteMotion';
 
@@ -87,6 +95,7 @@ export function VideoPlayer({ src, poster, label, labels }: VideoPlayerProps) {
   const video = useRef<HTMLVideoElement>(null);
   const [failed, setFailed] = useState(false);
   const suspendCursor = useSuspendCursor();
+  usePauseOnLeave(video, frame);
 
   // A file that fails fast fails BEFORE hydration: the server-rendered `<video>` starts loading
   // at once, and its `error` event fires before React has attached `onError` (seen in the

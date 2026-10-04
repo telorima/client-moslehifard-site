@@ -7,7 +7,7 @@
  */
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { ReactNode } from 'react';
+import { Activity, type ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 
 vi.mock('media-chrome/react', () => {
@@ -62,10 +62,12 @@ function setState(video: HTMLVideoElement, state: { time: number; paused: boolea
 
 let load: MockInstance<() => void>;
 let play: MockInstance<() => Promise<void>>;
+let pause: MockInstance<() => void>;
 
 beforeEach(() => {
   load = vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => undefined);
   play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(() => Promise.resolve());
+  pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => undefined);
 });
 
 describe('VideoPlayer — reload', () => {
@@ -146,5 +148,38 @@ describe('VideoPlayer — the error overlay', () => {
     await user.click(overlay.querySelector('button')!);
     expect(load).toHaveBeenCalledTimes(1);
     expect(container.querySelector('.vplayer__error')).toBeNull();
+  });
+});
+
+describe('VideoPlayer — it stops when its page is left (prompt 33)', () => {
+  function Page({ mode }: { mode: 'visible' | 'hidden' }) {
+    return (
+      <Activity mode={mode}>
+        <VideoPlayer
+          src="/api/media/2026/09/0123456789abcdef0123456789abcdef.mp4"
+          poster={null}
+          label="The lecture"
+          labels={LABELS}
+        />
+      </Activity>
+    );
+  }
+
+  it('pauses on unmount', () => {
+    const { unmount } = renderPlayer();
+    expect(pause).not.toHaveBeenCalled();
+    unmount();
+    expect(pause).toHaveBeenCalledTimes(1);
+  });
+
+  it('pauses when Activity hides the page, and does not play again when it is shown', () => {
+    const { rerender, container } = render(<Page mode="visible" />);
+    const video = container.querySelector('video')!;
+    rerender(<Page mode="hidden" />);
+    expect(pause).toHaveBeenCalledTimes(1);
+    expect(pause.mock.contexts[0]).toBe(video);
+
+    rerender(<Page mode="visible" />);
+    expect(play).not.toHaveBeenCalled();
   });
 });

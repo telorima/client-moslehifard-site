@@ -19,9 +19,16 @@
  * also proves the server's Range answer works: `preload="metadata"` fetches the first bytes
  * and the index, and the controls can seek. A blob would play whether or not the disk ever
  * received the file.
+ *
+ * ═══ THE PREVIEW STOPS WHEN THE PAGE IS LEFT (prompt 33) ═════════════════════════
+ * Its own component, `StoredVideoPreview`, so it can hold the element in a ref for
+ * `usePauseOnLeave`: an editor page navigated away from is hidden by `<Activity>`, not
+ * unmounted, and a preview left playing was heard on the next dashboard page — exactly the
+ * public player's problem, with the same fix.
  */
 'use client';
 import { useId, useRef, useState } from 'react';
+import { usePauseOnLeave } from '@/common/hooks/usePauseOnLeave';
 import { useFormContext, type FieldValues, type Path } from 'react-hook-form';
 import { Button } from '@/common/components/ds';
 import {
@@ -117,15 +124,10 @@ export function VideoUploadField<TValues extends FieldValues>({
                 {/* 16:9, the shape of nearly every video an owner will export. */}
                 <div className="relative aspect-video w-56 max-w-full shrink-0 overflow-hidden border border-rule bg-s-1">
                   {storedPath && !uploading ? (
-                    <video
+                    <StoredVideoPreview
                       key={storedPath}
                       src={mediaUrl(storedPath)}
-                      preload="metadata"
-                      muted
-                      controls
-                      playsInline
-                      aria-label={tr('Uploaded {item}', { item: itemLabel })}
-                      className="size-full object-contain"
+                      label={tr('Uploaded {item}', { item: itemLabel })}
                     />
                   ) : (
                     <span className="flex size-full items-center justify-center p-2 text-center text-fs-xs tracking-mid-kavan break-all text-t-xlo uppercase">
@@ -215,6 +217,24 @@ export function VideoUploadField<TValues extends FieldValues>({
           </FormItem>
         );
       }}
+    />
+  );
+}
+
+/** The stored file, muted, with native controls; paused when its page is left. */
+function StoredVideoPreview({ src, label }: { src: string; label: string }) {
+  const video = useRef<HTMLVideoElement>(null);
+  usePauseOnLeave(video);
+  return (
+    <video
+      ref={video}
+      src={src}
+      preload="metadata"
+      muted
+      controls
+      playsInline
+      aria-label={label}
+      className="size-full object-contain"
     />
   );
 }
