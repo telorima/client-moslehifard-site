@@ -92,6 +92,7 @@ export function ProjectDetailClassic({ project, dictionary }: ProjectDetailClass
               the same facts and the same description, not a copy of them. */}
           <LightboxAside
             title={project.title}
+            back={{ href: localeHref(locale, '/projects'), label: t('ui.allProjects') }}
             facts={facts}
             moreLabel={t('ui.more')}
             lessLabel={t('ui.less')}

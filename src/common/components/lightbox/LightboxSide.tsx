@@ -20,6 +20,19 @@
  * catalogs and `aria-controls` on the panel it swaps. The view is held by the group and is
  * back on Details every time the viewer opens.
  *
+ * SINCE PROMPT 33 the rail also holds, under a hairline, the masthead's two switches —
+ * `ThemeSwitch` and `LanguageSwitch`, the components themselves, sized for the rail with a
+ * class. Their words arrive in `labels` (a client leaf reads no catalog); a surface that
+ * passes none (the dashboard) gets neither switch. The theme switch re-colours the open
+ * viewer in place, since everything here reads tokens. The language switch is a navigation
+ * to the same record in the other locale: the `[locale]` layout and the group in it are
+ * replaced, so the viewer goes with them.
+ *
+ * ═══ THE PANEL STARTS WITH THE PAGE'S BACK LINK (prompt 33) ═══════════════════════
+ * `BackLink` itself, with the page's own href and words, above the details or the grid.
+ * Pressing it closes the viewer — see `followBack` in `LightboxGroup` for why that is not
+ * left to the navigation.
+ *
  * ═══ WHAT IT MUST NOT PASS TO THE CAROUSEL ═════════════════════════════════════════
  * The container listens for pointer, wheel and key events (its "sensors") to swipe, zoom
  * and navigate. Two of those must not fire from the sidebar:
@@ -33,6 +46,9 @@
  * the sidebar too, as they do from the toolbar.
  */
 import { use, useCallback, useId, type PointerEvent } from 'react';
+import { BackLink } from '../collection/BackLink';
+import { LanguageSwitch } from '../layout/LanguageSwitch';
+import { ThemeSwitch } from '../layout/ThemeSwitch';
 import { DetailsIcon, GridIcon } from '@/common/icons/outline';
 import { LightboxGrid } from './LightboxGrid';
 import { LightboxSideContext } from './side-context';
@@ -52,7 +68,8 @@ export function LightboxSide() {
   }, []);
 
   if (!side?.aside) return null;
-  const { aside, view, setView, labels } = side;
+  const { aside, view, setView, labels, followBack } = side;
+  const { theme, languages } = labels;
 
   return (
     <div ref={holdWheel} className="lbx-side" onPointerDown={stopPropagation}>
@@ -77,6 +94,25 @@ export function LightboxSide() {
         >
           <GridIcon />
         </button>
+        {(theme || languages) && (
+          <>
+            <span className="lbx-rail__rule" aria-hidden="true" />
+            {theme && (
+              <ThemeSwitch
+                label={theme.label}
+                labels={{ toLight: theme.toLight, toDark: theme.toDark }}
+                className="lbx-rail__switch"
+              />
+            )}
+            {languages && (
+              <LanguageSwitch
+                current={languages.current}
+                names={languages.names}
+                className="lbx-rail__switch"
+              />
+            )}
+          </>
+        )}
       </div>
       {/* Keyed on the view, so the panel's scroll starts at the top in each. */}
       <section
@@ -85,6 +121,7 @@ export function LightboxSide() {
         className="lbx-aside"
         aria-label={view === 'grid' ? labels.allPhotos : aside.title}
       >
+        <BackLink href={aside.back.href} label={aside.back.label} onClick={followBack} />
         {view === 'grid' ? <LightboxGrid /> : aside.content}
       </section>
     </div>

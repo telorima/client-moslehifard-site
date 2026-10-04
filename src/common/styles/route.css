@@ -1374,6 +1374,15 @@ html[data-theme='light'] .theme-switch__icon--to-dark { display: block; }
     inset-inline-start: var(--lbx-side);
   }
 
+  /* NO X WHERE THE SIDEBAR IS SHOWN (prompt 33, decision): the sidebar's back link, Escape
+     and a backdrop click all close the viewer here, so the toolbar keeps fullscreen alone,
+     and the header's text runs up to one button instead of two (`--lbx-tool-count`, read by
+     `--lbx-tools` in `variants/lightbox.ts`). Below 80rem, and on any viewer with no sidebar,
+     the X stays: a phone has no Escape key and a full-width photograph leaves little
+     backdrop to tap. */
+  .lbx--aside { --lbx-tool-count: 1; }
+  .lbx--aside .lbx-close { display: none; }
+
   .lbx-side {
     position: absolute;
     inset-block: 0;
@@ -1430,6 +1439,10 @@ html[data-theme='light'] .theme-switch__icon--to-dark { display: block; }
 .lbx-aside {
   --lbx-row-lh: 1.5;
   --lbx-row-pad: 0.2em;
+  /* The description's fold (prompt 33): about six lines of its own `.prose` (panel.css's
+     line height, restated below from this token so the clip and the lines cannot drift). */
+  --lbx-prose-lh: 1.75;
+  --lbx-prose-lines: 6;
 }
 .lbx-aside .spec { border-block-start: 0; }
 .lbx-aside .spec__row {
@@ -1459,6 +1472,17 @@ html[data-theme='light'] .theme-switch__icon--to-dark { display: block; }
 }
 .lbx-fold__body[data-open] { max-block-size: none; }
 
+/* THE DESCRIPTION'S OWN FOLD (prompt 33): six lines of prose instead of five fact rows, and
+   no hairline under it — it is the last thing in the panel. */
+.lbx-fold--prose {
+  margin-block-end: 0;
+  padding-block-end: 0;
+  border-block-end: 0;
+}
+.lbx-fold--prose > .lbx-fold__body:not([data-open]) {
+  max-block-size: calc(var(--lbx-prose-lines) * var(--lbx-prose-lh) * 1em);
+}
+
 /* The toggle: pargar's 0.8rem at the inline end. A class rule, because `base.css`'s
    UNLAYERED `button` reset beats every Tailwind utility (AGENTS.md 16.1, 16.6). No colour
    transition: only transform, opacity and clip-path animate on this site. */
@@ -1481,6 +1505,7 @@ html[data-theme='light'] .theme-switch__icon--to-dark { display: block; }
    and `:lang(en)` leaves it alone. */
 .lbx-aside .prose {
   font-size: var(--fs-sm);
+  line-height: var(--lbx-prose-lh);
   color: var(--t-lo);
   text-align: justify;
 }
@@ -1514,6 +1539,32 @@ html[data-theme='light'] .theme-switch__icon--to-dark { display: block; }
 }
 .lbx-rail__btn:hover,
 .lbx-rail__btn[aria-pressed='true'] { color: var(--t-hi); }
+
+/* THE MASTHEAD'S TWO SWITCHES IN THE RAIL (prompt 33), under a hairline as wide as an icon.
+   They are `ThemeSwitch` and `LanguageSwitch` themselves; only their box is resized, by
+   this unlayered class (it beats the variant's `h-7 min-w-9` utilities, which are layered):
+   a 1.75rem square, centred in the 2.5rem rail like the icons. Their hit area stays the
+   control height (44px, the touch-target floor), as an invisible box centred on each control:
+   symmetric logical insets, so it needs no direction. The second switch steps down a little
+   so the two hit areas do not overlap. Colours, border and the focus ring are the variant's. */
+.lbx-rail__rule {
+  display: block;
+  inline-size: 1rem;
+  block-size: 1px;
+  background: var(--rule);
+}
+.lbx-rail__switch {
+  min-inline-size: 0;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+}
+.lbx-rail__switch + .lbx-rail__switch { margin-block-start: var(--sp-1); }
+.lbx-rail__switch > :is(a, button)::after {
+  content: '';
+  position: absolute;
+  inset-block: calc((100% - var(--height-control)) / 2);
+  inset-inline: calc((100% - var(--height-control)) / 2);
+}
 
 /* THE GRID: pargar's `.owl-thumb-item.col-xl-4`, three a row (the sidebar only exists
    from 1280px, so there is no two-a-row band here). Each cell is the slide's own 192w

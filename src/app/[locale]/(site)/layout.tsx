@@ -46,12 +46,22 @@ export default async function SiteLayout({ children, params }: LayoutProps) {
         the LAYOUT so a page gets it without asking. The slide-position template is built
         here because the catalogs may not contain `{`/`}` (next-intl reads them as ICU).
         `sideLabels` name the sidebar rail a detail page's `LightboxAside` turns on at
-        ≥1280px (prompt 19); no other page shows them.
+        ≥1280px (prompt 19); no other page shows them. Since prompt 33 the rail repeats the
+        masthead's theme and language switches, with the same words `Masthead` gives them.
       */}
       <LightboxGroup
         counterSeparator={t('lightbox.of')}
         locale={locale}
-        sideLabels={{ details: t('lightbox.details'), allPhotos: t('lightbox.allPhotos') }}
+        sideLabels={{
+          details: t('lightbox.details'),
+          allPhotos: t('lightbox.allPhotos'),
+          theme: {
+            label: t('ui.theme'),
+            toLight: t('ui.themeToLight'),
+            toDark: t('ui.themeToDark'),
+          },
+          languages: { current: locale, names: { en: t('ui.langEn'), fa: t('ui.langFa') } },
+        }}
         labels={{
           Lightbox: t('lightbox.label'),
           'Photo gallery': t('ui.photographs'),

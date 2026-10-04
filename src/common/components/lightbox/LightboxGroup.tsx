@@ -29,12 +29,20 @@
  * change that: a zoomed picture still closes on the first Escape.
  *
  * ═══ THE PLUGINS, AND THE TOOLBAR THE OWNER ASKED FOR ══════════════════════════════
- * The toolbar holds exactly four buttons: zoom in, zoom out, fullscreen, close. That is the
- * owner's second request. The first asked for every feature the library has, and the second
- * cut the toolbar back to these, so download, share and slideshow are gone. So is the
- * thumbnail TOGGLE, but not the strip: it is not a button, and it was the first thing
- * asked for.
- *  - Zoom: the two buttons, the wheel, pinch and double tap.
+ * ~~The toolbar holds exactly four buttons: zoom in, zoom out, fullscreen, close.~~ SINCE
+ * PROMPT 33 IT HOLDS TWO: fullscreen and close — and at ≥80rem with a sidebar, fullscreen
+ * alone. The owner's third request took the two magnifier buttons off; zooming itself stays
+ * (the wheel, pinch and double tap), so the Zoom plugin is still loaded and only its buttons
+ * are not rendered (`render.buttonZoom` → `null`). Close is rendered here (`render.buttonClose`,
+ * `LightboxCloseButton`) as the library's own button carrying `lbx-close`, which `route.css`
+ * hides where the sidebar is shown: there the sidebar's back link, Escape and a backdrop click
+ * all close the viewer. Below 80rem, and on every viewer with no sidebar, the X stays — on a
+ * phone there is no Escape key and little backdrop to tap.
+ *
+ * The owner's first request asked for every feature the library has, and the second cut the
+ * toolbar back, so download, share and slideshow are gone. So is the thumbnail TOGGLE, but
+ * not the strip: it is not a button, and it was the first thing asked for.
+ *  - Zoom: the wheel, pinch and double tap. No buttons since prompt 33.
  *  - Thumbnails: the strip under the picture, no toggle.
  *  - Fullscreen: its button hides itself where the browser has no Fullscreen API.
  * `Inline` and `Video` were never here: one replaces the modal with an in-page carousel,
@@ -101,10 +109,18 @@ import {
   useRef,
   useState,
   type ComponentProps,
+  type MouseEvent,
   type ReactNode,
   use,
 } from 'react';
-import Lightbox, { type Labels, type Plugin, type SlideImage } from 'yet-another-react-lightbox';
+import Lightbox, {
+  CloseIcon,
+  IconButton,
+  useController,
+  type Labels,
+  type Plugin,
+  type SlideImage,
+} from 'yet-another-react-lightbox';
 import Fullscreen from 'yet-another-react-lightbox/plugins/fullscreen';
 import Thumbnails from 'yet-another-react-lightbox/plugins/thumbnails';
 import Zoom from 'yet-another-react-lightbox/plugins/zoom';
@@ -117,14 +133,16 @@ import {
   type AsideEntry,
   type LightboxSideValue,
   type SideLabels,
+  type SideSwitchLabels,
   type SideView,
 } from './side-context';
 import { buildSlide } from './slides';
 
 /**
  * The plugins, LAST FIRST: each plugin puts its toolbar button in front of the ones already
- * there, so this array reads right to left in the toolbar. Measured order: zoom in, zoom
- * out, fullscreen, close.
+ * there, so this array reads right to left in the toolbar. Measured order: fullscreen, close
+ * (Zoom's two buttons are not rendered since prompt 33; it is last so its keys and gestures
+ * still wrap the carousel as before).
  */
 const PLUGINS: Plugin[] = [Thumbnails, Fullscreen, Zoom];
 /** Only means something when there is more than one picture to move between. */
@@ -153,6 +171,18 @@ const CONTROLLER: LightboxOptions['controller'] = { closeOnBackdropClick: true }
 const SINGLE_CAROUSEL: LightboxOptions['carousel'] = { finite: true };
 const SEQUENCE_CAROUSEL: LightboxOptions['carousel'] = { finite: false };
 /**
+ * The toolbar's close button (prompt 33): the library's own — its icon, its translated
+ * "Close", its controller — with a class `route.css` hides where the sidebar is shown.
+ * A component, so `useController` runs inside the lightbox that renders it.
+ */
+function LightboxCloseButton() {
+  const { close } = useController();
+  return <IconButton label="Close" icon={CloseIcon} onClick={close} className="lbx-close" />;
+}
+const renderClose = () => <LightboxCloseButton key="close" />;
+/** No zoom buttons (prompt 33); the Zoom plugin keeps the wheel, pinch and double tap. */
+const renderNoZoom = () => null;
+/**
  * The header row and the sidebar, rendered inside the portal, after the carousel. They read
  * what they show from context and from the library's state, so this function and the two
  * objects that hold it stay module constants; with no sidebar registered `LightboxSide`
@@ -164,10 +194,16 @@ const renderControls = () => (
     <LightboxSide />
   </>
 );
-const SEQUENCE_RENDER: LightboxOptions['render'] = { controls: renderControls };
+const SEQUENCE_RENDER: LightboxOptions['render'] = {
+  buttonZoom: renderNoZoom,
+  buttonClose: renderClose,
+  controls: renderControls,
+};
 const SINGLE_RENDER: LightboxOptions['render'] = {
   buttonPrev: () => null,
   buttonNext: () => null,
+  buttonZoom: renderNoZoom,
+  buttonClose: renderClose,
   controls: renderControls,
 };
 /**
@@ -252,8 +288,12 @@ export interface LightboxGroupProps {
   /**
    * The sidebar rail's two buttons, translated by the caller (prompt 19). English stands
    * in for a key left out; a surface that registers no sidebar never shows them.
+   *
+   * `theme` and `languages` (prompt 33) are the masthead's two switches, repeated in the
+   * rail under a hairline, with the words `Masthead` gives them. Each is rendered only when
+   * passed: the dashboard passes neither, and its rail (it has no sidebar anyway) has none.
    */
-  sideLabels?: Partial<Pick<SideLabels, 'details' | 'allPhotos'>>;
+  sideLabels?: Partial<Pick<SideLabels, 'details' | 'allPhotos'>> & SideSwitchLabels;
 }
 
 /** `Node.compareDocumentPosition` as a sort comparator: earlier in the page sorts first. */
@@ -381,6 +421,24 @@ export function LightboxGroup({
     onClose?.();
   }, []);
 
+  /**
+   * The sidebar's back link (prompt 33). The group lives in the layout and does NOT close
+   * when the route changes, so the press closes it. A viewer opened with an `onClose` — the
+   * project page's desktop entry (prompt 32) — has its own way out, which goes BACK to the
+   * list with its filters and scroll when the list is behind it: the link's navigation is
+   * cancelled and `close` runs `onClose`. Any other viewer closes and the link navigates.
+   * A modified or non-primary click is a new tab or window: left alone, viewer and all.
+   */
+  const followBack = useCallback(
+    (event: MouseEvent<HTMLAnchorElement>) => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+        return;
+      if (onCloseRef.current) event.preventDefault();
+      close();
+    },
+    [close],
+  );
+
   // The native pointer while the viewer is open; the custom cursor again once it closes.
   const suspendCursor = useSuspendCursor();
   const isOpen = view !== null;
@@ -392,6 +450,28 @@ export function LightboxGroup({
   );
   const details = sideLabels?.details ?? 'Details';
   const allPhotos = sideLabels?.allPhotos ?? 'All photographs';
+  // Each is a fresh object on every render of the layout; memoising the labels by their
+  // strings keeps the side context — and the open sidebar — from re-rendering for nothing.
+  const themeLabel = sideLabels?.theme?.label;
+  const toLight = sideLabels?.theme?.toLight;
+  const toDark = sideLabels?.theme?.toDark;
+  const themeLabels = useMemo(
+    () =>
+      themeLabel !== undefined && toLight !== undefined && toDark !== undefined
+        ? { label: themeLabel, toLight, toDark }
+        : undefined,
+    [themeLabel, toLight, toDark],
+  );
+  const currentLocale = sideLabels?.languages?.current;
+  const nameEn = sideLabels?.languages?.names.en;
+  const nameFa = sideLabels?.languages?.names.fa;
+  const languageLabels = useMemo(
+    () =>
+      currentLocale !== undefined && nameEn !== undefined && nameFa !== undefined
+        ? { current: currentLocale, names: { en: nameEn, fa: nameFa } }
+        : undefined,
+    [currentLocale, nameEn, nameFa],
+  );
   const side = useMemo<LightboxSideValue>(
     () => ({
       aside,
@@ -400,10 +480,29 @@ export function LightboxGroup({
       slides: view?.slides ?? NO_SLIDES,
       index: view?.index ?? 0,
       show: moveTo,
-      labels: { details, allPhotos, of: counterSeparator },
+      followBack,
+      labels: {
+        details,
+        allPhotos,
+        of: counterSeparator,
+        theme: themeLabels,
+        languages: languageLabels,
+      },
       locale,
     }),
-    [aside, sideView, view, moveTo, details, allPhotos, counterSeparator, locale],
+    [
+      aside,
+      sideView,
+      view,
+      moveTo,
+      followBack,
+      details,
+      allPhotos,
+      counterSeparator,
+      themeLabels,
+      languageLabels,
+      locale,
+    ],
   );
   const single = (view?.slides.length ?? 0) <= 1;
 

@@ -20,7 +20,12 @@ import { ProjectListMemory } from '../ProjectListMemory';
 import { ProjectViewerEntry } from '../ProjectViewerEntry';
 
 const router = vi.hoisted(() => ({ back: vi.fn(), replace: vi.fn() }));
-vi.mock('next/navigation', () => ({ useRouter: () => router }));
+// The rest of the module is real: the lightbox's rail (prompt 33) imports next-intl's
+// navigation, which reads more of `next/navigation` than the router.
+vi.mock('next/navigation', async importOriginal => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
+  useRouter: () => router,
+}));
 
 const originalMatchMedia = window.matchMedia;
 function widthIsDesktop(desktop: boolean) {

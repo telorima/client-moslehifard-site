@@ -23,6 +23,15 @@
  *  - With no group above it, it does nothing.
  *  - Only project, design and media detail pages render it. Every other surface (studio,
  *    about, contact, the dashboard) registers none, and its viewer is unchanged.
+ *
+ * ═══ THE BACK LINK AND THE SECOND FOLD (prompt 33) ════════════════════════════════
+ * `back` is the page's own back link — its href and its words. The SIDEBAR renders it
+ * (`LightboxSide`, as `BackLink` itself), above whichever view is showing, so it is the
+ * first thing in the panel in the grid view too; it is not part of `content` for that reason.
+ *
+ * The description has its OWN More / Less fold, independent of the facts': a long
+ * description is clipped to about six lines (`.lbx-fold--prose`) instead of pushing the panel
+ * into a long scroll. A short one does not overflow and shows no toggle.
  */
 import { use, useEffect, type ReactNode } from 'react';
 import { LightboxContext } from './LightboxGroup';
@@ -31,6 +40,11 @@ import { LightboxFold } from './LightboxFold';
 export interface LightboxAsideProps {
   /** The record's title: the sidebar's heading and its accessible name. */
   title: string;
+  /**
+   * The page's back link, as its own `BackLink` has it: `localeHref(locale, '/projects')` and
+   * `t('ui.allProjects')` on a project, `/design` and `ui.allWorks`, `/media` and `ui.allMedia`.
+   */
+  back: { href: string; label: string };
   /** The record's facts table: the same `XFacts` component the page renders. */
   facts: ReactNode;
   /** The More / Less toggle's two words, already translated by the page. */
@@ -46,6 +60,7 @@ export interface LightboxAsideProps {
 
 export function LightboxAside({
   title,
+  back,
   facts,
   moreLabel,
   lessLabel,
@@ -53,21 +68,28 @@ export function LightboxAside({
 }: LightboxAsideProps) {
   const group = use(LightboxContext);
 
+  const { href, label } = back;
+
   useEffect(() => {
     if (!group) return;
     return group.registerAside({
       title,
+      back: { href, label },
       content: (
         <>
           <h2 className="lbx-aside__title">{title}</h2>
           <LightboxFold moreLabel={moreLabel} lessLabel={lessLabel}>
             {facts}
           </LightboxFold>
-          {children != null && <div className="prose">{children}</div>}
+          {children != null && (
+            <LightboxFold moreLabel={moreLabel} lessLabel={lessLabel} variant="prose">
+              <div className="prose">{children}</div>
+            </LightboxFold>
+          )}
         </>
       ),
     });
-  }, [group, title, facts, moreLabel, lessLabel, children]);
+  }, [group, title, href, label, facts, moreLabel, lessLabel, children]);
 
   return null;
 }

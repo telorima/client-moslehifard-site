@@ -43,12 +43,16 @@ const viewerVars: Record<`--lbx-${string}`, string> = {
   // every slide below it. Its height fits the toolbar: 8px of toolbar padding either side of
   // a 48px button (a 32px icon in 8px of padding), 64px.
   '--lbx-head': 'var(--sp-8)',
-  // The toolbar's width, which the header's text stops short of: four buttons and the
-  // toolbar's own padding, from the library's own sizes. Four, because fullscreen is the
-  // fourth wherever the browser has the Fullscreen API; where it has not, the text simply
-  // has one button's width to spare.
+  // The toolbar's width, which the header's text stops short of: `--lbx-tool-count` buttons
+  // and the toolbar's own padding, from the library's own sizes. ~~Four (zoom in, zoom out,
+  // fullscreen, close).~~ TWO SINCE PROMPT 33: fullscreen and close, the zoom buttons being
+  // gone. At ≥80rem with a sidebar the close button is hidden too, and `route.css` sets the
+  // count to one there. The count is its own property, not a second `--lbx-tools`: this one
+  // is inline on the root, which no class rule can override, while the count is not set
+  // inline and is read when `--lbx-tools` is computed on the same element. Where the browser
+  // has no Fullscreen API its button hides itself and the text has one button's width spare.
   '--lbx-tools':
-    'calc(4 * (var(--yarl__icon_size, 32px) + 2 * var(--yarl__button_padding, 8px)) + 2 * var(--yarl__toolbar_padding, 8px))',
+    'calc(var(--lbx-tool-count, 2) * (var(--yarl__icon_size, 32px) + 2 * var(--yarl__button_padding, 8px)) + 2 * var(--yarl__toolbar_padding, 8px))',
 };
 
 export const lightboxStyles: SlotStyles = {
@@ -130,7 +134,8 @@ export const LIGHTBOX_THUMBNAIL = { width: 96, height: 64 } as const;
 /**
  * The strip under the picture. Square corners and a 1px frame like every other plate on the
  * site; `cover` so a tall floor plan and a wide elevation make an even row. No toggle
- * button: the owner wants zoom, fullscreen and close in the toolbar, and nothing else.
+ * button: the owner wants ~~zoom,~~ fullscreen and close in the toolbar, and nothing else
+ * (the zoom buttons went in prompt 33; zooming did not).
  */
 export const lightboxThumbnails: NonNullable<LightboxProps['thumbnails']> = {
   position: 'bottom',

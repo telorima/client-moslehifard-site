@@ -96,6 +96,7 @@ export function ProjectDetail({ project, dictionary }: ProjectDetailProps) {
               the same facts and the same description, not a copy of them. */}
           <LightboxAside
             title={project.title}
+            back={{ href: listHref, label: t('ui.allProjects') }}
             facts={facts}
             moreLabel={t('ui.more')}
             lessLabel={t('ui.less')}

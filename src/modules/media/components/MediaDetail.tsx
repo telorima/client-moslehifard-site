@@ -247,6 +247,7 @@ export function MediaDetail({ entry, project, dictionary }: MediaDetailProps) {
           {/* Renders nothing here; see `ProjectDetail`. */}
           <LightboxAside
             title={entry.title}
+            back={{ href: localeHref(locale, '/media'), label: t('ui.allMedia') }}
             facts={facts}
             moreLabel={t('ui.more')}
             lessLabel={t('ui.less')}

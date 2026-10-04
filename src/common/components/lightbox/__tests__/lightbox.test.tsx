@@ -17,6 +17,40 @@ import { LightboxTrigger } from '../LightboxTrigger';
 import { headerText, imageTitle } from '../header-text';
 import { buildSlide } from '../slides';
 
+/* The sidebar's back link is `BackLink`, a `next/link`; the rail's language switch is
+   next-intl's `Link`. Both are plain anchors here: what is under test is what the viewer
+   does around them (prompt 33), not the routers' own machinery, which has its own tests. */
+vi.mock('next/link', () => ({
+  default: ({
+    href,
+    children,
+    onClick,
+    className,
+  }: {
+    href: string;
+    children: ReactNode;
+    onClick?: (event: React.MouseEvent<HTMLAnchorElement>) => void;
+    className?: string;
+  }) => (
+    <a href={href} className={className} onClick={onClick}>
+      {children}
+    </a>
+  ),
+}));
+vi.mock('@/common/i18n/navigation', () => ({
+  usePathname: () => '/projects/adib-apartment',
+  Link: ({
+    locale,
+    href,
+    children,
+    ...props
+  }: { locale: string; href: string; children: ReactNode } & Record<string, unknown>) => (
+    <a href={`/${locale}${href}`} {...props}>
+      {children}
+    </a>
+  ),
+}));
+
 /* Plain <img> stand-ins for the `next/image` the pages pass through — the trigger only
    ever sees its children as opaque content. */
 function Photo({ src, alt }: { src: string; alt: string }) {
@@ -89,7 +123,7 @@ describe('LightboxGroup', () => {
     expect(screen.getByRole('button', { name: 'Next' })).toBeInTheDocument();
   });
 
-  it('carries the strip, zoom and the header row, and ONLY zoom, fullscreen and close', async () => {
+  it('carries the strip and the header row, and ONLY fullscreen and close', async () => {
     const user = userEvent.setup();
     render(
       <LightboxGroup>
@@ -108,12 +142,18 @@ describe('LightboxGroup', () => {
     expect(thumbs).toHaveLength(3);
     for (const img of thumbs) expect(img.getAttribute('src')).toMatch(/^\/_next\/image\?url=/);
 
-    // The toolbar is the owner's four buttons. Fullscreen is the fourth, and it hides where
-    // the browser has no Fullscreen API, which includes jsdom; the browser pass covers it.
+    // The toolbar is fullscreen and close since prompt 33: no zoom buttons (zooming stays,
+    // by wheel, pinch and double tap). Fullscreen hides where the browser has no Fullscreen
+    // API, which includes jsdom; the browser pass covers it.
     const toolbar = [...dialog.querySelectorAll('.yarl__toolbar button')].map(button =>
       button.getAttribute('aria-label'),
     );
-    expect(toolbar).toEqual(['Zoom in', 'Zoom out', 'Close']);
+    expect(toolbar).toEqual(['Close']);
+    expect(screen.queryByRole('button', { name: 'Zoom in' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Zoom out' })).toBeNull();
+    // The close button is the library's own, carrying the class `route.css` hides where the
+    // sidebar is shown.
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveClass('lbx-close', 'yarl__button');
 
     // Nothing is drawn over the photograph (prompt 22): no caption scrim, no counter of the
     // library's own. The header row says it instead, the picture's own alt as its title.
@@ -177,10 +217,12 @@ describe('LightboxGroup', () => {
     await screen.findByRole('dialog');
     expect(screen.queryByRole('button', { name: 'Previous' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Next' })).toBeNull();
-    // Nothing to move between: no strip of one, no "1 of 1", no slideshow. Zoom stays.
+    // Nothing to move between: no strip of one, no "1 of 1", no slideshow. No zoom buttons
+    // either (prompt 33), and the X is there.
     expect(document.querySelector('.yarl__thumbnails_track')).toBeNull();
     expect(document.querySelector('.lbx-head')).toHaveTextContent(/^Only$/);
-    expect(screen.getByRole('button', { name: 'Zoom in' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Zoom in' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveClass('lbx-close');
   });
 
   it('uses the labels it is given, so the Persian site speaks Persian', async () => {
@@ -202,6 +244,7 @@ function Aside({ title = 'Adib Apartment' }: { title?: string }) {
   return (
     <LightboxAside
       title={title}
+      back={{ href: '/en/projects', label: 'All projects' }}
       moreLabel="More"
       lessLabel="Less"
       facts={
@@ -337,20 +380,65 @@ describe('LightboxFold (the More / Less toggle)', () => {
       </LightboxGroup>,
     );
     const { user, dialog } = await openFirst();
-    const more = within(dialog).getByRole('button', { name: 'More' });
-    const body = dialog.querySelector('.lbx-fold__body')!;
+    // The facts' fold: the description has its own, measured the same here (tested below).
+    const facts = dialog.querySelector<HTMLElement>('.lbx-fold:not(.lbx-fold--prose)')!;
+    const more = within(facts).getByRole('button', { name: 'More' });
+    const body = facts.querySelector('.lbx-fold__body')!;
     expect(more).toHaveAttribute('aria-expanded', 'false');
     expect(more).toHaveAttribute('aria-controls', body.id);
 
     await user.click(more);
-    const less = within(dialog).getByRole('button', { name: 'Less' });
+    const less = within(facts).getByRole('button', { name: 'Less' });
     expect(less).toHaveAttribute('aria-expanded', 'true');
     expect(body).toHaveAttribute('data-open');
 
     await user.click(less);
-    expect(within(dialog).getByRole('button', { name: 'More' })).toBeInTheDocument();
+    expect(within(facts).getByRole('button', { name: 'More' })).toBeInTheDocument();
     expect(body).not.toHaveAttribute('data-open');
     expect(await axe(dialog)).toHaveNoViolations();
+  });
+
+  it('gives the description a fold of its own, opened independently (prompt 33)', async () => {
+    measureFold(240, 110);
+    render(
+      <LightboxGroup>
+        <Photo src="/1.webp" alt="First" />
+        <Aside />
+      </LightboxGroup>,
+    );
+    const { user, dialog } = await openFirst();
+    const prose = dialog.querySelector<HTMLElement>('.lbx-fold--prose')!;
+    const facts = dialog.querySelector<HTMLElement>('.lbx-fold:not(.lbx-fold--prose)')!;
+    // The description's paragraphs are inside its fold's clipped box, after the facts' fold.
+    expect(prose.querySelector('.lbx-fold__body > .prose')).toHaveTextContent(
+      'A courtyard cut through the block.',
+    );
+    expect(facts.compareDocumentPosition(prose) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    await user.click(within(prose).getByRole('button', { name: 'More' }));
+    expect(prose.querySelector('.lbx-fold__body')).toHaveAttribute('data-open');
+    expect(facts.querySelector('.lbx-fold__body')).not.toHaveAttribute('data-open');
+    expect(within(facts).getByRole('button', { name: 'More' })).toBeInTheDocument();
+  });
+
+  it('shows no description fold for a record with no description', async () => {
+    render(
+      <LightboxGroup>
+        <Photo src="/1.webp" alt="First" />
+        <LightboxAside
+          title="Adib Apartment"
+          back={{ href: '/en/projects', label: 'All projects' }}
+          moreLabel="More"
+          lessLabel="Less"
+          facts={<div className="spec" />}
+        >
+          {null}
+        </LightboxAside>
+      </LightboxGroup>,
+    );
+    const { dialog } = await openFirst();
+    expect(dialog.querySelector('.lbx-fold--prose')).toBeNull();
+    expect(dialog.querySelector('.prose')).toBeNull();
   });
 });
 
@@ -766,5 +854,143 @@ describe('openFirst (prompt 32)', () => {
     await screen.findByRole('dialog');
     act(() => cancel());
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+});
+
+describe('the sidebar back link (prompt 33)', () => {
+  /** Whether the press was cancelled, read after React's handler; then jsdom is kept home. */
+  function watchClicks() {
+    const seen: boolean[] = [];
+    const listener = (event: MouseEvent) => {
+      if (!(event.target instanceof Element) || !event.target.closest('a')) return;
+      seen.push(event.defaultPrevented);
+      event.preventDefault();
+    };
+    document.addEventListener('click', listener);
+    return { seen, stop: () => document.removeEventListener('click', listener) };
+  }
+
+  it('starts the panel, as the page back link, in both views', async () => {
+    render(
+      <LightboxGroup>
+        <Photo src="/1.webp" alt="First" />
+        <Photo src="/2.webp" alt="Second" />
+        <Aside />
+      </LightboxGroup>,
+    );
+    const { user, dialog } = await openFirst();
+    const panel = dialog.querySelector('.lbx-aside')!;
+    const first = panel.firstElementChild!;
+    expect(first).toHaveClass('detail__back');
+    expect(first).toHaveAttribute('href', '/en/projects');
+    expect(first).toHaveTextContent(/^All projects$/);
+    // Above the title, as on the page.
+    expect(first.nextElementSibling).toHaveClass('lbx-aside__title');
+
+    await user.click(within(dialog).getByRole('button', { name: 'All photographs' }));
+    const grid = dialog.querySelector('.lbx-aside')!;
+    expect(grid.firstElementChild).toHaveClass('detail__back');
+    expect(grid.firstElementChild?.nextElementSibling).toHaveClass('lbx-grid');
+  });
+
+  it('closes a click-opened viewer and lets the link navigate', async () => {
+    render(
+      <LightboxGroup>
+        <Photo src="/1.webp" alt="First" />
+        <Aside />
+      </LightboxGroup>,
+    );
+    const { user, dialog } = await openFirst();
+    const clicks = watchClicks();
+    await user.click(within(dialog).getByRole('link', { name: 'All projects' }));
+    clicks.stop();
+    expect(clicks.seen).toEqual([false]);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('with an onClose, cancels the navigation and runs onClose once', async () => {
+    let group: LightboxContextValue | null = null;
+    const onClose = vi.fn();
+    render(
+      <LightboxGroup>
+        <GroupHandle onGroup={value => (group = value)} />
+        <Photo src="/1.webp" alt="First" />
+        <Aside />
+      </LightboxGroup>,
+    );
+    act(() => void group!.openFirst({ onClose }));
+    const dialog = await screen.findByRole('dialog');
+
+    const user = userEvent.setup();
+    const clicks = watchClicks();
+    await user.click(within(dialog).getByRole('link', { name: 'All projects' }));
+    clicks.stop();
+    expect(clicks.seen).toEqual([true]);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+});
+
+describe('the rail switches (prompt 33)', () => {
+  const SWITCHES = {
+    theme: { label: 'Theme', toLight: 'Switch to light', toDark: 'Switch to dark' },
+    languages: { current: 'en' as const, names: { en: 'English', fa: 'فارسی' } },
+  };
+
+  it('holds Details, All photographs, a rule, then the theme and language switches', async () => {
+    render(
+      <LightboxGroup sideLabels={SWITCHES}>
+        <Photo src="/1.webp" alt="First" />
+        <Photo src="/2.webp" alt="Second" />
+        <Aside />
+      </LightboxGroup>,
+    );
+    const { dialog } = await openFirst();
+    const rail = dialog.querySelector('.lbx-rail')!;
+    const order = [...rail.children].map(child =>
+      child.classList.contains('lbx-rail__rule')
+        ? 'rule'
+        : (child.querySelector('button, a') ?? child).getAttribute('aria-label'),
+    );
+    // The theme button is named by the theme it goes TO; with none stored, jsdom's is dark.
+    expect(order).toEqual(['Details', 'All photographs', 'rule', 'Switch to light', 'فارسی']);
+    // The same link the masthead's switch is: the same record, under the other prefix.
+    expect(within(dialog).getByRole('link', { name: 'فارسی' })).toHaveAttribute(
+      'href',
+      '/fa/projects/adib-apartment',
+    );
+    expect(await axe(dialog)).toHaveNoViolations();
+  });
+
+  it('flips the theme with the viewer open', async () => {
+    render(
+      <LightboxGroup sideLabels={SWITCHES}>
+        <Photo src="/1.webp" alt="First" />
+        <Aside />
+      </LightboxGroup>,
+    );
+    const { user, dialog } = await openFirst();
+    document.documentElement.dataset.theme = 'dark';
+    await user.click(within(dialog).getByRole('button', { name: 'Switch to light' }));
+    expect(document.documentElement.dataset.theme).toBe('light');
+    // Re-coloured in place: the same dialog, still open, its switch now naming dark.
+    expect(screen.getByRole('dialog')).toBe(dialog);
+    expect(
+      await within(dialog).findByRole('button', { name: 'Switch to dark' }),
+    ).toBeInTheDocument();
+    delete document.documentElement.dataset.theme;
+    localStorage.clear();
+  });
+
+  it('renders no switches when the caller passes no words for them', async () => {
+    render(
+      <LightboxGroup>
+        <Photo src="/1.webp" alt="First" />
+        <Aside />
+      </LightboxGroup>,
+    );
+    const { dialog } = await openFirst();
+    expect(dialog.querySelector('.lbx-rail__rule, .lbx-rail__switch')).toBeNull();
+    expect(dialog.querySelectorAll('.lbx-rail button')).toHaveLength(2);
   });
 });

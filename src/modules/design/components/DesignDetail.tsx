@@ -158,6 +158,7 @@ export function DesignDetail({ work, dictionary }: DesignDetailProps) {
           {/* Renders nothing here; see `ProjectDetail`. */}
           <LightboxAside
             title={work.title}
+            back={{ href: localeHref(locale, '/design'), label: t('ui.allWorks') }}
             facts={facts}
             moreLabel={t('ui.more')}
             lessLabel={t('ui.less')}
