@@ -78,6 +78,18 @@ export const DASHBOARD_AREAS = [
    * fact labels and Contact: the three content areas are what the site is made of, and the
    * team is who made it.
    */
+  /**
+   * PROMPT 35. Everything `/about` shows that is content — directly above Team, because the
+   * team is the last section of that same page.
+   */
+  {
+    segment: 'about',
+    label: 'About',
+    table: 'about',
+    summary:
+      'The about page: the introduction, the profile and its portrait, and the co-founders, in both languages. One record.',
+    available: true,
+  },
   {
     segment: 'team',
     label: 'Team',

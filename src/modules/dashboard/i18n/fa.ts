@@ -646,6 +646,42 @@ export const FA: Readonly<Record<string, string>> = {
   'Describe the photograph in Persian. It is not filled in from the English — a Persian screen reader would read out an English sentence.':
     'عکس را به فارسی توضیح دهید. از روی انگلیسی پر نمی‌شود — صفحه‌خوان فارسی جملهٔ انگلیسی را می‌خواند.',
 
+  /* ── About (prompt 35) ──────────────────────────────────────────────────────────── */
+  About: 'درباره',
+  'The about page: the introduction, the profile and its portrait, and the co-founders, in both languages. One record.':
+    'صفحهٔ درباره: معرفی، نمایه و پرترهٔ آن، و هم‌بنیان‌گذاران، به هر دو زبان. یک رکورد.',
+  'The fields start with what /about shows now, each language from its own: nothing is copied from the English into the Persian. A field left empty shows the built-in wording again. The team is edited under Team.':
+    'فیلدها با آنچه صفحهٔ /about هم‌اکنون نشان می‌دهد پر شده‌اند، هر زبان از متن خودش: چیزی از انگلیسی به فارسی کپی نمی‌شود. فیلدی که خالی بماند دوباره متن پیش‌فرض را نشان می‌دهد. تیم در بخش «تیم» ویرایش می‌شود.',
+  Introduction: 'معرفی',
+  Lead: 'پاراگراف آغازین',
+  'The large paragraph at the top of the page.': 'پاراگراف بزرگ بالای صفحه.',
+  Disciplines: 'زمینه‌های کار',
+  'Based in': 'محل دفتر',
+  Profile: 'نمایه',
+  'Profile heading': 'عنوان نمایه',
+  Biography: 'زندگی‌نامه',
+  'Separate paragraphs with an empty line.': 'پاراگراف‌ها را با یک خط خالی از هم جدا کنید.',
+  Portrait: 'پرتره',
+  'Built-in portrait — shown until you upload one':
+    'پرترهٔ پیش‌فرض — تا وقتی پرتره‌ای بارگذاری نکنید نمایش داده می‌شود',
+  'Shown beside the profile, cropped to its frame from the centre. A click on it opens the photograph whole.':
+    'کنار نمایه، بریده از میانه در قاب خود نمایش داده می‌شود. با کلیک روی آن عکس کامل باز می‌شود.',
+  'Portrait description': 'توضیح پرتره',
+  'What the portrait shows — read aloud in place of it. Change it when you upload a new one. Required once there is an uploaded portrait.':
+    'آنچه پرتره نشان می‌دهد — به‌جای آن خوانده می‌شود. وقتی پرترهٔ تازه‌ای بارگذاری می‌کنید آن را هم عوض کنید. وقتی پرتره‌ای بارگذاری شده باشد الزامی است.',
+  'Co-founders': 'هم‌بنیان‌گذاران',
+  'Shown on /about in a closed “Co-founders” section above the team, in this order. A co-founder’s photograph is uploaded once, on the English list.':
+    'در صفحهٔ /about، در بخش بستهٔ «هم‌بنیان‌گذاران» بالای تیم، به همین ترتیب نمایش داده می‌شوند. عکس هر هم‌بنیان‌گذار یک بار، در فهرست انگلیسی، بارگذاری می‌شود.',
+  'Co-founders · English': 'هم‌بنیان‌گذاران · انگلیسی',
+  'Co-founders · Persian': 'هم‌بنیان‌گذاران · فارسی',
+  'Co-founder': 'هم‌بنیان‌گذار',
+  'co-founders': 'هم‌بنیان‌گذاران',
+  'Give every co-founder a name.': 'برای هر هم‌بنیان‌گذار نامی بنویسید.',
+  'Describe the portrait in English — a picture with no alt text is invisible to anyone who cannot see it.':
+    'پرتره را به انگلیسی توضیح دهید — تصویری که توضیح ندارد برای کسی که آن را نمی‌بیند وجود ندارد.',
+  'Describe the portrait in Persian. It is not filled in from the English — a Persian screen reader would read out an English sentence.':
+    'پرتره را به فارسی توضیح دهید. از روی انگلیسی پر نمی‌شود — صفحه‌خوان فارسی جملهٔ انگلیسی را می‌خواند.',
+
   'Something went wrong. Please try again.': 'مشکلی پیش آمد. لطفاً دوباره امتحان کنید.',
   'Something went wrong': 'مشکلی پیش آمد',
   Error: 'خطا',

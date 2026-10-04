@@ -154,6 +154,9 @@ export { MediaForm, type MediaFormProps, type MediaProjectOption } from './compo
 /* ── Studio ────────────────────────────────────────────────────────────────────── */
 export { StudioForm, type StudioFormProps } from './components/StudioForm';
 
+/* ── About (prompt 35) ─────────────────────────────────────────────────────────── */
+export { AboutForm, type AboutFormProps } from './components/AboutForm';
+
 /* ── Contact ───────────────────────────────────────────────────────────────────── */
 export { ContactForm, type ContactFormProps } from './components/ContactForm';
 
@@ -241,6 +244,7 @@ export {
 } from './actions/team-member-actions';
 export { updateIndexCardAction } from './actions/index-card-actions';
 export { updateStudioAction } from './actions/studio-actions';
+export { updateAboutAction } from './actions/about-actions';
 export { updateContactAction } from './actions/contact-actions';
 export {
   deleteContactMessageAction,

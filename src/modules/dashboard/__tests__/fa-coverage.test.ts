@@ -114,6 +114,11 @@ describe('the Persian dashboard catalog', () => {
       'Display',
       'Dial number',
       'addresses',
+      // AboutForm's co-founder columns and the subject its `requireTranslatedList` names
+      // (prompt 35).
+      'Biography',
+      'Portrait description',
+      'co-founders',
       // `RecordForm`'s defaults.
       'Save',
       'Saved.',
