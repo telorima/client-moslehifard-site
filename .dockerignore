@@ -1,65 +1,82 @@
-# Without this file the build context includes the host's node_modules and .next —
-# slow to upload, and it can poison the image with host-built native modules that then
-# crash only in the container.
+# Keeps secrets, host-built artefacts, the live data and repo noise out of the build context.
+# Never exclude a manifest or lockfile the build reads.
 
-node_modules
-.next
-out
-coverage
-
-.git
-.gitignore
-
-# Not needed inside the image, and changing them would bust the build cache for nothing.
-Dockerfile
-.dockerignore
-compose.yaml
-.github
-
-*.log
-
-# Database files. The one at the repo root is the `npm run dev` database and has no
-# business in an image. `data/kavan.db` is the exception and must stay in the context: the
-# builder stage bind mounts it to prerender the studio's real pages (see the Dockerfile).
-# It reaches no layer of the runtime image — the runner copies only `public/` and `.next/`.
-#
-# The `-wal`/`-shm` sidecars stay excluded on purpose. This database runs in `delete`
-# journal mode, so the single `.db` file is already a complete snapshot; letting a
-# transient sidecar into the context would only bust the build cache at random.
-*.db
-*.db-*
-*.db.*
-!data/kavan.db
-
-# Real env files are EXCLUDED and the example is kept. Secrets belong in the
-# orchestrator's environment, never baked into an image layer — `docker history` reads a
-# layer's build args and copied files straight back out.
+# ---- SECRETS — never negate these -------------------------------------------------------
 .env
 .env.*
 !.env.example
+!.env.*.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+.npmrc
+.netrc
+secrets/
+credentials.json
+service-account*.json
 
+# ---- VCS, CI, agent and editor files -----------------------------------------------------
+.git
+.gitignore
+.gitattributes
+.github
+.husky
+.claude
+CLAUDE.md
+AGENTS.md
+prompts
+project-info.json
+.cursor
 .vscode
 .idea
+*.swp
 .DS_Store
+
+# ---- Container files (editing them must not bust the COPY . . cache) ----------------------
+Dockerfile*
+compose*.yml
+compose*.yaml
+docker-compose*.yml
+docker-compose*.yaml
+.dockerignore
+
+# ---- Docs the build never reads ---------------------------------------------------------------
 *.md
+LICENSE
+CHANGELOG*
 
-# database backups: never part of the build context
-backups/
+# ---- Test and coverage output ---------------------------------------------------------------
+coverage
+junit.xml
 
-# Uploaded files (the dev `UPLOAD_DIR`) and archives of them. They live on the `uploads`
-# volume at runtime; nothing in the build reads them, and `COPY . .` would otherwise put
-# hundreds of MB of photographs into the builder layer on every build.
-uploads/
+# ---- Node / TypeScript ------------------------------------------------------------------------
+node_modules
+npm-debug.log*
+.next
+out
+.turbo
+.cache
+*.tsbuildinfo
+
+# pdf.js assets: `prebuild` copies them from the builder's own node_modules.
+public/pdfjs
+
+# ---- Live data and backups ----------------------------------------------------------------------
+# The database reaches the build only through the `seed` build context (see the Dockerfile),
+# so a dashboard save never busts the `COPY . .` layer. Uploads live on a volume at runtime.
+data
+backups
+*.db
+*.db-*
+*.db.*
+uploads
 *.zip
 *.tar
 *.tar.gz
 
-# Dev and tooling files the build never reads.
-.claude
-.husky
-prompts/
-tsconfig.tsbuildinfo
-
-# pdf.js's static files (prompt 27): the builder's `prebuild` copies them from its own
-# node_modules, so a host copy of another version must not ride into the context.
-public/pdfjs
+# ---- Local runtime state -----------------------------------------------------------------------
+*.log
+*.pid
+*.sock
