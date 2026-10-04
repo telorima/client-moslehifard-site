@@ -244,13 +244,15 @@ export const FA: Readonly<Record<string, string>> = {
   'Back to the five': 'بازگشت به پنج ستون',
   Words: 'متن',
   Picture: 'تصویر',
-  'English on the left, Persian on the right. Nothing is filled in from the English — here the column falls back to its own translated wording instead, which is better Persian than the English word would be. Required in both languages.':
-    'انگلیسی در یک سو و فارسی در سوی دیگر. چیزی از روی انگلیسی پر نمی‌شود — این‌جا ستون به متن ترجمه‌شدهٔ پیش‌فرض خودش برمی‌گردد که فارسی بهتری از واژهٔ انگلیسی است. در هر دو زبان الزامی است.',
+  'English on the left, Persian on the right. The fields start with the wording the column shows now, each language from its own: nothing is copied from the English into the Persian. Required in both languages.':
+    'انگلیسی در یک سو و فارسی در سوی دیگر. فیلدها با متنی که ستون هم‌اکنون نشان می‌دهد پر شده‌اند، هر زبان از متن خودش: چیزی از انگلیسی به فارسی کپی نمی‌شود. در هر دو زبان الزامی است.',
   'The word on the column. Empty falls back to “{fallback}”.':
     'واژهٔ روی ستون. اگر خالی باشد «{fallback}» نمایش داده می‌شود.',
   'Optional. A column with no picture shows its built-in banner, so the front page is never empty. Either one is shown on hover on a large screen only, never on a phone or a tablet. A description is required in both languages for a picture you do add: it is what a reader who cannot see it gets instead, and the Persian one is not filled in from the English, because a Persian screen reader would read out an English sentence.':
     'اختیاری. ستون بدون تصویر، بنر پیش‌فرض خودش را نشان می‌دهد تا صفحهٔ اصلی هیچ‌وقت خالی نماند. هر دو فقط روی نمایشگر بزرگ و با نگه‌داشتن نشانگر دیده می‌شوند، نه روی گوشی و تبلت. برای تصویری که اضافه می‌کنید توضیح به هر دو زبان الزامی است: این همان چیزی است که کاربری که تصویر را نمی‌بیند به‌جای آن دریافت می‌کند، و توضیح فارسی از روی انگلیسی پر نمی‌شود، چون صفحه‌خوان فارسی جملهٔ انگلیسی را می‌خواند.',
   'Column picture': 'تصویر ستون',
+  'Built-in banner — shown until you upload a picture':
+    'بنر پیش‌فرض — تا وقتی تصویری بارگذاری نکنید نمایش داده می‌شود',
   'Fills the whole column behind the title, cropped to it, under the same vignette as the drawing. Large screens only.':
     'تمام ستون را پشت عنوان پر می‌کند، به اندازهٔ ستون بریده می‌شود و همان سایه‌روشن طرح روی آن می‌نشیند. فقط روی نمایشگرهای بزرگ.',
   'Picture description': 'توضیح تصویر',

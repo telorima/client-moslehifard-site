@@ -82,6 +82,14 @@ export interface ImageUploadFieldProps<TValues extends FieldValues> {
   required?: boolean;
   /** Shown in the empty frame and used to name the controls in a list of many. */
   itemLabel?: string;
+  /**
+   * A shipped picture that stands in while the field is empty (prompt 34) — the index
+   * cards' banners, which the public page shows until an upload replaces them. It is a file
+   * under `public/`, not a stored upload, so it can never be the field's VALUE (the value
+   * stays `''`, and the schema's path pattern would refuse it anyway). `label` is already
+   * translated: a client leaf reads no catalog of its own.
+   */
+  fallbackPreview?: { src: string; label: string };
 }
 
 export function ImageUploadField<TValues extends FieldValues>({
@@ -90,6 +98,7 @@ export function ImageUploadField<TValues extends FieldValues>({
   description,
   required,
   itemLabel: itemLabelProp,
+  fallbackPreview,
 }: ImageUploadFieldProps<TValues>) {
   const { tr, num } = useDashboardIntl();
   const itemLabel = itemLabelProp ?? tr('image');
@@ -135,6 +144,9 @@ export function ImageUploadField<TValues extends FieldValues>({
 
         const uploading = phase.kind === 'uploading';
         const preview = uploading ? phase.localPreview : storedPath ? mediaUrl(storedPath) : null;
+        // The built-in picture shows only when nothing is stored and nothing is arriving, so
+        // removing an upload brings it back and a fresh upload replaces it.
+        const builtIn = !preview && fallbackPreview ? fallbackPreview : null;
 
         return (
           <FormItem>
@@ -167,9 +179,10 @@ export function ImageUploadField<TValues extends FieldValues>({
                   4:3, matching `.card__frame` — so what an editor sees here is framed the
                   way the public card frames it, rather than at the file's own proportions.
                 */}
-                <div className="relative aspect-[4/3] w-40 shrink-0 overflow-hidden border border-rule bg-s-1">
-                  {preview ? (
-                    /*
+                <div className="flex w-40 shrink-0 flex-col gap-1.5">
+                  <div className="relative aspect-[4/3] w-full overflow-hidden border border-rule bg-s-1">
+                    {preview ? (
+                      /*
                       A plain <img>, not `next/image`. This is an admin preview of one small
                       picture behind a login: routing it through the optimizer would add a
                       re-encode per upload for an image nobody but the editor ever sees. The
@@ -179,27 +192,41 @@ export function ImageUploadField<TValues extends FieldValues>({
                       other preview on the form. A local preview mid-upload does not: it is
                       a blob URL for a file the server has not accepted yet.
                     */
-                    <LightboxTrigger
-                      src={preview}
-                      alt={itemLabel}
-                      label={tr('View {item} larger', { item: itemLabel })}
-                      enabled={!uploading}
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element -- admin-only preview; see above */}
-                      <img
+                      <LightboxTrigger
                         src={preview}
-                        alt=""
-                        className="size-full object-cover"
-                        // The stored preview is a fresh URL per upload and is `immutable`, so
-                        // there is nothing to bust; this only stops a browser reusing a
-                        // decoded frame across a replace.
-                        key={preview}
-                      />
-                    </LightboxTrigger>
-                  ) : (
-                    <span className="flex size-full items-center justify-center text-fs-xs tracking-mid-kavan text-t-xlo uppercase">
-                      {tr('No {item}', { item: itemLabel })}
-                    </span>
+                        alt={itemLabel}
+                        label={tr('View {item} larger', { item: itemLabel })}
+                        enabled={!uploading}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element -- admin-only preview; see above */}
+                        <img
+                          src={preview}
+                          alt=""
+                          className="size-full object-cover"
+                          // The stored preview is a fresh URL per upload and is `immutable`, so
+                          // there is nothing to bust; this only stops a browser reusing a
+                          // decoded frame across a replace.
+                          key={preview}
+                        />
+                      </LightboxTrigger>
+                    ) : builtIn ? (
+                      /*
+                      The shipped banner, as the current picture. Decorative, like the public
+                      column it mirrors: the label under the frame says what it is. Not a
+                      lightbox trigger — it is a built-in, and a bigger "nothing uploaded
+                      yet" is not a picture to look at (the public site's placeholders follow
+                      the same rule).
+                    */
+                      // eslint-disable-next-line @next/next/no-img-element -- admin-only preview; see above
+                      <img src={builtIn.src} alt="" className="size-full object-cover" />
+                    ) : (
+                      <span className="flex size-full items-center justify-center text-fs-xs tracking-mid-kavan text-t-xlo uppercase">
+                        {tr('No {item}', { item: itemLabel })}
+                      </span>
+                    )}
+                  </div>
+                  {builtIn && (
+                    <p className="text-fs-xs tracking-flat-kavan text-t-xlo">{builtIn.label}</p>
                   )}
                 </div>
 
@@ -226,7 +253,7 @@ export function ImageUploadField<TValues extends FieldValues>({
                     htmlFor={inputId}
                     className="inline-flex h-control cursor-pointer items-center border border-rule px-4 text-fs-xs tracking-mid-kavan text-t-md uppercase transition-colors duration-[var(--d-xs)] ease-out-kavan peer-focus-visible:outline-1 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-a-1 peer-disabled:cursor-not-allowed peer-disabled:opacity-disabled hover:border-rule-md hover:text-t-hi"
                   >
-                    {storedPath
+                    {storedPath || builtIn
                       ? tr('Replace {item}', { item: itemLabel })
                       : tr('Choose {item}', { item: itemLabel })}
                   </label>
