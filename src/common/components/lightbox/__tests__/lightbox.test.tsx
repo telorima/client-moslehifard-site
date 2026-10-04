@@ -1,10 +1,18 @@
-import { render, screen, waitForElementToBeRemoved, within } from '@testing-library/react';
+import {
+  act,
+  render,
+  screen,
+  waitFor,
+  waitForElementToBeRemoved,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
-import { afterEach, describe, expect, it } from 'vitest';
+import { useState, type ReactNode } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SiteMotion } from '../../layout/SiteMotion';
 import { LightboxAside } from '../LightboxAside';
-import { LightboxGroup } from '../LightboxGroup';
+import { LightboxGroup, useLightboxGroup, type LightboxContextValue } from '../LightboxGroup';
 import { LightboxTrigger } from '../LightboxTrigger';
 import { headerText, imageTitle } from '../header-text';
 import { buildSlide } from '../slides';
@@ -622,5 +630,141 @@ describe('the pointer while the viewer is open (prompt 22)', () => {
     );
     await openFirst();
     expect(document.documentElement).not.toHaveClass('has-cursor');
+  });
+});
+
+/* The group's own handle, as `ProjectViewerEntry` holds it: `openFirst` is called with no
+   click. `onGroup` hands the test the context value the first time it renders. */
+function GroupHandle({ onGroup }: { onGroup: (group: LightboxContextValue) => void }) {
+  const group = useLightboxGroup();
+  if (group) onGroup(group);
+  return null;
+}
+
+describe('openFirst (prompt 32)', () => {
+  function renderWith(children: ReactNode) {
+    let handle: LightboxContextValue | null = null;
+    const utils = render(
+      <LightboxGroup>
+        <GroupHandle onGroup={group => (handle = group)} />
+        {children}
+      </LightboxGroup>,
+    );
+    return { ...utils, group: () => handle! };
+  }
+
+  it('opens on the FIRST registered picture in document order, not the first mounted', async () => {
+    // The later picture in the page mounts first: the set is still ordered by the page.
+    function Late() {
+      const [shown, setShown] = useState(false);
+      return (
+        <>
+          <section>{shown && <Photo src="/1.webp" alt="First" />}</section>
+          <section>
+            <Photo src="/2.webp" alt="Second" />
+            <button type="button" onClick={() => setShown(true)}>
+              mount first
+            </button>
+          </section>
+        </>
+      );
+    }
+    const user = userEvent.setup();
+    const { group } = renderWith(<Late />);
+    await user.click(screen.getByRole('button', { name: 'mount first' }));
+
+    act(() => void group().openFirst());
+
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog.querySelector('[aria-label="1 of 2"]')).not.toBeNull();
+    expect(document.querySelector('.lbx-head')).toHaveTextContent('1 of 2 - First');
+  });
+
+  it('waits for a picture that has not registered yet, a frame at a time', async () => {
+    function Deferred() {
+      const [shown, setShown] = useState(false);
+      return shown ? (
+        <Photo src="/1.webp" alt="First" />
+      ) : (
+        <button type="button" onClick={() => setShown(true)}>
+          mount
+        </button>
+      );
+    }
+    const user = userEvent.setup();
+    const { group } = renderWith(<Deferred />);
+
+    act(() => void group().openFirst());
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'mount' }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('gives up silently after a bounded number of frames', async () => {
+    const frames = vi.spyOn(window, 'requestAnimationFrame');
+    const { group } = renderWith(null);
+    act(() => void group().openFirst());
+    await new Promise(resolve => setTimeout(resolve, 400));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    // Ten retries after the first attempt, and then nothing more is scheduled.
+    expect(frames.mock.calls.length).toBeGreaterThan(0);
+    expect(frames.mock.calls.length).toBeLessThanOrEqual(10);
+    frames.mockRestore();
+  });
+
+  it('calls onClose exactly once, and a viewer a click opens has none', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    const { group } = renderWith(
+      <>
+        <Photo src="/1.webp" alt="First" />
+        <Photo src="/2.webp" alt="Second" />
+      </>,
+    );
+    act(() => void group().openFirst({ onClose }));
+    await screen.findByRole('dialog');
+
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    await waitForElementToBeRemoved(() => screen.queryByRole('dialog'));
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    // A viewer opened afterwards by a click has no onClose: closing it calls nothing.
+    await user.click(screen.getByRole('button', { name: 'Second' }));
+    await screen.findByRole('dialog');
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    await waitForElementToBeRemoved(() => screen.queryByRole('dialog'));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes the viewer it opened, without onClose, when cancelled', async () => {
+    const onClose = vi.fn();
+    const { group } = renderWith(<Photo src="/1.webp" alt="First" />);
+    let cancel = () => {};
+    act(() => {
+      cancel = group().openFirst({ onClose });
+    });
+    await screen.findByRole('dialog');
+
+    act(() => cancel());
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('leaves a viewer a click opened alone when an earlier openFirst is cancelled', async () => {
+    const user = userEvent.setup();
+    const { group } = renderWith(<Photo src="/1.webp" alt="First" />);
+    let cancel = () => {};
+    act(() => {
+      cancel = group().openFirst();
+    });
+    await screen.findByRole('dialog');
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    await waitForElementToBeRemoved(() => screen.queryByRole('dialog'));
+
+    await user.click(screen.getByRole('button', { name: 'First' }));
+    await screen.findByRole('dialog');
+    act(() => cancel());
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 });

@@ -69,6 +69,21 @@
  * made fast swiping crash a phone. `open` builds each slide at the moment of the click,
  * when the page copy of every picture above the fold has loaded and can report its shape.
  *
+ * ═══ OPENING WITHOUT A CLICK: `openFirst` (prompt 32) ═════════════════════════════
+ * From 80rem a project page is never shown: `ProjectViewerEntry` (modules/projects) opens
+ * the viewer on its first photograph as the page mounts, and closing it leaves the page.
+ * `openFirst` is that call. It opens the set on the first CONNECTED entry in document order —
+ * the same filter and sort as `open` — and, because the page's triggers register in their
+ * own passive effects (later than the caller's layout effect), it retries once a frame, up
+ * to `OPEN_FIRST_FRAMES` times, before giving up silently.
+ *
+ * `onClose` is kept in a ref and called ONCE, from `close`, after the view is cleared, then
+ * forgotten. `open` (a photograph clicked) clears it, so a viewer opened by a click never
+ * navigates anywhere when it closes. `openFirst` returns a CANCEL: it stops the retries and,
+ * if the viewer it opened is still the one showing, closes it WITHOUT calling `onClose`.
+ * The entry calls it when its page is hidden by Activity (browser Back while the viewer is
+ * open), so the viewer does not stay open over the page Back went to.
+ *
  * ═══ THE NATIVE POINTER WHILE OPEN (prompt 22) ════════════════════════════════════
  * While the viewer is open the custom cursor is SUSPENDED (`useSuspendCursor`): the page
  * gets the native pointer back and the cursor's frame loop stops, until it closes. The
@@ -87,6 +102,7 @@ import {
   useState,
   type ComponentProps,
   type ReactNode,
+  use,
 } from 'react';
 import Lightbox, { type Labels, type Plugin, type SlideImage } from 'yet-another-react-lightbox';
 import Fullscreen from 'yet-another-react-lightbox/plugins/fullscreen';
@@ -159,6 +175,18 @@ const SINGLE_RENDER: LightboxOptions['render'] = {
  * for it is scoped under this class (`route.css`), so a viewer with no sidebar matches none.
  */
 const ASIDE_CLASS = 'lbx--aside';
+/**
+ * The width from which the sidebar exists (`route.css`, "THE VIEWER'S SIDEBAR AT ≥1280px").
+ * Exported for a caller that decides in script what that stylesheet decides in CSS — the
+ * project page's viewer entry (prompt 32). One string, so the two cannot drift.
+ */
+export const LIGHTBOX_SIDE_QUERY = '(min-width: 80rem)';
+/**
+ * How many frames `openFirst` waits for a picture to register before it gives up (prompt 32,
+ * open decision). The page's triggers register in the commit that mounts them, so one or two
+ * frames is the normal case; ten is a margin, not a polling loop.
+ */
+const OPEN_FIRST_FRAMES = 10;
 const NO_SLIDES: SlideImage[] = [];
 
 interface Entry {
@@ -179,9 +207,27 @@ export interface LightboxContextValue {
    * sidebar only if it is still this one. See `LightboxAside`.
    */
   registerAside: (aside: AsideEntry) => () => void;
+  /**
+   * Open the lightbox on the FIRST picture of the set, in document order, with no click
+   * (prompt 32). Retries for a few frames while nothing has registered yet, then gives up
+   * silently. `onClose` runs once when the viewer this opened is closed. Returns a cancel:
+   * stop retrying, and close the viewer this opened, if it is still showing, without
+   * running `onClose`.
+   */
+  openFirst: (options?: OpenFirstOptions) => () => void;
+}
+
+export interface OpenFirstOptions {
+  /** Called once, after the viewer this call opened has closed (Escape, backdrop, close). */
+  onClose?: () => void;
 }
 
 export const LightboxContext = createContext<LightboxContextValue | null>(null);
+
+/** The nearest group, or `null` outside one (the dashboard's forms test without one). */
+export function useLightboxGroup(): LightboxContextValue | null {
+  return use(LightboxContext);
+}
 
 export interface LightboxGroupProps {
   children: ReactNode;
@@ -237,20 +283,73 @@ export function LightboxGroup({
     };
   }, []);
 
-  const open = useCallback((id: string) => {
-    const ordered = [...entries.current.entries()]
-      // A trigger whose node left the document between registering and this click (a
-      // route transition in flight) is not a slide anybody can see.
-      .filter(([, entry]) => entry.node.isConnected)
-      .sort(([, a], [, b]) => byDocumentOrder(a, b));
-    const index = ordered.findIndex(([key]) => key === id);
-    if (index < 0) return;
+  // What to run when the viewer `openFirst` opened is closed, and which call opened it. Both
+  // are refs: neither is rendered, and `close` must read the current value, not a captured one.
+  const onCloseRef = useRef<(() => void) | null>(null);
+  const openedBy = useRef<symbol | null>(null);
+
+  /** Every registered picture still in the document, in page order. */
+  const ordered = useCallback(
+    () =>
+      [...entries.current.entries()]
+        // A trigger whose node left the document between registering and this click (a
+        // route transition in flight) is not a slide anybody can see.
+        .filter(([, entry]) => entry.node.isConnected)
+        .sort(([, a], [, b]) => byDocumentOrder(a, b)),
+    [],
+  );
+
+  const show = useCallback((set: [string, Entry][], index: number) => {
     setSideView('details');
     setView({
-      slides: ordered.map(([, entry]) => buildSlide(entry.src, entry.alt, entry.node)),
+      slides: set.map(([, entry]) => buildSlide(entry.src, entry.alt, entry.node)),
       index,
     });
   }, []);
+
+  const open = useCallback(
+    (id: string) => {
+      const set = ordered();
+      const index = set.findIndex(([key]) => key === id);
+      if (index < 0) return;
+      // A photograph clicked: this viewer closes back onto the page, never somewhere else.
+      onCloseRef.current = null;
+      openedBy.current = null;
+      show(set, index);
+    },
+    [ordered, show],
+  );
+
+  const openFirst = useCallback(
+    (options?: OpenFirstOptions) => {
+      const token = Symbol('openFirst');
+      let frame = 0;
+      let cancelled = false;
+      const attempt = (tries: number) => {
+        if (cancelled) return;
+        const set = ordered();
+        if (set.length === 0) {
+          if (tries < OPEN_FIRST_FRAMES) frame = requestAnimationFrame(() => attempt(tries + 1));
+          return;
+        }
+        onCloseRef.current = options?.onClose ?? null;
+        openedBy.current = token;
+        show(set, 0);
+      };
+      attempt(0);
+      return () => {
+        cancelled = true;
+        cancelAnimationFrame(frame);
+        if (openedBy.current !== token) return;
+        // Still the viewer this call opened: close it quietly — the caller is going away,
+        // and its `onClose` is a navigation the visitor did not ask for.
+        openedBy.current = null;
+        onCloseRef.current = null;
+        setView(null);
+      };
+    },
+    [ordered, show],
+  );
 
   const registerAside = useCallback((entry: AsideEntry) => {
     setAside(entry);
@@ -258,7 +357,7 @@ export function LightboxGroup({
   }, []);
 
   /** Move the open viewer to `index`: the grid's cells call this. */
-  const show = useCallback(
+  const moveTo = useCallback(
     (index: number) => setView(current => (current ? { ...current, index } : current)),
     [],
   );
@@ -272,7 +371,15 @@ export function LightboxGroup({
     [],
   );
 
-  const close = useCallback(() => setView(null), []);
+  const close = useCallback(() => {
+    setView(null);
+    // Taken BEFORE it runs, so it runs once whatever it does — a navigation can re-render
+    // this group before the call returns.
+    const onClose = onCloseRef.current;
+    onCloseRef.current = null;
+    openedBy.current = null;
+    onClose?.();
+  }, []);
 
   // The native pointer while the viewer is open; the custom cursor again once it closes.
   const suspendCursor = useSuspendCursor();
@@ -280,8 +387,8 @@ export function LightboxGroup({
   useEffect(() => (isOpen ? suspendCursor() : undefined), [isOpen, suspendCursor]);
 
   const context = useMemo(
-    () => ({ register, open, registerAside }),
-    [register, open, registerAside],
+    () => ({ register, open, registerAside, openFirst }),
+    [register, open, registerAside, openFirst],
   );
   const details = sideLabels?.details ?? 'Details';
   const allPhotos = sideLabels?.allPhotos ?? 'All photographs';
@@ -292,11 +399,11 @@ export function LightboxGroup({
       setView: setSideView,
       slides: view?.slides ?? NO_SLIDES,
       index: view?.index ?? 0,
-      show,
+      show: moveTo,
       labels: { details, allPhotos, of: counterSeparator },
       locale,
     }),
-    [aside, sideView, view, show, details, allPhotos, counterSeparator, locale],
+    [aside, sideView, view, moveTo, details, allPhotos, counterSeparator, locale],
   );
   const single = (view?.slides.length ?? 0) <= 1;
 
