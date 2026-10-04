@@ -7305,6 +7305,135 @@ Projects → Back) was paused at 2.45s on both sides.
   Firefox, a real phone; a screen reader; fullscreen being exited on leave (fullscreen was not
   entered in this run, so only the pause was observed); the live site — nothing was deployed.
 
+## Index cards filled in and the dashboard's active link (prompt 34)
+
+Two fixes in `/dashboard`. (a) An index card opens showing what the front page shows for that
+column, instead of blank fields. (b) The sidebar's highlighted area follows the URL on every
+client-side navigation.
+
+```
+  src/modules/dashboard/schemas/index-card-form.ts       IndexCardFallbacks; toIndexCardFormValues(row, fallbacks)
+  src/app/(dashboard)/dashboard/(shell)/index-cards/[section]/page.tsx   builds the fallbacks from both catalogs
+  src/modules/dashboard/components/IndexCardForm.tsx     `fallbacks`, `banner`; the Words help reworded
+  src/modules/dashboard/components/ImageUploadField.tsx  `fallbackPreview`
+  src/modules/dashboard/components/DashboardNav.tsx      new — the one client leaf in the shell
+  src/modules/dashboard/components/DashboardShell.tsx    no longer reads `x-current-path`
+```
+
+### 34.1 — what was empty, and why
+
+Both databases (`kavan.db`, `data/kavan.db`) hold five `index_cards` rows (projects, design, media,
+studio, contact), every one with empty titles and captions and a NULL `cover_image`. `NAV` has
+an `about` column and no `studio` column, so `/dashboard/index-cards/about` finds NO row at all.
+`toIndexCardFormValues` mapped an empty row, and a missing one through `EMPTY_INDEX_CARD_FORM`,
+to empty strings, while the front page shows `t(section.labelKey)` and `section.banner`
+(`ColumnShell`). So the editor showed blank inputs for a column that was visibly titled and
+pictured. The leftover `studio` row is untouched; nothing reads it since About replaced Studio.
+
+### 34.2 — the fallbacks, and where they are computed
+
+- **`toIndexCardFormValues(row, fallbacks)`**. A stored value that is non-empty after a trim wins;
+  otherwise the fallback fills the field. `fallbacks` is `{ titleEn, titleFa, captionEn,
+captionFa }`. A missing row and an empty row give the same result.
+- **The `[section]` route builds them**, with `getIntl('en').t(...)` and `getIntl('fa').t(...)` on
+  `entry.labelKey` and `entry.captionKey`, and passes them through `IndexCardForm`. The form
+  reads no catalog. **Persian comes from the Persian catalog, never from the English value**,
+  so the rule of prompts 13 and 14 (nothing is copied between languages) holds for the
+  defaults too. It is a test.
+- **Defaults, not a write.** Nothing is stored until Save. Saving an untouched card writes the
+  wording the page already showed, so the front page is identical before and after. Save is
+  still disabled until the form is dirty (typing then reverting is pristine again), which is
+  `RecordForm`'s behaviour and unchanged.
+- **The picture is not defaulted.** The banner is a file under `public/`, not an upload.
+  `imagePathField` accepts only the upload store's path pattern, and it must never be written
+  to `cover_image`, so `coverImage` stays `''`.
+- `EMPTY_INDEX_CARD_FORM` is no longer called by the form. It stays, for the test that checks
+  every field has a non-undefined default.
+
+### 34.3 — `fallbackPreview` on `ImageUploadField`
+
+An optional `{ src, label }` prop. While the value is empty and nothing is uploading, the
+preview frame shows `src` as the current picture with `label` under it, and the picker reads
+"Replace picture". An upload replaces it as usual. Removing an uploaded picture brings it
+back. The form value stays `''` the whole time, so `requireAltWithImage` (which keys on the
+value) is unchanged and the alt fields stay optional. The banner is a plain `<img alt="">`
+and is NOT a lightbox trigger, for the reason the public placeholders are not (a bigger
+"nothing uploaded yet" is not a picture). `IndexCardForm` passes it when the section has a
+banner (all five do), with the label "Built-in banner — shown until you upload a picture".
+The component is extended, not forked.
+
+### 34.4 — the active link, and why the layout could not do it
+
+`DashboardShell` is rendered by the `(shell)` layout. A layout is not re-rendered on a
+client-side navigation (`preserving-ui-state.md`), so the `x-current-path` header it read was
+read once, on the first document load, and the highlight stayed on that load's area through
+every later sidebar click, in-screen link and Back/Forward. `DashboardNav` (client) takes the
+list as props (`segment`, translated `label`, `table`, `available`, `href`, plus the two
+strings of the inert entry), computes the area with `usePathname()` and the existing
+`currentArea()`, and keeps the markup and classes exactly, including
+`aria-[current=page]:bg-s-3 aria-[current=page]:text-a-1`. The labels are translated on the
+server, so no catalog string joins the client bundle. The brand link to `/dashboard` has no
+active state. **`src/proxy.ts` still sets `x-current-path`**: nothing else under `src` reads
+it now, but it is harmless, and the prompt said to leave it. Delete it with the header read
+the day nothing is expected to want it.
+
+### The decisions
+
+- **Assumptions held:** "auto fill" means the editor shows what the front page shows; it
+  does not write anything before Save. The banner stays a shipped file and `cover_image` stays
+  NULL when the form is saved with the banner showing.
+- **Open decision, taken as recommended: the captions are filled in too**, although the form
+  does not render them (prompt 20 removed the caption line). A save carries them through, so
+  it does not clear a caption a later prompt may show again. They are the catalog's `cap.<id>`
+  in each language.
+- **The Words help text was reworded**, since "the column falls back to its own translated
+  wording" no longer described a form that opens filled in. The rule it states, that nothing is
+  copied from the English into the Persian, is unchanged. The title field's own help ("Empty
+  falls back to …") is untouched; a title still cannot be saved empty (prompt 13, 5.3).
+
+### New dashboard strings — authored Persian, owed a native reader
+
+| English                                            | Persian                                                       |
+| -------------------------------------------------- | ------------------------------------------------------------- |
+| Built-in banner — shown until you upload a picture | بنر پیش‌فرض — تا وقتی تصویری بارگذاری نکنید نمایش داده می‌شود |
+| (the Words help, reworded)                         | «فیلدها با متنی که ستون هم‌اکنون نشان می‌دهد پر شده‌اند…»     |
+
+### Verified, and what could not be
+
+- `npm run typecheck && npm run lint && npm run build && npm run test`: all pass (96 files,
+  1104 tests). New: `index-card-form.test.ts` (empty and missing row give the fallbacks, a
+  stored title wins, whitespace counts as empty, Persian is never the English value, the rest
+  is carried through), `ImageUploadField.test.tsx` (the banner and its label with an empty
+  value, the form value staying `''`, the upload instead with a value, unchanged without the
+  prop) and `DashboardNav.test.tsx` (a nested path highlights its area, the overview nothing,
+  the highlight moves when the mocked path changes, an unavailable area is inert text).
+  `fa-coverage` passes with the new literals.
+- **In a browser** (headless Chromium 1243, `next dev`, against a COPY of `data/kavan.db` and a
+  scratch `UPLOAD_DIR`; the real database and `uploads/` were not touched):
+  - All five cards (`projects`, `design`, `media`, `about`, `contact`) in both dashboard
+    languages: the titles are `Projects … Contact` and `پروژه‌ها … تماس`, and the picture
+    field shows that column's `/banners/<id>.webp` with the built-in label.
+  - Saving the projects card with its prefilled values: the `/en` and `/fa` columns have the
+    same titles, the same photographs, and identical column HTML. `/en` is pixel-identical.
+    `/fa` pixels differ only between the FIRST load of a fresh browser and later ones (the same
+    in unmodified state), so that is a font-swap artefact, not content.
+  - Uploading a picture to the design card: the preview switches to
+    `/api/media/…png`, the built-in label goes, and the front page's design column then uses
+    that picture in both languages. Remove: the banner and its label return, and after Save
+    the front page is back on `/banners/design.webp`. A reload shows the banner.
+  - Navigation: `/dashboard` (nothing highlighted) → Projects → a link inside the projects
+    screen → Design in the sidebar → Back → Back → Forward. After each step exactly one entry
+    has `aria-current="page"` and it is the area the URL is in. No reload.
+- **Not verified:** the `about` card saved or given a picture (the same path as the others, but
+  not exercised); the other cards saved; the narrow-width layout of the preview frame and its
+  label (the 10rem frame is unchanged, the label wraps under it); a screen reader; Safari and
+  Firefox. The first project link the script found was "New project"
+  (`/dashboard/projects/new`), not a project's edit page; both are in the Projects area and
+  the highlight was right, but an individual project's edit URL was not visited.
+- **Seen, not caused here:** `next dev` logs "Next.js encountered runtime data during
+  prerendering" for `/dashboard` and `/dashboard/index-cards/[section]` (prompts 26 to 28 saw
+  it for other dashboard routes).
+
 ## Deviations from the architecture playbook
 
 Each is deliberate. Re-enable conditions are stated so the next agent does not "fix" them.
