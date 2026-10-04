@@ -3665,11 +3665,12 @@ Four changes requested together by the site's owner.
   uncommented. The front page has five columns: Projects, Design, Media, About, Contact.
   **Studio stays hidden** (its `/dashboard/studio` stub and its commented `NAV` entry), because
   About replaced it.
-- **Black, white and one grey.** Only the tokens in `globals.css` changed. The surface ramp
-  and the text ramp are neutral now, not warm. `--a-1` is `#c4c6bc` (platinum) and `--a-2`
-  is `#8e9288` (pewter), from the grey on the studio's business card
+- **~~Black, white and one grey.~~ SAGE SINCE PROMPT 36** — see "Sage surfaces, the footer's
+  copyright and the contact maps (prompt 36)". ~~Only the tokens in `globals.css` changed. The
+  surface ramp and the text ramp are neutral now, not warm. `--a-1` is `#c4c6bc` (platinum) and
+  `--a-2` is `#8e9288` (pewter), from the grey on the studio's business card
   (`public/assets/mansoure FINAL-0*.png`). Every step's contrast is equal to or better than
-  before. It is written beside each token. `--danger` is unchanged. The four
+  before. It is written beside each token. `--danger` is unchanged.~~ The four
   `rgba(12, 11, 10, …)` scrims in the ported `shell.css`/`panel.css` were left alone: they
   are byte-identical ports, and the difference from neutral black cannot be seen.
 - **"Moslehi" is "Moslehi Fard"** (Persian "مصلحی فرد") in both catalogs, `BRAND.short` and the
@@ -3851,18 +3852,20 @@ language switch stays outermost in both directions.
 - Labels: `ui.theme`, `ui.themeLight`, `ui.themeDark` (fa: پوسته، روشن، تیره).
 
 **THE TOKENS** are in one `html[data-theme='light']` block in `globals.css`, redefining BOTH
-names of every colour token. Ratios are on the light `--s-0`, `#f7f7f5`:
+names of every colour token. Ratios are on the light `--s-0`, `#f7f7f5`. **The surfaces, `--t-lo`,
+the rules and `--danger` were re-tinted in prompt 36** (struck through below; the current values
+are in that prompt's section):
 
-| token                    | light                                     | ratio                   | note                                             |
-| ------------------------ | ----------------------------------------- | ----------------------- | ------------------------------------------------ |
-| `--s-0 … --s-4`          | `#f7f7f5 #f0f0ed #e8e8e4 #e0e0db #d6d6d0` | —                       | as proposed                                      |
-| `--t-hi / md / lo / xlo` | `#111111 #3d3d3d #555555 #666666`         | 17.6 / 10.1 / 6.9 / 5.3 | as proposed; all AA                              |
-| `--a-1`                  | **`#262922`**                             | 13.8                    | NOT the proposed `#4f5249`; see decision iii     |
-| `--a-2`                  | **`#4a4e44`**                             | 7.9                     | NOT the proposed `#6d7167`                       |
-| `--rule / -md / -hi`     | `rgba(10,10,10, .09 / .16 / .34)`         | —                       | as proposed                                      |
-| `--danger`               | **`#9a4225`**                             | 6.2 (4.5 on `--s-4`)    | the dark `#d97757` is 2.9:1 here, so it fails AA |
-| `--danger-quiet`         | `#f6e4dc`                                 | —                       | a pale clay under the light danger               |
-| `--row-hover`            | `rgba(10,10,10,.03)`                      | —                       | NEW token; see below                             |
+| token                    | light                                         | ratio                   | note                                           |
+| ------------------------ | --------------------------------------------- | ----------------------- | ---------------------------------------------- |
+| `--s-0 … --s-4`          | ~~`#f7f7f5 #f0f0ed #e8e8e4 #e0e0db #d6d6d0`~~ | —                       | as proposed; sage since prompt 36              |
+| `--t-hi / md / lo / xlo` | `#111111 #3d3d3d` ~~`#555555`~~ `#666666`     | 17.6 / 10.1 / 6.9 / 5.3 | as proposed; all AA; `--t-lo` #4f4f4f (36)     |
+| `--a-1`                  | **`#262922`**                                 | 13.8                    | NOT the proposed `#4f5249`; see decision iii   |
+| `--a-2`                  | **`#4a4e44`**                                 | 7.9                     | NOT the proposed `#6d7167`                     |
+| `--rule / -md / -hi`     | ~~`rgba(10,10,10, .09 / .16 / .34)`~~         | —                       | as proposed; sage ink since prompt 36          |
+| `--danger`               | ~~**`#9a4225`**~~                             | 6.2 (4.5 on `--s-4`)    | the dark `#d97757` is 2.9:1 here; #8c3a1f (36) |
+| `--danger-quiet`         | `#f6e4dc`                                     | —                       | a pale clay under the light danger             |
+| `--row-hover`            | `rgba(10,10,10,.03)`                          | —                       | NEW token; see below                           |
 
 **DARK BY DECLARATION, NOT BY TOKEN. Each place, and what was done:**
 
@@ -3931,7 +3934,7 @@ root layouts import, now styles `::-webkit-scrollbar` globally: 3px, a transpare
   10.1:1, the active option would have been fainter than its own hover and barely darker
   than rest. `--a-1` is `#262922` (L* 16 against `--t-md`'s 26, mirroring 80 against 67 in
   the dark theme), and `--a-2` is `#4a4e44`, between `--t-md` and `--t-lo` as in the dark
-  theme. "Black, white and one grey" still holds in both themes.
+  theme. ~~"Black, white and one grey" still holds in both themes.~~ (Sage since prompt 36.)
 - **Assumptions confirmed:** licensed files supplied (with Bold missing, above); only the
   public site has a light theme; the first visit follows the OS and a choice overrides it.
 
@@ -4588,8 +4591,10 @@ commit.
 
 `--a-1` (dark theme only) moves from `#c4c6bc` to `#d0d3c0` — the studio business card's
 grey EXACTLY, where `#c4c6bc` was only a nearby platinum. `--a-glow` and `--a-on-image` move
-with it (`rgba(208, 211, 192, 0.14)` and `#d0d3c0`). Re-measured: `#d0d3c0` on the dark
-canvas `#0a0a0a` is **~13.0:1** (up from ~11.5:1). `--a-2` is unchanged. The light theme's
+with it (`rgba(208, 211, 192, 0.14)` and `#d0d3c0`). ~~Re-measured: `#d0d3c0` on the dark
+canvas `#0a0a0a` is **~13.0:1** (up from ~11.5:1). `--a-2` is unchanged.~~ PROMPT 36: the dark
+canvas is `#0d0e08` now, where it is 12.7:1, and `--a-2` is the card's second grey `#969b8f`;
+see "Sage surfaces, the footer's copyright and the contact maps (prompt 36)". The light theme's
 `--a-1` (`#262922`) is UNCHANGED — see the decision below.
 
 ### 20.4 — one button, not a tab-shaped track
@@ -7644,6 +7649,278 @@ all in `i18n/fa.ts`. "Disciplines" and "Based in" reuse the public catalog's Per
 - **Seen, not caused here:** `next dev`'s "runtime data during prerendering" notice on
   `/dashboard`, `/dashboard/login` and `/dashboard/about` (prompts 26–34 saw it on other
   dashboard routes). Production's `team_members` holds one visible member named "Test".
+
+## Sage surfaces, the footer's copyright and the contact maps (prompt 36)
+
+Three changes the owner asked for together. (a) The business card's sage, `#d0d3c0`, is felt
+across the site and the dashboard in both themes: a surface in the light theme, the hue of every
+near-black in the dark, and the accent on more hover and selection marks. (b) The footer bar has
+two ends: the city and the clock at the inline start, a copyright line at the inline end. (c) On
+`/contact` an address can carry a Google Maps link (its text becomes the link) and a map (an
+embedded Google map under the contact block). No migration, no new dependency.
+
+```
+  src/app/globals.css                            --sage; both ramps re-tinted; --map-ratio, --cmaps-gap
+  src/app/__tests__/palette.test.ts              new — every ratio below, @theme = :root, where the sage is
+  src/app/[locale]/layout.tsx, (dashboard)/layout.tsx   themeColor = the new --s-0
+  src/common/styles/route.css                    the accent's reach, the footbar's two ends, .cmaps
+  src/common/components/variants/*.ts            masthead switch (sage chip), button, tab switch
+  src/common/components/layout/Copyright.tsx     new — the cached year and the sentence
+  src/common/components/layout/Footbar.tsx       the second group
+  src/common/i18n/tehran-time.ts                 tehranYear()
+  src/common/schemas/contact.ts                  address mapUrl / embed; isGoogleMapsUrl, toEmbedSrc, mapEmbedSrc
+  src/modules/contact/components/ContactScreen.tsx   the address link and the Map section
+  src/modules/dashboard/schemas/contact-form.ts, components/ContactForm.tsx   two address columns
+```
+
+### 36.1 — the sage, by token
+
+`--sage: #d0d3c0` (and `--color-sage`) is new in `:root`, with a comment that it is the card's
+colour and is NOT redefined per theme. Every value is still written as hex in both `@theme` and
+`:root`, so the light theme's `--s-3` and the dark theme's `--a-1` are the same hex as `--sage`,
+not a `var()`. `palette.test.ts` checks that they match.
+
+**Which surface is exactly `#d0d3c0`:** in the LIGHT theme it is `--s-3`, the cards-and-wells
+step (open decision, taken as recommended). In the DARK theme it is `--a-1`, the accent, as it has
+been since prompt 20, and the dark rules are drawn in it.
+
+| token         | dark: was → is                           | light: was → is                        |
+| ------------- | ---------------------------------------- | -------------------------------------- |
+| `--s-0`       | `#0a0a0a` → `#0d0e08`                    | `#f7f7f5` → `#e7e9df`                  |
+| `--s-1`       | `#0f0f0f` → `#14150e`                    | `#f0f0ed` → `#e0e2d5`                  |
+| `--s-2`       | `#151515` → `#1b1c15`                    | `#e8e8e4` → `#d8dbcb`                  |
+| `--s-3`       | `#1b1b1b` → `#22241c`                    | `#e0e0db` → **`#d0d3c0`** (= `--sage`) |
+| `--s-4`       | `#232323` → `#2c2d26`                    | `#d6d6d0` → `#c6cab8`                  |
+| `--t-lo`      | `#8a8a8a` → `#959595`                    | `#555555` → `#4f4f4f`                  |
+| `--a-2`       | `#8e9288` → `#969b8f` (card's 2nd grey)  | unchanged `#4a4e44`                    |
+| `--rule`      | `rgba(245,245,245,.09)` → sage `.09`     | `rgba(10,10,10,.09)` → ink `.09`       |
+| `--rule-md`   | `rgba(245,245,245,.16)` → sage `.16`     | `rgba(10,10,10,.16)` → ink `.16`       |
+| `--rule-hi`   | `rgba(245,245,245,.34)` → sage `.44`     | `rgba(10,10,10,.34)` → ink `.6`        |
+| `--row-hover` | unchanged                                | `rgba(10,10,10,.03)` → ink `.04`       |
+| `--danger`    | `#d97757` → `#df7e5e`                    | `#9a4225` → `#8c3a1f`                  |
+| `themeColor`  | `#0a0a0a` → `#0d0e08` (site + dashboard) | `#f7f7f5` → `#e7e9df`                  |
+
+"sage" in the rules is `rgba(208, 211, 192, …)`; "ink" is the light accent `#262922` as
+`rgba(38, 41, 34, …)`. Unchanged in both themes: `--t-hi`, `--t-md`, `--t-xlo`, `--a-1`,
+`--a-glow`, `--danger-quiet`, and every `*-on-image` token (they sit over photographs and video).
+
+- **How the ramps were made.** Light: mixed in oklab from `--sage` and `#fbfbf8` at 45% (the
+  prompt's starting point, kept), 62% and 80%, then `--sage`, then `--sage` taken 14% toward
+  `#8e9288` for `--s-4`. Dark: the prompt's starting point
+  (`color-mix(in oklab, var(--sage) 6%, #0a0a0a)`) comes out as `#131313`, which only lifts the
+  black and rounds to a neutral grey. So each dark step takes a 2–6% oklab mix of `--sage` for
+  lightness plus half of `--sage`'s oklab hue (a, b) on its own. That reads as a deep olive-green
+  black.
+- **Three text tokens moved instead of the ground** (the rule: never lighten the ground back to
+  grey). The tinted dark `--s-4` is lighter than before, which put the dark `--t-lo` at 4.0:1 on
+  it, so `--t-lo` went up. The light `--t-lo` and `--danger` went darker for the new light
+  `--s-4`. The dark `--a-2` became `#969b8f`, the card's second grey that the old comment
+  already named, and the dark `--danger` went up a step.
+- **`--rule-hi` is the one rule held to 3:1**, because it marks a control's edge on hover.
+  `--rule` and `--rule-md` are decorative dividers (about 1.2 and 1.4:1) and stay faint.
+
+**The contrast table**, computed with the WCAG 2 formula by `palette.test.ts` (the build fails
+under target). Rules are composited over the ground they sit on. Targets: 4.5 for `--t-hi`,
+`--t-md`, `--t-lo`, `--a-2` and `--danger`; 3 for `--t-xlo`, `--a-1` (focus ring) and `--rule-hi`.
+`--t-xlo` is also held at 4.5 on `--s-0`.
+
+| token       | dark on `--s-0` / `--s-4` | light on `--s-0` / `--s-4` |
+| ----------- | ------------------------- | -------------------------- |
+| `--t-hi`    | 17.8 / 12.8               | 15.4 / 11.3                |
+| `--t-md`    | 7.7 / 5.5                 | 8.9 / 6.5                  |
+| `--t-lo`    | 6.5 / 4.6                 | 6.7 / 4.9                  |
+| `--t-xlo`   | 4.5 / 3.2                 | 4.7 / 3.4                  |
+| `--a-1`     | 12.7 / 9.1                | 12.0 / 8.8                 |
+| `--a-2`     | 6.8 / 4.9                 | 7.0 / 5.1                  |
+| `--danger`  | 6.7 / 4.8                 | 6.3 / 4.6                  |
+| `--rule-hi` | 3.3 / 3.0                 | 3.8 / 3.0                  |
+
+**Where the green shows.** The tokens reach every page by themselves: the ground, the photo
+frames and plates (`--s-1`), the filter drawer, the viewer's backdrop and sidebar, the dashboard.
+The public CSS barely used `--s-3`, though, so two rules make the sage a surface on every public
+page:
+
+- **The masthead's two switches** (`variants/masthead-switch.ts`) are filled `bg-s-3`. In the
+  light theme they are sage chips on every page and in the viewer's rail. In the dark theme they
+  are a raised green-black.
+- **A front-page column under the pointer or the focus** (`route.css`) is `--s-2`, with no
+  transition, and only while the stage is not open, so the FLIP's expanding column stays on the
+  ground.
+
+Measured at 1440: neither is heavy. The hovered column reads as a sage panel behind its
+photograph, and the chips are two small squares. So `--s-3` stays the sage step, and the `--s-2`
+fallback the decision offered was not needed.
+
+**The accent's reach.** It is applied only to marks of selection, hover on controls, and focus.
+Body text is untouched.
+
+- `route.css`: the viewer rail's pressed view, the Team accordion's hover, the fold's More/Less,
+  and the PDF reload and download hovers all take `--a-1`.
+- Utilities: the masthead switches' hover (text and border), the dashboard nav's hover, and a new
+  2px inline-start `border-a-1` mark on the current area (transparent on the others, so nothing
+  shifts). Also the outline and ghost `Button` hovers, `TabSwitch`'s unselected hover, the dialog
+  close, and `RecordTable`'s sort hover.
+- Already `--a-1`, unchanged: `:focus-visible`, the active filter option, the stepper marks and
+  the wipe.
+
+In the light theme `--a-1` is the sage ink and in the dark theme the sage, so every one of these
+reads as the brand colour. The theme script, `data-theme`, the switch, the logos, the photographs,
+the PDF paper and the video controls are untouched.
+
+### 36.2 — the footer's copyright
+
+- `Footbar` keeps `.footbar__set` (the city and the clock) first and adds
+  `<Copyright locale={locale} />` last, a `<p className="footbar__copy">`.
+- **`route.css`'s `.footbar { justify-content: center }` is removed** and its comment rewritten.
+  Prompt 12 centred a lone group. Now there are two groups again, so the port's own
+  `space-between` puts the clock on the left of `/en` and the right of `/fa` with no RTL rule.
+- Where both do not fit on one line (a phone), the bar wraps (`flex-wrap`), and the copyright
+  takes the second line, still at the inline end (`margin-inline-start: auto`). The gap between
+  the groups follows the gap ladder: 16px at base, the port's 24px from 768px. The line height is
+  1.5. At the inherited 1.85, two Persian lines measured 43px, 3px past the 40px bar at 360px.
+- **The sentence** is composed in code, because the catalogs may not hold `{`/`}`:
+  `© {num(year)} {brand.name}. {ui.rightsReserved}`. It reads "© 2026 Moslehi Fard. All rights
+  reserved." and "© ۲۰۲۶ مصلحی فرد. تمامی حقوق محفوظ است.". The bidi order was checked in the
+  browser: © at the start and both full stops in place. The footer's uppercase applies in English.
+- **The year is cached, not dynamic.** `currentTehranYear()` is `'use cache'` +
+  `cacheLife('days')` and returns `tehranYear(new Date())`, the Gregorian year in `Asia/Tehran`
+  (new in `tehran-time.ts`, tested at the New Year boundary). It is NOT inside the clock's
+  `<Suspense>`, and `Footbar` is not dynamic.
+- **The route table, compared with the branch point's prerender manifest.** The same 104
+  prerendered routes and the same dynamic routes are reported, and every ◐/○/ƒ marker is
+  unchanged. What changed is the revalidate interval. Every public page now revalidates daily
+  (`1d / 1w`; 82 routes) where it was `30d / 1y` (75 routes, from `cacheLife('max')`) or never
+  (`/en|fa/{projects,design,media,studio}`). This is the price of a year that turns over by
+  itself: the static shell is regenerated in the background at most once a day, and 1 January may
+  show the old year for up to a day.
+
+### 36.3 — the contact maps
+
+- **Two keys INSIDE each address item**, `mapUrl` and `embed`, per locale like the address. No
+  column was added. Read side (`addressSchema`): an absent key reads as `''` (the Bans rule), and
+  so does any value that is not a Google Maps link or embed. A row edited outside the dashboard
+  therefore can never put another site in the link or the iframe. Pinned in
+  `common/schemas/__tests__/contact.test.ts`.
+- **Validation**, shared through `common/schemas/contact.ts`:
+  - `isGoogleMapsUrl`: https, and the host is `google.com`, `www.google.com`, `maps.google.com`,
+    `goo.gl` or `maps.app.goo.gl`.
+  - `isGoogleMapsEmbed`: starts with `https://www.google.com/maps/embed`, has that origin, and
+    its path is `/maps/embed…`.
+  - The write schema (`addressWriteSchema`) and the dashboard's list rule
+    (`requireContactLists`) both use them. The dashboard refuses on the list's path, with a
+    sentence naming what is accepted.
+- **The snippet.** `toEmbedSrc` turns Google's whole "Share → Embed a map"
+  `<iframe src="…" …></iframe>` into its `src`, decoding `&amp;`. It runs as a transform in the
+  address row schema, on the form AND the submission, before validation. So only a
+  `https://www.google.com/maps/embed…` URL is ever stored. A snippet that is not Google's is
+  still refused.
+- **The page.** An address with a `mapUrl` has its TEXT as
+  `<a class="magnet" target="_blank" rel="noopener noreferrer">`, with a visually hidden
+  `contact.openMap`. Under the split there is a `<section class="cmaps">` with the heading
+  `contact.map` and one `<figure>` per address that has an embed or a link:
+  - The iframe's `src` is the embed, else
+    `https://www.google.com/maps?q=<encodeURIComponent(text)>&output=embed` (`mapEmbedSrc`).
+  - The iframe has `title` = "label — text", `loading="lazy"`,
+    `referrerPolicy="no-referrer-when-downgrade"`, `allowFullScreen`, and no inline style.
+  - The figcaption is the label (the text when there is none).
+  - Layout: one column below 768px, two from 768px when there are two or more, each
+    `--map-ratio` (4/3, new) with a 1px `--rule` frame, gap `--cmaps-gap` (16/24/32/40 per the
+    ladder, new).
+  - No address with either key: no section.
+- **The dashboard.** `ADDRESS_COLUMNS` gained "Google Maps link" (ltr) and "Map embed
+  (optional)" (ltr, multi-line, because a snippet is long). Both empty rows carry `''`, and the
+  English list carries the help text from the prompt, including "paste the same link and embed
+  in both lists".
+
+**The iframe and its cookies (open decision, taken as recommended).** It is lazy, so Google is
+not contacted until the map nears the viewport. Once it loads, Google sets its own third-party
+cookies and receives the visitor's IP; there is no consent flow (out of scope). If the owner ever
+wants no Google request before the visitor asks, the alternative is a click-to-load placeholder
+in `ContactScreen`.
+
+### New strings — authored Persian, owed a native reader
+
+| Where                   | English                                  | Persian                              |
+| ----------------------- | ---------------------------------------- | ------------------------------------ |
+| `ui.rightsReserved`     | All rights reserved.                     | تمامی حقوق محفوظ است.                |
+| `contact.map`           | Map                                      | نقشه                                 |
+| `contact.openMap`       | (opens Google Maps)                      | (در نقشهٔ گوگل باز می‌شود)           |
+| dashboard column        | Google Maps link / Map embed (optional)  | پیوند نقشهٔ گوگل / کد نقشه (اختیاری) |
+| dashboard help + errors | the addresses' help and the two refusals | in `modules/dashboard/i18n/fa.ts`    |
+
+The first three are the prompt's own Persian (the copyright sentence was given verbatim).
+
+### The decisions
+
+- **Assumptions held.** The owner chose surfaces AND accents. "Time zone on the left, copyright
+  on the right" describes `/en`, and `/fa` mirrors it. The owner chose a link field, and the
+  address-text search is only the fallback. The dashboard turns green too (it is dark-only, so it
+  takes the dark ramp).
+- **`--s-3` is exactly `#d0d3c0` in the light theme**, as recommended. It was judged at 1440, not
+  too heavy, on the chips and the hovered column.
+- **The Google iframe loads lazily**, as recommended, and its cookies are recorded above.
+- **Also decided here:**
+  - The dark ramp carries the hue separately from the mix (above).
+  - Three text and danger tokens and two rule alphas moved to keep the targets.
+  - The read side blanks a non-Google link or embed.
+  - The submission also reduces a snippet.
+  - The footer line height.
+  - Pages now revalidate daily (above).
+
+### Verified, and what could not be
+
+- `npm run typecheck && npm run lint && npm run build && npm run test`: all pass (102 files, 1220
+  tests; 1158 after prompt 35). New tests:
+  - `palette.test.ts`: every ratio above, `@theme` = `:root`, the light block restating both
+    names, where the sage is, and the light ground being green-grey.
+  - `footbar.test.tsx`: the set first and the copyright last, Persian digits and sentence on fa,
+    the real cached year, and the New Year turnover.
+  - Contact schema: old items read with `''`, foreign links and embeds blanked, the write schema
+    accepting `maps.app.goo.gl` and an embed src and refusing another host, http, a snippet and a
+    look-alike host, and `toEmbedSrc` / `mapEmbedSrc`.
+  - Contact form: the snippet becomes its src on the form and the submission, the refusals land
+    on the list's path, and stored values reopen.
+  - `ContactScreen`: the link with `_blank` and the hint (en and fa), the iframe src, title,
+    loading, referrer policy and full screen, the `q=` form, the captions, and no section without
+    maps.
+- **In a browser** (headless Chromium 1243, `next dev`). This branch and the branch point (a
+  temporary worktree of `prompt-35-about-editor-cofounders`) ran side by side, each against its
+  own COPY of `data/kavan.db` migrated to 0013, with uploads copied from the `kavan_studio`
+  container. `data/kavan.db`, the volume and `uploads/` were not written.
+  - **Screenshots.** 112 per server: `/en` and `/fa`, 390 and 1440, both themes, of the index,
+    `/projects`, `sarv-residence` (the viewer at 1440), `/design`, `/media`, `/about` and
+    `/contact`, plus `/dashboard/projects` at 390 and 1440. The green shows on every one, no text
+    is lost, photographs and logos are identical, and no page scrolls sideways. Computed
+    backgrounds:
+    - html/body: dark `rgb(13, 14, 8)` (was `rgb(10, 10, 10)`), light `rgb(231, 233, 223)` (was
+      `rgb(247, 247, 245)`), dashboard `rgb(13, 14, 8)`.
+    - A card's frame (`.card__frame`): dark `rgb(20, 21, 14)` (was 15), light
+      `rgb(224, 226, 213)` (was 240/240/237).
+    - The masthead chip: light `rgb(208, 211, 192)`, dark `rgb(34, 36, 28)`.
+    - A hovered column: light `rgb(216, 219, 203)`, dark `rgb(27, 28, 21)`.
+  - **The footer** at 360, 768 and 1440 on `/en` and `/fa`: the clock is at the inline start and
+    the copyright at the inline end. At 360 the two groups wrap onto two lines inside the 40px
+    bar, with no overlap and `scrollWidth === innerWidth`. The year is `2026` on `/en` and `۲۰۲۶`
+    on `/fa`.
+  - **The maps, in the dashboard on the copy.** The first address in both lists got a
+    `maps.app.goo.gl` link and Google's whole iframe snippet; the second got a link only. Saved,
+    the database holds the snippet's `src`, not the snippet.
+    - `/en` and `/fa/contact` at 390 and 1440 show both addresses as new-tab links with the hint,
+      the "Map" / «نقشه» heading, and two Google maps (the embed, then the `q=` search) with
+      their labels as captions.
+    - They are side by side at 1440 (563 × 422 each, mirrored on `/fa`) and stacked at 390
+      (328 × 246). Both maps loaded from Google in the headless browser.
+    - A non-Google link (`example.com`) and embed are refused with the sentence under the list,
+      and Save is disabled.
+- **Not verified:**
+  - Safari, Firefox, a real phone, a screen reader.
+  - Google's cookies, observed: the claim is from Google's documented behaviour, not a cookie
+    inspection.
+  - A real `maps.app.goo.gl` link: the test links are made up and were not followed.
+  - The live site: nothing was deployed.
+  - The dashboard in Persian.
+  - The FLIP transition with the hovered column's new background. The rule is off on an open
+    stage, but the transition itself was not filmed.
 
 ## Deviations from the architecture playbook
 
