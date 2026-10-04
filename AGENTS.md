@@ -167,7 +167,7 @@ Non-negotiables, all machine-checkable:
 - Types are derived with `z.infer`. Read schemas tolerant at the leaves, strict at the
   shape; write schemas exact (`z.strictObject`).
 
-### The eight tables (nine since prompt 21, ten since prompt 23, eleven since prompt 24)
+### The eight tables (nine since prompt 21, ten since prompt 23, eleven since prompt 24, twelve since prompt 35)
 
 Defined in `src/common/services/schema.ts`; migrations are **generated and committed** to
 `drizzle/`. `drizzle-kit push` is not the deploy path and must not become one.
@@ -185,6 +185,7 @@ Defined in `src/common/services/schema.ts`; migrations are **generated and commi
 | `fact_labels`      | 1+   | the labels of a detail page's extra facts rows — prompt 21      |
 | `team_members`     | —    | the people under the portrait on `/about` — prompt 23           |
 | `filter_axes`      | 9    | the filter axes of each subject, as rows — prompt 24            |
+| `about`            | 0–1  | the words, portrait and co-founders of `/about` — prompt 35     |
 
 `contact` and `contact_messages` are two different things that share a word, and both
 exist deliberately: one is page content an editor changes, the other is mail a stranger
@@ -242,6 +243,7 @@ stays stale until the next deploy.
 | `taxonomy-terms`     | `getPublicTerms`, and every rail read that composes it                            |
 | `fact-labels`        | `getPublicFactLabels`, `getProject`, `getDesignWork`, `getMediaEntry` (prompt 21) |
 | `team`               | `getTeamMembers` (prompt 23)                                                      |
+| `about`              | `getAbout` (prompt 35)                                                            |
 
 Singletons have no instance tag: there is one record, so the collection tag already
 identifies it, and a second name is a second thing to forget to purge. **`index-cards` has
@@ -7433,6 +7435,215 @@ the day nothing is expected to want it.
 - **Seen, not caused here:** `next dev` logs "Next.js encountered runtime data during
   prerendering" for `/dashboard` and `/dashboard/index-cards/[section]` (prompts 26 to 28 saw
   it for other dashboard routes).
+
+## The about editor and the co-founders (prompt 35)
+
+`/about` was the message catalog plus one database read (the team). Everything on it that is
+content is now ONE record the owner edits under a new dashboard area, "About", with the
+catalog behind every field; and the page gained pargar's "Co-founders" accordion above the
+team. Three commits (the data layer, the page, the editor) and this record.
+
+```
+  src/common/services/schema.ts                     `about` — singleton, CHECK id = 1
+  drizzle/0013_about.sql                            one CREATE TABLE, no INSERT
+  src/common/schemas/about.ts                       row (tolerant) · toLocaleAbout · strict write
+  src/common/services/about-{repository,service}.ts get · UPSERT · getAbout (cached, tag `about`)
+  src/modules/studio/components/AboutScreen.tsx     the per-field fallback; the Co-founders section
+  src/app/[locale]/(site)/about/page.tsx            reads getAbout beside getTeamMembers
+  src/common/styles/route.css, src/app/globals.css  .cofounder*; --cofounder-gap
+  src/modules/dashboard/schemas/about-form.ts       defaults from the catalogs; the picture rules
+  src/modules/dashboard/components/AboutForm.tsx    three sections on RecordForm
+  src/modules/dashboard/actions/about-actions.ts    updateAboutAction — one-tag purge
+  src/app/(dashboard)/dashboard/(shell)/about/page.tsx   builds the fallbacks from getIntl('en'/'fa')
+```
+
+### The table and migration 0013
+
+- **`about`**: `lead_*`, `disciplines_*`, `based_*`, `profile_heading_*`, `name_*`, `role_*`,
+  `bio_*` (several paragraphs, separated by a blank line) — every one `TEXT NOT NULL DEFAULT
+''` — then `portrait_image` (nullable upload path), `portrait_alt_en/fa` (nullable),
+  `cofounders_en/fa` (nullable JSON `{ name, role, bio, image, imageAlt }[]`), the timestamps,
+  and `CHECK (id = 1)`. Its OWN table, not the hidden `studio` record (whose founders are empty
+  in both databases): Studio may come back, and the two pages are different documents.
+- **`drizzle/0013_about.sql`** (`npm run db:generate -- --name about`) is exactly one `CREATE
+TABLE`, no `INSERT`. **No row is seeded**: while none exists the page and the editor fall back
+  to the catalogs, so there is nothing to keep in sync. The dev `kavan.db` was backed up to
+  `kavan.db.bak-before-prompt-35` and migrated (14 rows in `__drizzle_migrations`).
+- **Read tolerant (the Bans rule), pinned per column** in `common/schemas/__tests__/about.test.ts`:
+  every text column reads NULL and an ABSENT key as `''`; `portraitImage` reads NULL, absent and
+  a non-upload path as `null`; each co-founder list goes through `jsonArrayOfValid`, so NULL,
+  junk JSON and a non-list read as `[]` and a malformed item is dropped while its siblings stay.
+  `cofounderSchema` is `founderSchema.omit({ born: true })` — `founderSchema` is not edited, and
+  its `embeddedImagePath` / `embeddedImageAlt` leaves come with it.
+- **Write exact:** `aboutWriteSchema` is a `strictObject` of the whole record; a co-founder is a
+  `strictObject` with `name` `.min(1)`, and neither a co-founder photograph nor the portrait is
+  ever stored without a description (both languages for the portrait).
+- **The repository UPSERTS** on `id`, `index-card-repository`'s pattern: the first save creates
+  row 1, so the action has no 404 branch.
+
+**The owner, for production** — back up first; the build migrates a copy, then `migrate` applies
+0013 to the real file (as in prompt 30):
+
+```bash
+cp -p data/kavan.db data/kavan.db.bak-before-prompt-35
+/root/srv/nginx/edge app build client-moslehifard-site
+/root/srv/nginx/edge app up client-moslehifard-site
+```
+
+`data/kavan.db` and production were NOT migrated here. Nothing needs to be seeded afterwards.
+
+### The fallback rule, and where it runs
+
+**A stored value that holds anything after a trim wins; otherwise the catalog key it replaced
+fills in**, field by field. It runs in TWO places, each with the catalog it needs:
+
+| Field           | Catalog fallback                                          |
+| --------------- | --------------------------------------------------------- |
+| lead            | `about.lead`                                              |
+| disciplines     | `about.disciplineList`                                    |
+| based in        | `ui.tehran`                                               |
+| profile heading | `about.profile`                                           |
+| name / role     | `about.name` / `about.role`                               |
+| biography       | `[about.bio1, about.bio2]` (form: bio1, blank line, bio2) |
+| portrait + alt  | `/about/mansoureh-moslehi.jpg` + `about.photoAlt`         |
+
+- **The page:** `AboutScreen` (it holds the dictionary). `getAbout` returns `null` with no row,
+  and the localized strings otherwise; a stored portrait needs a description in the page's
+  language (`toLocaleImage`), else the shipped one shows. The markup and classes are unchanged,
+  so with no row — or a row whose fields are all empty — the HTML is identical to before
+  (a test renders both and compares `innerHTML`). The meta description is the stored lead, else
+  `about.lead`. The biography is split on blank lines (`toParagraphs`; a single line break stays
+  inside its paragraph), one `.person__bio` per paragraph.
+- **The editor:** the `/dashboard/about` ROUTE computes the fallbacks with `getIntl('en')` and
+  `getIntl('fa')` and hands them to `AboutForm`, which reads no catalog. `toAboutFormValues` is
+  prompt 34's `toIndexCardFormValues` rule. **Persian comes from the Persian catalog, never from
+  the English value** (pinned). The portrait is NOT defaulted — the shipped file is not an
+  upload — so `ImageUploadField` shows it through `fallbackPreview` ("Built-in portrait — shown
+  until you upload one") while the value stays `''`. The portrait DESCRIPTION is defaulted to
+  `about.photoAlt`, the shipped portrait's own, so it is what the page reads aloud today; its
+  help text says to change it with a new upload.
+- **Defaults, not a write.** With no row, `RecordForm` gets `allowPristine` (the form is a create
+  seeded with valid defaults), so the owner can save it unchanged — which writes exactly what the
+  page shows. After the first save the form is an ordinary edit form.
+- **Nothing is required but what describes a picture**, because an empty field is a fallback on
+  the page, never a blank. What is refused: a portrait upload without a description in either
+  language (`requireAltWithImage`'s sentences, subject "portrait"); a co-founder photograph
+  without a description, checked on BOTH lists against the ENGLISH row's image by index (the
+  Persian row's own `image` is only what the last save copied); an English co-founder list
+  beside an empty Persian one (`requireTranslatedList`); a co-founder without a name.
+
+### The cache tag
+
+**`about`**, set by `getAbout` (`'use cache'`, `cacheLife('max')`), purged by
+`updateAboutAction` and by nothing else. One tag, no instance tag — a singleton. Photograph
+sizes are read from their files inside the cached read (`withImageSizes`), as `getTeamMembers`
+does. The team keeps its own `team` tag.
+
+### The dashboard area
+
+`DASHBOARD_AREAS` gained `{ segment: 'about', label: 'About', table: 'about', … }` **directly
+above Team** (both are `/about`); `DashboardNav` picks it up and highlights it on
+`/dashboard/about`. `AboutForm` has three sections: **Introduction** (lead, multiline;
+disciplines; based in), **Profile** (heading, name, role, biography — "Separate paragraphs with
+an empty line." — the portrait uploader and its description pair, `requiredWithImage`), and
+**Co-founders**: two `RepeatableGroupField`s exactly as `StudioForm` edits founders — name, role,
+biography (multiline) and portrait description, `imageKey="image"` on the English list only,
+`imageAltKey="imageAlt"` on both; `toAboutColumns` copies each photograph path from the English
+list into the Persian one by index, and nothing else crosses languages. A missing row is not an
+error screen (unlike `/dashboard/contact`).
+
+### The Co-founders section on `/about`
+
+Pargar's own markup, checked with `curl` on 2026-10-04: an accordion item "Co-Founders" above
+"Members", holding `.col-md-3` (image, name, rank) beside `.col-md-9 team-desc`.
+
+- `<details className="team team--cofounders">`, **closed by default**, with the Team
+  accordion's `<summary className="team__head">` and caret, titled `about.cofounders`; directly
+  after `.about-profile` and directly before the Team `<details>` (which follows at `--sp-3`, as
+  pargar's stacked items do). Left out entirely with no co-founder in the page's language.
+- One `.cofounder` row per person: `figure.team__member.cofounder__figure` holding the team's
+  square `.team__plate` (`object-fit: cover`) with a `LightboxTrigger` + `next/image`, or the
+  decorative placeholder (not a trigger) with no photograph; the name and role under it in the
+  team's `.team__name` / `.team__role`; and `.cofounder__bio`, one `.person__bio` per paragraph
+  (the page's body text), held to a 68ch measure.
+- **Geometry (`route.css`):** below 768px one column, figure first; from 768px a 12-column grid,
+  the figure spanning 3 and the biography 9, `align-items: start`. Column gap
+  `--cofounder-gap` (new in `globals.css`): 24px from 768px, 32px from 1024px, 40px from 1280px —
+  the responsive contract's stepped gap ladder (`md:gap-6`, `lg:gap-8`, `xl:gap-10`). Rows stack
+  `--sp-7` apart. Logical properties only; `/fa` puts the photograph on the right with no rule
+  of its own. `COFOUNDER_SIZES` = `(max-width: 767px) 92vw, (max-width: 1440px) 23vw, 20rem`.
+
+### New strings — authored Persian, owed a native reader
+
+| Where                      | English                                                                                       | Persian                                                                                     |
+| -------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| catalog `about.cofounders` | Co-founders                                                                                   | هم‌بنیان‌گذاران                                                                             |
+| dashboard area             | About                                                                                         | درباره                                                                                      |
+| dashboard sections         | Introduction / Profile / Co-founders                                                          | معرفی / نمایه / هم‌بنیان‌گذاران                                                             |
+| dashboard fields           | Lead / Disciplines / Based in / Profile heading / Biography / Portrait / Portrait description | پاراگراف آغازین / زمینه‌های کار / محل دفتر / عنوان نمایه / زندگی‌نامه / پرتره / توضیح پرتره |
+| dashboard lists            | Co-founders · English / · Persian, Co-founder                                                 | هم‌بنیان‌گذاران · انگلیسی / · فارسی، هم‌بنیان‌گذار                                          |
+| dashboard preview label    | Built-in portrait — shown until you upload one                                                | پرترهٔ پیش‌فرض — تا وقتی پرتره‌ای بارگذاری نکنید نمایش داده می‌شود                          |
+| dashboard messages         | Give every co-founder a name. / Describe the portrait in English… / in Persian…               | in `i18n/fa.ts`                                                                             |
+
+Plus the area's summary, the form's header text, the field help texts and the co-founders help,
+all in `i18n/fa.ts`. "Disciplines" and "Based in" reuse the public catalog's Persian
+(«زمینه‌های کار», «محل دفتر»).
+
+### The decisions
+
+- **Assumptions held:** a table of its own, not the studio record; the section headings
+  (Disciplines, Based in, Team, Co-founders) stay interface text in the catalogs; co-founders are
+  edited in the About editor, not on the Team screen (they carry a biography); no co-founder
+  content was invented for the real database — the section appears once the owner adds one.
+- **Open decision — the co-founders accordion opens closed.** As recommended: as on pargar and
+  as the Team accordion. Opening it by default is adding `open` to the `<details>` in
+  `AboutScreen`.
+- **Open decision — the biography is plain paragraphs, no formatting.** As recommended, like
+  every other text field in the dashboard. A blank line separates paragraphs.
+- **Also decided here:** every text field optional (an empty one is a fallback, not a blank);
+  the portrait description defaulted to `about.photoAlt`; `allowPristine` while no row exists;
+  Persian co-founder descriptions checked against the English photograph; the two accordions
+  `--sp-3` apart.
+
+### Verified, and what could not be
+
+- `npm run typecheck && npm run lint && npm run build && npm run test`: all pass (100 files,
+  1158 tests; 1104 after prompt 34). New: `common/schemas/__tests__/about.test.ts` (per column:
+  NULL, absent, junk; paragraphs; the portrait and co-founder images per locale; the strict write
+  refusing an unknown key, an undescribed photograph, a nameless co-founder),
+  `schemas/__tests__/about-form.test.ts` (catalog defaults per locale with no row and with an
+  empty row, a stored value wins, Persian never the English value, the English-photograph rule,
+  the path copied by index), `__tests__/about-actions.test.ts` (401 before parsing, upsert and
+  the `about` purge only, 422, a refused key, no purge on a failed write),
+  `lib/__tests__/areas.test.ts` (About directly before Team, highlighted on `/dashboard/about`),
+  and six new `AboutScreen` cases (catalog text and shipped portrait with no record; the same
+  HTML for no record and an empty one; field-by-field replacement; the section absent with none,
+  and closed, between the profile and the team, with photograph, name, role and biography;
+  Persian heading and placeholder). `fa-coverage` passes.
+- **In a browser** (headless Chromium 1243, `next dev` on :3235) against a COPY of
+  `data/kavan.db` migrated to 0013 and a scratch copy of the uploads volume (`docker cp`);
+  `data/kavan.db`, the volume and `uploads/` were not written:
+  - Before any save: `/fa/about` and `/en/about` at 390, 768 and 1440 — the `.sheet`'s HTML and
+    its screenshot were BYTE-IDENTICAL to the ones taken before `AboutScreen` changed.
+  - `/dashboard/about`: every field filled in both languages with today's wording, the built-in
+    portrait shown with its label, About highlighted in the sidebar directly above Team; in
+    Persian at 390 px, «درباره», no sideways scroll.
+  - Saved unchanged: row 1 created; `/about` still byte-identical in all six cases.
+  - Changed the English lead and the Persian name: `/en/about` showed the new lead and `/fa/about`
+    the new name; every other field kept its text.
+  - Added a co-founder in both lists with a photograph uploaded on the English one: the Persian
+    item got the same path. `/about` showed a closed «هم‌بنیان‌گذاران» / "Co-founders" accordion
+    between the profile and the Team accordion. Opened: at 1440 the figure is 262 px (3/12 of
+    1166 with 40 px gaps) and the biography 562 px (68ch; 9/12 would be 864); at 768, 143 px with
+    24 px gaps; at 390 they stack, figure first; on `/fa` the figure is on the right. The
+    photograph opened the viewer ("2 of 3 - Nima Rahimi on a building site", «۲ از ۳ - …»). No
+    sideways scroll. Removed the co-founder: the section disappeared on both pages.
+- **Not verified:** Safari, Firefox, a real phone, a screen reader; the portrait upload itself
+  (the co-founder upload exercised the same field); the live site — nothing was deployed. The
+  photograph used was an existing upload standing in for a person.
+- **Seen, not caused here:** `next dev`'s "runtime data during prerendering" notice on
+  `/dashboard`, `/dashboard/login` and `/dashboard/about` (prompts 26–34 saw it on other
+  dashboard routes). Production's `team_members` holds one visible member named "Test".
 
 ## Deviations from the architecture playbook
 
