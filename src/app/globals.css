@@ -338,6 +338,10 @@
   /* The split's gap, stepped per the responsive contract's gap ladder for a two-column split:
      32px (`--sp-6`) from 1024px, 40px from 1280px (below). Stacked, it is the same 32px. */
   --detail-split-gap: var(--sp-6);
+  /* The co-founders' row on /about (prompt 35): photograph | biography, 3/12 | 9/12 from
+     768px. Stepped per the responsive contract's gap ladder — 24px (`--sp-5`) from 768px,
+     32px (`--sp-6`) from 1024px, 40px from 1280px (below). Stacked, it is unused. */
+  --cofounder-gap: var(--sp-5);
   /* The PDF arrows at rest (prompt 31): visible, since touch has no hover, but quieter than
      the paper under them; full opacity on hover and focus. */
   --opacity-rest: 0.72;
@@ -394,9 +398,16 @@
 }
 
 /* The split's gap from 1280px (prompt 31) — the contract's `xl:gap-10`, 40px. */
+@media (min-width: 1024px) {
+  :root {
+    --cofounder-gap: var(--sp-6);
+  }
+}
+
 @media (min-width: 1280px) {
   :root {
     --detail-split-gap: 2.5rem;
+    --cofounder-gap: 2.5rem;
   }
 }
 

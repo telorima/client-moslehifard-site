@@ -1163,6 +1163,41 @@ a.detail__back { text-decoration: none; }
   color: var(--t-lo);
 }
 
+/* ─── About: the Co-founders accordion above the team (prompt 35) ─────────────
+   The team's `<details>` (`.team`, `.team__head`, `.team__caret`), reused as it is, and
+   pargar's "Co-Founders" block inside it (pargar.studio/aboutus): one row per person, the
+   photograph at 3 of 12 columns with the name and role under it, the biography at 9 of 12
+   beside it. Below 768px one column, the figure first (source order). The frame is the
+   team's `.team__plate` — square, `object-fit: cover` — and the name and role are the
+   team's own classes. Rows stack `--sp-7` apart, the sheet's section spacing; the column
+   gap steps with the responsive contract's ladder (`--cofounder-gap`, globals.css), and the
+   team accordion under it follows at `--sp-3`, as pargar's stacked items do. The
+   grid follows the document's direction, so `/fa` puts the photograph on the right with
+   no rule of its own. */
+.team--cofounders + .team { margin-top: var(--sp-3); }
+.cofounders {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-7);
+  padding-top: var(--sp-5);
+}
+.cofounder {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-5);
+}
+.cofounder__bio { max-inline-size: 68ch; }
+.cofounder__bio > .person__bio:first-child { margin-top: 0; }
+@media (min-width: 768px) {
+  .cofounder {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--cofounder-gap);
+    align-items: start;
+  }
+  .cofounder__figure { grid-column: span 3; }
+  .cofounder__bio { grid-column: span 9; }
+}
+
 /* ─── Contact: the list beside the form (prompt 23) ───────────────────────────
    The page lost its pictures and its three-column detail grid. One section, two
    columns from 900px — the list at the inline START, the form at the inline END; the
