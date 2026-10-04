@@ -3518,8 +3518,10 @@ without the page building a slide list, and "next" is always the next picture do
   contain `{`/`}`.
 
 **The plugins, after two rounds of requests.** The owner first asked for the thumbnail strip,
-zoom and "all the features that library has", then cut the toolbar back to **zoom in, zoom
-out, fullscreen and close**. Current state, `LightboxGroup`:
+zoom and "all the features that library has", then cut the toolbar back to ~~**zoom in, zoom
+out, fullscreen and close**~~ — **AMENDED IN PROMPT 33: fullscreen and close, and fullscreen
+alone where the sidebar is shown** (see "The viewer's chrome and videos that stop (prompt
+33)"). Current state, `LightboxGroup`:
 
 - **Loaded:** Zoom, Thumbnails (no toggle), ~~Captions (no toggle), Counter,~~ Fullscreen.
   **AMENDED IN PROMPT 22: Captions and Counter are dropped**; their text is the viewer's header
@@ -3535,7 +3537,8 @@ out, fullscreen and close**. Current state, `LightboxGroup`:
 - **One picture:** no strip and no counter (no strip of one, no "1 of 1"). Since prompt 22 the
   counter is the header's first segment, left out for one picture.
 - **Toolbar order is the plugin array REVERSED.** Each plugin puts its button in front of
-  the ones already there, so the array lists Zoom last.
+  the ones already there, so the array lists Zoom last. (Since prompt 33 Zoom renders no
+  button; the order of what is left is fullscreen, close.)
 - **Zoom:** `scrollToZoom: true` (the default `false` makes the wheel do nothing) and
   `maxZoomPixelRatio: 2` over the largest copy (2048 since prompt 22, so 4096 px at most).
 - ~~**The counter sits under the toolbar (`--yarl__counter_top: 3.5rem`).** In its default
@@ -3546,7 +3549,7 @@ out, fullscreen and close**. Current state, `LightboxGroup`:
 - ~~**Captions are the photo's `alt`.**~~ **REPLACED IN PROMPT 22:** the `alt` is the header's
   image title, left out when it is only digits ("1", "۱") or repeats the record title.
 - Fullscreen hides itself where the browser has no Fullscreen API, including jsdom, so the
-  unit tests expect `Zoom in | Zoom out | Close`.
+  unit tests expect ~~`Zoom in | Zoom out | Close`~~ `Close` (prompt 33).
 
 **THE CRASH ON A FAST SWIPE, AND WHY THE SLIDES ARE NEVER THE ORIGINAL (`slides.ts`).** The
 first version handed every slide the original upload. Three live uploads are 9449 × 7087
@@ -4378,6 +4381,9 @@ unlayered button reset beats Tailwind utilities, 16.1 and 16.6):
   hovered, pargar's grey and white. No colour transition: only transform, opacity and
   clip-path animate. **No share icon**, as the owner asked. The icons are `DetailsIcon` (four
   lines, the last short) and `GridIcon` (3 × 3 squares), on the 24px, 1.5-stroke convention.
+  **AMENDED IN PROMPT 33:** under them, a hairline, then the masthead's `ThemeSwitch` and
+  `LanguageSwitch`; the panel starts with the page's `BackLink`, and the description has its
+  own fold.
 - **The grid** replaces the details in the same panel (keyed on the view, so each starts
   scrolled to the top): three a row, 0.5rem gap, each cell a real `<button>` holding the slide's
   `thumbnail`, `object-fit: cover` in a 4:3 box (a grid of thumbnails is the one place cropping
@@ -4415,10 +4421,12 @@ unlayered button reset beats Tailwind utilities, 16.1 and 16.6):
   leaves the page (`ProjectViewerEntry`).
 - **(ii) The grid keeps the stage visible**, beside it, as pargar does and as the owner's
   screenshot shows. As recommended.
-- **(iii) The toolbar is unchanged** at ≥80rem: zoom in, zoom out, fullscreen, close, at the top
-  inline-end corner. As recommended; the owner already cut it down once (16.2). **AMENDED IN
+- ~~**(iii) The toolbar is unchanged** at ≥80rem: zoom in, zoom out, fullscreen, close, at the top
+  inline-end corner.~~ As recommended; the owner already cut it down once (16.2). **AMENDED IN
   PROMPT 22:** same buttons, same order, same corner, but the toolbar now sits in the header
-  row, a 64px band of its own above the photograph, at every width.
+  row, a 64px band of its own above the photograph, at every width. **AMENDED IN PROMPT 33:**
+  no zoom buttons anywhere, and at ≥80rem with a sidebar no close button either: fullscreen
+  alone.
 - **Assumptions, taken as written:** the blurb, eyebrow and quote stay under the title; the
   sidebar shows the same facts as the page table and invents no field pargar has and this site
   does not (credits and lead architects are not in the schema — _no longer true since prompt 21:
@@ -4965,10 +4973,11 @@ var(--lbx-head) / 2)`, centred on the photograph's area). The header element's o
   dashboard dictionary.
 - **The toolbar (decision i): the library's own, moved into the row.** Its buttons keep their
   disabled states, icons, translated labels, the fullscreen button's self-hiding and the
-  plugins' keys; the order is unchanged (zoom in, zoom out, fullscreen, close, mirrored on
+  plugins' keys; the order is unchanged (~~zoom in, zoom out,~~ fullscreen, close, mirrored on
   `/fa`). The header element is opaque and later in the container than the toolbar, so it
-  stops at `--lbx-tools` (four 48px buttons plus the toolbar's padding, 208px). At 390px that
-  leaves 182px of text, so the line is cut ("3 of 13 - Sarv Residence - d…").
+  stops at `--lbx-tools` (~~four 48px buttons plus the toolbar's padding, 208px~~ two since
+  prompt 33, 112px; one at ≥80rem with a sidebar, 64px). ~~At 390px that leaves 182px of text,
+  so the line is cut ("3 of 13 - Sarv Residence - d…").~~ At 390px that leaves 278px.
 - **Nothing paints into the row at any zoom (4.1.6).** Two guarantees: each slide clips its
   own content (`slide: { overflow: 'clip' }`: the zoomed photograph is a scaled wrapper inside
   its slide, and the slide ends at the row's lower edge; `clip` rather than the library's own
@@ -7116,6 +7125,185 @@ of 600 (`.route` host).
   reopen, fixes it. Not handled, as the prompt asked for no resize behaviour.
 - **Not verified:** Safari, Firefox, a real phone, a screen reader, the dashboard; nothing was
   deployed.
+
+## The viewer's chrome and videos that stop (prompt 33)
+
+Five changes the owner asked for together. The viewer's toolbar loses its magnifier buttons
+everywhere, and its X where the sidebar is shown. The sidebar's panel starts with the page's
+own back link. The rail gains the masthead's theme and language switches. The description
+gets its own More / Less fold. A video stops when its page is left.
+
+```
+  src/common/components/lightbox/LightboxGroup.tsx   render.buttonZoom → null, render.buttonClose, followBack
+  src/common/components/lightbox/LightboxSide.tsx    the back link, the rule and the two switches
+  src/common/components/lightbox/LightboxAside.tsx   `back`, and the description in its own fold
+  src/common/components/lightbox/LightboxFold.tsx    `variant: 'facts' | 'prose'`
+  src/common/components/lightbox/side-context.ts     AsideEntry.back, SideSwitchLabels, followBack
+  src/common/components/variants/lightbox.ts         --lbx-tools counts --lbx-tool-count buttons
+  src/common/components/collection/BackLink.tsx      an optional `onClick`
+  src/common/hooks/usePauseOnLeave.ts                new — the pause, in a layout-effect cleanup
+  src/common/components/video/VideoPlayer.tsx        uses it
+  src/modules/dashboard/components/VideoUploadField.tsx   `StoredVideoPreview`, which uses it
+  src/common/styles/route.css                        .lbx-close, --lbx-tool-count, .lbx-fold--prose, the rail
+  src/app/[locale]/(site)/layout.tsx                 the switches' words in `sideLabels`
+  the three detail pages (and the archived classic one)   `back` on `LightboxAside`
+```
+
+### The toolbar
+
+- **No zoom buttons, anywhere.** The Zoom plugin stays in `PLUGINS`, so the wheel, pinch, double
+  tap and the plugin's keys still zoom. Both render constants pass `buttonZoom: () => null`.
+  Measured: a wheel over the photograph still zooms (3.9× at 1440 on `/en` and `/fa`), and no
+  viewer, the dashboard's included, has a "Zoom in" or "Zoom out" button.
+- **The close button is rendered by us** (`render.buttonClose` → `LightboxCloseButton`): the
+  library's own `IconButton` + `CloseIcon` + `useController().close`, with its translated
+  "Close", carrying the class `lbx-close`. Inside the existing `@media (min-width: 80rem)`
+  block, `route.css` hides `.lbx--aside .lbx-close`. It is a component so `useController` runs
+  inside the lightbox that renders it. Both render objects are still module constants
+  (AGENTS.md 16.2).
+- **`--lbx-tools` counts buttons:** `calc(var(--lbx-tool-count, 2) * (button) + padding)`. Two
+  is fullscreen and close. Under `.lbx--aside` at ≥80rem `route.css` sets the count to 1. The
+  count is a separate property, not a second `--lbx-tools`: `--lbx-tools` is INLINE on the
+  root (the library's `styles.root`), which no class rule can override, while the count is not
+  set inline and is read when `--lbx-tools` is computed on that same element. Measured: the
+  header ends exactly where the toolbar starts, at 1376 of 1440 with a sidebar (64px) and
+  112px from the end at 390 and 1024, in both directions.
+
+### The sidebar's back link
+
+- `AsideEntry` and `LightboxAsideProps` gained `back: { href, label }`. The pages pass what
+  their own `BackLink` gets: `localeHref(locale, '/projects')` + `ui.allProjects`, `/design` +
+  `ui.allWorks`, `/media` + `ui.allMedia`. The archived `ProjectDetailClassic` passes it too, so
+  it still typechecks.
+- **It is rendered by `LightboxSide`, not inside `content`.** This is a small departure from the
+  prompt, which put it at the top of `content`. Here it is the first child of the panel in BOTH
+  views, so the grid view starts with it too. In the details view it sits above
+  `.lbx-aside__title`, as the prompt asked. It is `BackLink` itself (the same markup, `.detail__back` and
+  arrow). Its rules in `panel.css` / `route.css` were never scoped to the page, so no selector
+  had to be widened. It mirrors on `/fa` through the existing `[dir="rtl"] .detail__back svg`.
+- **`BackLink` gained an optional `onClick`.** The pages pass none and stay Server Components.
+- **Pressing it closes the viewer** (`followBack` on the side context, implemented in
+  `LightboxGroup`). The group lives in the layout and does not close on a route change by
+  itself. When the open viewer has an `onClose` (prompt 32's desktop project entry), the link's
+  default is prevented and `close` runs `onClose`, which goes BACK to the list with its filters
+  and scroll. Otherwise the viewer closes and the link navigates. A modified or non-primary click
+  (a new tab) is left alone: nothing is prevented and the viewer stays open.
+
+### The rail's switches
+
+- After Details and All photographs: a 1rem hairline in `--rule` (`.lbx-rail__rule`,
+  decorative, `aria-hidden`), then `ThemeSwitch` and `LanguageSwitch` themselves, each with the
+  class `lbx-rail__switch`. Neither component was forked.
+- **Their words** are in `LightboxGroupProps.sideLabels`: `theme: { label, toLight, toDark }` and
+  `languages: { current, names }`. The site layout passes the keys `Masthead` uses
+  (`ui.theme`, `ui.themeToLight`, `ui.themeToDark`, `ui.langEn`, `ui.langFa`). The group memoises
+  them by their strings, so a layout re-render does not re-render the open sidebar. A key left
+  out renders no switch: the dashboard passes none, and it registers no sidebar anyway.
+- **Size:** `.lbx-rail__switch` is an unlayered 1.75rem square (it beats the variant's layered
+  `h-7 min-w-9`), centred in the 2.5rem rail like the icons. Each control has an invisible
+  `::after` box of `--height-control` (44px), centred with symmetric logical insets. The second
+  switch steps down `--sp-1`, so the two hit areas do not overlap. Measured with
+  `elementFromPoint`: ±21px vertically and ±19px horizontally from each centre lands on the
+  control. The focus ring is the variant's.
+- **The theme switch** flips `data-theme` and the open viewer re-colours in place. Measured: the
+  backdrop went from `rgb(247,247,245)` to `rgb(10,10,10)` with the same dialog open on the same
+  slide.
+- **The language switch** navigates to the same path in the other locale. Measured on every
+  record type, both directions: the URL is the same record in the other language and the old
+  viewer is gone. On a project at 1440, prompt 32's entry opened exactly ONE viewer there
+  (`.yarl__root` count 1) with the other language's sidebar, and Escape went to that locale's
+  `/projects`. On design and media no viewer is open after the switch. The rail now imports
+  next-intl's navigation, so `ProjectViewerEntry.test.tsx` mocks `next/navigation` partially
+  (`importOriginal`) rather than wholesale.
+
+### The description's fold
+
+`LightboxAside` wraps the description (`children`) in a second `LightboxFold` with the same
+words and `variant="prose"`. The two folds are independent instances. `.lbx-fold--prose` has
+no hairline or bottom margin (it is the last thing in the panel) and clips
+`.lbx-fold__body:not([data-open])` to `--lbx-prose-lines` (6) × `--lbx-prose-lh` (1.75) ×
+`1em`. Both are custom properties on `.lbx-aside`, beside `--lbx-row-*`, and
+`.lbx-aside .prose` reads its line height from the same token, so the clip and the lines cannot
+drift. The `:not([data-open])` matters: without it, this two-class selector would outrank the
+plain `[data-open]` rule and the fold could never open. A record with no description has no
+fold. Measured on a long description: 131px clipped and 547px open (`/en`), 142px and 432px
+(`/fa`).
+
+### Videos stop when the page is left
+
+**The cause** is in `node_modules/next/dist/docs/01-app/02-guides/preserving-ui-state.md`: with
+Cache Components, a page navigated away from is HIDDEN by React's `<Activity>` (`display:
+none`), not unmounted. Its DOM stays in the document, and a playing `<video>` keeps playing.
+**Measured as a control before relying on the fix**, with the hook commented out: on `/fa/media/aaa`
+a video playing at 2.5s was still playing at 5.0s and 6.1s after the wordmark took the page to
+`/fa`.
+
+**The fix** is `usePauseOnLeave(media, fullscreenBox?)` in `common/hooks/`. It is a
+`useLayoutEffect` whose cleanup pauses the element and, if the fullscreen element sits inside
+`fullscreenBox` (media-chrome puts its controller in fullscreen) or the media element itself,
+exits fullscreen. Activity runs layout-effect cleanups when it hides, and React runs them on a
+real unmount, so one effect covers both. Nothing calls `play()` when the page is shown again.
+The node is captured when the effect runs, because a ref may already be detached when an
+unmount's cleanup runs.
+
+- `VideoPlayer` calls it with its `<video>` and its frame.
+- The dashboard's preview `<video>` in `VideoUploadField` moved into a small
+  `StoredVideoPreview` component so it can hold a ref, and calls it too. Its markup is unchanged.
+- Nothing pauses on the lightbox opening or on scroll.
+
+Measured after the fix: the public video was paused at 3.0s once `/fa` was showing, still 3.0s
+1.5s later, and paused at 3.0s after Back. The dashboard preview (`/dashboard/media/aaa` →
+Projects → Back) was paused at 2.45s on both sides.
+
+### The decisions
+
+- **Assumptions held:** "the magnifier icons" are the Zoom plugin's two toolbar buttons;
+  "Details and All" are the rail's two buttons; the back link reads "All works" / "All entries"
+  on design and media.
+- **The X disappears only where the sidebar is shown** (≥80rem with a sidebar registered), as
+  recommended. There, the back link, Escape and a backdrop click all close the viewer. Below
+  80rem, and on every viewer with no sidebar (studio, about, contact, the dashboard), the X
+  stays: a phone has no Escape key and a full-width photograph leaves little backdrop.
+- **The rail's switches appear only with a sidebar**, as recommended. The rail itself only
+  exists with one.
+- **Also decided here:** the back link is rendered by `LightboxSide`, in both views (above); a
+  modified click on it is left alone; the dashboard preview became its own component.
+
+### Verified, and what could not be
+
+- `npm run typecheck && npm run lint && npm run build && npm run test`: all pass (93 files, 1090
+  tests; 1080 after prompt 32). New or changed tests:
+  - the toolbar holds only Close in jsdom, which has no Fullscreen API, and no zoom buttons;
+  - the close button carries `lbx-close`;
+  - the back link is first in the panel in both views, with the right href and label;
+  - a click-opened viewer closes and the link navigates (nothing prevented);
+  - an `openFirst({ onClose })` viewer prevents the navigation and runs `onClose` once;
+  - the rail reads Details, All photographs, rule, theme, language, and has no switches without
+    words;
+  - the theme flips with the viewer open;
+  - the description has its own fold, opened independently, and none without a description;
+  - `VideoPlayer` pauses on unmount and when `<Activity mode="hidden">` hides it, and does not
+    play when shown again.
+- **In a browser** (headless Chromium 1243 over playwright-core, `next dev`), against a COPY of
+  `data/kavan.db` and a scratch copy of the uploads volume. `data/kavan.db`, the volume and
+  `uploads/` were not written. Three changes in the copy only: long descriptions on
+  `adib-apartment` and `test-test`, adib's gallery on `test-test`, and a cover and gallery on
+  media `aaa`, which has no photographs in production. Results:
+  - **1440, `/en` and `/fa`, a project (from `/projects?type=Residential`), design `test-test`
+    and media `aaa`:** no zoom buttons and no X; the toolbar is fullscreen alone; the back link
+    is first ("All projects" / «همه پروژه‌ها», "All works" / «همه کارها», "All entries" /
+    «همه موارد»); the rail is Details / All photographs / rule / theme / language; and More on
+    the long descriptions.
+  - **The back link:** on the project it returned to `?type=Residential` with no viewer. On
+    design and media it went to `/design` and `/media`, closed.
+  - **390 and 1024, both locales:** the X is there and closes the viewer; no sidebar and no
+    zoom buttons.
+  - **The dashboard** (`/dashboard/design/aaa`, an upload preview): fullscreen and Close, no
+    zoom buttons, no rail switches; the X closes it.
+  - **Video:** as above, public and dashboard.
+- **Not verified:** a real touch device (the hit areas were measured, not tapped); Safari,
+  Firefox, a real phone; a screen reader; fullscreen being exited on leave (fullscreen was not
+  entered in this run, so only the pause was observed); the live site — nothing was deployed.
 
 ## Deviations from the architecture playbook
 
