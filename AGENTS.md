@@ -4242,8 +4242,11 @@ Every project, design and media detail page now reads: back link, title (with wh
 already showed under it), the DESCRIPTION, the first three photographs, the facts TABLE, then
 the rest of the photographs.
 
-- **Projects and design:** title, blurb, description (`.prose`), `DetailPlates`, facts,
-  `GalleryBand`.
+- ~~**Projects and design:** title, blurb, description (`.prose`), `DetailPlates`, facts,
+  `GalleryBand`.~~ **Design** still reads this way (its order is the owner's since prompt 28).
+  **Projects** read title, blurb, facts, ONE plate, description, band since prompt 32 — see
+  "Project page order and the desktop viewer entry (prompt 32)"; this order is archived in
+  `ProjectDetailClassic`.
 - **Media:** eyebrow, title, the excerpt quote, then the note (its "media.note" heading and its
   `.prose`, in `.detail__note`), `DetailPlates`, facts, the related-project block (heading and
   link, in `.detail__related`), `GalleryBand`.
@@ -4259,9 +4262,10 @@ the rest of the photographs.
   `max-inline-size: 68ch`, with `font-size: var(--fs-md)` so `ch` means the same on the
   table as on the prose (the table's rows set their own type; that `font-size` sizes no
   text). Measured at 1440: 562px for both the description and the table, 478px on `/fa`.
-- **`HEAD_PLATE_COUNT` and the lightbox order are unchanged.** The head still takes three and
-  `GalleryBand` gets `images.slice(HEAD_PLATE_COUNT)`; the viewer orders by document order
-  (16.2), and the plates still come before the band.
+- **`HEAD_PLATE_COUNT` and the lightbox order are unchanged.** ~~The head still takes three and
+  `GalleryBand` gets `images.slice(HEAD_PLATE_COUNT)`;~~ (design and media still do; the project
+  page's head takes ONE since prompt 32, `PROJECT_HEAD_PLATES`) the viewer orders by document
+  order (16.2), and the plates still come before the band.
 - **`ProjectFacts`, `DesignFacts`, `MediaFacts`** (one per module, Server Components) hold each
   page's `SpecRow` list, because the viewer's sidebar prints the same list. The page and the
   sidebar render the SAME element; the rows exist once. The design and media components keep
@@ -4405,8 +4409,10 @@ unlayered button reset beats Tailwind utilities, 16.1 and 16.6):
 
 - **(i) Modal viewer with a sidebar, not pargar's inline stage.** As recommended. One viewer
   for the whole site with its keyboard, Escape and swipe behaviour, and the page keeps its
-  reading order for screen readers. The detail pages are still documents; the sidebar only
-  exists while the viewer is open.
+  reading order for screen readers. ~~The detail pages are still documents; the sidebar only
+  exists while the viewer is open.~~ Design and media detail pages are still documents. SINCE
+  PROMPT 32 A PROJECT PAGE IS NOT, from 80rem: it opens the viewer on mount and closing it
+  leaves the page (`ProjectViewerEntry`).
 - **(ii) The grid keeps the stage visible**, beside it, as pargar does and as the owner's
   screenshot shows. As recommended.
 - **(iii) The toolbar is unchanged** at ≥80rem: zoom in, zoom out, fullscreen, close, at the top
@@ -6932,6 +6938,184 @@ visitor sees. …") is in `fa.ts` too. "Cover" is «کاور», matching the exi
 - **Seen, not caused here:** a body of identical paragraphs (my scratch fixture) logs React's
   duplicate-key warning, because `DesignDetail` keys paragraphs by their first 32 characters.
   The media-chrome controls are still English on /fa (prompt 26).
+
+## Project page order and the desktop viewer entry (prompt 32)
+
+Two changes to the project page, on `/fa` and `/en`. (a) A new reading order at every width:
+title, blurb, FACTS, ONE photograph, description, then the band with every other photograph.
+(b) From 80rem (1280px) a visitor never sees a project page: a card on `/projects` opens the
+image viewer on the project's first photograph, with its title, facts and description in the
+viewer's sidebar, and closing the viewer returns to the list. Below 80rem nothing about (b)
+applies. Design and media detail pages are untouched (checked: same markup, same pixels).
+
+```
+  src/modules/projects/components/ProjectDetail.tsx               the new order; .detail--project
+  src/modules/projects/components/archive/ProjectDetailClassic.tsx the old order, archived, not rendered
+  src/modules/projects/components/ProjectViewerEntry.tsx          opens the viewer, leaves on close
+  src/modules/projects/components/ProjectListMemory.tsx           the list's card-click flag + scroll
+  src/modules/projects/lib/viewer-entry.ts                        the sessionStorage flag
+  src/common/components/lightbox/LightboxGroup.tsx                openFirst, onClose, useLightboxGroup
+  src/common/styles/route.css                                     "THE PROJECT PAGE'S ORDER AND ITS DESKTOP VIEWER ENTRY"
+```
+
+### The order, at every width
+
+`ProjectDetail` renders: BackLink → `h1.detail__title` → `p.detail__blurb` → the facts
+(`ProjectFacts`) → `DetailPlates` with ONE image → the description (`.prose`) →
+`GalleryBand` with the rest → `LightboxAside` → `ProjectViewerEntry`.
+
+- **The one image is the cover**; a project with no cover leads with `gallery[0]` and the band
+  starts at `gallery[1]`. With no photographs `DetailPlates` gets `[]` and shows its
+  placeholder plate (prompt 15; `placeholder={false}` is NOT passed).
+- **The split is `PROJECT_HEAD_PLATES = 1`**, a project-local constant. `HEAD_PLATE_COUNT`
+  stays 3: design and media still take three into their heads.
+- **The two photographs that used to sit beside the cover now OPEN the band**, in stored order.
+  The band still shows `GALLERY_INITIAL_COUNT` (10) before "See more photos".
+- The single plate is `DetailPlates`' existing one-plate geometry (its own ratio, capped at the
+  content width and 80vh). No new geometry.
+- **The facts keep the 68ch measure** they have had since prompt 19 (`.detail > .spec`); "the
+  width they have today" was read literally. They follow the blurb now, which has no bottom
+  margin, so `.detail--project > .spec` takes `--sp-6` above it, as `.detail__body > .spec`
+  does on design and media. Measured at 1024: back→title 24, title/blurb→facts 32,
+  facts→plate 32, plate→prose 32, prose→band heading 64 (the band heading's own margin, as
+  before). `.detail > .prose`'s `--sp-5` now collapses into the plate's `--sp-6`; the rule is
+  kept for the archived order and its comment says so.
+- The viewer orders by document order, so its first slide is the single plate and "next" walks
+  the band.
+
+### The archived order — `archive/ProjectDetailClassic.tsx`
+
+The prompt-19/31 page (description → three head plates → facts → band), copied before the
+change and renamed `ProjectDetailClassic` / `ProjectDetailClassicProps`. **Not rendered and not
+exported from the barrel.** It typechecks, lints and has its own test
+(`archive/__tests__/ProjectDetailClassic.test.tsx`) pinning that order. **To restore it:**
+render it from `src/app/[locale]/(site)/projects/[slug]/page.tsx` in place of `ProjectDetail`
+and export it from `src/modules/projects/index.ts`. It renders no `ProjectViewerEntry` and no
+`data-viewer-entry`, so a restored page is a page at every width. It uses only classes that
+still exist; no CSS was archived.
+
+### `openFirst` and `onClose` on the lightbox group
+
+`LightboxContextValue` gained `openFirst(options?: { onClose?: () => void }) => () => void`:
+
+- It opens the set on the FIRST connected entry in document order — `open`'s filter and sort.
+- If nothing has registered yet (the triggers register in passive effects, after the caller's
+  layout effect) it retries once per animation frame, **up to 10 frames, then gives up
+  silently** (open decision; `OPEN_FIRST_FRAMES`). One or two frames is the normal case.
+- `onClose` is kept in a ref and called ONCE from `close`, after the view is cleared, then
+  forgotten. `open` (a photograph clicked) clears it, so a click-opened viewer never navigates
+  on close — verified by a test.
+- **It returns a CANCEL** — not in the prompt's sketch, and needed: it stops the retries and,
+  if the viewer this call opened is still the one showing (a token in a ref), closes it
+  WITHOUT `onClose`. `ProjectViewerEntry` returns it as its layout effect's cleanup, so a page
+  hidden by Activity (browser Back while the viewer is open) does not leave the viewer open
+  over the list, and does not navigate a second time.
+- Also on the barrel: `useLightboxGroup()` (the context, `null` outside a group) and
+  `LIGHTBOX_SIDE_QUERY = '(min-width: 80rem)'`, the width at which the sidebar exists — one
+  string for script and stylesheet. The library is still imported from
+  `common/components/lightbox/` only.
+
+### `ProjectViewerEntry` and the list's flag
+
+- **The card still navigates to `/projects/<slug>`** (chosen mechanism). The sidebar is fed by
+  the project page itself (`LightboxAside`, the triggers); `ProjectSummary` carries no fact
+  rows, so no second data path to the list was built. The URL is real and shareable, the card
+  is still a real link (middle-click and new tab land on the project URL, which opens the
+  viewer there too).
+- **`ProjectViewerEntry`** (client leaf, renders nothing, takes `listHref`): in a
+  `useLayoutEffect`, if `matchMedia(LIGHTBOX_SIDE_QUERY)` matches, it calls
+  `group.openFirst({ onClose: leave })` and returns the cancel. It does nothing below 80rem
+  and nothing on a resize after mount. `ProjectDetail` renders it **only for a project with a
+  photograph**: with none there is no slide, and the page must stay visible.
+- **`leave()`**: `router.back()` when the visitor came from the list in this tab, so the
+  list's `?type=…` and scroll come back; otherwise `router.replace(listHref)`.
+- **"Came from the list"** is `sessionStorage['kavan.projects.fromList']`, written by
+  `ProjectListMemory` on a plain left click (no modifier, button 0) of an `a.card` in
+  `#projects-grid` at ≥80rem, and consumed (removed) by the entry on every mount or reveal.
+  Every storage access is in try/catch; a blocked storage means `replace()`. The answer is
+  kept in a REF, which Activity preserves with the page, so Back to the list and Forward again
+  still knows the list is behind it. It is never reset to false; the one stale case is a
+  project page kept by Activity and reached again by a push from elsewhere (a related-project
+  link) — closing then goes back to that page rather than to `/projects`. Accepted.
+- `ProjectListMemory` is a new leaf in `modules/projects`, not a change to the shared
+  `CardReveal` (design and media render that too).
+
+### Hiding the page — `.detail--project[data-viewer-entry]`
+
+`@media (min-width: 80rem) and (scripting: enabled) { .detail--project[data-viewer-entry] {
+visibility: hidden } }`. The article carries `detail--project` always and `data-viewer-entry`
+only when it has a photograph. The viewer is a portal outside the article, so it is not hidden
+with it. `visibility`, not `display`, so the plates keep their layout and their loaded shapes
+(the slides read them). **`(scripting: enabled)` is load-bearing**: with JavaScript off nothing
+opens the viewer, and the rule must not apply (measured: `visibility: visible` with JS off).
+Measured on click at 1280, 1440 and 1920: in every frame after the URL changes the article is
+`visibility: hidden`, until the viewer covers it.
+
+### Activity
+
+Pages are hidden by React Activity, not unmounted (`preserving-ui-state.md`); effects clean up
+on hide and re-run on show. So:
+
+- **Browser Back while the viewer is open:** the entry's layout-effect cleanup (the cancel)
+  closes the viewer quietly; no `back()` or `replace()` runs.
+- **Forward to the project, or the same card clicked again:** the effect re-runs and opens ONE
+  viewer (measured: one `.yarl__root`). At ≥80rem the page under it is hidden, so a page shown
+  again with no viewer would be blank.
+- **Open decision — Back from the list does not re-open the last project's viewer**
+  (recommended, taken). It cannot: closing either went `back()` (the project is ahead of the
+  list) or `replace()`d the project out of history. The recommendation's other half, "a hidden
+  page coming back from Activity stays closed", was NOT taken for Forward: at this width that
+  page is blank, so Forward re-opens its viewer, and closing it goes back again.
+
+### The list's scroll — found here, fixed here
+
+Measured at 1024, where none of the new viewer code acts: the FIRST Back from a project to the
+list restores the list's scroll, a SECOND round trip comes back at the top (Next 16.3 Activity;
+reproduced before `ProjectListMemory` existed). The prompt asks for the scroll back on every
+close, so `ProjectListMemory` saves the scroll host's position in a layout-effect cleanup
+(before `display: none`) and restores it on reveal — `.route__main` above 900px, `.route`
+below. After: 600 → 600 on every round trip at 1024, 1280, 1440 and 1920; at 390 a stable 568
+of 600 (`.route` host).
+
+### Verified, and what could not be
+
+- `npm run typecheck && npm run lint && npm run build && npm run test`: all pass — 93 files,
+  1080 tests (1058 after prompt 31). New: `ProjectDetail` (the order; the cover alone in the
+  head with the band starting at the old plates two and three; no cover; no photographs →
+  placeholder, no band, no attribute), `ProjectDetailClassic` (archived order), `openFirst`
+  in `lightbox.test.tsx` (first in document order, waits for a late registration, gives up
+  within 10 frames, `onClose` once and none for a click-opened viewer, cancel closes quietly,
+  cancel leaves a click-opened viewer alone), `ProjectViewerEntry.test.tsx` (opens at the
+  width, not below; back with the flag, replace without; Activity hide closes without
+  navigating and reveal opens one viewer that still goes back; the flag only on a plain click
+  at the width; the scroll restored on reveal; a throwing storage).
+- **In a browser** (headless Chromium 1243; `next dev`, and the 1440 flow again on
+  `next start`) against a COPY of `data/kavan.db` with two projects edited in the copy (one
+  with no cover, one with no photographs) and a copy of the uploads volume. `data/kavan.db`,
+  the volume and `uploads/` were not written.
+  - 390, 768, 1024, /fa and /en, three projects: children in order back, title, blurb, spec,
+    plates, (prose), band; one head plate = the cover (or `gallery[0]`, or the placeholder);
+    the band starts with what were plates two and three; no sideways scroll.
+  - 1280, 1440 and 1920, /fa and /en, from `/projects?type=Residential` scrolled 600px: the card
+    opens the viewer on the cover with the sidebar ("1 of 11 - Aria Residence - design 1",
+    "۱ از ۱۱ - …"); the article never visible; Escape and a backdrop click return to
+    `?type=Residential` at 600; browser Back from the open viewer returns to the list with no
+    viewer; Forward shows exactly one viewer; a direct project URL opens the viewer and Close
+    goes to `/projects`. A project with no photographs is a visible page with no viewer.
+  - Design (`test-test`, `aaa`) and media (`aaa`) at 390 and 1440: article HTML identical to
+    the branch point apart from live player state (buffered seconds, attribute order); pixels
+    differ only in the footer clock row and the video's buffer bar.
+- **JavaScript off at 1440: NOT met, and pre-existing.** The project page shows only the
+  `projects/loading.tsx` skeleton with JS off, because its content streams into a hidden
+  boundary that needs a script to swap in. Confirmed by building the branch point (a temporary
+  worktree): identical there, and the same for `/en/media/aaa`; `/en/design/aaa` and
+  `/en/about` render. The new rule is inert with JS off (`visibility: visible` measured). Why
+  the project and media detail routes stream while design's does not was not investigated.
+- **Known limit:** a window resized from below 80rem to above on a project page shows a blank
+  stage (the CSS hides the article, the entry decides only at mount). Reload, or close-and-
+  reopen, fixes it. Not handled, as the prompt asked for no resize behaviour.
+- **Not verified:** Safari, Firefox, a real phone, a screen reader, the dashboard; nothing was
+  deployed.
 
 ## Deviations from the architecture playbook
 
