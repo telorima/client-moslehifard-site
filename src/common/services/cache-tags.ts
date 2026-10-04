@@ -80,6 +80,11 @@ export const CACHE_TAGS = {
    * `fact-labels`: `getTeamMembers` reads the table as a set, and only `/about` shows it.
    */
   team: 'team',
+  /**
+   * The `about` singleton (prompt 35) — everything on `/about` but the team. ONE tag, no
+   * instance tag: there is one record, so the collection tag already identifies it.
+   */
+  about: 'about',
 } as const;
 
 export type CacheTag = (typeof CACHE_TAGS)[keyof typeof CACHE_TAGS];

@@ -566,6 +566,63 @@ export const contact = sqliteTable(
 );
 
 /* ═══════════════════════════════════════════════════════════════════════════════
+   about — ONE row, the editable CONTENT of /about (prompt 35)
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+/**
+ * Everything `/about` shows that is content: the lead paragraph, the disciplines, the
+ * place it is based in, the profile heading, the name, the role, the biography, the
+ * portrait with its description, and the co-founders. Its OWN table, not the hidden
+ * `studio` record: the two pages are different documents and Studio may come back.
+ *
+ * ─── NO ROW IS SEEDED, AND EMPTY IS A FALLBACK, NOT A BLANK ───────────────────────
+ * Until the first save there is no row at all, and `/about` renders the message catalog's
+ * `about.*` text and the shipped portrait exactly as it did before this table existed. A
+ * row that exists falls back FIELD BY FIELD: an empty column shows the catalog's wording
+ * for that field (`AboutScreen`). So every text column is NOT NULL DEFAULT '' — `''` is the
+ * one spelling of "not written", and there is nothing for a seed to keep in sync.
+ *
+ * `bio_*` holds several paragraphs separated by a blank line. `portrait_image` is an
+ * upload path or NULL (the shipped portrait). `cofounders_*` are JSON
+ * `{ name, role, bio, image, imageAlt }[]` — `studio.founders`' shape without `born` — and,
+ * as there, the IMAGE has one author: the dashboard uploads on the English list only and
+ * the save copies each path into the Persian list by index. Nullable, read as `[]`.
+ *
+ * Singleton, pinned to id 1 the way `contact` is.
+ */
+export const about = sqliteTable(
+  'about',
+  {
+    id: integer('id').primaryKey(),
+
+    leadEn: text('lead_en').notNull().default(''),
+    leadFa: text('lead_fa').notNull().default(''),
+    disciplinesEn: text('disciplines_en').notNull().default(''),
+    disciplinesFa: text('disciplines_fa').notNull().default(''),
+    basedEn: text('based_en').notNull().default(''),
+    basedFa: text('based_fa').notNull().default(''),
+    profileHeadingEn: text('profile_heading_en').notNull().default(''),
+    profileHeadingFa: text('profile_heading_fa').notNull().default(''),
+    nameEn: text('name_en').notNull().default(''),
+    nameFa: text('name_fa').notNull().default(''),
+    roleEn: text('role_en').notNull().default(''),
+    roleFa: text('role_fa').notNull().default(''),
+    bioEn: text('bio_en').notNull().default(''),
+    bioFa: text('bio_fa').notNull().default(''),
+
+    portraitImage: text('portrait_image'),
+    portraitAltEn: text('portrait_alt_en'),
+    portraitAltFa: text('portrait_alt_fa'),
+
+    cofoundersEn: text('cofounders_en'),
+    cofoundersFa: text('cofounders_fa'),
+
+    ...timestamps,
+  },
+  table => [check('about_singleton', sql`${table.id} = 1`)],
+);
+
+/* ═══════════════════════════════════════════════════════════════════════════════
    contact_messages — the INBOUND side: submissions from the public form
    ═══════════════════════════════════════════════════════════════════════════════ */
 
