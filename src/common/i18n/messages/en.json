@@ -156,7 +156,9 @@
     "elsewhere": "Elsewhere",
     "careers": "Working with us",
     "press": "Press",
-    "findUs": "Find us"
+    "findUs": "Find us",
+    "map": "Map",
+    "openMap": "(opens Google Maps)"
   },
   "form": {
     "write": "Write to us",

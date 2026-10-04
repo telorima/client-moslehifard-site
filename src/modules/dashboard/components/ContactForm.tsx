@@ -32,9 +32,13 @@ const SOCIAL_COLUMNS = [
   { key: 'url', label: 'Link', dir: 'ltr' },
 ] as const;
 
+/** The map link and embed are Latin URLs on both sides (prompt 36); the embed takes a pasted
+ *  `<iframe>` snippet, which is why it is multi-line. */
 const ADDRESS_COLUMNS = [
   { key: 'label', label: 'Label' },
   { key: 'text', label: 'Address' },
+  { key: 'mapUrl', label: 'Google Maps link', dir: 'ltr' },
+  { key: 'embed', label: 'Map embed (optional)', dir: 'ltr', multiline: true },
 ] as const;
 
 const PHONE_COLUMNS = [
@@ -85,15 +89,18 @@ export function ContactForm({ contact }: ContactFormProps) {
             <RepeatableGroupField<ContactFormValues>
               name="addressesEn"
               label={tr('Addresses · English')}
+              description={tr(
+                'Map link: open the place in Google Maps, press Share and copy the link. Map embed: press Share → Embed a map and paste the code; without it, the map is found from the address text. Paste the same link and embed in both lists.',
+              )}
               columns={ADDRESS_COLUMNS}
-              emptyRow={{ label: '', text: '' }}
+              emptyRow={{ label: '', text: '', mapUrl: '', embed: '' }}
               itemLabel={tr('Address')}
             />
             <RepeatableGroupField<ContactFormValues>
               name="addressesFa"
               label={tr('Addresses · Persian')}
               columns={ADDRESS_COLUMNS}
-              emptyRow={{ label: '', text: '' }}
+              emptyRow={{ label: '', text: '', mapUrl: '', embed: '' }}
               itemLabel={tr('Address')}
               dir="rtl"
               lang="fa"

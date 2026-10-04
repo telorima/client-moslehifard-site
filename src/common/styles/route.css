@@ -1278,6 +1278,36 @@ a.detail__back { text-decoration: none; }
 }
 .clist__v a:hover { color: var(--a-1); border-color: var(--a-1); }
 
+/* THE MAPS (prompt 36), under the split: one embedded Google map per address that has an embed
+   or a map link, captioned with its label. One column below 768px; two from 768px when there
+   are two or more (`--two`). Each frame is `--map-ratio` (4:3) at the sheet's content width,
+   drawn with the page's own hairline instead of the iframe's default inset border. */
+.cmaps { margin-block-start: var(--sp-8); }
+.cmaps__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--cmaps-gap);
+}
+@media (min-width: 768px) {
+  .cmaps__grid--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.cmaps__fig { margin: 0; min-inline-size: 0; }
+.cmaps__frame {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: var(--map-ratio);
+  border: 1px solid var(--rule);
+  background: var(--s-1);
+}
+.cmaps__cap {
+  margin-block-start: var(--sp-2);
+  font-size: var(--fs-xs);
+  letter-spacing: var(--tr-mid);
+  text-transform: uppercase;
+  color: var(--t-lo);
+}
+
 /* ─── Prompt 17: the light theme, the second logo, the theme switch ─────────────
    Everything below is keyed on `html[data-theme='light']`, which the head script
    writes before first paint (`common/lib/theme/`), or serves the switch that

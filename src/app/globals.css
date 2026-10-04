@@ -367,6 +367,11 @@
      768px. Stepped per the responsive contract's gap ladder — 24px (`--sp-5`) from 768px,
      32px (`--sp-6`) from 1024px, 40px from 1280px (below). Stacked, it is unused. */
   --cofounder-gap: var(--sp-5);
+  /* The contact page's maps (prompt 36): a 4:3 frame per map, and the gap between two maps
+     stepped per the responsive contract's ladder — 16px at base, 24px from 768px, 32px from
+     1024px, 40px from 1280px (below). `route.css` reads both. */
+  --map-ratio: 4 / 3;
+  --cmaps-gap: var(--sp-4);
   /* The PDF arrows at rest (prompt 31): visible, since touch has no hover, but quieter than
      the paper under them; full opacity on hover and focus. */
   --opacity-rest: 0.72;
@@ -423,9 +428,16 @@
 }
 
 /* The split's gap from 1280px (prompt 31) — the contract's `xl:gap-10`, 40px. */
+@media (min-width: 768px) {
+  :root {
+    --cmaps-gap: var(--sp-5);
+  }
+}
+
 @media (min-width: 1024px) {
   :root {
     --cofounder-gap: var(--sp-6);
+    --cmaps-gap: var(--sp-6);
   }
 }
 
@@ -433,6 +445,7 @@
   :root {
     --detail-split-gap: 2.5rem;
     --cofounder-gap: 2.5rem;
+    --cmaps-gap: 2.5rem;
   }
 }
 

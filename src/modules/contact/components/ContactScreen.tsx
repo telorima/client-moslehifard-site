@@ -39,12 +39,23 @@
  * Each is `aria-hidden`, so what the icon says to the eye is said to a screen reader by a
  * visually hidden word (`.u-sr`): the platform's name, "Telephone", "Email". An address
  * carries its own label.
+ *
+ * ─── PROMPT 36: A MAP PER ADDRESS ─────────────────────────────────────────────────
+ * An address with a `mapUrl` has its TEXT as a link to that place on Google Maps, new tab,
+ * with a visually hidden "(opens Google Maps)" so the new tab is announced. Under the split a
+ * "Map" section shows one embedded map per address that has an `embed` — or a `mapUrl` but no
+ * embed, in which case the map is Google's search for the address text (`mapEmbedSrc`) —
+ * captioned with the address's label. No address with either: no section at all.
+ *
+ * The iframe is lazy (`loading="lazy"`), so Google is not contacted until the map nears the
+ * viewport; once it loads, Google sets its own cookies. That is recorded in AGENTS.md, with
+ * click-to-load as the alternative if the owner ever wants no request before a click.
  */
 import type { ReactNode } from 'react';
 import { Lat } from '@/common/components/layout';
 import type { Dictionary } from '@/common/i18n';
 import { InstagramIcon, MailIcon, MapPinIcon, PhoneIcon } from '@/common/icons/outline';
-import type { Contact, Social } from '@/common/schemas/contact';
+import { mapEmbedSrc, type Contact, type Social } from '@/common/schemas/contact';
 import { ContactForm } from './ContactForm';
 
 export interface ContactScreenProps {
@@ -78,6 +89,7 @@ export function ContactScreen({ contact, dictionary }: ContactScreenProps) {
   const { t, num } = dictionary;
 
   const socials = contact.socials.filter(social => social.handle.trim() !== '');
+  const maps = contact.addresses.filter(address => address.embed || address.mapUrl);
 
   /** The handle, as a link when there is a URL. Another platform keeps its name visible. */
   const socialContent = (social: Social) => {
@@ -114,7 +126,19 @@ export function ContactScreen({ contact, dictionary }: ContactScreenProps) {
               {contact.addresses.map((address, index) => (
                 <Line key={`address-${index}`} icon={<MapPinIcon />}>
                   {address.label && <span className="clist__k">{`${address.label}: `}</span>}
-                  {address.text}
+                  {address.mapUrl ? (
+                    <a
+                      className="magnet"
+                      href={address.mapUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {address.text}
+                      <span className="u-sr">{` ${t('contact.openMap')}`}</span>
+                    </a>
+                  ) : (
+                    address.text
+                  )}
                 </Line>
               ))}
 
@@ -145,6 +169,29 @@ export function ContactScreen({ contact, dictionary }: ContactScreenProps) {
               </div>
             </div>
           </section>
+
+          {maps.length > 0 && (
+            <section className="cmaps" aria-labelledby="contact-maps">
+              <h2 className="sheet__h" id="contact-maps">
+                {t('contact.map')}
+              </h2>
+              <div className={maps.length > 1 ? 'cmaps__grid cmaps__grid--two' : 'cmaps__grid'}>
+                {maps.map((address, index) => (
+                  <figure className="cmaps__fig" key={`map-${index}`}>
+                    <iframe
+                      className="cmaps__frame"
+                      src={mapEmbedSrc(address)}
+                      title={address.label ? `${address.label} — ${address.text}` : address.text}
+                      loading="lazy"
+                      referrerPolicy="no-referrer-when-downgrade"
+                      allowFullScreen
+                    />
+                    <figcaption className="cmaps__cap">{address.label || address.text}</figcaption>
+                  </figure>
+                ))}
+              </div>
+            </section>
+          )}
         </div>
       </div>
     </div>

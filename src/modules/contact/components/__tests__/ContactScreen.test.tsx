@@ -42,12 +42,12 @@ function contact(locale: 'en' | 'fa', overrides: Partial<Contact> = {}): Contact
     addresses:
       locale === 'fa'
         ? [
-            { label: 'آتلیه معماری', text: 'تهران، تجریش' },
-            { label: 'آتلیه هنری', text: 'تهران، قیطریه' },
+            { label: 'آتلیه معماری', text: 'تهران، تجریش', mapUrl: '', embed: '' },
+            { label: 'آتلیه هنری', text: 'تهران، قیطریه', mapUrl: '', embed: '' },
           ]
         : [
-            { label: 'Architecture studio', text: 'Tajrish, Tehran' },
-            { label: 'Art studio', text: 'Gheytarieh, Tehran' },
+            { label: 'Architecture studio', text: 'Tajrish, Tehran', mapUrl: '', embed: '' },
+            { label: 'Art studio', text: 'Gheytarieh, Tehran', mapUrl: '', embed: '' },
           ],
     phones: [
       { display: '09124274133', href: '+989124274133' },
@@ -175,5 +175,68 @@ describe('ContactScreen', () => {
     const first = lines(container)[0];
     expect(first?.querySelector('a')).toBeNull();
     expect(first).toHaveTextContent('@m.moslehifard');
+  });
+});
+
+/* Prompt 36: a Google Maps link and an embedded map per address. */
+describe('ContactScreen — the address maps', () => {
+  const MAP = 'https://maps.app.goo.gl/AbCdEf123';
+  const EMBED = 'https://www.google.com/maps/embed?pb=!1m18!1m12';
+
+  const withMaps = (locale: 'en' | 'fa', first: object, second: object = {}) => {
+    const base = contact(locale).addresses;
+    return renderContact(locale, {
+      addresses: [
+        { ...base[0]!, ...first },
+        { ...base[1]!, ...second },
+      ],
+    });
+  };
+
+  it('renders an address with a map link as a new-tab link with the hidden hint', () => {
+    const { container } = withMaps('en', { mapUrl: MAP });
+    const link = container.querySelector(`a[href="${MAP}"]`);
+    expect(link).not.toBeNull();
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(link).toHaveTextContent('Tajrish, Tehran');
+    expect(link?.querySelector('.u-sr')).toHaveTextContent('(opens Google Maps)');
+  });
+
+  it('says the hint in Persian on /fa', () => {
+    const { container } = withMaps('fa', { mapUrl: MAP });
+    expect(container.querySelector(`a[href="${MAP}"] .u-sr`)).toHaveTextContent(
+      '(در نقشهٔ گوگل باز می‌شود)',
+    );
+  });
+
+  it('shows an iframe with the stored embed, and the q= search for a link-only address', () => {
+    const { container } = withMaps('en', { mapUrl: MAP, embed: EMBED }, { mapUrl: MAP });
+    const section = container.querySelector('section.cmaps');
+    expect(section).not.toBeNull();
+    expect(within(section as HTMLElement).getByRole('heading', { name: 'Map' })).toBeVisible();
+
+    const frames = [...container.querySelectorAll('iframe')];
+    expect(frames).toHaveLength(2);
+    expect(frames[0]).toHaveAttribute('src', EMBED);
+    expect(frames[1]).toHaveAttribute(
+      'src',
+      `https://www.google.com/maps?q=${encodeURIComponent('Gheytarieh, Tehran')}&output=embed`,
+    );
+    expect(frames[0]).toHaveAttribute('title', 'Architecture studio — Tajrish, Tehran');
+    expect(frames[0]).toHaveAttribute('loading', 'lazy');
+    expect(frames[0]).toHaveAttribute('referrerpolicy', 'no-referrer-when-downgrade');
+    expect(frames[0]).toHaveAttribute('allowfullscreen');
+    expect([...container.querySelectorAll('figcaption')].map(c => c.textContent)).toEqual([
+      'Architecture studio',
+      'Art studio',
+    ]);
+  });
+
+  it('renders no map section when no address has a link or an embed', () => {
+    const { container } = renderContact('en');
+    expect(container.querySelector('section.cmaps')).toBeNull();
+    expect(container.querySelector('iframe')).toBeNull();
+    expect(container.querySelector('.clist a[target="_blank"][href*="goo.gl"]')).toBeNull();
   });
 });

@@ -30,12 +30,12 @@ const VALID = {
   // The lists `/contact` renders since prompt 23. The single address, the phone pair, the
   // cover and the gallery are no longer on the form; `strictObject` now REFUSES them.
   addressesEn: [
-    { label: 'Architecture studio', text: 'Tajrish, Tehran' },
-    { label: 'Art studio', text: 'Gheytarieh, Tehran' },
+    { label: 'Architecture studio', text: 'Tajrish, Tehran', mapUrl: '', embed: '' },
+    { label: 'Art studio', text: 'Gheytarieh, Tehran', mapUrl: '', embed: '' },
   ],
   addressesFa: [
-    { label: 'آتلیه معماری', text: 'تهران، تجریش' },
-    { label: 'آتلیه هنری', text: 'تهران، قیطریه' },
+    { label: 'آتلیه معماری', text: 'تهران، تجریش', mapUrl: '', embed: '' },
+    { label: 'آتلیه هنری', text: 'تهران، قیطریه', mapUrl: '', embed: '' },
   ],
   phones: [
     { display: '09124274133', href: '+989124274133' },
@@ -224,7 +224,7 @@ describe('the lists /contact renders (prompt 23)', () => {
   it('refuses an address with no text, and accepts one with no label', async () => {
     const empty = await updateContactAction({
       ...VALID,
-      addressesEn: [{ label: 'Studio', text: '  ' }],
+      addressesEn: [{ label: 'Studio', text: '  ', mapUrl: '', embed: '' }],
     });
     expect(empty).toMatchObject({
       ok: false,
@@ -234,7 +234,7 @@ describe('the lists /contact renders (prompt 23)', () => {
 
     const unlabelled = await updateContactAction({
       ...VALID,
-      addressesEn: [{ label: '', text: 'Tajrish, Tehran' }],
+      addressesEn: [{ label: '', text: 'Tajrish, Tehran', mapUrl: '', embed: '' }],
     });
     expect(unlabelled).toEqual({ ok: true, data: undefined });
   });

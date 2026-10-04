@@ -80,3 +80,65 @@ describe('the contact form without the hidden fields', () => {
     for (const key of REMOVED) expect(columns).not.toHaveProperty(key);
   });
 });
+
+/* Prompt 36: a map link and a map embed per address. */
+describe('the address map fields', () => {
+  const EMBED = 'https://www.google.com/maps/embed?pb=!1m18!1m12&hl=fa';
+  const row = (over: Record<string, string>) => ({
+    ...VALID,
+    addressesEn: [{ label: 'Studio', text: 'Tajrish, Tehran', mapUrl: '', embed: '', ...over }],
+    addressesFa: [{ label: 'آتلیه', text: 'تهران، تجریش', mapUrl: '', embed: '' }],
+  });
+
+  it('turns a pasted <iframe> snippet into its src, on the form and on the submission', () => {
+    const snippet = `<iframe src="${EMBED.replace('&', '&amp;')}" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy"></iframe>`;
+    for (const schema of [contactFormSchema, contactSubmissionSchema]) {
+      const parsed = schema.parse(row({ embed: snippet }));
+      expect(parsed.addressesEn[0]?.embed).toBe(EMBED);
+    }
+  });
+
+  it('accepts a maps.app.goo.gl link and an embed src, and stores them as given', () => {
+    const parsed = contactSubmissionSchema.parse(
+      row({ mapUrl: 'https://maps.app.goo.gl/AbC123', embed: EMBED }),
+    );
+    expect(toContactColumns(parsed).addressesEn).toEqual([
+      {
+        label: 'Studio',
+        text: 'Tajrish, Tehran',
+        mapUrl: 'https://maps.app.goo.gl/AbC123',
+        embed: EMBED,
+      },
+    ]);
+  });
+
+  it('refuses another host for the link and anything but a Google embed, on the list', () => {
+    const link = contactFormSchema.safeParse(row({ mapUrl: 'https://example.com/place' }));
+    expect(link.success).toBe(false);
+    expect(link.error?.issues[0]?.path).toEqual(['addressesEn']);
+    expect(link.error?.issues[0]?.message).toMatch(/Google Maps link/);
+
+    const embed = contactFormSchema.safeParse(
+      row({ embed: '<iframe src="https://evil.example/"></iframe>' }),
+    );
+    expect(embed.success).toBe(false);
+    expect(embed.error?.issues[0]?.message).toMatch(/map embed/);
+  });
+
+  it('opens a stored row with its map fields', () => {
+    const values = toContactFormValues({
+      email: 'a@b.c',
+      socialsEn: [],
+      socialsFa: [],
+      addressesEn: [{ label: '', text: 'x', mapUrl: 'https://maps.app.goo.gl/x', embed: EMBED }],
+      addressesFa: [],
+      phones: [],
+    } as unknown as ContactRow);
+    expect(values.addressesEn[0]).toEqual({
+      label: '',
+      text: 'x',
+      mapUrl: 'https://maps.app.goo.gl/x',
+      embed: EMBED,
+    });
+  });
+});

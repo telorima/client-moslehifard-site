@@ -24,6 +24,12 @@
  * table and in the row type, unread by any page. A social gained a `url`. Every one of
  * these is tolerated ABSENT on read — the ban at the foot of AGENTS.md — and pinned per
  * column in `__tests__/contact.test.ts`.
+ *
+ * ─── PROMPT 36: AN ADDRESS CAN CARRY A MAP ─────────────────────────────────────────
+ * Each address item gained `mapUrl` (a Google Maps link to the place; the address text becomes
+ * that link on `/contact`) and `embed` (the `src` of Google's "Share → Embed a map" iframe; the
+ * page shows that map). Keys INSIDE the JSON items — no column, no migration — and both read as
+ * `''` when absent, the `url` precedent above. Per locale like the address itself.
  */
 import { z } from 'zod';
 import { jsonArray, jsonArrayOfValid, looseString } from './helpers';
@@ -53,10 +59,84 @@ export const socialSchema = z.object({
 
 export type Social = z.infer<typeof socialSchema>;
 
-/** One studio address — "آتلیه معماری" / "تهران، تجریش". `label` may be empty. */
+/* ── GOOGLE MAPS (prompt 36) ─────────────────────────────────────────────────────── */
+
+/** The hosts a map LINK may point at: Google Maps itself, and its two short-link domains. */
+const GOOGLE_MAPS_HOSTS = new Set([
+  'google.com',
+  'www.google.com',
+  'maps.google.com',
+  'goo.gl',
+  'maps.app.goo.gl',
+]);
+
+/** Every stored embed starts with this — the `src` Google's "Embed a map" code carries. */
+export const GOOGLE_MAPS_EMBED_PREFIX = 'https://www.google.com/maps/embed';
+
+const parseUrl = (value: string): URL | null => {
+  try {
+    return new URL(value);
+  } catch {
+    return null;
+  }
+};
+
+/** An https link on one of `GOOGLE_MAPS_HOSTS`. `maps.app.goo.gl/…` is what Share copies. */
+export function isGoogleMapsUrl(value: string): boolean {
+  const url = parseUrl(value);
+  return url !== null && url.protocol === 'https:' && GOOGLE_MAPS_HOSTS.has(url.hostname);
+}
+
+/** `https://www.google.com/maps/embed?pb=…` (or `/maps/embed/v1/…`), and nothing else. */
+export function isGoogleMapsEmbed(value: string): boolean {
+  const url = parseUrl(value);
+  return (
+    url !== null &&
+    value.startsWith(GOOGLE_MAPS_EMBED_PREFIX) &&
+    url.origin === 'https://www.google.com' &&
+    /^\/maps\/embed(\/|$)/.test(url.pathname)
+  );
+}
+
+/**
+ * What an editor pastes into the embed field, reduced to what is stored: the whole
+ * `<iframe src="…" …></iframe>` snippet Google gives becomes its `src` (with `&amp;`
+ * decoded); anything else is returned trimmed, to be validated as it is. Never builds a URL.
+ */
+export function toEmbedSrc(value: string): string {
+  const trimmed = value.trim();
+  if (!/<iframe\b/i.test(trimmed)) return trimmed;
+  const src = /\ssrc\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(trimmed);
+  return (src?.[1] ?? src?.[2] ?? '').replace(/&amp;/g, '&').trim();
+}
+
+/** The map an address shows: its own embed, else a search for its text. */
+export function mapEmbedSrc(address: { text: string; embed: string }): string {
+  return (
+    address.embed ||
+    `https://www.google.com/maps?q=${encodeURIComponent(address.text)}&output=embed`
+  );
+}
+
+/**
+ * One studio address — "آتلیه معماری" / "تهران، تجریش". `label` may be empty. `mapUrl` and
+ * `embed` (prompt 36) are ABSENT from every item stored before them, so `undefined` reads as
+ * `''` BEFORE validation — without it every stored address fails its parse and drops out of
+ * `/contact` with the gate green (the ban at the foot of AGENTS.md). Anything that is not a
+ * Google Maps link / embed address reads as `''` too, so a row edited outside the dashboard
+ * can never put another site's page in the iframe or the link.
+ */
 export const addressSchema = z.object({
   label: z.preprocess(value => value ?? '', looseString),
   text: z.string().min(1),
+  mapUrl: z.preprocess(
+    value => (typeof value === 'string' && isGoogleMapsUrl(value) ? value : ''),
+    z.string(),
+  ),
+  embed: z.preprocess(
+    value => (typeof value === 'string' && isGoogleMapsEmbed(value) ? value : ''),
+    z.string(),
+  ),
 });
 
 export type Address = z.infer<typeof addressSchema>;
@@ -169,6 +249,16 @@ const socialWriteSchema = z.strictObject({
 const addressWriteSchema = z.strictObject({
   label: z.string(),
   text: z.string().min(1),
+  /** `''`, or an https Google Maps link (prompt 36). */
+  mapUrl: z.union([
+    z.literal(''),
+    z.string().refine(isGoogleMapsUrl, 'expected a Google Maps link'),
+  ]),
+  /** `''`, or a `https://www.google.com/maps/embed…` src — never the iframe snippet. */
+  embed: z.union([
+    z.literal(''),
+    z.string().refine(isGoogleMapsEmbed, 'expected a Google Maps embed address'),
+  ]),
 });
 
 const phoneWriteSchema = z.strictObject({

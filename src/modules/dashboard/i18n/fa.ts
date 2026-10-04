@@ -291,6 +291,15 @@ export const FA: Readonly<Record<string, string>> = {
     'شماره را با رقم‌های لاتین (0–9) بنویسید. صفحهٔ فارسی آن را با رقم‌های فارسی نشان می‌دهد.',
   'A link must be a full address starting with https://, or left empty.':
     'پیوند باید نشانی کاملی باشد که با https:// آغاز می‌شود، یا خالی بماند.',
+  /* Prompt 36 — a Google map per address. */
+  'Google Maps link': 'پیوند نقشهٔ گوگل',
+  'Map embed (optional)': 'کد نقشه (اختیاری)',
+  'Map link: open the place in Google Maps, press Share and copy the link. Map embed: press Share → Embed a map and paste the code; without it, the map is found from the address text. Paste the same link and embed in both lists.':
+    'پیوند نقشه: محل را در نقشهٔ گوگل باز کنید، «اشتراک‌گذاری» را بزنید و پیوند را کپی کنید. کد نقشه: «اشتراک‌گذاری ← جاسازی نقشه» را بزنید و کد را اینجا بچسبانید؛ بدون آن، نقشه از روی متن نشانی پیدا می‌شود. پیوند و کد یکسان را در هر دو فهرست بچسبانید.',
+  'A map link must be a Google Maps link starting with https:// (google.com/maps, maps.app.goo.gl or goo.gl), or left empty.':
+    'پیوند نقشه باید پیوندی از نقشهٔ گوگل باشد که با https:// آغاز می‌شود (google.com/maps، maps.app.goo.gl یا goo.gl)، یا خالی بماند.',
+  'A map embed must be the code from Google Maps (Share → Embed a map) or its https://www.google.com/maps/embed address, or left empty.':
+    'کد نقشه باید کدی از نقشهٔ گوگل («اشتراک‌گذاری ← جاسازی نقشه») یا نشانی https://www.google.com/maps/embed آن باشد، یا خالی بماند.',
   'The database has not been seeded yet, so there is no contact record to edit. Run {command} and reload this page.':
     'پایگاه داده هنوز مقداردهی نشده است، پس رکورد تماسی برای ویرایش وجود ندارد. {command} را اجرا کنید و این صفحه را دوباره بارگذاری کنید.',
 

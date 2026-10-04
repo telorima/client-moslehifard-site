@@ -34,9 +34,22 @@
  * `toContactColumns` no longer writes them, so a save leaves the stored images exactly as
  * they were and the fields can come back with no migration. The same holds for the old
  * `address_*`, `phone` and `phone_href` columns.
+ *
+ * ─── PROMPT 36: A MAP PER ADDRESS ─────────────────────────────────────────────────
+ * An address row gained `mapUrl` (a Google Maps link — `maps.app.goo.gl/…`, what Share copies)
+ * and `embed` (Google's "Share → Embed a map"). The embed field takes either the `src` or the
+ * WHOLE `<iframe …>` snippet: `toEmbedSrc` reduces a snippet to its `src` in the row schema,
+ * BEFORE validation and before the submit, so what is stored is only ever a
+ * `https://www.google.com/maps/embed…` address. Both may be empty.
  */
 import { z } from 'zod';
-import type { ContactRow, ContactUpdate } from '@/common/schemas/contact';
+import {
+  isGoogleMapsEmbed,
+  isGoogleMapsUrl,
+  toEmbedSrc,
+  type ContactRow,
+  type ContactUpdate,
+} from '@/common/schemas/contact';
 import { requireTranslatedList } from './image';
 
 const PHONE_HREF_PATTERN = /^\+?\d+$/;
@@ -44,7 +57,13 @@ const PHONE_HREF_PATTERN = /^\+?\d+$/;
 const NON_LATIN_DIGIT = /[۰-۹٠-٩]/;
 
 const socialFormSchema = z.object({ name: z.string(), handle: z.string(), url: z.string() });
-const addressFormSchema = z.object({ label: z.string(), text: z.string() });
+/** `mapUrl` trimmed, `embed` reduced from a pasted `<iframe>` snippet to its `src`. */
+const addressFormSchema = z.object({
+  label: z.string(),
+  text: z.string(),
+  mapUrl: z.string().transform(value => value.trim()),
+  embed: z.string().transform(toEmbedSrc),
+});
 const phoneFormSchema = z.object({ display: z.string(), href: z.string() });
 
 type SocialValue = z.infer<typeof socialFormSchema>;
@@ -79,6 +98,22 @@ function requireContactLists(
         code: 'custom',
         path: [path],
         message: 'Every address needs its text. Fill it in or remove the empty row.',
+      });
+    }
+    if (values[path].some(address => address.mapUrl !== '' && !isGoogleMapsUrl(address.mapUrl))) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [path],
+        message:
+          'A map link must be a Google Maps link starting with https:// (google.com/maps, maps.app.goo.gl or goo.gl), or left empty.',
+      });
+    }
+    if (values[path].some(address => address.embed !== '' && !isGoogleMapsEmbed(address.embed))) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [path],
+        message:
+          'A map embed must be the code from Google Maps (Share → Embed a map) or its https://www.google.com/maps/embed address, or left empty.',
       });
     }
   }
