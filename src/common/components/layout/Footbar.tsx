@@ -1,6 +1,7 @@
 // src/common/components/layout/Footbar.tsx
 /**
- * The footer bar: the city and the clock, centred, and nothing else.
+ * The footer bar: the city and the clock at the inline START, the copyright line at the
+ * inline END (prompt 36).
  *
  * Ported from `legacy/index.html:167`, where `applyChrome()` in `legacy/js/main.js:35`
  * built the middle group at runtime because the strings and the digits were both
@@ -22,17 +23,21 @@
  *     of its writes are already guarded by `if (hint)`, so the element's absence is a
  *     no-op there — the guards stay.
  *
- * `.footbar` is `justify-content: space-between` in the ported `shell.css`, which puts a
- * lone child at the start of the row rather than in the middle. `route.css` centres it,
- * beside the rest of this prompt's geometry, so the port stays a port.
+ * ~~`.footbar` is `justify-content: space-between` in the ported `shell.css`, which puts a
+ * lone child at the start of the row rather than in the middle. `route.css` centres it.~~
+ * TWO GROUPS AGAIN SINCE PROMPT 36: the copyright line joined the clock, so the port's own
+ * `space-between` puts one at each end and `route.css`'s centring rule is gone. The physical
+ * sides follow the document's direction — the clock on the left of `/en`, the right of `/fa`.
  *
  * Everything is prerendered except the clock, which sits behind its own `<Suspense>` — see
  * `TehranClock`. It is the one request-dependent value on the page and moving it out of
- * that boundary would make every route dynamic.
+ * that boundary would make every route dynamic. The copyright's YEAR is not request-time:
+ * it is cached (`Copyright`), so it stays OUT of that boundary and in the static shell.
  */
 import { Suspense } from 'react';
 import type { Locale } from '@/common/schemas/locale';
 import { getIntl } from '@/common/i18n';
+import { Copyright } from './Copyright';
 import { TehranClock } from './TehranClock';
 
 export interface FootbarProps {
@@ -52,6 +57,7 @@ export function Footbar({ locale }: FootbarProps) {
           <TehranClock locale={locale} />
         </Suspense>
       </div>
+      <Copyright locale={locale} />
     </div>
   );
 }
