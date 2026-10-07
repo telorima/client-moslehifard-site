@@ -91,7 +91,9 @@ describe('ContactScreen', () => {
     const { container, getByTestId } = renderContact('en');
     const section = container.querySelector('section.contact-split');
     expect(section?.children).toHaveLength(2);
-    expect(section?.children[0]).toHaveClass('clist');
+    // Prompt 37: the details column wraps the list (and the maps, when there are any).
+    expect(section?.children[0]).toHaveClass('contact-split__info');
+    expect(section?.children[0]?.firstElementChild).toHaveClass('clist');
     expect(within(section?.children[1] as HTMLElement).getByTestId('contact-form')).toBe(
       getByTestId('contact-form'),
     );
@@ -238,5 +240,36 @@ describe('ContactScreen — the address maps', () => {
     expect(container.querySelector('section.cmaps')).toBeNull();
     expect(container.querySelector('iframe')).toBeNull();
     expect(container.querySelector('.clist a[target="_blank"][href*="goo.gl"]')).toBeNull();
+  });
+
+  /* Prompt 37: the maps moved from under the split into the details column. */
+  it('puts the maps in the details column, directly under the list, and nowhere else', () => {
+    const { container } = withMaps('en', { embed: EMBED }, { mapUrl: MAP });
+    const split = container.querySelector('section.contact-split');
+    expect(split?.children).toHaveLength(2);
+
+    const info = split?.children[0];
+    expect(info).toHaveClass('contact-split__info');
+    expect([...(info?.children ?? [])].map(child => child.className)).toEqual(['clist', 'cmaps']);
+    expect(info?.children[1]?.tagName).toBe('SECTION');
+
+    expect(container.querySelectorAll('section.cmaps')).toHaveLength(1);
+    expect(container.querySelector('.contact-split ~ section.cmaps')).toBeNull();
+    expect(container.querySelector('.sheet > section.cmaps')).toBeNull();
+  });
+
+  it('uses one grid class whatever the count — no --two modifier', () => {
+    for (const second of [{}, { mapUrl: MAP }]) {
+      const { container, unmount } = withMaps('en', { embed: EMBED }, second);
+      const grid = container.querySelector('.cmaps__grid');
+      expect(grid?.className).toBe('cmaps__grid');
+      expect(container.querySelector('[class*="--two"]')).toBeNull();
+      unmount();
+    }
+  });
+
+  it('gives a small map no link of its own — the address text already opens Google Maps', () => {
+    const { container } = withMaps('en', { mapUrl: MAP, embed: EMBED });
+    expect(container.querySelector('.cmaps a')).toBeNull();
   });
 });

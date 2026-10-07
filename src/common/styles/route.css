@@ -1278,18 +1278,28 @@ a.detail__back { text-decoration: none; }
 }
 .clist__v a:hover { color: var(--a-1); border-color: var(--a-1); }
 
-/* THE MAPS (prompt 36), under the split: one embedded Google map per address that has an embed
-   or a map link, captioned with its label. One column below 768px; two from 768px when there
-   are two or more (`--two`). Each frame is `--map-ratio` (4:3) at the sheet's content width,
-   drawn with the page's own hairline instead of the iframe's default inset border. */
-.cmaps { margin-block-start: var(--sp-8); }
+/* THE MAPS (prompt 36), ~~under the split~~ IN THE DETAILS COLUMN SINCE PROMPT 37: one
+   embedded Google map per address that has an embed or a map link, captioned with its label,
+   directly under the list (`.contact-split__info`), so the left of `/en` and the right of
+   `/fa`. ~~One column below 768px; two from 768px when there are two or more (`--two`), 4:3 at
+   the sheet's content width.~~ Prompt 37: a grid of SMALL squares whatever the count — three a
+   row from 480px, two below it (three would be ~90px at 360, too narrow to show a street) — so
+   one map takes one cell, a third of the column, never the full row. Square (`--map-ratio`
+   1/1), because at ~150px wide a 4:3 frame is a strip. Each frame is drawn with the page's
+   own hairline instead of the iframe's default inset border.
+
+   The section opens `--sp-6` under the list: the distance the form column's heading keeps
+   from its intro (`.sheet__h`'s `--sp-2` padding + `--sp-4` margin, then `.cblock__v`'s
+   `--sp-2`), so the two headed groups sit alike. Its heading is `.sheet__h`, whose top margin
+   `.contact-split .sheet__h` already zeroes, like the form's "Write to us". */
+.cmaps { margin-block-start: var(--sp-6); }
 .cmaps__grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--cmaps-gap);
 }
-@media (min-width: 768px) {
-  .cmaps__grid--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 480px) {
+  .cmaps__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 .cmaps__fig { margin: 0; min-inline-size: 0; }
 .cmaps__frame {
@@ -1302,6 +1312,9 @@ a.detail__back { text-decoration: none; }
 }
 .cmaps__cap {
   margin-block-start: var(--sp-2);
+  /* A label may wrap to two lines in a cell; it must not overflow it. */
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
   font-size: var(--fs-xs);
   letter-spacing: var(--tr-mid);
   text-transform: uppercase;

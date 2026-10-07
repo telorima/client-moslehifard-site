@@ -50,6 +50,16 @@
  * The iframe is lazy (`loading="lazy"`), so Google is not contacted until the map nears the
  * viewport; once it loads, Google sets its own cookies. That is recorded in AGENTS.md, with
  * click-to-load as the alternative if the owner ever wants no request before a click.
+ *
+ * ─── PROMPT 37: THE MAPS LIVE IN THE DETAILS COLUMN ───────────────────────────────
+ * ~~Under the split a "Map" section…~~ The section is no longer under the split, where one
+ * map took the sheet's whole width (1166 × 555 at 1440). The list and the maps share one
+ * column element, `.contact-split__info`, the split's FIRST child, so the grid still has
+ * exactly two children — the details column and the form column, in that order — and the
+ * maps sit directly under the list on both locales (the left on `/en`, the right on `/fa`).
+ * They are small squares, three a row (two below 480px), whatever their count, so the
+ * `--two` modifier is gone. No map of its own is a link: the address text above already
+ * opens Google Maps in a new tab.
  */
 import type { ReactNode } from 'react';
 import { Lat } from '@/common/components/layout';
@@ -113,53 +123,82 @@ export function ContactScreen({ contact, dictionary }: ContactScreenProps) {
       <div className="route__main">
         <div className="sheet">
           <section className="contact-split">
-            <ul className="clist">
-              {socials.map(social => (
-                <Line
-                  key={`${social.name}-${social.handle}`}
-                  icon={isInstagram(social) ? <InstagramIcon /> : null}
-                >
-                  {socialContent(social)}
-                </Line>
-              ))}
+            <div className="contact-split__info">
+              <ul className="clist">
+                {socials.map(social => (
+                  <Line
+                    key={`${social.name}-${social.handle}`}
+                    icon={isInstagram(social) ? <InstagramIcon /> : null}
+                  >
+                    {socialContent(social)}
+                  </Line>
+                ))}
 
-              {contact.addresses.map((address, index) => (
-                <Line key={`address-${index}`} icon={<MapPinIcon />}>
-                  {address.label && <span className="clist__k">{`${address.label}: `}</span>}
-                  {address.mapUrl ? (
-                    <a
-                      className="magnet"
-                      href={address.mapUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {address.text}
-                      <span className="u-sr">{` ${t('contact.openMap')}`}</span>
+                {contact.addresses.map((address, index) => (
+                  <Line key={`address-${index}`} icon={<MapPinIcon />}>
+                    {address.label && <span className="clist__k">{`${address.label}: `}</span>}
+                    {address.mapUrl ? (
+                      <a
+                        className="magnet"
+                        href={address.mapUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {address.text}
+                        <span className="u-sr">{` ${t('contact.openMap')}`}</span>
+                      </a>
+                    ) : (
+                      address.text
+                    )}
+                  </Line>
+                ))}
+
+                {contact.phones.map(phone => (
+                  <Line key={phone.href} icon={<PhoneIcon />}>
+                    <a className="magnet" href={`tel:${phone.href}`}>
+                      <span className="u-sr">{`${t('contact.telephone')} `}</span>
+                      <bdi dir="ltr">{num(phone.display)}</bdi>
                     </a>
-                  ) : (
-                    address.text
-                  )}
-                </Line>
-              ))}
+                  </Line>
+                ))}
 
-              {contact.phones.map(phone => (
-                <Line key={phone.href} icon={<PhoneIcon />}>
-                  <a className="magnet" href={`tel:${phone.href}`}>
-                    <span className="u-sr">{`${t('contact.telephone')} `}</span>
-                    <bdi dir="ltr">{num(phone.display)}</bdi>
-                  </a>
-                </Line>
-              ))}
+                {contact.email && (
+                  <Line icon={<MailIcon />}>
+                    <a className="magnet" href={`mailto:${contact.email}`}>
+                      <span className="u-sr">{`${t('contact.email')} `}</span>
+                      <Lat>{contact.email}</Lat>
+                    </a>
+                  </Line>
+                )}
+              </ul>
 
-              {contact.email && (
-                <Line icon={<MailIcon />}>
-                  <a className="magnet" href={`mailto:${contact.email}`}>
-                    <span className="u-sr">{`${t('contact.email')} `}</span>
-                    <Lat>{contact.email}</Lat>
-                  </a>
-                </Line>
+              {maps.length > 0 && (
+                <section className="cmaps" aria-labelledby="contact-maps">
+                  <h2 className="sheet__h" id="contact-maps">
+                    {t('contact.map')}
+                  </h2>
+                  <div className="cmaps__grid">
+                    {maps.map((address, index) => (
+                      <figure className="cmaps__fig" key={`map-${index}`}>
+                        <iframe
+                          className="cmaps__frame"
+                          src={mapEmbedSrc(address)}
+                          title={
+                            address.label ? `${address.label} — ${address.text}` : address.text
+                          }
+                          loading="lazy"
+                          referrerPolicy="no-referrer-when-downgrade"
+                          allowFullScreen
+                        />
+                        <figcaption className="cmaps__cap">
+                          {address.label || address.text}
+                        </figcaption>
+                      </figure>
+                    ))}
+                  </div>
+                </section>
               )}
-            </ul>
+            </div>
 
             <div>
               <h2 className="sheet__h">{t('form.write')}</h2>
@@ -169,29 +208,6 @@ export function ContactScreen({ contact, dictionary }: ContactScreenProps) {
               </div>
             </div>
           </section>
-
-          {maps.length > 0 && (
-            <section className="cmaps" aria-labelledby="contact-maps">
-              <h2 className="sheet__h" id="contact-maps">
-                {t('contact.map')}
-              </h2>
-              <div className={maps.length > 1 ? 'cmaps__grid cmaps__grid--two' : 'cmaps__grid'}>
-                {maps.map((address, index) => (
-                  <figure className="cmaps__fig" key={`map-${index}`}>
-                    <iframe
-                      className="cmaps__frame"
-                      src={mapEmbedSrc(address)}
-                      title={address.label ? `${address.label} — ${address.text}` : address.text}
-                      loading="lazy"
-                      referrerPolicy="no-referrer-when-downgrade"
-                      allowFullScreen
-                    />
-                    <figcaption className="cmaps__cap">{address.label || address.text}</figcaption>
-                  </figure>
-                ))}
-              </div>
-            </section>
-          )}
         </div>
       </div>
     </div>
