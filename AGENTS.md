@@ -7200,7 +7200,10 @@ gets its own More / Less fold. A video stops when its page is left.
 
 - After Details and All photographs: a 1rem hairline in `--rule` (`.lbx-rail__rule`,
   decorative, `aria-hidden`), then `ThemeSwitch` and `LanguageSwitch` themselves, each with the
-  class `lbx-rail__switch`. Neither component was forked.
+  class `lbx-rail__switch`. Neither component was forked. ~~They are drawn as the masthead's
+  chips (border, `bg-s-3`, accent on hover).~~ SINCE PROMPT 37 they take the `plain` surface of
+  `mastheadSwitchVariants`: no background, border or radius, `--t-lo` / `--t-hi` like the rail's
+  icons (see prompt 37).
 - **Their words** are in `LightboxGroupProps.sideLabels`: `theme: { label, toLight, toDark }` and
   `languages: { current, names }`. The site layout passes the keys `Masthead` uses
   (`ui.theme`, `ui.themeToLight`, `ui.themeToDark`, `ui.langEn`, `ui.langFa`). The group memoises
@@ -7774,9 +7777,11 @@ the PDF paper and the video controls are untouched.
 - **`route.css`'s `.footbar { justify-content: center }` is removed** and its comment rewritten.
   Prompt 12 centred a lone group. Now there are two groups again, so the port's own
   `space-between` puts the clock on the left of `/en` and the right of `/fa` with no RTL rule.
-- Where both do not fit on one line (a phone), the bar wraps (`flex-wrap`), and the copyright
+- ~~Where both do not fit on one line (a phone), the bar wraps (`flex-wrap`), and the copyright
   takes the second line, still at the inline end (`margin-inline-start: auto`). The gap between
-  the groups follows the gap ladder: 16px at base, the port's 24px from 768px. The line height is
+  the groups follows the gap ladder: 16px at base, the port's 24px from 768px.~~ SUPERSEDED IN
+  PROMPT 37: below 768px the bar is a column of two centred lines in a taller `--foot-h` (see
+  prompt 37); from 768px it is unchanged. The line height is
   1.5. At the inherited 1.85, two Persian lines measured 43px, 3px past the 40px bar at 360px.
 - **The sentence** is composed in code, because the catalogs may not hold `{`/`}`:
   `© {num(year)} {brand.name}. {ui.rightsReserved}`. It reads "© 2026 Moslehi Fard. All rights
@@ -7816,19 +7821,23 @@ the PDF paper and the video controls are untouched.
   still refused.
 - **The page.** An address with a `mapUrl` has its TEXT as
   `<a class="magnet" target="_blank" rel="noopener noreferrer">`, with a visually hidden
-  `contact.openMap`. Under the split there is a `<section class="cmaps">` with the heading
+  `contact.openMap`. ~~Under the split~~ (in the details column under the list since prompt 37)
+  there is a `<section class="cmaps">` with the heading
   `contact.map` and one `<figure>` per address that has an embed or a link:
   - The iframe's `src` is the embed, else
     `https://www.google.com/maps?q=<encodeURIComponent(text)>&output=embed` (`mapEmbedSrc`).
   - The iframe has `title` = "label — text", `loading="lazy"`,
     `referrerPolicy="no-referrer-when-downgrade"`, `allowFullScreen`, and no inline style.
   - The figcaption is the label (the text when there is none).
-  - Layout: one column below 768px, two from 768px when there are two or more, each
+  - ~~Layout: one column below 768px, two from 768px when there are two or more, each
     `--map-ratio` (4/3, new) with a 1px `--rule` frame, gap `--cmaps-gap` (16/24/32/40 per the
-    ladder, new).
+    ladder, new).~~ SUPERSEDED IN PROMPT 37: two a row below 480px, three from 480px, square
+    (`--map-ratio` 1/1), gap 8/12/16, no `--two` modifier. The 1px `--rule` frame stays.
   - No address with either key: no section.
 - **The dashboard.** `ADDRESS_COLUMNS` gained "Google Maps link" (ltr) and "Map embed
-  (optional)" (ltr, multi-line, because a snippet is long). Both empty rows carry `''`, and the
+  (optional)" (ltr, multi-line, because a snippet is long). ~~Each about 235px wide, side by
+  side with the Persian list.~~ Since prompt 37 both span the row (`wide`), the embed is six rows,
+  and the English list is stacked above the Persian one. Both empty rows carry `''`, and the
   English list carries the help text from the prompt, including "paste the same link and embed
   in both lists".
 
@@ -7921,6 +7930,241 @@ The first three are the prompt's own Persian (the copyright sentence was given v
   - The dashboard in Persian.
   - The FLIP transition with the hovered column's new background. The rule is off on an open
     stage, but the transition itself was not filmed.
+
+## Contact map grid, wider dashboard rows, phone footer and the viewer's logo (prompt 37)
+
+Five owner-reported UI problems, fixed together. The contact maps move into the details column
+as a small grid. The dashboard's map-embed and co-founder fields get the form's full width. The
+phone footer becomes two calm, centred lines. The viewer's sidebar shows the logo in its top
+band, which is now smaller. The rail's theme and language switches lose their chip. No
+migration, no new dependency.
+
+```
+  src/modules/contact/components/ContactScreen.tsx      `.contact-split__info` = the list + the maps
+  src/modules/dashboard/components/RepeatableGroupField.tsx   column keys `wide`, `rows`
+  src/modules/dashboard/components/{Contact,About}Form.tsx    wide columns; the EN/FA pairs stacked
+  src/common/components/layout/Wordmark.tsx             new — the logo link, from Masthead
+  src/common/components/layout/{Masthead,ThemeSwitch,LanguageSwitch}.tsx   Wordmark; `surface`
+  src/common/components/variants/masthead-switch.ts     `surface: chip | plain`
+  src/common/components/lightbox/{LightboxSide,LightboxGroup,side-context}.tsx   brand row, followHome
+  src/app/[locale]/(site)/layout.tsx                    `sideLabels.brand`
+  src/common/styles/route.css, src/app/globals.css      .cmaps, .footbar, .lbx-side__col / .lbx-brand
+```
+
+### 37.1 — the maps in the details column
+
+- `ContactScreen` wraps the `<ul class="clist">` and the maps' `<section class="cmaps">` in one
+  `<div class="contact-split__info">`, the split's first child. The split still has exactly two
+  children, the details column and the form column. The maps sit directly under the list, so
+  they are on the left of `/en` and the right of `/fa` (the grid follows `dir`). The section after
+  the split is gone. "No address with a map → no section" still holds, and the figure, iframe and
+  caption markup and attributes are unchanged.
+- `.cmaps` opens `--sp-6` under the list. That is the distance the form column's heading keeps
+  from its intro (`.sheet__h`'s `--sp-2` padding plus `--sp-4` margin, then `.cblock__v`'s
+  `--sp-2`). The heading's top margin is already zeroed by `.contact-split .sheet__h`.
+- `.cmaps__grid` is `repeat(2, minmax(0, 1fr))` below 480px and `repeat(3, …)` from 480px,
+  whatever the count. One map takes one cell, never the row. The `--two` modifier is deleted
+  (CSS and markup).
+- `--map-ratio` is `1 / 1` (square). `--cmaps-gap` is re-picked for small tiles inside a column:
+  8px at base, 12px from 768px, 16px from 1280px (it was 16/24/32/40).
+- `.cmaps__cap` gained `min-inline-size: 0` and `overflow-wrap: anywhere`, so a long label wraps
+  inside its cell.
+- The small maps carry no link of their own. The address text above already opens Google Maps.
+
+### 37.2 — the dashboard's wide rows
+
+- `RepeatableGroupColumn` gained `wide?: boolean` and `rows?: number`.
+  - `wide` puts `sm:col-span-2` on the row grid's item: the `Textarea` itself, or the `Input`'s
+    container (`classNames.container`). That is the same span `ImageAltColumn` always had.
+  - `rows` sets the textarea's rows; the default is 2.
+  - With neither key set, the markup is exactly what it was, so every other caller is unchanged.
+- `ADDRESS_COLUMNS`: `mapUrl` is wide; `embed` is wide with 6 rows. `COFOUNDER_COLUMNS`: `bio` is
+  wide with 8 rows. Label, text, name and role stay half-width.
+- The two pairs (addresses and co-founders) are STACKED: `flex flex-col gap-4` instead of
+  `grid gap-4 md:grid-cols-2`, English above Persian. The Persian lists keep
+  `dir="rtl" lang="fa"`, and the map link and embed stay `ltr`. Every other section of both
+  forms keeps its layout. No new dashboard string.
+
+### 37.3 — the phone footer
+
+- Below 768px (`route.css`), `.footbar` is a column: `.footbar__set` (city and clock), then
+  `.footbar__copy`, both centred. The gap between them is `--sp-1`. The padding is `--sp-2`
+  above and `--sp-2 + env(safe-area-inset-bottom, 0px)` below. The copyright keeps `--fs-xs`;
+  nothing is hidden.
+- `--foot-h` in a new `(max-width: 767.98px)` block in `globals.css`, placed after the
+  `991.98px` block that it overrides:
+  `calc(max(5vh, 2 × 1.5 × var(--fs-xs) + var(--sp-1) + 2 × var(--sp-2)) + env(safe-area-inset-bottom, 0px))`.
+  - Measured: 49px on `/en` and 51–52px on `/fa`, which has the larger Persian `--fs-xs`
+    (it was 40px). 54px on `/fa` at 767 × 1024.
+  - The stage's grid row, the route's scroller and `--detail-view-h` read it.
+  - Measured: the scroller ends exactly at the bar's top on `/fa/contact` and on a project page.
+- From 768px the bar is unchanged: one row, `space-between`, the copyright at the inline end.
+  The base rules (`flex-wrap`, `row-gap: 0`, line height 1.5, the copyright's
+  `margin-inline-start: auto` and `text-align: end`) are kept. The phone block overrides them.
+- `viewportFit: 'cover'` is unchanged. This is the first use of `env(safe-area-inset-*)` in `src`.
+
+### 37.4 — the rail's switches, plain
+
+- `mastheadSwitchVariants` has a `surface` variant.
+  - `chip` is the default: today's classes, unchanged.
+  - `plain` is `text-t-lo hover:text-t-hi`, with no border, background or radius.
+- `ThemeSwitch` and `LanguageSwitch` take an optional `surface`. The masthead passes none and
+  keeps its sage chips. `LightboxSide` passes `plain` for both.
+- `mastheadSwitchControlVariants`' focus ring is untouched, and so are `.lbx-rail__switch`'s
+  1.75rem box and its 44px `::after` hit area. Neither component was forked.
+
+### 37.5 — the logo in the viewer's sidebar
+
+- **`Wordmark`** (`common/components/layout/Wordmark.tsx`, exported from the layout index)
+  renders the masthead's link: both logo tiles (`-3` / `-2`, unoptimized, with the
+  `.wordmark__logo` crops) and the name. Its props are `href`, `name`, `label` (the aria-label),
+  `className`, `id`, `priority` and `onClick`. It has no hooks and no server-only import.
+- **`id="home"` and `.wordmark` are NOT baked in.** `Masthead` passes
+  `className="wordmark magnet"`, `id="home"` and `priority` itself, so its DOM is what it was.
+  The reason:
+  - `motion/shell.ts` looks up `#home`, and a second `#home` would be invalid HTML.
+  - `motion/preload.ts` fades the first `.wordmark`, and a second one would be a target for it.
+  - Pinned in `layout/__tests__/masthead.test.tsx` (exactly one of each). Measured in the browser
+    with the viewer open: one `#home` and one `.wordmark`.
+- **The words** come in `SideSwitchLabels.brand?: { name, label, href }`. The site layout passes
+  `t('brand.name')`, `` `${t('brand.name')} — ${t('ui.home')}` `` and `localeHref(locale)`.
+  `LightboxGroup` memoises them by their strings, like `theme` and `languages`. The dashboard
+  passes none, and then no logo renders.
+- **Structure.** `.lbx-side` holds the rail, then `.lbx-side__col`. The column is a flex column
+  holding:
+  - `.lbx-brand` (`flex: none`, `--lbx-head` tall, inline padding 0.9vw), holding the
+    `Wordmark` with class `lbx-brand__link`;
+  - then the keyed `<section class="lbx-aside">` (`flex: 1`, `overflow-y: auto`).
+
+  The logo is outside the keyed panel, so switching Details ↔ All photographs remounts the
+  panel, never the logo, and the logo does not scroll away. The column's inline-end hairline
+  moved from `.lbx-aside` to `.lbx-side__col`, so it still runs the full height.
+
+- `.lbx-brand__link` copies `.wordmark`'s values through the same tokens: `--fs-sm`, `--tr-mid`,
+  uppercase, the 0.75em gap, `--t-md`, `--t-hi` on hover. It has no colour transition, like the
+  rail. The 2rem tile and its theme ink come from the existing `.wordmark__logo` rules.
+- `.lbx-aside`'s top padding is `--sp-6`, the contract's card-interior step at ≥1024
+  (`lg:p-8`). It was `var(--head-h)`. Its bottom (`--foot-h`) and inline (0.9vw) padding are
+  unchanged.
+- **`followHome`** (in `LightboxGroup`, passed in the side context). It closes the viewer and
+  lets the link navigate. Modified and non-primary clicks are left alone, as `followBack` leaves
+  them. **Unlike `followBack`, it drops the viewer's `onClose` first.** A project page's desktop
+  entry (prompt 32) leaves through `onClose` (`router.back()` or `replace(listHref)`), and running
+  it would race the home navigation the visitor asked for. Pinned:
+  - a test proves `onClose` is not called and the click is not prevented;
+  - the browser lands on `/en` or `/fa` with no viewer.
+
+### The decisions
+
+- **Assumptions held.**
+  - "The left sidebar under the user informations" is the details column, mirrored on `/fa`.
+  - "Three a row" applies from 480px, two below.
+  - "Much more bigger" means wider; the controls were already 44px tall.
+  - The empty space is the sidebar's `--head-h` band.
+  - "Like the grid and description buttons" means the rail's icon buttons.
+- **Open decision — the full wordmark at the narrowest sidebar.** Taken as recommended: tile
+  plus name at every width. Measured: the link is 162px on `/en` (100px on `/fa`) in a column of
+  288px at 1280, 317px at 1440 and 416px at 1920.
+- **Open decision — no click-to-enlarge on a small map.** Taken as recommended. The address text
+  already opens Google Maps in a new tab.
+- **Observed, not changed: 900–1023px.** In that band the split is two columns, and the details
+  column is only ~315px wide, so a map cell is ~97px. That is the size the "two below 480px"
+  rule avoids on phones. The prompt fixed three a row "at every width from 480px", so it was
+  built that way.
+  - If the owner finds those cells too small, the fix is a container query on
+    `.contact-split__info`: three a row only when the COLUMN is wider than ~400px.
+- **Also decided here:**
+  - `.cmaps` sits `--sp-6` under the list.
+  - The map gap is 8/12/16.
+  - The phone footer's gap is `--sp-1` and its padding `--sp-2`.
+  - `.lbx-aside` starts `--sp-6` under the brand row.
+  - `followHome` drops `onClose`.
+  - The sidebar's logo is not `priority`.
+  - The two stacked lists keep `gap-4`.
+
+### Verified, and what could not be
+
+- `npm run typecheck && npm run lint && npm run build && npm run test`: all pass (104 files,
+  1241 tests; 1220 after prompt 36). New or changed tests:
+  - `ContactScreen`: the split's first child is `.contact-split__info`, holding `.clist` and
+    then `section.cmaps`; no `.cmaps` outside it; one grid class whatever the count; no link
+    inside a map.
+  - `dashboard/components/__tests__/RepeatableGroupField.test.tsx`:
+    - `wide` and `rows` on an input and a textarea; a column with neither renders as before;
+    - `ContactForm`'s link and embed are wide and the embed has 6 rows; `AboutForm`'s biography
+      is wide with 8 rows;
+    - both pairs stacked with English first, Persian still `rtl`.
+  - `lightbox.test.tsx`:
+    - the rail switches are plain and keep the focus-ring class;
+    - the logo links home with the brand label, outside the panel and the same node across
+      views;
+    - pressing it closes the viewer without preventing the navigation, and does not run
+      `onClose`;
+    - a Ctrl-click is left alone; no brand words means no logo.
+
+    The `next/link` mock now passes every prop through.
+
+  - `layout/__tests__/masthead.test.tsx`: one `#home` and one `.wordmark`; both switches are
+    chips; a switch with no `surface` is the chip and `plain` is bare; `Wordmark` bakes in
+    neither the id nor the class.
+- **In a browser** (headless Chromium 1243, `next dev`). This branch and the branch point (a
+  temporary worktree of `prompt-36-sage-footer-map` with a hard-linked `node_modules`: Turbopack
+  refuses a symlinked one) ran side by side. Each used its own COPY of `data/kavan.db`, with the
+  uploads copied from the `kavan_studio` container. `data/kavan.db`, the volume and `uploads/`
+  were not written. On the copies:
+  - the second address got the first one's embed;
+  - a third address was added with a link only;
+  - a fourth was added with an embed and a long label.
+
+  Results:
+  - **`/contact`, `/en` and `/fa`, at 360, 480, 768, 900, 1280 and 1440.**
+    - The split has 2 children, and the maps are inside the details column under the list.
+      None are outside it.
+    - Two cells a row at 360 (147px); three from 480 at equal widths and the same top: 129px at
+      480, 207px at 768, 97px at 900, 136px at 1280, 155px at 1440. Every frame is square.
+    - Captions stay inside their cells. No sideways scroll anywhere.
+  - **The dashboard at 1280 and 1440.**
+    - The embed and biography boxes are 918px / 998px wide. They were 235px at 1440 on the
+      branch point. The embed is 148px tall (6 rows) and the biography 189px (8 rows).
+    - A name or label input is 455px / 495px.
+    - The English list is above the Persian one.
+    - Google's whole `<iframe …>` snippet (339 characters) fits the embed box with no scroll.
+      Saved, the copy's database holds the `src`, and `/en/contact` renders that map.
+    - Studio could not be compared: `/dashboard/studio` is a deliberate 404 on both branches
+      (hidden since 2026-09-18).
+    - The editors that use `RepeatableGroupField` without the new keys are byte-identical to
+      the branch point in both the form's HTML and a full-page screenshot: a project (fact
+      rows), a design work, a media entry and the team.
+  - **The footer.**
+    - At 320 × 640, 360 × 740, 390 × 844 and 767 × 1024, on `/en`, `/fa`, `/fa/contact` and a
+      project page: both lines are inside the bar, centred (±1.5px), one line each, the
+      copyright's bottom 8px above the screen's bottom, no sideways scroll.
+    - With `Emulation.setSafeAreaInsetsOverride` (bottom 34px; `env()` resolved to 34px): the
+      bar is 83px and the copyright 42px above the bottom.
+    - At 768 and 1440, on the same four pages, the bar's, the set's and the copyright's
+      geometry and computed styles are identical to the branch point's.
+  - **The viewer** at 1280 × 800, 1440 × 900 and 1920 × 1080, `/en` and `/fa`
+    (`/projects/adib-apartment`):
+    - The logo, the tile, the counter and the fullscreen button are all centred at y = 32.
+    - The logo's start edge equals the back link's.
+    - The back link's top is 99px. It was 138px at 1440 and 165px at 1920.
+    - The logo is the same node after Details → grid → Details.
+    - The rail's theme switch flipped light → dark with the viewer open, and the logo went from
+      `-2` to `-3` in place.
+    - The rail switches: a transparent background, 0px border and 0 radius. At rest they match
+      the icons' colour in both themes (`rgb(79,79,79)` light, `rgb(149,149,149)` dark), and on
+      hover the icons' `rgb(17,17,17)`. "FA" / "EN" stay 11px text.
+    - Keyboard focus shows a 1px ring on Details, All photographs, the theme and the language
+      switch.
+    - Clicking the logo lands on `/en` or `/fa` with no `.yarl__root`.
+    - The masthead's switches are sage chips (`rgb(208,211,192)`, 1px border) on `/en`,
+      `/fa/projects`, `/en/contact`, `/fa/about` and `/en/design`, and behind the open viewer.
+
+- **Not verified:**
+  - A real iPhone's home indicator (only Chromium's safe-area emulation).
+  - Safari, Firefox, a real phone, a screen reader.
+  - The dashboard in Persian.
+  - The live site: nothing was deployed.
 
 ## Deviations from the architecture playbook
 
