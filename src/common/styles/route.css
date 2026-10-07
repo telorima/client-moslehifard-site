@@ -534,28 +534,46 @@ details > .fgroup__body { grid-template-rows: 1fr; }
    `justify-content: space-between` puts a lone child at the START of the row. The copyright
    line (`Copyright.tsx`) is a second group again, at the inline END, so the port's own
    `space-between` is exactly right and the override had to go. `dir` mirrors it: the clock is
-   on the left of `/en` and the right of `/fa`, like the masthead.
+   on the left of `/en` and the right of `/fa`, like the masthead. From 768px that is the bar:
+   one row, the gap the port's 24px (`--sp-5`).
 
-   Where the two do not fit on one line (a phone: ~300px for both), they WRAP rather than
+   ~~Where the two do not fit on one line (a phone: ~300px for both), they WRAP rather than
    overlap or scroll sideways: the copyright takes the second line and `margin-inline-start:
-   auto` keeps it at the inline end there too. Gaps per the responsive contract's ladder —
-   16px between the groups at base, the port's 24px (`--sp-5`) from 768px. The bar's row is
-   `--foot-h`, ≥2.5rem, which holds two lines at `--fs-xs` once the line height is 1.5.
+   auto` keeps it at the inline end there too.~~ REPLACED IN PROMPT 37: wrapped, the two
+   groups were scraps at opposite ends of a 40px bar, the second ending 2px above the bottom
+   of the screen (measured at 360 × 740 and 320 × 640) and under an iPhone's home indicator.
+   Below 768px the bar is now a COLUMN of two centred lines — the city and the clock, then the
+   copyright — `--sp-1` apart, padded `--sp-2` above and below, plus the home indicator's
+   inset (`env(safe-area-inset-bottom)`) at the end. `globals.css` raises the phone's
+   `--foot-h` by exactly that much. Line height 1.5: at the inherited 1.85, two Persian lines
+   would need 6px more for nothing.
 
    `.footbar__set--wide` is a dead selector in `shell.css:325` — the group it hid below 860px
    no longer exists. It is left where it is rather than deleted, because deleting it would
    edit the port for no behavioural gain. */
 .footbar {
   flex-wrap: wrap;
-  column-gap: var(--sp-4);
   row-gap: 0;
-  /* Two Persian lines at the inherited 1.85 are 43px — 3px past a 40px bar at 360px. */
   line-height: 1.5;
 }
 .footbar__copy {
   margin: 0;
   margin-inline-start: auto;
   text-align: end;
+}
+@media (max-width: 767.98px) {
+  .footbar {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    justify-content: center;
+    gap: var(--sp-1);
+    padding-block: var(--sp-2) calc(var(--sp-2) + env(safe-area-inset-bottom, 0px));
+    text-align: center;
+  }
+  .footbar__copy {
+    margin-inline-start: 0;
+    text-align: center;
+  }
 }
 @media (min-width: 768px) {
   .footbar { column-gap: var(--sp-5); }

@@ -468,6 +468,22 @@
   }
 }
 
+/* A PHONE'S FOOTER (prompt 37), below 768px: the bar is two centred lines — the city and the
+   clock, then the copyright (`route.css`) — so its row holds both at `--fs-xs` × the bar's
+   1.5 line height, `--sp-1` between them and `--sp-2` above and below, and never less than
+   pargar's 5vh. The home indicator's inset is ADDED on top (`viewportFit: 'cover'` lets the
+   page run under it), and `route.css` pads the bar's end by the same amount, so the text
+   stays above it. Everything reading `--foot-h` — the stage's third row, the route's scroller
+   and `--detail-view-h` — follows. After the block above, which it overrides. */
+@media (max-width: 767.98px) {
+  :root {
+    --foot-h: calc(
+      max(5vh, 2 * 1.5 * var(--fs-xs) + var(--sp-1) + 2 * var(--sp-2)) +
+        env(safe-area-inset-bottom, 0px)
+    );
+  }
+}
+
 /* Coarse pointers get no custom cursor and slightly tighter tracking. They used to
    get a fixed 3.75rem masthead as well; since prompt 18 the masthead follows the
    viewport's width the way pargar's does, and 3.75rem survives as the narrow floor
