@@ -994,3 +994,28 @@ describe('the rail switches (prompt 33)', () => {
     expect(dialog.querySelectorAll('.lbx-rail button')).toHaveLength(2);
   });
 });
+
+describe('the rail switches are plain (prompt 37)', () => {
+  const SWITCHES = {
+    theme: { label: 'Theme', toLight: 'Switch to light', toDark: 'Switch to dark' },
+    languages: { current: 'en' as const, names: { en: 'English', fa: 'فارسی' } },
+  };
+
+  it('draws both like the rail icons: no background, border or radius; the focus ring kept', async () => {
+    render(
+      <LightboxGroup sideLabels={SWITCHES}>
+        <Photo src="/1.webp" alt="First" />
+        <Aside />
+      </LightboxGroup>,
+    );
+    const { dialog } = await openFirst();
+    const switches = [...dialog.querySelectorAll('.lbx-rail__switch')];
+    expect(switches).toHaveLength(2);
+    for (const box of switches) {
+      expect(box).not.toHaveClass('bg-s-3', 'border', 'border-rule', 'rounded-control');
+      expect(box).not.toHaveClass('hover:border-a-1', 'hover:text-a-1');
+      expect(box).toHaveClass('text-t-lo', 'hover:text-t-hi');
+      expect(box.querySelector('button, a')).toHaveClass('focus-visible:outline-a-1');
+    }
+  });
+});

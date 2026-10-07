@@ -47,6 +47,7 @@
 import {
   mastheadSwitchControlVariants,
   mastheadSwitchVariants,
+  type MastheadSwitchSurface,
 } from '@/common/components/variants/masthead-switch';
 import { localeValues, type Locale } from '@/common/schemas/locale';
 import { Link, usePathname } from '@/common/i18n/navigation';
@@ -61,15 +62,20 @@ export interface LanguageSwitchProps {
   names: Record<Locale, string>;
   /** Where the caller places it — the masthead pushes it to the end of its row. */
   className?: string;
+  /**
+   * `chip` (the default) is the masthead's sage square; `plain` (prompt 37) is the viewer
+   * rail's copy, bare like the rail's icons. See `variants/masthead-switch.ts`.
+   */
+  surface?: MastheadSwitchSurface;
 }
 
-export function LanguageSwitch({ current, names, className }: LanguageSwitchProps) {
+export function LanguageSwitch({ current, names, className, surface }: LanguageSwitchProps) {
   const pathname = usePathname();
   // `localeValues` is the two-entry `['en', 'fa']`; the target is simply "not this one".
   const target = localeValues.find(locale => locale !== current) ?? current;
 
   return (
-    <span className={cn(mastheadSwitchVariants(), className)}>
+    <span className={cn(mastheadSwitchVariants({ surface }), className)}>
       <Link
         className={cn(mastheadSwitchControlVariants(), 'magnet')}
         href={pathname}

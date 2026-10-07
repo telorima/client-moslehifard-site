@@ -1667,7 +1667,10 @@ html[data-theme='light'] .theme-switch__icon--to-dark { display: block; }
    a 1.75rem square, centred in the 2.5rem rail like the icons. Their hit area stays the
    control height (44px, the touch-target floor), as an invisible box centred on each control:
    symmetric logical insets, so it needs no direction. The second switch steps down a little
-   so the two hit areas do not overlap. Colours, border and the focus ring are the variant's. */
+   so the two hit areas do not overlap. Colours, border and the focus ring are the variant's:
+   ~~the masthead's sage chip~~ since prompt 37 its `plain` surface (`LightboxSide` passes
+   `surface="plain"`), with no background, border or radius, `--t-lo` at rest and `--t-hi` on
+   hover, exactly as `.lbx-rail__btn` above. */
 .lbx-rail__rule {
   display: block;
   inline-size: 1rem;

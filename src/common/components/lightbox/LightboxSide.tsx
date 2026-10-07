@@ -22,11 +22,12 @@
  *
  * SINCE PROMPT 33 the rail also holds, under a hairline, the masthead's two switches —
  * `ThemeSwitch` and `LanguageSwitch`, the components themselves, sized for the rail with a
- * class. Their words arrive in `labels` (a client leaf reads no catalog); a surface that
- * passes none (the dashboard) gets neither switch. The theme switch re-colours the open
- * viewer in place, since everything here reads tokens. The language switch is a navigation
- * to the same record in the other locale: the `[locale]` layout and the group in it are
- * replaced, so the viewer goes with them.
+ * class, and since prompt 37 on their `plain` surface: bare, like the rail's icons. Their
+ * words arrive in `labels` (a client leaf reads no catalog); a surface that passes none (the
+ * dashboard) gets neither switch. The theme switch re-colours the open viewer in place,
+ * since everything here reads tokens. The language switch is a navigation to the same
+ * record in the other locale: the `[locale]` layout and the group in it are replaced, so the
+ * viewer goes with them.
  *
  * ═══ THE PANEL STARTS WITH THE PAGE'S BACK LINK (prompt 33) ═══════════════════════
  * `BackLink` itself, with the page's own href and words, above the details or the grid.
@@ -102,6 +103,7 @@ export function LightboxSide() {
                 label={theme.label}
                 labels={{ toLight: theme.toLight, toDark: theme.toDark }}
                 className="lbx-rail__switch"
+                surface="plain"
               />
             )}
             {languages && (
@@ -109,6 +111,7 @@ export function LightboxSide() {
                 current={languages.current}
                 names={languages.names}
                 className="lbx-rail__switch"
+                surface="plain"
               />
             )}
           </>
