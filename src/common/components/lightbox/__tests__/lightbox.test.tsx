@@ -21,18 +21,14 @@ import { buildSlide } from '../slides';
    next-intl's `Link`. Both are plain anchors here: what is under test is what the viewer
    does around them (prompt 33), not the routers' own machinery, which has its own tests. */
 vi.mock('next/link', () => ({
+  // Every other prop is passed through: the sidebar's logo (prompt 37) is named by its
+  // `aria-label`.
   default: ({
     href,
     children,
-    onClick,
-    className,
-  }: {
-    href: string;
-    children: ReactNode;
-    onClick?: (event: React.MouseEvent<HTMLAnchorElement>) => void;
-    className?: string;
-  }) => (
-    <a href={href} className={className} onClick={onClick}>
+    ...props
+  }: { href: string; children: ReactNode } & Record<string, unknown>) => (
+    <a href={href} {...props}>
       {children}
     </a>
   ),
@@ -1017,5 +1013,111 @@ describe('the rail switches are plain (prompt 37)', () => {
       expect(box).toHaveClass('text-t-lo', 'hover:text-t-hi');
       expect(box.querySelector('button, a')).toHaveClass('focus-visible:outline-a-1');
     }
+  });
+});
+
+describe('the sidebar logo (prompt 37)', () => {
+  const BRAND = { name: 'Moslehi Fard', label: 'Moslehi Fard — Home', href: '/en' };
+
+  /** Whether the press was cancelled, read after React's handler; then jsdom is kept home. */
+  function watchClicks() {
+    const seen: boolean[] = [];
+    const listener = (event: MouseEvent) => {
+      if (!(event.target instanceof Element) || !event.target.closest('a')) return;
+      seen.push(event.defaultPrevented);
+      event.preventDefault();
+    };
+    document.addEventListener('click', listener);
+    return { seen, stop: () => document.removeEventListener('click', listener) };
+  }
+
+  function renderSet(brand: typeof BRAND | null = BRAND) {
+    return render(
+      <LightboxGroup sideLabels={brand ? { brand } : undefined}>
+        <Photo src="/1.webp" alt="First" />
+        <Photo src="/2.webp" alt="Second" />
+        <Aside />
+      </LightboxGroup>,
+    );
+  }
+
+  it('links home with the brand words, above the panel and outside it', async () => {
+    renderSet();
+    const { dialog } = await openFirst();
+    const logo = within(dialog).getByRole('link', { name: BRAND.label });
+    expect(logo).toHaveAttribute('href', '/en');
+    expect(logo).toHaveTextContent(/^Moslehi Fard$/);
+    expect(logo.closest('.lbx-brand')).not.toBeNull();
+    expect(logo.closest('.lbx-aside')).toBeNull();
+    // The masthead's tile in both inks, never its id or class.
+    expect(logo.querySelectorAll('.wordmark__logo')).toHaveLength(2);
+    expect(logo).not.toHaveAttribute('id');
+    expect(logo).not.toHaveClass('wordmark');
+    // The brand row comes first in the column, the panel after it.
+    expect(logo.closest('.lbx-brand')?.nextElementSibling).toHaveClass('lbx-aside');
+  });
+
+  it('is the same node after switching to the grid and back', async () => {
+    renderSet();
+    const { user, dialog } = await openFirst();
+    const logo = within(dialog).getByRole('link', { name: BRAND.label });
+    const panel = dialog.querySelector('.lbx-aside');
+    await user.click(within(dialog).getByRole('button', { name: 'All photographs' }));
+    // The panel is remounted (it is keyed on the view); the logo is not.
+    expect(dialog.querySelector('.lbx-aside')).not.toBe(panel);
+    expect(within(dialog).getByRole('link', { name: BRAND.label })).toBe(logo);
+    await user.click(within(dialog).getByRole('button', { name: 'Details' }));
+    expect(within(dialog).getByRole('link', { name: BRAND.label })).toBe(logo);
+  });
+
+  it('closes the viewer and lets the link navigate', async () => {
+    renderSet();
+    const { user, dialog } = await openFirst();
+    const clicks = watchClicks();
+    await user.click(within(dialog).getByRole('link', { name: BRAND.label }));
+    clicks.stop();
+    expect(clicks.seen).toEqual([false]);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('with an onClose, still navigates home and does NOT run onClose', async () => {
+    let group: LightboxContextValue | null = null;
+    const onClose = vi.fn();
+    render(
+      <LightboxGroup sideLabels={{ brand: BRAND }}>
+        <GroupHandle onGroup={value => (group = value)} />
+        <Photo src="/1.webp" alt="First" />
+        <Aside />
+      </LightboxGroup>,
+    );
+    act(() => void group!.openFirst({ onClose }));
+    const dialog = await screen.findByRole('dialog');
+
+    const user = userEvent.setup();
+    const clicks = watchClicks();
+    await user.click(within(dialog).getByRole('link', { name: BRAND.label }));
+    clicks.stop();
+    expect(clicks.seen).toEqual([false]);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('leaves a modified click alone: the viewer stays open', async () => {
+    renderSet();
+    const { user, dialog } = await openFirst();
+    const clicks = watchClicks();
+    await user.keyboard('{Control>}');
+    await user.click(within(dialog).getByRole('link', { name: BRAND.label }));
+    await user.keyboard('{/Control}');
+    clicks.stop();
+    expect(clicks.seen).toEqual([false]);
+    expect(screen.getByRole('dialog')).toBe(dialog);
+  });
+
+  it('renders no logo without brand words', async () => {
+    renderSet(null);
+    const { dialog } = await openFirst();
+    expect(dialog.querySelector('.lbx-brand')).toBeNull();
+    expect(within(dialog).queryByRole('link', { name: BRAND.label })).toBeNull();
   });
 });

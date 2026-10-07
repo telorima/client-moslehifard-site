@@ -1528,14 +1528,54 @@ html[data-theme='light'] .theme-switch__icon--to-dark { display: block; }
    `overscroll-behavior: contain` keeps a wheel that reaches its end from scrolling
    anything behind the dialog (the wheel never reaches the carousel: `LightboxSide` stops
    it). The container sets `user-select: none` for the carousel's drag; the text here is
-   text, and selecting it cannot drag anything, since `LightboxSide` stops the pointer. */
+   text, and selecting it cannot drag anything, since `LightboxSide` stops the pointer.
+
+   PROMPT 37: THE LOGO TAKES THE TOP BAND. ~~`padding-block-start: var(--head-h)`~~ left the
+   column's top 138px empty at 1440 × 900 (165px at 1920 × 1080). The column is now
+   `.lbx-side__col`, a flex column of a brand row (`.lbx-brand`, `flex: none`) and the
+   scrolling `.lbx-aside` (`flex: 1`). The hairline moved to the column, so it still runs
+   the full height. The brand row is the viewer's header row's height (`--lbx-head`, set on
+   the viewer's root), with the logo centred in it, so the logo, the counter and the
+   fullscreen button share one line; its inline padding is the column's 0.9vw, so the logo
+   starts where the back link does. The panel then opens one step under it: `--sp-6`, the
+   responsive contract's card-interior step at this width (`lg:p-8`, 32px). */
+.lbx-side__col {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  border-inline-end: 1px solid var(--rule);
+}
+.lbx-brand {
+  flex: none;
+  display: flex;
+  align-items: center;
+  block-size: var(--lbx-head);
+  padding-inline: 0.9vw;
+}
+/* The masthead's `.wordmark` values, through the same tokens; not that class, which the
+   motion code finds by name (`Wordmark`). The 2rem tile is `.wordmark__logo`'s own, and its
+   ink follows the theme by the rules further down. `--t-md` at rest and `--t-hi` on hover,
+   as the masthead's; no colour transition, as on the rail. */
+.lbx-brand__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75em;
+  font-size: var(--fs-sm);
+  letter-spacing: var(--tr-mid);
+  text-transform: uppercase;
+  color: var(--t-md);
+  white-space: nowrap;
+  text-decoration: none;
+}
+.lbx-brand__link:hover { color: var(--t-hi); }
 .lbx-aside {
   flex: 1 1 auto;
+  min-block-size: 0;
   min-inline-size: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--head-h) 0.9vw var(--foot-h);
-  border-inline-end: 1px solid var(--rule);
+  padding: var(--sp-6) 0.9vw var(--foot-h);
   text-align: start;
   user-select: text;
 }

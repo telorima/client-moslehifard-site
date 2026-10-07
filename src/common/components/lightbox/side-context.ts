@@ -38,6 +38,12 @@ export interface AsideEntry {
 export interface SideSwitchLabels {
   theme?: { label: string; toLight: string; toDark: string };
   languages?: { current: Locale; names: Record<Locale, string> };
+  /**
+   * The brand's link home, at the top of the sidebar (prompt 37): the masthead's words —
+   * `brand.name`, the link's `${brand.name} — ${ui.home}` and the locale's home. Left out
+   * (the dashboard), no logo renders.
+   */
+  brand?: { name: string; label: string; href: string };
 }
 
 /** What the sidebar shows: the record's details, or a grid of every photograph. */
@@ -67,6 +73,12 @@ export interface LightboxSideValue {
    * other lets the link navigate. A modified or non-primary click is left alone (a new tab).
    */
   followBack: (event: MouseEvent<HTMLAnchorElement>) => void;
+  /**
+   * The sidebar's logo was pressed (prompt 37): close the viewer and let the link go home.
+   * Unlike `followBack`, a viewer's `onClose` does NOT run — it leads back to the list, and
+   * the visitor asked for the home page. A modified or non-primary click is left alone.
+   */
+  followHome: (event: MouseEvent<HTMLAnchorElement>) => void;
   labels: SideLabels;
   /** The page's locale: `fa` puts Persian digits in the header's counter. */
   locale?: string;

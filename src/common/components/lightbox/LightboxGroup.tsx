@@ -292,6 +292,9 @@ export interface LightboxGroupProps {
    * `theme` and `languages` (prompt 33) are the masthead's two switches, repeated in the
    * rail under a hairline, with the words `Masthead` gives them. Each is rendered only when
    * passed: the dashboard passes neither, and its rail (it has no sidebar anyway) has none.
+   *
+   * `brand` (prompt 37) is the masthead's logo link, shown at the top of the sidebar; the
+   * dashboard passes none, and no logo renders.
    */
   sideLabels?: Partial<Pick<SideLabels, 'details' | 'allPhotos'>> & SideSwitchLabels;
 }
@@ -439,6 +442,22 @@ export function LightboxGroup({
     [close],
   );
 
+  /**
+   * The sidebar's logo (prompt 37): the viewer closes and the link goes home. A viewer opened
+   * with an `onClose` would otherwise run it — back to the list, or a replace with it — racing
+   * the navigation the visitor asked for, so it is dropped first. A modified or non-primary
+   * click is left alone, exactly as `followBack` leaves it.
+   */
+  const followHome = useCallback(
+    (event: MouseEvent<HTMLAnchorElement>) => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+        return;
+      onCloseRef.current = null;
+      close();
+    },
+    [close],
+  );
+
   // The native pointer while the viewer is open; the custom cursor again once it closes.
   const suspendCursor = useSuspendCursor();
   const isOpen = view !== null;
@@ -472,6 +491,16 @@ export function LightboxGroup({
         : undefined,
     [currentLocale, nameEn, nameFa],
   );
+  const brandName = sideLabels?.brand?.name;
+  const brandLabel = sideLabels?.brand?.label;
+  const brandHref = sideLabels?.brand?.href;
+  const brandLabels = useMemo(
+    () =>
+      brandName !== undefined && brandLabel !== undefined && brandHref !== undefined
+        ? { name: brandName, label: brandLabel, href: brandHref }
+        : undefined,
+    [brandName, brandLabel, brandHref],
+  );
   const side = useMemo<LightboxSideValue>(
     () => ({
       aside,
@@ -481,12 +510,14 @@ export function LightboxGroup({
       index: view?.index ?? 0,
       show: moveTo,
       followBack,
+      followHome,
       labels: {
         details,
         allPhotos,
         of: counterSeparator,
         theme: themeLabels,
         languages: languageLabels,
+        brand: brandLabels,
       },
       locale,
     }),
@@ -496,11 +527,13 @@ export function LightboxGroup({
       view,
       moveTo,
       followBack,
+      followHome,
       details,
       allPhotos,
       counterSeparator,
       themeLabels,
       languageLabels,
+      brandLabels,
       locale,
     ],
   );
