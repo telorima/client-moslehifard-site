@@ -48,6 +48,7 @@ import {
 } from 'react-hook-form';
 import { Button, Input, Label, Textarea } from '@/common/components/ds';
 import { FormField, FormItem, FormLabel, FormMessage } from '@/common/components/form';
+import { cn } from '@/common/lib/utils';
 import { ImageUploadField } from './ImageUploadField';
 import { useDashboardIntl } from '../i18n/DashboardIntlProvider';
 
@@ -61,6 +62,13 @@ export interface RepeatableGroupColumn {
    * number is left-to-right on the Persian side of a pair too.
    */
   dir?: 'rtl' | 'ltr';
+  /**
+   * Span both columns of the row (prompt 37), as `ImageAltColumn` always does: a map link,
+   * a pasted embed snippet, a biography. Unset, the column is half the row, as before.
+   */
+  wide?: boolean;
+  /** A multi-line column's visible rows (prompt 37). Unset, 2, as before. */
+  rows?: number;
 }
 
 export interface RepeatableGroupFieldProps<TValues extends FieldValues> {
@@ -180,6 +188,8 @@ export function RepeatableGroupField<TValues extends FieldValues>({
                      * anywhere saying why.
                      */
                     const registered = form.register(path, { deps: name });
+                    // The grid item is the textarea itself, or the input's container.
+                    const span = column.wide ? 'sm:col-span-2' : undefined;
                     return column.multiline ? (
                       <Textarea
                         key={column.key}
@@ -188,8 +198,8 @@ export function RepeatableGroupField<TValues extends FieldValues>({
                         lang={lang}
                         placeholder={tr(column.label)}
                         aria-label={itemAriaLabel}
-                        rows={2}
-                        className={columnDir === 'rtl' ? 'text-end' : undefined}
+                        rows={column.rows ?? 2}
+                        className={cn(columnDir === 'rtl' && 'text-end', span)}
                       />
                     ) : (
                       <Input
@@ -199,7 +209,10 @@ export function RepeatableGroupField<TValues extends FieldValues>({
                         lang={lang}
                         placeholder={tr(column.label)}
                         aria-label={itemAriaLabel}
-                        classNames={{ input: columnDir === 'rtl' ? 'text-end' : undefined }}
+                        classNames={{
+                          input: columnDir === 'rtl' ? 'text-end' : undefined,
+                          container: span,
+                        }}
                       />
                     );
                   })}

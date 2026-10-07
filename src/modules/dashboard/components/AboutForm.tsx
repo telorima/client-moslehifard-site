@@ -32,11 +32,12 @@ import { useDashboardIntl } from '../i18n/DashboardIntlProvider';
 /** The shipped portrait `/about` shows until one is uploaded (`AboutScreen`'s `PORTRAIT_PATH`). */
 const BUILT_IN_PORTRAIT = '/about/mansoureh-moslehi.jpg';
 
-/** `studio.founders`' columns without `born`; `imageAlt` is on both sides, the photo is not. */
+/** `studio.founders`' columns without `born`; `imageAlt` is on both sides, the photo is not.
+ *  Since prompt 37 the biography spans the row and is eight rows tall: a real paragraph box. */
 const COFOUNDER_COLUMNS = [
   { key: 'name', label: 'Name' },
   { key: 'role', label: 'Role' },
-  { key: 'bio', label: 'Biography', multiline: true },
+  { key: 'bio', label: 'Biography', multiline: true, wide: true, rows: 8 },
   { key: 'imageAlt', label: 'Portrait description' },
 ] as const;
 
@@ -154,7 +155,8 @@ export function AboutForm({ about, fallbacks }: AboutFormProps) {
               )}
             </p>
           </div>
-          <div className="grid gap-4 md:grid-cols-2">
+          {/* Stacked, English above Persian (prompt 37), so each list is the form's width. */}
+          <div className="flex flex-col gap-4">
             <RepeatableGroupField<AboutFormValues>
               name="cofoundersEn"
               label={tr('Co-founders · English')}

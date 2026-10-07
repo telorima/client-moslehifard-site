@@ -33,12 +33,13 @@ const SOCIAL_COLUMNS = [
 ] as const;
 
 /** The map link and embed are Latin URLs on both sides (prompt 36); the embed takes a pasted
- *  `<iframe>` snippet, which is why it is multi-line. */
+ *  `<iframe>` snippet, which is why it is multi-line. Since prompt 37 both span the row, and
+ *  the embed is six rows tall, so a pasted snippet shows whole. */
 const ADDRESS_COLUMNS = [
   { key: 'label', label: 'Label' },
   { key: 'text', label: 'Address' },
-  { key: 'mapUrl', label: 'Google Maps link', dir: 'ltr' },
-  { key: 'embed', label: 'Map embed (optional)', dir: 'ltr', multiline: true },
+  { key: 'mapUrl', label: 'Google Maps link', dir: 'ltr', wide: true },
+  { key: 'embed', label: 'Map embed (optional)', dir: 'ltr', multiline: true, wide: true, rows: 6 },
 ] as const;
 
 const PHONE_COLUMNS = [
@@ -85,7 +86,9 @@ export function ContactForm({ contact }: ContactFormProps) {
             </p>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-2">
+          {/* Stacked, English above Persian (prompt 37): side by side, each list was half the
+              form and every field in a row ~235px; stacked, a wide field is the form's width. */}
+          <div className="flex flex-col gap-4">
             <RepeatableGroupField<ContactFormValues>
               name="addressesEn"
               label={tr('Addresses · English')}
