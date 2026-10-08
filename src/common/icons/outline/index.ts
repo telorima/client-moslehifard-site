@@ -14,3 +14,4 @@ export { Instagram as InstagramIcon } from './Instagram';
 export { MapPin as MapPinIcon } from './MapPin';
 export { Phone as PhoneIcon } from './Phone';
 export { Mail as MailIcon } from './Mail';
+export { Reload as ReloadIcon } from './Reload';

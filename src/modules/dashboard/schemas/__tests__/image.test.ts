@@ -23,7 +23,7 @@ import {
   projectSubmissionSchema,
   toProjectColumns,
 } from '../project-form';
-import { designWorkFormSchema } from '../design-work-form';
+import { contactFormSchema } from '../contact-form';
 
 const PATH = '2026/08/0123456789abcdef0123456789abcdef.jpg';
 
@@ -31,10 +31,7 @@ const PATH = '2026/08/0123456789abcdef0123456789abcdef.jpg';
 const values = (over: Partial<typeof EMPTY_PROJECT_FORM> = {}) => ({
   ...EMPTY_PROJECT_FORM,
   slug: 'qeytarieh-08-residence',
-  types: ['Residential'],
-  status: 'Completed',
-  scale: 'Medium',
-  year: '2021',
+  filters: { type: ['Residential'], status: ['Completed'], scale: ['Medium'], year: ['2021'] },
   titleEn: 'Qeytarieh 08 Residence',
   // Required in both languages since prompt 14, so every valid payload carries one.
   titleFa: 'خانه قیطریه ۰۸',
@@ -212,57 +209,43 @@ describe('the stored path is validated on the way IN', () => {
  * silently — the failure this codebase has already produced twice by other means — so the
  * empty Persian list is refused instead, at the field, before anything is stored.
  *
- * Tested through the design-work editor, which carries two such lists, because a helper
- * that is correct and unwired is exactly the bug this file exists to catch.
+ * Tested through the CONTACT editor's socials since prompt 24 — the design work's team and
+ * free-text facts, which this used until then, became a fact row and a retired column. A
+ * helper that is correct and unwired is exactly the bug this file exists to catch.
  */
 describe('a list translated in one language must be translated in both', () => {
-  const work = (over: Record<string, unknown> = {}) => ({
-    slug: 'kavan-identity',
-    category: 'Branding',
-    status: 'Completed',
-    year: '2021',
-    titleEn: 'Kavan Identity',
-    titleFa: 'هویت کاوان',
-    blurbEn: '',
-    blurbFa: '',
-    clientEn: '',
-    clientFa: '',
-    scopeEn: '',
-    scopeFa: '',
-    materialsEn: '',
-    materialsFa: '',
-    descriptionEn: '',
-    descriptionFa: '',
-    teamEn: [],
-    teamFa: [],
-    factsEn: [],
-    factsFa: [],
-    coverImage: '',
-    coverAltEn: '',
-    coverAltFa: '',
-    gallery: [],
-    credits: [],
+  const social = (name: string) => ({ name, handle: '@kavan', url: '' });
+  const contact = (over: Record<string, unknown> = {}) => ({
+    email: 'studio@example.com',
+    socialsEn: [],
+    socialsFa: [],
+    addressesEn: [],
+    addressesFa: [],
+    phones: [],
     ...over,
   });
 
   it('accepts two empty lists — nothing to translate is not a failure', () => {
-    expect(designWorkFormSchema.safeParse(work()).success).toBe(true);
+    expect(contactFormSchema.safeParse(contact()).success).toBe(true);
   });
 
   it('REFUSES an English list beside an empty Persian one, naming the Persian field', () => {
-    const result = designWorkFormSchema.safeParse(work({ teamEn: ['Farhad Rastgar'] }));
+    const result = contactFormSchema.safeParse(contact({ socialsEn: [social('Instagram')] }));
 
     expect(result.success).toBe(false);
-    // On `teamFa`, so `RecordForm` binds it to that editor rather than to the top of a form
-    // six sections long.
-    expect(failedFields(result)).toContain('teamFa');
+    // On `socialsFa`, so `RecordForm` binds it to that editor rather than to the top of the
+    // form.
+    expect(failedFields(result)).toContain('socialsFa');
   });
 
   it('accepts them once the Persian list has rows, whatever its length', () => {
-    // Deliberately not a length check. An editor may legitimately translate three names as
+    // Deliberately not a length check. An editor may legitimately translate three rows as
     // two, and a rule that counted rows would refuse a correct record.
-    const result = designWorkFormSchema.safeParse(
-      work({ teamEn: ['Farhad Rastgar', 'Mahsa Aminzadeh'], teamFa: ['فرهاد رستگار'] }),
+    const result = contactFormSchema.safeParse(
+      contact({
+        socialsEn: [social('Instagram'), social('LinkedIn')],
+        socialsFa: [social('اینستاگرام')],
+      }),
     );
     expect(result.success).toBe(true);
   });
@@ -270,7 +253,7 @@ describe('a list translated in one language must be translated in both', () => {
   it('is ONE-DIRECTIONAL — a Persian list beside an empty English one is fine', () => {
     // English is what every remaining fallback on the site leans on, and an editor working
     // Persian-first is not doing anything wrong.
-    const result = designWorkFormSchema.safeParse(work({ teamFa: ['فرهاد رستگار'] }));
+    const result = contactFormSchema.safeParse(contact({ socialsFa: [social('اینستاگرام')] }));
     expect(result.success).toBe(true);
   });
 });

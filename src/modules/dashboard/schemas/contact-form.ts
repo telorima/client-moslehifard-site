@@ -14,6 +14,15 @@
  * one page, and a partial save could show the new address beside numbers that were never
  * meant to be seen together.
  *
+ * ─── PROMPT 24: NOTHING THE PAGE DOES NOT SHOW ────────────────────────────────────
+ * The "Not shown on /contact" section is gone, and with it every key it edited: `postcode`,
+ * `press`, `lat`, `lng`, and the `district`, `city`, `country`, `hours` and `careers` pairs.
+ * Removed the way prompt 23 removed the cover and the gallery: this schema no longer carries
+ * those keys, the submission's `strictObject` refuses them, and `toContactColumns` does not
+ * write them — so a save leaves every one of those COLUMNS exactly as it is, and the fields
+ * can come back with no migration. Nothing on the public site reads them (`ContactScreen`
+ * stopped in prompt 23).
+ *
  * ─── PROMPT 23: LISTS, AND NO PICTURES ────────────────────────────────────────────
  * The single Address pair and the Phone / tel-target inputs are REPLACED by three lists —
  * addresses in each language (`{ label, text }`) and one list of phones (`{ display, href }`)
@@ -25,18 +34,36 @@
  * `toContactColumns` no longer writes them, so a save leaves the stored images exactly as
  * they were and the fields can come back with no migration. The same holds for the old
  * `address_*`, `phone` and `phone_href` columns.
+ *
+ * ─── PROMPT 36: A MAP PER ADDRESS ─────────────────────────────────────────────────
+ * An address row gained `mapUrl` (a Google Maps link — `maps.app.goo.gl/…`, what Share copies)
+ * and `embed` (Google's "Share → Embed a map"). The embed field takes either the `src` or the
+ * WHOLE `<iframe …>` snippet: `toEmbedSrc` reduces a snippet to its `src` in the row schema,
+ * BEFORE validation and before the submit, so what is stored is only ever a
+ * `https://www.google.com/maps/embed…` address. Both may be empty.
  */
 import { z } from 'zod';
-import type { ContactRow, ContactUpdate } from '@/common/schemas/contact';
+import {
+  isGoogleMapsEmbed,
+  isGoogleMapsUrl,
+  toEmbedSrc,
+  type ContactRow,
+  type ContactUpdate,
+} from '@/common/schemas/contact';
 import { requireTranslatedList } from './image';
 
 const PHONE_HREF_PATTERN = /^\+?\d+$/;
-const DECIMAL_PATTERN = /^-?\d+(\.\d+)?$/;
 /** Persian and Arabic-Indic digits. The database stores Latin digits; `num()` shapes them. */
 const NON_LATIN_DIGIT = /[۰-۹٠-٩]/;
 
 const socialFormSchema = z.object({ name: z.string(), handle: z.string(), url: z.string() });
-const addressFormSchema = z.object({ label: z.string(), text: z.string() });
+/** `mapUrl` trimmed, `embed` reduced from a pasted `<iframe>` snippet to its `src`. */
+const addressFormSchema = z.object({
+  label: z.string(),
+  text: z.string(),
+  mapUrl: z.string().transform(value => value.trim()),
+  embed: z.string().transform(toEmbedSrc),
+});
 const phoneFormSchema = z.object({ display: z.string(), href: z.string() });
 
 type SocialValue = z.infer<typeof socialFormSchema>;
@@ -71,6 +98,22 @@ function requireContactLists(
         code: 'custom',
         path: [path],
         message: 'Every address needs its text. Fill it in or remove the empty row.',
+      });
+    }
+    if (values[path].some(address => address.mapUrl !== '' && !isGoogleMapsUrl(address.mapUrl))) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [path],
+        message:
+          'A map link must be a Google Maps link starting with https:// (google.com/maps, maps.app.goo.gl or goo.gl), or left empty.',
+      });
+    }
+    if (values[path].some(address => address.embed !== '' && !isGoogleMapsEmbed(address.embed))) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [path],
+        message:
+          'A map embed must be the code from Google Maps (Share → Embed a map) or its https://www.google.com/maps/embed address, or left empty.',
       });
     }
   }
@@ -113,29 +156,7 @@ function requireContactLists(
 
 export const contactFormSchema = z
   .object({
-    postcode: z.string(),
     email: z.email('Enter a valid email address.'),
-    // Optional: the contact page hides a blank press line and a blank "Find us" block.
-    press: z.union([z.literal(''), z.email('Enter a valid email address.')]),
-    lat: z.union([
-      z.literal(''),
-      z.string().regex(DECIMAL_PATTERN, 'Enter a decimal, e.g. 35.8112.'),
-    ]),
-    lng: z.union([
-      z.literal(''),
-      z.string().regex(DECIMAL_PATTERN, 'Enter a decimal, e.g. 51.4383.'),
-    ]),
-
-    districtEn: z.string(),
-    districtFa: z.string(),
-    cityEn: z.string(),
-    cityFa: z.string(),
-    countryEn: z.string(),
-    countryFa: z.string(),
-    hoursEn: z.string(),
-    hoursFa: z.string(),
-    careersEn: z.string(),
-    careersFa: z.string(),
 
     socialsEn: z.array(socialFormSchema),
     socialsFa: z.array(socialFormSchema),
@@ -150,21 +171,7 @@ export const contactFormSchema = z
 export type ContactFormValues = z.infer<typeof contactFormSchema>;
 
 export const CONTACT_FORM_FIELDS = [
-  'postcode',
   'email',
-  'press',
-  'lat',
-  'lng',
-  'districtEn',
-  'districtFa',
-  'cityEn',
-  'cityFa',
-  'countryEn',
-  'countryFa',
-  'hoursEn',
-  'hoursFa',
-  'careersEn',
-  'careersFa',
   'socialsEn',
   'socialsFa',
   'addressesEn',
@@ -174,21 +181,7 @@ export const CONTACT_FORM_FIELDS = [
 
 export function toContactFormValues(row: ContactRow): ContactFormValues {
   return {
-    postcode: row.postcode,
     email: row.email,
-    press: row.press,
-    lat: row.lat,
-    lng: row.lng,
-    districtEn: row.districtEn,
-    districtFa: row.districtFa,
-    cityEn: row.cityEn,
-    cityFa: row.cityFa,
-    countryEn: row.countryEn,
-    countryFa: row.countryFa,
-    hoursEn: row.hoursEn,
-    hoursFa: row.hoursFa,
-    careersEn: row.careersEn,
-    careersFa: row.careersFa,
     socialsEn: row.socialsEn,
     socialsFa: row.socialsFa,
     addressesEn: row.addressesEn,
@@ -203,28 +196,7 @@ export function toContactFormValues(row: ContactRow): ContactFormValues {
 
 export const contactSubmissionSchema = z
   .strictObject({
-    postcode: z.string(),
     email: z.email(),
-    /**
-     * `''` ACCEPTED, as the form schema above and `contactUpdateSchema` accept it. Until
-     * prompt 23 this side refused an empty press inbox and empty coordinates while the form
-     * let them through, so a record with none — the studio's own card gives none — could not
-     * be saved at all: the server answered 422 on three fields the page no longer shows.
-     */
-    press: z.union([z.literal(''), z.email()]),
-    lat: z.union([z.literal(''), z.string().regex(DECIMAL_PATTERN)]),
-    lng: z.union([z.literal(''), z.string().regex(DECIMAL_PATTERN)]),
-
-    districtEn: z.string(),
-    districtFa: z.string(),
-    cityEn: z.string(),
-    cityFa: z.string(),
-    countryEn: z.string(),
-    countryFa: z.string(),
-    hoursEn: z.string(),
-    hoursFa: z.string(),
-    careersEn: z.string(),
-    careersFa: z.string(),
 
     socialsEn: z.array(socialFormSchema.strict()),
     socialsFa: z.array(socialFormSchema.strict()),
@@ -240,46 +212,15 @@ export type ContactSubmission = z.output<typeof contactSubmissionSchema>;
  *  `project-form.ts`'s `toProjectColumns`. */
 export function toContactColumns(input: ContactSubmission): ContactUpdate {
   return {
-    postcode: input.postcode,
     email: input.email,
-    press: input.press,
-    lat: input.lat,
-    lng: input.lng,
-    districtEn: input.districtEn,
-    districtFa: input.districtFa,
-    cityEn: input.cityEn,
-    cityFa: input.cityFa,
-    countryEn: input.countryEn,
-    countryFa: input.countryFa,
-    hoursEn: input.hoursEn,
-    hoursFa: input.hoursFa,
-    careersEn: input.careersEn,
-    careersFa: input.careersFa,
     socialsEn: input.socialsEn,
     socialsFa: input.socialsFa,
     addressesEn: input.addressesEn,
     addressesFa: input.addressesFa,
     phones: input.phones,
-    // No `coverImage`, `coverAlt*`, `gallery*`, `address*`, `phone` or `phoneHref`: the
-    // update is partial, so their columns keep what they hold (see the header).
+    // No `coverImage`, `coverAlt*`, `gallery*`, `address*`, `phone` or `phoneHref` (prompt
+    // 23), and no `postcode`, `press`, `lat`, `lng`, `district*`, `city*`, `country*`,
+    // `hours*` or `careers*` (prompt 24): the update is partial, so their columns keep what
+    // they hold (see the header).
   };
 }
-
-/* ────────────────────────────────────────────────────────────────────────────────
-   Layout metadata
-   ──────────────────────────────────────────────────────────────────────────────── */
-
-export const CONTACT_LOCALE_FIELDS = [
-  { label: 'District', en: 'districtEn', fa: 'districtFa', multiline: false },
-  { label: 'City', en: 'cityEn', fa: 'cityFa', multiline: false },
-  { label: 'Country', en: 'countryEn', fa: 'countryFa', multiline: false },
-  { label: 'Hours', en: 'hoursEn', fa: 'hoursFa', multiline: false },
-  { label: 'Careers', en: 'careersEn', fa: 'careersFa', multiline: true, rows: 3 },
-] as const satisfies ReadonlyArray<{
-  label: string;
-  en: keyof ContactFormValues;
-  fa: keyof ContactFormValues;
-  multiline: boolean;
-  rows?: number;
-  required?: boolean;
-}>;

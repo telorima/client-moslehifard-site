@@ -52,10 +52,11 @@
  * `upload.onprogress` is the only real progress signal a browser exposes; `fetch` has none
  * and a Server Action has none. `references/07-forms.md` §6 is explicit that the alternative
  * to a real percentage is an indeterminate state, never a fake bar. The progress here is
- * real, and it is the reason `/api/uploads` takes raw bytes rather than multipart.
+ * real, and it is the reason `/api/uploads` takes raw bytes rather than multipart. Since
+ * prompt 26 the request itself is `useUploadRequest`, which `VideoUploadField` shares.
  */
 'use client';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useFormContext, type FieldValues, type Path } from 'react-hook-form';
 import { Button } from '@/common/components/ds';
 import { LightboxTrigger } from '@/common/components/lightbox';
@@ -66,13 +67,11 @@ import {
   FormLabel,
   FormMessage,
 } from '@/common/components/form';
-import { mapError, type NormalizedError } from '@/common/errors';
 import { IMAGE_ACCEPT_ATTRIBUTE, MAX_UPLOAD_BYTES, mediaUrl } from '@/common/constants/uploads';
-import type { ActionResult } from '@/common/services/action-result';
 import type { UploadedImage } from '@/common/schemas/image';
 import { ResultRegion } from './ResultRegion';
+import { formatBytes, useUploadRequest } from './useUploadRequest';
 import { useDashboardIntl } from '../i18n/DashboardIntlProvider';
-import type { DashboardIntl } from '../i18n/translate';
 
 export interface ImageUploadFieldProps<TValues extends FieldValues> {
   /** Holds the stored path as a string; `''` means no image. */
@@ -83,12 +82,15 @@ export interface ImageUploadFieldProps<TValues extends FieldValues> {
   required?: boolean;
   /** Shown in the empty frame and used to name the controls in a list of many. */
   itemLabel?: string;
+  /**
+   * A shipped picture that stands in while the field is empty (prompt 34) — the index
+   * cards' banners, which the public page shows until an upload replaces them. It is a file
+   * under `public/`, not a stored upload, so it can never be the field's VALUE (the value
+   * stays `''`, and the schema's path pattern would refuse it anyway). `label` is already
+   * translated: a client leaf reads no catalog of its own.
+   */
+  fallbackPreview?: { src: string; label: string };
 }
-
-type Phase =
-  | { kind: 'idle' }
-  | { kind: 'uploading'; percent: number; localPreview: string }
-  | { kind: 'failed'; error: NormalizedError | null; message: string | null };
 
 export function ImageUploadField<TValues extends FieldValues>({
   name,
@@ -96,32 +98,24 @@ export function ImageUploadField<TValues extends FieldValues>({
   description,
   required,
   itemLabel: itemLabelProp,
+  fallbackPreview,
 }: ImageUploadFieldProps<TValues>) {
   const { tr, num } = useDashboardIntl();
   const itemLabel = itemLabelProp ?? tr('image');
   const form = useFormContext<TValues>();
   const inputId = useId();
-  const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   /**
-   * The in-flight request, so a second file chosen while the first is uploading aborts it
-   * rather than racing it. Without this the two responses can land in either order and the
-   * field ends up holding the path of the file the editor replaced.
+   * The request itself — the XHR, its real percentage, abort-on-replace, the 401 copy and the
+   * local preview's object URL — lives in `useUploadRequest` since prompt 26, shared with the
+   * video field. Nothing about it changed in the move.
    */
-  const requestRef = useRef<XMLHttpRequest | null>(null);
-
-  // An object URL is leaked memory until it is revoked, and a stale one renders the
-  // PREVIOUS file — which on a replace is the single most confusing thing this control
-  // could do. Revoked when the phase leaves `uploading` and on unmount.
-  useEffect(() => {
-    const url = phase.kind === 'uploading' ? phase.localPreview : null;
-    return () => {
-      if (url) URL.revokeObjectURL(url);
-    };
-  }, [phase]);
-
-  useEffect(() => () => requestRef.current?.abort(), []);
+  const { phase, begin, abort } = useUploadRequest<UploadedImage>({
+    endpoint: '/api/uploads',
+    maxBytes: MAX_UPLOAD_BYTES,
+    localPreview: true,
+  });
 
   return (
     <FormField
@@ -130,98 +124,19 @@ export function ImageUploadField<TValues extends FieldValues>({
       render={({ field }) => {
         const storedPath = typeof field.value === 'string' ? field.value : '';
 
-        const beginUpload = (file: File) => {
-          // Client-side rejection is FEEDBACK, not enforcement: the endpoint checks the same
-          // number while streaming. Refusing here saves an 8 MB round trip that would end in
-          // a 413 the person cannot act on any differently.
-          if (file.size > MAX_UPLOAD_BYTES) {
-            setPhase({
-              kind: 'failed',
-              error: null,
-              message: tr('That file is {size}. The limit is {limit}.', {
-                size: formatBytes(file.size, tr),
-                limit: formatBytes(MAX_UPLOAD_BYTES, tr),
-              }),
-            });
-            return;
-          }
-
-          requestRef.current?.abort();
-          const localPreview = URL.createObjectURL(file);
-          setPhase({ kind: 'uploading', percent: 0, localPreview });
-
-          const request = new XMLHttpRequest();
-          requestRef.current = request;
-          request.open('POST', '/api/uploads');
-          request.responseType = 'json';
-
-          request.upload.addEventListener('progress', event => {
-            if (!event.lengthComputable) return;
-            setPhase(current =>
-              current.kind === 'uploading'
-                ? { ...current, percent: Math.round((event.loaded / event.total) * 100) }
-                : current,
-            );
+        const beginUpload = (file: File) =>
+          begin(file, data => {
+            // `shouldValidate` and `shouldDirty` are both required: without the first the
+            // cross-field alt rule never re-runs and the submit button stays disabled with no
+            // visible error, and without the second an edit form never becomes dirty so the
+            // button never enables at all. `references/07-forms.md` §4.
+            field.onChange(data.path);
+            form.setValue(name, data.path as never, { shouldValidate: true, shouldDirty: true });
           });
-
-          request.addEventListener('load', () => {
-            requestRef.current = null;
-            const result = request.response as ActionResult<UploadedImage> | null;
-
-            if (result?.ok) {
-              // `shouldValidate` and `shouldDirty` are both required: without the first the
-              // cross-field alt rule never re-runs and the submit button stays disabled with
-              // no visible error, and without the second an edit form never becomes dirty so
-              // the button never enables at all. `references/07-forms.md` §4.
-              field.onChange(result.data.path);
-              form.setValue(name, result.data.path as never, {
-                shouldValidate: true,
-                shouldDirty: true,
-              });
-              setPhase({ kind: 'idle' });
-              return;
-            }
-
-            const status = result && !result.ok ? result.status : request.status;
-            const body = result && !result.ok ? result.body : undefined;
-            /**
-             * Branching on the STATUS, never on the sentence. 401 is the only one that needs
-             * its own copy — the session died between loading this page and choosing a file,
-             * and "reload and sign in" is actionable where a generic failure is not, exactly
-             * as `RecordForm` handles the same status for a save.
-             */
-            if (status === 401) {
-              setPhase({
-                kind: 'failed',
-                error: null,
-                message: 'Your session has expired. Reload the page and sign in again.',
-              });
-              return;
-            }
-            setPhase({ kind: 'failed', error: mapError({ status, body }), message: null });
-          });
-
-          request.addEventListener('error', () => {
-            requestRef.current = null;
-            // `status: 0` — the request never reached the server. `mapError` refuses to show
-            // a status-0 body for exactly this case and answers with the network sentence.
-            setPhase({ kind: 'failed', error: mapError({ status: 0 }), message: null });
-          });
-
-          request.addEventListener('abort', () => {
-            requestRef.current = null;
-          });
-
-          // The body IS the file. No multipart, no hand-set `Content-Type` — the browser
-          // sets it from the `File`, and `/api/uploads` ignores it anyway and sniffs the
-          // bytes.
-          request.send(file);
-        };
 
         const clear = () => {
-          requestRef.current?.abort();
+          abort();
           form.setValue(name, '' as never, { shouldValidate: true, shouldDirty: true });
-          setPhase({ kind: 'idle' });
           // Without this, choosing the SAME file again fires no `change` event and the
           // control appears dead. `references/07-forms.md` §6.
           if (inputRef.current) inputRef.current.value = '';
@@ -229,6 +144,9 @@ export function ImageUploadField<TValues extends FieldValues>({
 
         const uploading = phase.kind === 'uploading';
         const preview = uploading ? phase.localPreview : storedPath ? mediaUrl(storedPath) : null;
+        // The built-in picture shows only when nothing is stored and nothing is arriving, so
+        // removing an upload brings it back and a fresh upload replaces it.
+        const builtIn = !preview && fallbackPreview ? fallbackPreview : null;
 
         return (
           <FormItem>
@@ -261,9 +179,10 @@ export function ImageUploadField<TValues extends FieldValues>({
                   4:3, matching `.card__frame` — so what an editor sees here is framed the
                   way the public card frames it, rather than at the file's own proportions.
                 */}
-                <div className="relative aspect-[4/3] w-40 shrink-0 overflow-hidden border border-rule bg-s-1">
-                  {preview ? (
-                    /*
+                <div className="flex w-40 shrink-0 flex-col gap-1.5">
+                  <div className="relative aspect-[4/3] w-full overflow-hidden border border-rule bg-s-1">
+                    {preview ? (
+                      /*
                       A plain <img>, not `next/image`. This is an admin preview of one small
                       picture behind a login: routing it through the optimizer would add a
                       re-encode per upload for an image nobody but the editor ever sees. The
@@ -273,27 +192,41 @@ export function ImageUploadField<TValues extends FieldValues>({
                       other preview on the form. A local preview mid-upload does not: it is
                       a blob URL for a file the server has not accepted yet.
                     */
-                    <LightboxTrigger
-                      src={preview}
-                      alt={itemLabel}
-                      label={tr('View {item} larger', { item: itemLabel })}
-                      enabled={!uploading}
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element -- admin-only preview; see above */}
-                      <img
+                      <LightboxTrigger
                         src={preview}
-                        alt=""
-                        className="size-full object-cover"
-                        // The stored preview is a fresh URL per upload and is `immutable`, so
-                        // there is nothing to bust; this only stops a browser reusing a
-                        // decoded frame across a replace.
-                        key={preview}
-                      />
-                    </LightboxTrigger>
-                  ) : (
-                    <span className="flex size-full items-center justify-center text-fs-xs tracking-mid-kavan text-t-xlo uppercase">
-                      {tr('No {item}', { item: itemLabel })}
-                    </span>
+                        alt={itemLabel}
+                        label={tr('View {item} larger', { item: itemLabel })}
+                        enabled={!uploading}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element -- admin-only preview; see above */}
+                        <img
+                          src={preview}
+                          alt=""
+                          className="size-full object-cover"
+                          // The stored preview is a fresh URL per upload and is `immutable`, so
+                          // there is nothing to bust; this only stops a browser reusing a
+                          // decoded frame across a replace.
+                          key={preview}
+                        />
+                      </LightboxTrigger>
+                    ) : builtIn ? (
+                      /*
+                      The shipped banner, as the current picture. Decorative, like the public
+                      column it mirrors: the label under the frame says what it is. Not a
+                      lightbox trigger — it is a built-in, and a bigger "nothing uploaded
+                      yet" is not a picture to look at (the public site's placeholders follow
+                      the same rule).
+                    */
+                      // eslint-disable-next-line @next/next/no-img-element -- admin-only preview; see above
+                      <img src={builtIn.src} alt="" className="size-full object-cover" />
+                    ) : (
+                      <span className="flex size-full items-center justify-center text-fs-xs tracking-mid-kavan text-t-xlo uppercase">
+                        {tr('No {item}', { item: itemLabel })}
+                      </span>
+                    )}
+                  </div>
+                  {builtIn && (
+                    <p className="text-fs-xs tracking-flat-kavan text-t-xlo">{builtIn.label}</p>
                   )}
                 </div>
 
@@ -320,7 +253,7 @@ export function ImageUploadField<TValues extends FieldValues>({
                     htmlFor={inputId}
                     className="inline-flex h-control cursor-pointer items-center border border-rule px-4 text-fs-xs tracking-mid-kavan text-t-md uppercase transition-colors duration-[var(--d-xs)] ease-out-kavan peer-focus-visible:outline-1 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-a-1 peer-disabled:cursor-not-allowed peer-disabled:opacity-disabled hover:border-rule-md hover:text-t-hi"
                   >
-                    {storedPath
+                    {storedPath || builtIn
                       ? tr('Replace {item}', { item: itemLabel })
                       : tr('Choose {item}', { item: itemLabel })}
                   </label>
@@ -374,13 +307,4 @@ export function ImageUploadField<TValues extends FieldValues>({
       }}
     />
   );
-}
-
-/** `8388608` -> `8 MB`. One decimal below 10 MB, because "8.4 MB" is more use than "8 MB". */
-function formatBytes(bytes: number, tr: DashboardIntl['tr']): string {
-  const megabytes = bytes / (1024 * 1024);
-  const value = megabytes < 10 ? Math.round(megabytes * 10) / 10 : Math.round(megabytes);
-  // Through `tr` so the unit is a word in the interface's script: a Latin "MB" beside
-  // Persian digits is reordered by the bidi algorithm into "MB 8".
-  return tr('{size} MB', { size: value });
 }

@@ -37,3 +37,4 @@ export {
 export { Stage, sectionSegment, type StageProps } from './Stage';
 export { TehranClock, type TehranClockProps } from './TehranClock';
 export { ThemeSwitch, type ThemeSwitchProps } from './ThemeSwitch';
+export { Wordmark, type WordmarkProps } from './Wordmark';

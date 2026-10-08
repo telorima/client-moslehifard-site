@@ -8,7 +8,7 @@
  * See `./project-repository` for the reasoning this file follows.
  */
 import 'server-only';
-import { asc, desc, eq } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 import { db } from './db';
 import { designWorks } from './schema';
 import {
@@ -21,19 +21,20 @@ import {
 type DesignWorkInsert = typeof designWorks.$inferInsert;
 
 /**
- * Six since prompt 10: the two gallery columns join `team` and `facts`. Adding a JSON
- * column to the schema means adding it here in the same commit — the array would otherwise
- * reach drizzle as an object and be written as `'[object Object]'`.
+ * The JSON columns this repository writes. Adding a JSON column to the schema means adding
+ * it here in the same commit — the array would otherwise reach drizzle as an object and be
+ * written as `'[object Object]'`.
  */
 const JSON_FIELDS = [
-  'teamEn',
-  'teamFa',
-  'factsEn',
-  'factsFa',
+  // `team_*` and `facts_*` were here until prompt 24 retired them.
   'galleryEn',
   'galleryFa',
   // The fact rows (prompt 21): one list for both locales — see `@/common/schemas/credit`.
   'credits',
+  // The filter values (prompt 24), per axis key — see `@/common/schemas/filters`.
+  'filters',
+  // The page's section order (prompt 28), or NULL — see `@/common/schemas/detail-layout`.
+  'sectionOrder',
 ] as const;
 
 /**
@@ -43,7 +44,10 @@ const JSON_FIELDS = [
 function toRow<T extends DesignWorkCreate | DesignWorkUpdate>(input: T) {
   const out: Record<string, unknown> = { ...input };
   for (const field of JSON_FIELDS) {
-    if (input[field] !== undefined) out[field] = JSON.stringify(input[field]);
+    // NULL stays SQL NULL (`sectionOrder`'s "default order"), never the string 'null'.
+    if (input[field] !== undefined && input[field] !== null) {
+      out[field] = JSON.stringify(input[field]);
+    }
   }
   return out;
 }
@@ -58,7 +62,8 @@ export async function list(): Promise<DesignWorkRow[]> {
   const rows = await db
     .select()
     .from(designWorks)
-    .orderBy(desc(designWorks.year), asc(designWorks.sortOrder));
+    // The year is in `filters` since prompt 24; the service orders by it (`sortByYearAxis`).
+    .orderBy(asc(designWorks.sortOrder), asc(designWorks.id));
   return rows.map(row => designWorkRowSchema.parse(row));
 }
 

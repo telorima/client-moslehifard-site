@@ -46,6 +46,7 @@ import { MoonIcon, SunIcon } from '@/common/icons/outline';
 import {
   mastheadSwitchControlVariants,
   mastheadSwitchVariants,
+  type MastheadSwitchSurface,
 } from '@/common/components/variants/masthead-switch';
 import {
   PREFERS_LIGHT_QUERY,
@@ -67,6 +68,11 @@ export interface ThemeSwitchProps {
   labels: { toLight: string; toDark: string };
   /** Where the caller places it — the masthead pushes it to the end of its row. */
   className?: string;
+  /**
+   * `chip` (the default) is the masthead's sage square; `plain` (prompt 37) is the viewer
+   * rail's copy, bare like the rail's icons. See `variants/masthead-switch.ts`.
+   */
+  surface?: MastheadSwitchSurface;
 }
 
 function subscribe(onChange: () => void): () => void {
@@ -87,7 +93,7 @@ function getServerSnapshot(): Theme | null {
   return null;
 }
 
-export function ThemeSwitch({ label, labels, className }: ThemeSwitchProps) {
+export function ThemeSwitch({ label, labels, className, surface }: ThemeSwitchProps) {
   const current = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
   // In development, Strict Mode's remount resets `<html>` to the attributes React manages,
@@ -126,7 +132,7 @@ export function ThemeSwitch({ label, labels, className }: ThemeSwitchProps) {
   const name = current == null ? label : current === 'light' ? labels.toDark : labels.toLight;
 
   return (
-    <span className={cn(mastheadSwitchVariants(), 'theme-switch', className)}>
+    <span className={cn(mastheadSwitchVariants({ surface }), 'theme-switch', className)}>
       <button
         type="button"
         className={mastheadSwitchControlVariants()}

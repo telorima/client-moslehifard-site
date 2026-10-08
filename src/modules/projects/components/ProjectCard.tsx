@@ -35,8 +35,16 @@ export interface ProjectCardProps {
   dictionary: Dictionary;
 }
 
+/**
+ * THE CARD SHOWS THE SEEDED AXES BY KEY (prompt 24). Its four facts were the `types`,
+ * `status`, `scale` and `year` columns; they are values in `filters` now, under the axes of
+ * those keys, and the card reads them there and labels them through the catalog exactly as
+ * before — so the grid looks as it did. An axis the owner adds appears on the rail and in the
+ * facts table, not on the card; a card's lines are its design, not a list of every axis.
+ */
 export function ProjectCard({ project, dictionary }: ProjectCardProps) {
   const { num, term, locale } = dictionary;
+  const first = (key: string) => project.filters[key]?.[0] ?? '';
 
   return (
     <Link className="card magnet" href={localeHref(locale, `/projects/${project.slug}`)}>
@@ -46,10 +54,10 @@ export function ProjectCard({ project, dictionary }: ProjectCardProps) {
         <span className="card__title">{project.title}</span>
         <CardFacts
           facts={[
-            term('type', project.types[0] ?? ''),
-            term('status', project.status),
-            term('scale', project.scale),
-            num(project.year),
+            term('type', first('type')),
+            term('status', first('status')),
+            term('scale', first('scale')),
+            num(first('year')),
           ]}
         />
       </div>

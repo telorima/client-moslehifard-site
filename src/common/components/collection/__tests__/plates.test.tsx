@@ -135,6 +135,16 @@ describe('DetailPlates', () => {
     expect(container.querySelector('svg')).toBeNull();
   });
 
+  it('renders NOTHING for no photographs when the caller turns the placeholder off (prompt 31)', () => {
+    const { container } = render(<DetailPlates images={[]} placeholder={false} />);
+    expect(container).toBeEmptyDOMElement();
+    // With photographs the switch changes nothing.
+    const { container: withPhotos } = render(
+      <DetailPlates images={[image(1)]} placeholder={false} />,
+    );
+    expect(withPhotos.querySelectorAll('.detail__plate')).toHaveLength(1);
+  });
+
   it('renders as many plates as there are photographs, up to three', () => {
     for (const count of [1, 2, 3]) {
       const images = Array.from({ length: count }, (_, i) => image(i + 1));
@@ -295,6 +305,55 @@ describe('true aspect ratios (prompt 18)', () => {
     });
   });
 
+  describe('the `tile` variant (prompt 25)', () => {
+    it('crops a LANDSCAPE cover to the fixed square, with `fill`', () => {
+      const { container } = render(<CardPlate image={sized(1, 3000, 2000)} variant="tile" />);
+      const frame = container.querySelector('.card__frame');
+      const img = frame?.querySelector('img');
+
+      expect(frame?.classList.contains('card__frame--square')).toBe(true);
+      expect(frame?.classList.contains('card__frame--natural')).toBe(false);
+      expect(frame?.classList.contains('card__frame--crop')).toBe(false);
+      expect(isFill(img)).toBe(true);
+      expect(img?.getAttribute('alt')).toBe('Photograph 1');
+    });
+
+    it('crops a PORTRAIT cover to the same fixed square, with `fill`', () => {
+      const { container } = render(<CardPlate image={sized(1, 2000, 3000)} variant="tile" />);
+      const frame = container.querySelector('.card__frame');
+
+      expect(frame?.classList.contains('card__frame--square')).toBe(true);
+      expect(isFill(frame?.querySelector('img'))).toBe(true);
+    });
+
+    it('crops an UNMEASURED photograph to the same fixed square too', () => {
+      const { container } = render(<CardPlate image={image(1)} variant="tile" />);
+      const frame = container.querySelector('.card__frame');
+
+      expect(frame?.classList.contains('card__frame--square')).toBe(true);
+      expect(isFill(frame?.querySelector('img'))).toBe(true);
+    });
+
+    it('crops the PLACEHOLDER to the square too, decorative, with `fill`', () => {
+      const { container } = render(<CardPlate image={null} variant="tile" />);
+      const frame = container.querySelector('.card__frame');
+      const img = frame?.querySelector('img');
+
+      expect(frame?.classList.contains('card__frame--square')).toBe(true);
+      expect(img?.getAttribute('src')).toContain(encodeURIComponent(PLACEHOLDER_IMAGE_PATH));
+      expect(img?.getAttribute('alt')).toBe('');
+      expect(isFill(img)).toBe(true);
+    });
+
+    it('defaults to `split` when no variant is given — `ProjectCard` is unaffected', () => {
+      const { container } = render(<CardPlate image={sized(1, 3000, 2000)} />);
+      const frame = container.querySelector('.card__frame');
+
+      expect(frame?.classList.contains('card__frame--square')).toBe(false);
+      expect(frame?.classList.contains('card__frame--natural')).toBe(true);
+    });
+  });
+
   describe('DetailPlates', () => {
     const ar = (plate: Element | undefined) =>
       (plate as HTMLElement | undefined)?.style.getPropertyValue('--ar');
@@ -328,6 +387,35 @@ describe('true aspect ratios (prompt 18)', () => {
       );
       expect(sizes[0]).toMatch(/, 57vw$/);
       expect(sizes[1]).toMatch(/, 25vw$/);
+    });
+
+    it('prefixes the hint with the column from 1024px — 10/12, and the split body 5/12 of it', () => {
+      // 81vw × 10/12 = 67.5 → 68vw; × 5/12 more = 28.1 → 29vw. The row shares that width by
+      // ratio as before (1.5 of 2.1667 → 47.1 → 48vw of 68), and the full-width strings follow.
+      const images = [sized(1, 3000, 2000), sized(2, 2000, 3000)];
+      const hint = (fraction?: number) =>
+        [
+          ...render(
+            <DetailPlates images={images} columnFraction={fraction} />,
+          ).container.querySelectorAll('.detail__plate img'),
+        ].map(img => img.getAttribute('sizes'));
+
+      const full = hint();
+      expect(full[0]).not.toContain('(min-width: 1024px)');
+      const column = hint(10 / 12);
+      expect(column[0]).toBe(`(min-width: 1024px) 48vw, ${full[0]}`);
+      const body = hint((10 / 12) * (5 / 12));
+      expect(body[0]).toBe(`(min-width: 1024px) 21vw, ${full[0]}`);
+
+      // One plate: capped at 80vh tall once the column is wide enough, else the column.
+      const [solo] = [
+        ...render(
+          <DetailPlates images={[sized(1, 3000, 2000)]} columnFraction={10 / 12} />,
+        ).container.querySelectorAll('.detail__plate img'),
+      ];
+      expect(solo?.getAttribute('sizes')).toMatch(
+        /^\(min-width: 1024px\) and \(min-aspect-ratio: 120000\/68000\) 120vh, \(min-width: 1024px\) 68vw, /,
+      );
     });
 
     it('gives the placeholder plate its own ratio', () => {

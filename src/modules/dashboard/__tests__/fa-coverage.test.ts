@@ -9,8 +9,9 @@
  * is that check instead:
  *
  *  1. Every literal passed to `tr('…')` anywhere in the dashboard has a Persian entry.
- *  2. Every string the dashboard translates out of DATA — section names, field labels, axis
- *     names, `mapError`'s defaults — has one too.
+ *  2. Every string the dashboard translates out of DATA — section names, field labels, the
+ *     axis kinds, `mapError`'s defaults — has one too. (The axis NAMES are rows since prompt
+ *     24, with their own Persian label column, so they are data the owner translates.)
  *  3. Every fixed message a dashboard schema can put under a field has one.
  *  4. Every Persian entry keeps the `{placeholders}` of its English, or `tr` would print a
  *     raw `{name}` or drop a value.
@@ -21,7 +22,6 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { AXIS_LABEL } from '@/common/schemas/taxonomy';
 import { DEFAULT_BY_STATUS, GENERIC_MESSAGE } from '@/common/errors/messages';
 import { DASHBOARD_AREAS } from '../lib/areas';
 import { FA } from '../i18n/fa';
@@ -29,7 +29,7 @@ import { createDashboardIntl } from '../i18n/translate';
 import { PROJECT_LOCALE_FIELDS } from '../schemas/project-form';
 import { DESIGN_WORK_LOCALE_FIELDS } from '../schemas/design-work-form';
 import { MEDIA_LOCALE_FIELDS } from '../schemas/media-form';
-import { CONTACT_LOCALE_FIELDS } from '../schemas/contact-form';
+import { FILTER_AXIS_KINDS } from '../schemas/filter-axis-form';
 
 const ROOTS = ['src/modules/dashboard', 'src/app/(dashboard)'];
 
@@ -96,13 +96,11 @@ describe('the Persian dashboard catalog', () => {
   it('translates every label the dashboard reads out of data', () => {
     const fromData = [
       ...DASHBOARD_AREAS.flatMap(area => [area.label, area.summary]),
-      ...Object.values(AXIS_LABEL),
-      ...[
-        PROJECT_LOCALE_FIELDS,
-        DESIGN_WORK_LOCALE_FIELDS,
-        MEDIA_LOCALE_FIELDS,
-        CONTACT_LOCALE_FIELDS,
-      ].flatMap(fields => fields.map(field => field.label)),
+      // The axis editor's kind select (prompt 24).
+      ...FILTER_AXIS_KINDS.map(kind => kind.label),
+      ...[PROJECT_LOCALE_FIELDS, DESIGN_WORK_LOCALE_FIELDS, MEDIA_LOCALE_FIELDS].flatMap(fields =>
+        fields.map(field => field.label),
+      ),
       // The repeatable-row columns (`DesignWorkForm`, `MediaForm`, `ContactForm`).
       'Key',
       'Value',
@@ -116,11 +114,11 @@ describe('the Persian dashboard catalog', () => {
       'Display',
       'Dial number',
       'addresses',
-      // `ProjectListFilters`' filter names.
-      'Type',
-      'Status',
-      'Scale',
-      'Year',
+      // AboutForm's co-founder columns and the subject its `requireTranslatedList` names
+      // (prompt 35).
+      'Biography',
+      'Portrait description',
+      'co-founders',
       // `RecordForm`'s defaults.
       'Save',
       'Saved.',

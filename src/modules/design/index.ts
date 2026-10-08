@@ -15,6 +15,6 @@
  *    with `projects` and `media` through `@/common/components/collection` — promoted
  *    there rather than borrowed sideways, which lint bans.
  */
-export { DesignScreen, DESIGN_FACET, type DesignScreenProps } from './components/DesignScreen';
+export { DesignScreen, type DesignScreenProps } from './components/DesignScreen';
 export { DesignDetail, type DesignDetailProps } from './components/DesignDetail';
 export { DesignCard, type DesignCardProps } from './components/DesignCard';

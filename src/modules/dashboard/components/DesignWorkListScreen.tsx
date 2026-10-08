@@ -11,8 +11,10 @@
  */
 import Link from 'next/link';
 import type { DesignWorkRow } from '@/common/schemas/design-work';
+import type { FilterAxisRow } from '@/common/schemas/filter-axis';
 import type { TaxonomyTermRow } from '@/common/schemas/taxonomy';
 import type { TaxonomyUsage } from '@/common/services/taxonomy-service';
+import type { FilterAxisUsage } from '@/common/services/filter-axis-service';
 import { Button } from '@/common/components/ds';
 import {
   parseSortState,
@@ -24,30 +26,36 @@ import {
 import { moveDesignWorkAction } from '../actions/design-work-actions';
 import { DesignWorkRowActions } from './DesignWorkRowActions';
 import { TaxonomyEditor } from './TaxonomyEditor';
+import { filterColumns } from './FilterColumns';
 import type { DashboardIntl } from '../i18n/translate';
-import { termLabel } from '../lib/taxonomy-options';
 
 const LIST_PATH = '/dashboard/design';
 
 export interface DesignWorkListScreenProps {
   rows: readonly DesignWorkRow[];
   searchParams: Record<string, string | string[] | undefined>;
+  /** Every axis of this subject (prompt 24): the editor's and the columns'. */
+  axes: readonly FilterAxisRow[];
   /** Every taxonomy term for this subject, for the editor above the list. */
   terms: readonly TaxonomyTermRow[];
   /** How many records use each value, per axis. */
   usage: TaxonomyUsage;
+  /** How many records carry any value, per axis. */
+  axisUsage: FilterAxisUsage;
   intl: DashboardIntl;
 }
 
 export function DesignWorkListScreen({
   rows,
   searchParams,
+  axes,
   terms,
   usage,
+  axisUsage,
   intl,
 }: DesignWorkListScreenProps) {
   const { tr } = intl;
-  const columns = buildColumns(intl, terms);
+  const columns = buildColumns(intl, axes, terms);
   const sort = parseSortState(
     columns,
     typeof searchParams.sort === 'string' ? searchParams.sort : undefined,
@@ -91,7 +99,13 @@ export function DesignWorkListScreen({
       </header>
 
       {/* The term editor, above the list and collapsed — see `ProjectListScreen`. */}
-      <TaxonomyEditor subject="design" terms={terms} usage={usage} />
+      <TaxonomyEditor
+        subject="design"
+        axes={axes}
+        terms={terms}
+        usage={usage}
+        axisUsage={axisUsage}
+      />
 
       <RecordTable
         columns={columns}
@@ -116,9 +130,10 @@ export function DesignWorkListScreen({
 
 function buildColumns(
   intl: DashboardIntl,
+  axes: readonly FilterAxisRow[],
   terms: readonly TaxonomyTermRow[],
 ): RecordTableColumn<DesignWorkRow>[] {
-  const { tr, isRTL, num } = intl;
+  const { tr, isRTL } = intl;
   return [
     {
       key: 'title',
@@ -150,31 +165,8 @@ function buildColumns(
         <span className="font-mono text-fs-xs tracking-flat-kavan text-t-lo">{row.slug}</span>
       ),
     },
-    {
-      key: 'category',
-      header: tr('Category'),
-      sortValue: row => row.category,
-      cell: row => (
-        <span className="text-fs-xs tracking-tight-kavan text-t-md uppercase">
-          {termLabel(terms, 'category', row.category, intl)}
-        </span>
-      ),
-    },
-    {
-      key: 'status',
-      header: tr('Status'),
-      sortValue: row => row.status,
-      cell: row => (
-        <span className="text-fs-xs text-t-md">{termLabel(terms, 'status', row.status, intl)}</span>
-      ),
-    },
-    {
-      key: 'year',
-      header: tr('Year'),
-      align: 'end',
-      sortValue: row => row.year,
-      cell: row => <span className="text-fs-xs text-t-md">{num(row.year)}</span>,
-    },
+    // One column per visible axis, in axis order (prompt 24) — see `filterColumns`.
+    ...filterColumns<DesignWorkRow>(axes, terms, intl),
     {
       key: 'order',
       header: tr('Order'),

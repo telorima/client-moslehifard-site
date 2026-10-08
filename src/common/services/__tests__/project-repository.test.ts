@@ -9,10 +9,9 @@
  * 1. A missing slug RETURNS NULL. If it threw, every detail route would need a try/catch to
  *    render a 404, and the commonest request an archive site receives — a stale link — would
  *    travel the exception path.
- * 2. A JSON column comes back as REAL DATA. `types` is stored as the string
- *    `'["Residential"]'`; if it reached a component as that string, `types.map(...)` would
- *    iterate characters and `types.includes('Villa')` would be a substring test that
- *    silently returns the wrong answer for a filter.
+ * 2. A JSON column comes back as REAL DATA. `filters` (prompt 24; `types` until then) is
+ *    stored as the string `'{"type":["Residential"]}'`; if it reached a component as that
+ *    string, `filters.type` would be undefined and every filter would match nothing.
  *
  * ─── A MIGRATED, NOT SEEDED, TEMPORARY DATABASE ───────────────────────────────────
  * Prompt 7 deletes `legacy/` and, with it, `scripts/seed.ts` and the fixture helper this
@@ -71,18 +70,18 @@ describe('projectRepository.bySlug', () => {
     await expect(repo.bySlug('a-project-that-was-never-built')).resolves.toBeNull();
   });
 
-  it('decodes the JSON types column into an array of strings', async () => {
+  it('decodes the JSON filters column into a list per axis key', async () => {
     const repo = await projectRepository();
 
     // Two types on one row, so this also proves the multi-value case rather than an array
     // that happens to hold one item.
     await repo.create({
       slug: 'darrous-court-residence',
-      types: ['Residential', 'Interior Design'],
-      status: 'Completed',
-      scale: 'Medium',
-      year: 2021,
-      area: '1,450 m²',
+      filters: {
+        type: ['Residential', 'Interior Design'],
+        status: ['Completed'],
+        year: ['2021'],
+      },
       sortOrder: 0,
       titleEn: 'Darrous Court Residence',
       titleFa: 'خانه حیاط دروس',
@@ -90,10 +89,6 @@ describe('projectRepository.bySlug', () => {
       blurbFa: '',
       descriptionEn: '',
       descriptionFa: '',
-      locationEn: '',
-      locationFa: '',
-      clientEn: '',
-      clientFa: '',
       // The gallery columns are the other JSON pair on this table (prompt 10), encoded by
       // the same `toRow` and decoded by the same `jsonArray` leaf, so they are asserted
       // here rather than in a second near-identical test.
@@ -108,9 +103,12 @@ describe('projectRepository.bySlug', () => {
 
     const project = await repo.bySlug('darrous-court-residence');
 
-    expect(Array.isArray(project?.types)).toBe(true);
-    expect(project?.types).toEqual(['Residential', 'Interior Design']);
-    for (const type of project?.types ?? []) {
+    expect(project?.filters).toEqual({
+      type: ['Residential', 'Interior Design'],
+      status: ['Completed'],
+      year: ['2021'],
+    });
+    for (const type of project?.filters.type ?? []) {
       expect(typeof type).toBe('string');
     }
 
@@ -130,9 +128,17 @@ describe('projectRepository.bySlug', () => {
   });
 });
 
-describe('projectRepository.list', () => {
-  it('orders by year, newest first, and by sortOrder within a year', async () => {
+describe('the archive order', () => {
+  /**
+   * NEWEST YEAR FIRST, then `sortOrder` within a year. The year is a value in `filters` since
+   * prompt 24, so the repository orders by `sortOrder` alone and the SERVICE applies the year
+   * (`sortByYearAxis`, reading the subject's year axis) — asserted here against the axes
+   * migration 0008 seeds, so the pair is what is pinned, not either half.
+   */
+  it('orders by the year axis, newest first, and by sortOrder within a year', async () => {
     const repo = await projectRepository();
+    const axisRepo = await import('../filter-axis-repository');
+    const { sortByYearAxis } = await import('@/common/utils/filters');
 
     // The lowest `sortOrder` is the OLDEST project on purpose: before this order, the
     // lists followed `sortOrder` alone and put it first.
@@ -145,11 +151,7 @@ describe('projectRepository.list', () => {
     for (const { slug, year, sortOrder } of fixtures) {
       await repo.create({
         slug,
-        types: [],
-        status: 'Completed',
-        scale: 'Medium',
-        year,
-        area: '',
+        filters: { status: ['Completed'], year: [String(year)] },
         sortOrder,
         titleEn: slug,
         titleFa: slug,
@@ -157,10 +159,6 @@ describe('projectRepository.list', () => {
         blurbFa: '',
         descriptionEn: '',
         descriptionFa: '',
-        locationEn: '',
-        locationFa: '',
-        clientEn: '',
-        clientFa: '',
         coverImage: '',
         coverAltEn: '',
         coverAltFa: '',
@@ -170,10 +168,23 @@ describe('projectRepository.list', () => {
       });
     }
 
-    const slugs = (await repo.list())
-      .map(row => row.slug)
-      .filter(slug => slug.startsWith('order-'));
+    const inOrder = (rows: { slug: string }[]) =>
+      rows.map(row => row.slug).filter(slug => slug.startsWith('order-'));
 
-    expect(slugs).toEqual(['order-2026-a', 'order-2026-b', 'order-2025', 'order-2016']);
+    // The repository: `sortOrder` alone.
+    expect(inOrder(await repo.list())).toEqual([
+      'order-2016',
+      'order-2025',
+      'order-2026-a',
+      'order-2026-b',
+    ]);
+    // The service's order, over the seeded axes.
+    const axes = await axisRepo.listBySubject('project');
+    expect(inOrder(sortByYearAxis(await repo.list(), axes))).toEqual([
+      'order-2026-a',
+      'order-2026-b',
+      'order-2025',
+      'order-2016',
+    ]);
   });
 });

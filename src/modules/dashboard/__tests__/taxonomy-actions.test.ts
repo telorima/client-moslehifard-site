@@ -136,11 +136,22 @@ describe('validation', () => {
     expect(updateTag).not.toHaveBeenCalled();
   });
 
-  it('refuses an unrecognized subject or axis', async () => {
-    // Subjects and axes stay a closed enum: a subject is a TABLE and an axis is a COLUMN, so
-    // a new one is a migration, not something a POST introduces.
+  it('refuses an unrecognized subject, and an axis key of the wrong shape', async () => {
+    // A subject is still a closed enum — a subject is a TABLE. ~~An axis is a COLUMN~~ — since
+    // prompt 24 an axis is a row of `filter_axes`, so the schema checks only its SHAPE.
     expect((await createTaxonomyTermAction({ ...VALID_CREATE, subject: 'studio' })).ok).toBe(false);
-    expect((await createTaxonomyTermAction({ ...VALID_CREATE, axis: 'colour' })).ok).toBe(false);
+    expect((await createTaxonomyTermAction({ ...VALID_CREATE, axis: 'Colour' })).ok).toBe(false);
+    expect(createTaxonomyTerm).not.toHaveBeenCalled();
+  });
+
+  it('answers 422 on `axis` when the subject has no term axis of that key (prompt 24)', async () => {
+    // An axis the owner never made, or a `year` axis — whose values are not terms.
+    createTaxonomyTerm.mockResolvedValue({ status: 'no-axis' });
+
+    const result = await createTaxonomyTermAction({ ...VALID_CREATE, axis: 'colour' });
+
+    expect(result).toMatchObject({ ok: false, status: 422, body: { axis: expect.any(Array) } });
+    expect(updateTag).not.toHaveBeenCalled();
   });
 
   it('REFUSES a crafted `value` on an update — the wire value is immutable', async () => {

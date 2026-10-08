@@ -29,12 +29,20 @@
  * change that: a zoomed picture still closes on the first Escape.
  *
  * ═══ THE PLUGINS, AND THE TOOLBAR THE OWNER ASKED FOR ══════════════════════════════
- * The toolbar holds exactly four buttons: zoom in, zoom out, fullscreen, close. That is the
- * owner's second request. The first asked for every feature the library has, and the second
- * cut the toolbar back to these, so download, share and slideshow are gone. So is the
- * thumbnail TOGGLE, but not the strip: it is not a button, and it was the first thing
- * asked for.
- *  - Zoom: the two buttons, the wheel, pinch and double tap.
+ * ~~The toolbar holds exactly four buttons: zoom in, zoom out, fullscreen, close.~~ SINCE
+ * PROMPT 33 IT HOLDS TWO: fullscreen and close — and at ≥80rem with a sidebar, fullscreen
+ * alone. The owner's third request took the two magnifier buttons off; zooming itself stays
+ * (the wheel, pinch and double tap), so the Zoom plugin is still loaded and only its buttons
+ * are not rendered (`render.buttonZoom` → `null`). Close is rendered here (`render.buttonClose`,
+ * `LightboxCloseButton`) as the library's own button carrying `lbx-close`, which `route.css`
+ * hides where the sidebar is shown: there the sidebar's back link, Escape and a backdrop click
+ * all close the viewer. Below 80rem, and on every viewer with no sidebar, the X stays — on a
+ * phone there is no Escape key and little backdrop to tap.
+ *
+ * The owner's first request asked for every feature the library has, and the second cut the
+ * toolbar back, so download, share and slideshow are gone. So is the thumbnail TOGGLE, but
+ * not the strip: it is not a button, and it was the first thing asked for.
+ *  - Zoom: the wheel, pinch and double tap. No buttons since prompt 33.
  *  - Thumbnails: the strip under the picture, no toggle.
  *  - Fullscreen: its button hides itself where the browser has no Fullscreen API.
  * `Inline` and `Video` were never here: one replaces the modal with an in-page carousel,
@@ -69,6 +77,21 @@
  * made fast swiping crash a phone. `open` builds each slide at the moment of the click,
  * when the page copy of every picture above the fold has loaded and can report its shape.
  *
+ * ═══ OPENING WITHOUT A CLICK: `openFirst` (prompt 32) ═════════════════════════════
+ * From 80rem a project page is never shown: `ProjectViewerEntry` (modules/projects) opens
+ * the viewer on its first photograph as the page mounts, and closing it leaves the page.
+ * `openFirst` is that call. It opens the set on the first CONNECTED entry in document order —
+ * the same filter and sort as `open` — and, because the page's triggers register in their
+ * own passive effects (later than the caller's layout effect), it retries once a frame, up
+ * to `OPEN_FIRST_FRAMES` times, before giving up silently.
+ *
+ * `onClose` is kept in a ref and called ONCE, from `close`, after the view is cleared, then
+ * forgotten. `open` (a photograph clicked) clears it, so a viewer opened by a click never
+ * navigates anywhere when it closes. `openFirst` returns a CANCEL: it stops the retries and,
+ * if the viewer it opened is still the one showing, closes it WITHOUT calling `onClose`.
+ * The entry calls it when its page is hidden by Activity (browser Back while the viewer is
+ * open), so the viewer does not stay open over the page Back went to.
+ *
  * ═══ THE NATIVE POINTER WHILE OPEN (prompt 22) ════════════════════════════════════
  * While the viewer is open the custom cursor is SUSPENDED (`useSuspendCursor`): the page
  * gets the native pointer back and the cursor's frame loop stops, until it closes. The
@@ -86,9 +109,18 @@ import {
   useRef,
   useState,
   type ComponentProps,
+  type MouseEvent,
   type ReactNode,
+  use,
 } from 'react';
-import Lightbox, { type Labels, type Plugin, type SlideImage } from 'yet-another-react-lightbox';
+import Lightbox, {
+  CloseIcon,
+  IconButton,
+  useController,
+  type Labels,
+  type Plugin,
+  type SlideImage,
+} from 'yet-another-react-lightbox';
 import Fullscreen from 'yet-another-react-lightbox/plugins/fullscreen';
 import Thumbnails from 'yet-another-react-lightbox/plugins/thumbnails';
 import Zoom from 'yet-another-react-lightbox/plugins/zoom';
@@ -101,14 +133,16 @@ import {
   type AsideEntry,
   type LightboxSideValue,
   type SideLabels,
+  type SideSwitchLabels,
   type SideView,
 } from './side-context';
 import { buildSlide } from './slides';
 
 /**
  * The plugins, LAST FIRST: each plugin puts its toolbar button in front of the ones already
- * there, so this array reads right to left in the toolbar. Measured order: zoom in, zoom
- * out, fullscreen, close.
+ * there, so this array reads right to left in the toolbar. Measured order: fullscreen, close
+ * (Zoom's two buttons are not rendered since prompt 33; it is last so its keys and gestures
+ * still wrap the carousel as before).
  */
 const PLUGINS: Plugin[] = [Thumbnails, Fullscreen, Zoom];
 /** Only means something when there is more than one picture to move between. */
@@ -137,6 +171,18 @@ const CONTROLLER: LightboxOptions['controller'] = { closeOnBackdropClick: true }
 const SINGLE_CAROUSEL: LightboxOptions['carousel'] = { finite: true };
 const SEQUENCE_CAROUSEL: LightboxOptions['carousel'] = { finite: false };
 /**
+ * The toolbar's close button (prompt 33): the library's own — its icon, its translated
+ * "Close", its controller — with a class `route.css` hides where the sidebar is shown.
+ * A component, so `useController` runs inside the lightbox that renders it.
+ */
+function LightboxCloseButton() {
+  const { close } = useController();
+  return <IconButton label="Close" icon={CloseIcon} onClick={close} className="lbx-close" />;
+}
+const renderClose = () => <LightboxCloseButton key="close" />;
+/** No zoom buttons (prompt 33); the Zoom plugin keeps the wheel, pinch and double tap. */
+const renderNoZoom = () => null;
+/**
  * The header row and the sidebar, rendered inside the portal, after the carousel. They read
  * what they show from context and from the library's state, so this function and the two
  * objects that hold it stay module constants; with no sidebar registered `LightboxSide`
@@ -148,10 +194,16 @@ const renderControls = () => (
     <LightboxSide />
   </>
 );
-const SEQUENCE_RENDER: LightboxOptions['render'] = { controls: renderControls };
+const SEQUENCE_RENDER: LightboxOptions['render'] = {
+  buttonZoom: renderNoZoom,
+  buttonClose: renderClose,
+  controls: renderControls,
+};
 const SINGLE_RENDER: LightboxOptions['render'] = {
   buttonPrev: () => null,
   buttonNext: () => null,
+  buttonZoom: renderNoZoom,
+  buttonClose: renderClose,
   controls: renderControls,
 };
 /**
@@ -159,6 +211,18 @@ const SINGLE_RENDER: LightboxOptions['render'] = {
  * for it is scoped under this class (`route.css`), so a viewer with no sidebar matches none.
  */
 const ASIDE_CLASS = 'lbx--aside';
+/**
+ * The width from which the sidebar exists (`route.css`, "THE VIEWER'S SIDEBAR AT ≥1280px").
+ * Exported for a caller that decides in script what that stylesheet decides in CSS — the
+ * project page's viewer entry (prompt 32). One string, so the two cannot drift.
+ */
+export const LIGHTBOX_SIDE_QUERY = '(min-width: 80rem)';
+/**
+ * How many frames `openFirst` waits for a picture to register before it gives up (prompt 32,
+ * open decision). The page's triggers register in the commit that mounts them, so one or two
+ * frames is the normal case; ten is a margin, not a polling loop.
+ */
+const OPEN_FIRST_FRAMES = 10;
 const NO_SLIDES: SlideImage[] = [];
 
 interface Entry {
@@ -179,9 +243,27 @@ export interface LightboxContextValue {
    * sidebar only if it is still this one. See `LightboxAside`.
    */
   registerAside: (aside: AsideEntry) => () => void;
+  /**
+   * Open the lightbox on the FIRST picture of the set, in document order, with no click
+   * (prompt 32). Retries for a few frames while nothing has registered yet, then gives up
+   * silently. `onClose` runs once when the viewer this opened is closed. Returns a cancel:
+   * stop retrying, and close the viewer this opened, if it is still showing, without
+   * running `onClose`.
+   */
+  openFirst: (options?: OpenFirstOptions) => () => void;
+}
+
+export interface OpenFirstOptions {
+  /** Called once, after the viewer this call opened has closed (Escape, backdrop, close). */
+  onClose?: () => void;
 }
 
 export const LightboxContext = createContext<LightboxContextValue | null>(null);
+
+/** The nearest group, or `null` outside one (the dashboard's forms test without one). */
+export function useLightboxGroup(): LightboxContextValue | null {
+  return use(LightboxContext);
+}
 
 export interface LightboxGroupProps {
   children: ReactNode;
@@ -206,8 +288,15 @@ export interface LightboxGroupProps {
   /**
    * The sidebar rail's two buttons, translated by the caller (prompt 19). English stands
    * in for a key left out; a surface that registers no sidebar never shows them.
+   *
+   * `theme` and `languages` (prompt 33) are the masthead's two switches, repeated in the
+   * rail under a hairline, with the words `Masthead` gives them. Each is rendered only when
+   * passed: the dashboard passes neither, and its rail (it has no sidebar anyway) has none.
+   *
+   * `brand` (prompt 37) is the masthead's logo link, shown at the top of the sidebar; the
+   * dashboard passes none, and no logo renders.
    */
-  sideLabels?: Partial<Pick<SideLabels, 'details' | 'allPhotos'>>;
+  sideLabels?: Partial<Pick<SideLabels, 'details' | 'allPhotos'>> & SideSwitchLabels;
 }
 
 /** `Node.compareDocumentPosition` as a sort comparator: earlier in the page sorts first. */
@@ -237,20 +326,73 @@ export function LightboxGroup({
     };
   }, []);
 
-  const open = useCallback((id: string) => {
-    const ordered = [...entries.current.entries()]
-      // A trigger whose node left the document between registering and this click (a
-      // route transition in flight) is not a slide anybody can see.
-      .filter(([, entry]) => entry.node.isConnected)
-      .sort(([, a], [, b]) => byDocumentOrder(a, b));
-    const index = ordered.findIndex(([key]) => key === id);
-    if (index < 0) return;
+  // What to run when the viewer `openFirst` opened is closed, and which call opened it. Both
+  // are refs: neither is rendered, and `close` must read the current value, not a captured one.
+  const onCloseRef = useRef<(() => void) | null>(null);
+  const openedBy = useRef<symbol | null>(null);
+
+  /** Every registered picture still in the document, in page order. */
+  const ordered = useCallback(
+    () =>
+      [...entries.current.entries()]
+        // A trigger whose node left the document between registering and this click (a
+        // route transition in flight) is not a slide anybody can see.
+        .filter(([, entry]) => entry.node.isConnected)
+        .sort(([, a], [, b]) => byDocumentOrder(a, b)),
+    [],
+  );
+
+  const show = useCallback((set: [string, Entry][], index: number) => {
     setSideView('details');
     setView({
-      slides: ordered.map(([, entry]) => buildSlide(entry.src, entry.alt, entry.node)),
+      slides: set.map(([, entry]) => buildSlide(entry.src, entry.alt, entry.node)),
       index,
     });
   }, []);
+
+  const open = useCallback(
+    (id: string) => {
+      const set = ordered();
+      const index = set.findIndex(([key]) => key === id);
+      if (index < 0) return;
+      // A photograph clicked: this viewer closes back onto the page, never somewhere else.
+      onCloseRef.current = null;
+      openedBy.current = null;
+      show(set, index);
+    },
+    [ordered, show],
+  );
+
+  const openFirst = useCallback(
+    (options?: OpenFirstOptions) => {
+      const token = Symbol('openFirst');
+      let frame = 0;
+      let cancelled = false;
+      const attempt = (tries: number) => {
+        if (cancelled) return;
+        const set = ordered();
+        if (set.length === 0) {
+          if (tries < OPEN_FIRST_FRAMES) frame = requestAnimationFrame(() => attempt(tries + 1));
+          return;
+        }
+        onCloseRef.current = options?.onClose ?? null;
+        openedBy.current = token;
+        show(set, 0);
+      };
+      attempt(0);
+      return () => {
+        cancelled = true;
+        cancelAnimationFrame(frame);
+        if (openedBy.current !== token) return;
+        // Still the viewer this call opened: close it quietly — the caller is going away,
+        // and its `onClose` is a navigation the visitor did not ask for.
+        openedBy.current = null;
+        onCloseRef.current = null;
+        setView(null);
+      };
+    },
+    [ordered, show],
+  );
 
   const registerAside = useCallback((entry: AsideEntry) => {
     setAside(entry);
@@ -258,7 +400,7 @@ export function LightboxGroup({
   }, []);
 
   /** Move the open viewer to `index`: the grid's cells call this. */
-  const show = useCallback(
+  const moveTo = useCallback(
     (index: number) => setView(current => (current ? { ...current, index } : current)),
     [],
   );
@@ -272,7 +414,49 @@ export function LightboxGroup({
     [],
   );
 
-  const close = useCallback(() => setView(null), []);
+  const close = useCallback(() => {
+    setView(null);
+    // Taken BEFORE it runs, so it runs once whatever it does — a navigation can re-render
+    // this group before the call returns.
+    const onClose = onCloseRef.current;
+    onCloseRef.current = null;
+    openedBy.current = null;
+    onClose?.();
+  }, []);
+
+  /**
+   * The sidebar's back link (prompt 33). The group lives in the layout and does NOT close
+   * when the route changes, so the press closes it. A viewer opened with an `onClose` — the
+   * project page's desktop entry (prompt 32) — has its own way out, which goes BACK to the
+   * list with its filters and scroll when the list is behind it: the link's navigation is
+   * cancelled and `close` runs `onClose`. Any other viewer closes and the link navigates.
+   * A modified or non-primary click is a new tab or window: left alone, viewer and all.
+   */
+  const followBack = useCallback(
+    (event: MouseEvent<HTMLAnchorElement>) => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+        return;
+      if (onCloseRef.current) event.preventDefault();
+      close();
+    },
+    [close],
+  );
+
+  /**
+   * The sidebar's logo (prompt 37): the viewer closes and the link goes home. A viewer opened
+   * with an `onClose` would otherwise run it — back to the list, or a replace with it — racing
+   * the navigation the visitor asked for, so it is dropped first. A modified or non-primary
+   * click is left alone, exactly as `followBack` leaves it.
+   */
+  const followHome = useCallback(
+    (event: MouseEvent<HTMLAnchorElement>) => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+        return;
+      onCloseRef.current = null;
+      close();
+    },
+    [close],
+  );
 
   // The native pointer while the viewer is open; the custom cursor again once it closes.
   const suspendCursor = useSuspendCursor();
@@ -280,11 +464,43 @@ export function LightboxGroup({
   useEffect(() => (isOpen ? suspendCursor() : undefined), [isOpen, suspendCursor]);
 
   const context = useMemo(
-    () => ({ register, open, registerAside }),
-    [register, open, registerAside],
+    () => ({ register, open, registerAside, openFirst }),
+    [register, open, registerAside, openFirst],
   );
   const details = sideLabels?.details ?? 'Details';
   const allPhotos = sideLabels?.allPhotos ?? 'All photographs';
+  // Each is a fresh object on every render of the layout; memoising the labels by their
+  // strings keeps the side context — and the open sidebar — from re-rendering for nothing.
+  const themeLabel = sideLabels?.theme?.label;
+  const toLight = sideLabels?.theme?.toLight;
+  const toDark = sideLabels?.theme?.toDark;
+  const themeLabels = useMemo(
+    () =>
+      themeLabel !== undefined && toLight !== undefined && toDark !== undefined
+        ? { label: themeLabel, toLight, toDark }
+        : undefined,
+    [themeLabel, toLight, toDark],
+  );
+  const currentLocale = sideLabels?.languages?.current;
+  const nameEn = sideLabels?.languages?.names.en;
+  const nameFa = sideLabels?.languages?.names.fa;
+  const languageLabels = useMemo(
+    () =>
+      currentLocale !== undefined && nameEn !== undefined && nameFa !== undefined
+        ? { current: currentLocale, names: { en: nameEn, fa: nameFa } }
+        : undefined,
+    [currentLocale, nameEn, nameFa],
+  );
+  const brandName = sideLabels?.brand?.name;
+  const brandLabel = sideLabels?.brand?.label;
+  const brandHref = sideLabels?.brand?.href;
+  const brandLabels = useMemo(
+    () =>
+      brandName !== undefined && brandLabel !== undefined && brandHref !== undefined
+        ? { name: brandName, label: brandLabel, href: brandHref }
+        : undefined,
+    [brandName, brandLabel, brandHref],
+  );
   const side = useMemo<LightboxSideValue>(
     () => ({
       aside,
@@ -292,11 +508,34 @@ export function LightboxGroup({
       setView: setSideView,
       slides: view?.slides ?? NO_SLIDES,
       index: view?.index ?? 0,
-      show,
-      labels: { details, allPhotos, of: counterSeparator },
+      show: moveTo,
+      followBack,
+      followHome,
+      labels: {
+        details,
+        allPhotos,
+        of: counterSeparator,
+        theme: themeLabels,
+        languages: languageLabels,
+        brand: brandLabels,
+      },
       locale,
     }),
-    [aside, sideView, view, show, details, allPhotos, counterSeparator, locale],
+    [
+      aside,
+      sideView,
+      view,
+      moveTo,
+      followBack,
+      followHome,
+      details,
+      allPhotos,
+      counterSeparator,
+      themeLabels,
+      languageLabels,
+      brandLabels,
+      locale,
+    ],
   );
   const single = (view?.slides.length ?? 0) <= 1;
 

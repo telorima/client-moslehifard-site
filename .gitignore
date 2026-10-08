@@ -28,12 +28,17 @@ yarn-error.log*
 # local env files — .env.example IS committed; it is the configuration contract
 .env*.local
 .env
+.env.*
+!.env.example
 
 # The container's database directory. `data/kavan.db` is the studio's live content when
 # running under compose — real data, never committed. `data/.gitkeep` IS committed, because
-# the Dockerfile bind mounts `data/` during the build and a missing directory fails it.
+# compose passes `data/` to the build as the `seed` context and a missing directory fails it.
 /data/*
 !/data/.gitkeep
+# The dev stack's database (compose.dev.yaml), kept apart from production's.
+/data-dev/*
+!/data-dev/.gitkeep
 
 # databases (prompt 2 seeds a local SQLite file here)
 *.db
@@ -42,6 +47,11 @@ yarn-error.log*
 # the local one the README documents. Real content lives on the compose volume in
 # production and is never committed.
 /uploads/
+
+# pdf.js's cMaps, standard fonts and WebAssembly decoders (prompt 27), copied out of
+# node_modules/pdfjs-dist by scripts/copy-pdfjs-assets.mjs on every `predev` / `prebuild`.
+# A function of the installed version; committing them would let the two drift apart.
+/public/pdfjs/
 
 # vercel
 .vercel

@@ -18,11 +18,12 @@
  *     keystroke ago with a localized schema, and that proves nothing here. `strictObject`
  *     means an unexpected key is refused rather than tolerated, which is what stops a
  *     crafted POST from smuggling `sortOrder` or `id` into a mass assignment.
- *  2b. **CHECK THE TAXONOMY AGAINST THE TABLE.** `types`, `status` and `scale` were
- *     `z.enum(...)` until prompt 9 and are plain strings now, because the closed set became
- *     editable rows — a compile-time enum would reject a type the studio added five minutes
- *     ago. `checkTaxonomy` is that check, and it answers in the same 422 envelope naming the
- *     same field, so nothing downstream changed. See `@/common/schemas/enums`'s header.
+ *  2b. **CHECK THE FILTERS AGAINST THE TABLES.** `types`, `status` and `scale` were
+ *     `z.enum(...)` until prompt 9; the values became editable rows then, and since prompt 24
+ *     the AXES are rows too and the record's values are one `filters` object. A compile-time
+ *     list would reject a type — or an axis — the studio added five minutes ago. `checkFilters`
+ *     is that check (every key an axis, every required axis present, every value a term), and
+ *     it answers in the same 422 envelope, naming the field that shows the axis.
  *  3. **CALL A SERVICE through `toActionResult`.** Never a repository, never a query. And
  *     never a hand-rolled try/catch: `toActionResult` is the one place a server-side throw
  *     becomes a result, so twelve actions cannot end up with twelve guesses at the shape.
@@ -64,7 +65,7 @@ import {
   updateProject,
 } from '@/common/services/project-service';
 import { readSession } from '@/common/services/session';
-import { checkTaxonomy } from '../lib/taxonomy-guard';
+import { checkFilters } from '../lib/taxonomy-guard';
 import { checkFactLabels } from '../lib/fact-label-guard';
 import { projectSubmissionSchema, toProjectColumns } from '../schemas/project-form';
 import { reorderSubmissionSchema } from '../schemas/reorder';
@@ -138,14 +139,10 @@ export async function createProjectAction(input: unknown): Promise<ActionResult<
   }
 
   /*
-   * THE TAXONOMY CHECK — clause 2b in the header. Not a schema rule any more, because the
-   * closed set is editable rows; same 422 envelope, same field names.
+   * THE FILTER CHECK — clause 2b in the header. Not a schema rule, because the axes and their
+   * terms are editable rows; same 422 envelope, naming the field that shows the axis.
    */
-  const invalid = await checkTaxonomy('project', [
-    { field: 'types', axis: 'type', values: parsed.data.types },
-    { field: 'status', axis: 'status', values: [parsed.data.status] },
-    { field: 'scale', axis: 'scale', values: [parsed.data.scale] },
-  ]);
+  const invalid = await checkFilters('project', parsed.data.filters);
   if (invalid) return invalid;
 
   // Every fact row names a real label (prompt 21) — a table lookup, like the taxonomy's.
@@ -184,14 +181,10 @@ export async function updateProjectAction(
   }
 
   /*
-   * THE TAXONOMY CHECK — clause 2b in the header. Not a schema rule any more, because the
-   * closed set is editable rows; same 422 envelope, same field names.
+   * THE FILTER CHECK — clause 2b in the header. Not a schema rule, because the axes and their
+   * terms are editable rows; same 422 envelope, naming the field that shows the axis.
    */
-  const invalid = await checkTaxonomy('project', [
-    { field: 'types', axis: 'type', values: parsed.data.types },
-    { field: 'status', axis: 'status', values: [parsed.data.status] },
-    { field: 'scale', axis: 'scale', values: [parsed.data.scale] },
-  ]);
+  const invalid = await checkFilters('project', parsed.data.filters);
   if (invalid) return invalid;
 
   // Every fact row names a real label (prompt 21) — a table lookup, like the taxonomy's.

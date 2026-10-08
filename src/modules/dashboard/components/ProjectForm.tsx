@@ -8,8 +8,14 @@
  * whether there is a delete control — and all four are props. Two components would be two
  * places to add a field to, and the field would get added to one of them.
  *
+ * ─── TOP TO BOTTOM (prompt 24) ────────────────────────────────────────────────────
+ * Slug; Filters — one control per axis, in axis order (`FilterAxisFields`); Title, Blurb,
+ * Description; Facts; Photographs. Location, area and client are gone from the form: they
+ * are fact rows since migration 0008, and the Facts section is where they are edited. Year,
+ * status, scale and the types are the seeded axes' controls in the Filters section.
+ *
  * ─── THE TRANSLATED FIELDS ARE DRIVEN BY A LIST ───────────────────────────────────
- * `PROJECT_LOCALE_FIELDS` in the schema file names the five pairs; this renders one
+ * `PROJECT_LOCALE_FIELDS` in the schema file names the pairs; this renders one
  * `LocaleFieldPair` each. So adding a translated column to `projects` means adding one entry
  * to that list, and it is structurally impossible to add the English half of a field and
  * forget the Persian one.
@@ -26,12 +32,12 @@
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { FormInput, FormSelect } from '@/common/components/form';
+import type { Path } from 'react-hook-form';
+import { FormInput } from '@/common/components/form';
 import type { ProjectRow } from '@/common/schemas/project';
 import type { TaxonomyTermRow } from '@/common/schemas/taxonomy';
 import type { FactLabelRow } from '@/common/schemas/fact-label';
-import { withCurrentValues } from '@/common/utils/taxonomy';
-import { axisOptions, toControlOptions } from '../lib/taxonomy-options';
+import type { FilterAxisRow } from '@/common/schemas/filter-axis';
 import {
   createProjectAction,
   deleteProjectAction,
@@ -45,12 +51,13 @@ import {
   toProjectFormValues,
   type ProjectFormValues,
 } from '../schemas/project-form';
+import { filterFieldName, newFilterFormValues, requireFilters } from '../schemas/filters-form';
 import { RecordForm, RecordFormCancel } from './RecordForm';
 import { LocaleFieldPair } from './LocaleFieldPair';
 import { ImageUploadField } from './ImageUploadField';
 import { GalleryField } from './GalleryField';
 import { CreditRowsField } from './CreditRowsField';
-import { FormCheckboxGroup } from './FormCheckboxGroup';
+import { FilterAxisFields } from './FilterAxisFields';
 import { DeleteRecordDialog } from './DeleteRecordDialog';
 import { useDashboardIntl } from '../i18n/DashboardIntlProvider';
 
@@ -70,13 +77,18 @@ export interface ProjectFormProps {
    */
   terms: readonly TaxonomyTermRow[];
   /**
+   * Every project AXIS, hidden ones included, read by the ROUTE (prompt 24) — the Filters
+   * section renders one control per axis, and the form's rules need them.
+   */
+  axes: readonly FilterAxisRow[];
+  /**
    * Every fact label, hidden ones included, read by the ROUTE (prompt 21) — a client form
    * cannot import a `server-only` service. The facts section's selects offer them.
    */
   factLabels: readonly FactLabelRow[];
 }
 
-export function ProjectForm({ project, terms, factLabels }: ProjectFormProps) {
+export function ProjectForm({ project, terms, axes, factLabels }: ProjectFormProps) {
   const router = useRouter();
   const intl = useDashboardIntl();
   const { tr, isRTL } = intl;
@@ -86,32 +98,24 @@ export function ProjectForm({ project, terms, factLabels }: ProjectFormProps) {
     ? (isRTL ? project.titleFa || project.titleEn : project.titleEn) || project.slug
     : '';
 
-  /**
-   * The record's OWN values are merged into every option list, so a value whose term was
-   * retired — or never declared — is still displayed and still saved back unchanged.
-   * Without this a select would render blank on it and saving the form would quietly rewrite
-   * a field the editor never touched.
-   */
-  const typeOptions = withCurrentValues(axisOptions(terms, 'type', intl), project?.types ?? []);
-  const statusOptions = withCurrentValues(
-    axisOptions(terms, 'status', intl),
-    project ? [project.status] : [],
-  );
-  const scaleOptions = withCurrentValues(
-    axisOptions(terms, 'scale', intl),
-    project ? [project.scale] : [],
-  );
-
   const defaultValues: ProjectFormValues = project
-    ? toProjectFormValues(project)
+    ? toProjectFormValues(project, axes)
     : {
         ...EMPTY_PROJECT_FORM,
-        // The create form opens on the first term of each axis rather than on a blank
-        // select. There is no hardcoded first value any more, so "first" means the position
-        // the studio put it in.
-        status: statusOptions[0]?.value ?? '',
-        scale: scaleOptions[0]?.value ?? '',
+        // A required single axis opens on its first visible term and a required year on this
+        // year, rather than on a blank control — "first" is the position the studio chose.
+        filters: newFilterFormValues(
+          axes,
+          key => terms.find(term => term.axis === key && term.visible)?.value,
+        ),
       };
+
+  // The axes' own controls join the allow-list, so a 422 naming `filters.status.0` binds onto
+  // the status select rather than falling into the form-level message.
+  const fields: Path<ProjectFormValues>[] = [
+    ...PROJECT_FORM_FIELDS,
+    ...axes.map(axis => filterFieldName(axis)),
+  ];
 
   return (
     <div className="flex max-w-[64rem] flex-col gap-8">
@@ -127,9 +131,14 @@ export function ProjectForm({ project, terms, factLabels }: ProjectFormProps) {
       <RecordForm<ProjectFormValues, { slug: string }>
         // Built HERE, where the schema's concrete type is known — `RecordForm` is generic
         // and cannot construct it. See that component's `resolver` prop.
-        resolver={zodResolver(projectFormSchema)}
+        // The static schema, plus the rules only the axes can state (`requireFilters`).
+        resolver={zodResolver(
+          projectFormSchema.superRefine(
+            requireFilters(axes, axis => (intl.isRTL && axis.labelFa.trim()) || axis.labelEn),
+          ),
+        )}
         defaultValues={defaultValues}
-        fields={PROJECT_FORM_FIELDS}
+        fields={fields}
         submitLabel={editing ? tr('Save changes') : tr('Create project')}
         successMessage={
           editing ? tr('Saved. The public site is already showing it.') : tr('Project created.')
@@ -189,41 +198,23 @@ export function ProjectForm({ project, terms, factLabels }: ProjectFormProps) {
               }
               classNames={{ input: 'font-mono' }}
             />
-            <FormInput<ProjectFormValues>
-              name="year"
-              dir="ltr"
-              label={tr('Year')}
-              type="number"
-              inputMode="numeric"
-              required
-            />
-            <FormSelect<ProjectFormValues>
-              name="status"
-              label={tr('Status')}
-              options={toControlOptions(statusOptions, intl)}
-              required
-            />
-            <FormSelect<ProjectFormValues>
-              name="scale"
-              label={tr('Scale')}
-              options={toControlOptions(scaleOptions, intl)}
-              required
-            />
-            <FormInput<ProjectFormValues>
-              name="area"
-              label={tr('Area')}
-              description={tr('Free text, as it appears on the public page — “1,450 m²”.')}
-            />
+          </div>
+        </section>
+
+        <section className="flex flex-col gap-5 border-t border-rule pt-8">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">{tr('Filters')}</h2>
+            <p className="text-fs-xs tracking-flat-kavan text-t-xlo">
+              {tr(
+                'One per filter of the public rail, in its order. They also head the facts table on the public page. The filters and their options are edited in the filter editor above the list.',
+              )}
+            </p>
           </div>
 
-          <FormCheckboxGroup<ProjectFormValues>
-            name="types"
-            label={tr('Types')}
-            required
-            options={toControlOptions(typeOptions, intl)}
-            description={tr(
-              'A project can carry more than one. These drive the public filter rail, and the list of them is editable in the taxonomy panel above the project list.',
-            )}
+          <FilterAxisFields<ProjectFormValues>
+            axes={axes}
+            terms={terms}
+            current={project?.filters ?? {}}
           />
         </section>
 
@@ -255,7 +246,7 @@ export function ProjectForm({ project, terms, factLabels }: ProjectFormProps) {
             <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">{tr('Facts')}</h2>
             <p className="text-fs-xs tracking-flat-kavan text-t-xlo">
               {tr(
-                'Extra rows for the facts table on the public page, under its fixed rows and in this order — “Lead Architect: Mansoureh Moslehi”. Pick a label and give the value in both languages. The labels themselves are managed under Fact labels.',
+                'Rows for the facts table on the public page, after the filters and in this order — “Location: Tehran”, “Lead Architect: Mansoureh Moslehi”. Pick a label and give the value in English, in Persian or in both; a row with one language shows on that language’s page only. The labels themselves are managed under Fact labels.',
               )}
             </p>
           </div>

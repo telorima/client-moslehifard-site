@@ -51,7 +51,8 @@
     "photographs": "Photographs",
     "morePhotos": "See more photos",
     "more": "More",
-    "less": "Less"
+    "less": "Less",
+    "rightsReserved": "All rights reserved."
   },
   "lightbox": {
     "label": "Image viewer",
@@ -155,7 +156,9 @@
     "elsewhere": "Elsewhere",
     "careers": "Working with us",
     "press": "Press",
-    "findUs": "Find us"
+    "findUs": "Find us",
+    "map": "Map",
+    "openMap": "(opens Google Maps)"
   },
   "form": {
     "write": "Write to us",
@@ -177,11 +180,21 @@
   "media": {
     "excerpt": "Excerpt",
     "note": "Note",
-    "related": "Related project"
+    "related": "Related project",
+    "videos": "Videos",
+    "videoReload": "Reload video",
+    "videoError": "The video could not be played."
   },
   "design": {
     "about": "About",
-    "facts": "Facts"
+    "facts": "Facts",
+    "pdf": "PDF",
+    "pdfLoading": "Loading PDF…",
+    "pdfError": "The PDF could not be shown.",
+    "pdfPrevious": "Previous page",
+    "pdfNext": "Next page",
+    "pdfDownload": "Download PDF",
+    "pdfReload": "Reload PDF"
   },
   "brand": {
     "name": "Moslehi Fard",
@@ -208,6 +221,7 @@
     "bio1": "Mansoureh Moslehi Fard leads the studio’s work from the first sketch to the site. She is lead architect on most of the projects in this archive — homes in Velenjak, Saadat Abad, Shariati and Jordan, offices and clinics, a mosque in Shahrak-e Naft, and tourism and garden studies in Kelardasht and Kashan.",
     "bio2": "She supervises the construction of many of these buildings herself, and her work reaches from Tehran to Bandar Abbas, Bandar Anzali and Amsterdam.",
     "photoAlt": "Portrait of Mansoureh Moslehi Fard in a white blazer, seated at a marble table",
-    "team": "Team"
+    "team": "Team",
+    "cofounders": "Co-founders"
   }
 }

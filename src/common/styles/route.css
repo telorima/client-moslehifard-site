@@ -517,25 +517,67 @@ details > .fgroup__body { grid-template-rows: 1fr; }
   transition: opacity var(--d-sm) var(--e-out);
 }
 
+/* A front-page column under the pointer or the focus is RAISED (prompt 36): `--s-2`, the
+   "raised / hovered" step, a sage tint in the light theme and a green-black in the dark. No
+   transition — only transform, opacity and clip-path animate on this site — and nothing on an
+   OPEN stage, whose expanding column must stay on the page ground during the FLIP. */
+.stage:not(.is-open) .col.is-hover,
+.stage:not(.is-open) .col.is-focus { background: var(--s-2); }
+
 
 /* --------------------------------------------------------------------------
-   The footer bar carries one thing (prompt 12)
+   The footer bar's two ends (prompt 36; was "the footer bar carries one thing", prompt 12)
    -------------------------------------------------------------------------- */
 
-/* `shell.css` sets `.footbar { justify-content: space-between }`, which is right for
-   three groups and wrong for one: a lone child lands at the START of the row rather
-   than in the middle of it. The footer holds only the city and the clock now, and the
-   request was for them centred.
+/* ~~`.footbar { justify-content: center }`~~ REMOVED IN PROMPT 36. Prompt 12 left the bar
+   one group (the city and the clock) and centred it here, because `shell.css`'s
+   `justify-content: space-between` puts a lone child at the START of the row. The copyright
+   line (`Copyright.tsx`) is a second group again, at the inline END, so the port's own
+   `space-between` is exactly right and the override had to go. `dir` mirrors it: the clock is
+   on the left of `/en` and the right of `/fa`, like the masthead. From 768px that is the bar:
+   one row, the gap the port's 24px (`--sp-5`).
 
-   THE OVERRIDE LIVES HERE, NOT IN `shell.css`. That file opens with "PORTED VERBATIM —
-   rules unchanged" and this file exists precisely for geometry the ported files cannot
-   express. `route.css` is imported after `shell.css`, so one rule at equal specificity
-   wins on order with no `!important`.
+   ~~Where the two do not fit on one line (a phone: ~300px for both), they WRAP rather than
+   overlap or scroll sideways: the copyright takes the second line and `margin-inline-start:
+   auto` keeps it at the inline end there too.~~ REPLACED IN PROMPT 37: wrapped, the two
+   groups were scraps at opposite ends of a 40px bar, the second ending 2px above the bottom
+   of the screen (measured at 360 × 740 and 320 × 640) and under an iPhone's home indicator.
+   Below 768px the bar is now a COLUMN of two centred lines — the city and the clock, then the
+   copyright — `--sp-1` apart, padded `--sp-2` above and below, plus the home indicator's
+   inset (`env(safe-area-inset-bottom)`) at the end. `globals.css` raises the phone's
+   `--foot-h` by exactly that much. Line height 1.5: at the inherited 1.85, two Persian lines
+   would need 6px more for nothing.
 
-   `.footbar__set--wide` is now a dead selector in `shell.css:325` — the group it hid
-   below 860px no longer exists. It is left where it is rather than deleted, because
-   deleting it would edit the port for no behavioural gain. */
-.footbar { justify-content: center; }
+   `.footbar__set--wide` is a dead selector in `shell.css:325` — the group it hid below 860px
+   no longer exists. It is left where it is rather than deleted, because deleting it would
+   edit the port for no behavioural gain. */
+.footbar {
+  flex-wrap: wrap;
+  row-gap: 0;
+  line-height: 1.5;
+}
+.footbar__copy {
+  margin: 0;
+  margin-inline-start: auto;
+  text-align: end;
+}
+@media (max-width: 767.98px) {
+  .footbar {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    justify-content: center;
+    gap: var(--sp-1);
+    padding-block: var(--sp-2) calc(var(--sp-2) + env(safe-area-inset-bottom, 0px));
+    text-align: center;
+  }
+  .footbar__copy {
+    margin-inline-start: 0;
+    text-align: center;
+  }
+}
+@media (min-width: 768px) {
+  .footbar { column-gap: var(--sp-5); }
+}
 
 /* --------------------------------------------------------------------------
    Detail route
@@ -857,11 +899,14 @@ a.detail__back { text-decoration: none; }
    (`globals.css`): 2vw between two cards, 1.2vw under each, Bootstrap's 1.5rem between the
    two halves, and 1vw under the title (0.9vw from 992 to 1199px).
 
-   `.grid` has exactly five users — the three screens and the two skeletons — so the
-   skeletons follow this rule with nothing of their own. It is restated here rather than
-   edited in `panel.css`, a byte-identical port. This rule has no media query, so it also
-   beats `panel.css:515-518`'s `≤860px` auto-fill rule on source order alone: that rule is
-   no more specific, and a media query adds no specificity.
+   `.grid` has exactly five users — the three screens and the two skeletons. Since prompt 25
+   two of the three screens (`design`, `media`) and one of the two skeletons (`GridSkeleton`,
+   shared by both) also carry `.grid--tiles` (below), which overrides this rule's
+   `grid-template-columns` / `gap` for them; only `ProjectsScreen` and `ProjectsScreenSkeleton`
+   still follow this rule with nothing of their own. It is restated here rather than edited in
+   `panel.css`, a byte-identical port. This rule has no media query, so it also beats
+   `panel.css:515-518`'s `≤860px` auto-fill rule on source order alone: that rule is no more
+   specific, and a media query adds no specificity.
 
    `align-items: start`: a card's height now follows its photograph (a portrait cover makes
    a taller card) and a row of two must not stretch the shorter one to match. */
@@ -935,8 +980,89 @@ a.detail__back { text-decoration: none; }
   .card__li { font-size: var(--fs-xs); }
 }
 
-/* The blurb on a design or media card stays, UNDER the facts. */
-.card__list + .card__note { padding-top: var(--sp-3); }
+/* ~~The blurb on a design or media card stays, UNDER the facts.~~ REVERSED IN PROMPT 25:
+   `DesignCard` and `MediaCard` no longer render `.card__list` or `.card__note`, and
+   `.card` never rendered them for projects either, so this compound selector now matches
+   nothing anywhere on the site. Deleted rather than left dead — `route.css` is ours, not a
+   port, and nothing else in this file is kept for a caller that no longer exists. The
+   blurb itself is not gone: it still prints on a work's or entry's detail page
+   (`DesignDetail` / `MediaDetail`), which this prompt does not touch. */
+
+/* --------------------------------------------------------------------------
+   PARGAR'S /design AND /media TILES (prompt 25)
+   --------------------------------------------------------------------------
+   pargar.studio's own `/design` and `/media` markup is `.each-design.col-4 > a > img +
+   h3`: a picture, then a title, nothing else. Three a row (`col-4`, Bootstrap's `lg`) at
+   ≥992px, `.col-sm-6` two a row from 576px, one below it — PARGAR'S OWN breakpoints, not
+   this site's 900px rail-stack or 1143px rail-floor thresholds the prompt-18 card above
+   answers to, which is why this rule and `CardPlate`'s `TILE_IMAGE_SIZES` derive their
+   bands on a different schedule from `CARD_IMAGE_SIZES`. Gutter 0.3vw either side of a
+   tile (0.6vw between two, `--tile-gap-x`) and 0.6vw under one (`--tile-gap-y`, floored —
+   see `globals.css`).
+
+   MUST BEAT TWO RULES ON SOURCE ORDER, checked rather than assumed: the prompt-18 `.grid`
+   rule above, including its own ≤767.98px one-column media rule, and `panel.css:517`'s
+   ≤860px auto-fill rule. `.grid--tiles` and `.grid` are equal specificity — one class
+   each — so a conflicting declaration is decided by which comes LATER in the cascade,
+   whichever media condition matched: this block is later than both, since it follows the
+   prompt-18 `.grid` rule in this file and this whole file is imported after `panel.css`
+   (`src/app/[locale]/layout.tsx`).
+
+   `align-items: start`: a photograph crops to a fixed square, so every tile in a row is
+   already the same height, but a title of one line beside one of two must not stretch the
+   shorter tile's frame to match. */
+.grid--tiles {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--tile-gap-y) var(--tile-gap-x);
+  align-items: start;
+}
+@media (max-width: 991.98px) {
+  .grid--tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 575.98px) {
+  .grid--tiles { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* `.card`'s own two-column text | picture grid (prompt 18, above) is undone: a tile is a
+   single block, the picture then the title, centred under it the way pargar's own is.
+
+   ─── `contain-intrinsic-size`, RE-MEASURED ────────────────────────────────────────
+   A tile's frame is a THIRD of the content column above 992px (`CardPlate`'s
+   `TILE_IMAGE_SIZES` header has the exact fractions): ≈272px square at 1440px, plus the
+   0.5rem gap and one line of the ≈14px title — ≈302px, 19rem, the common (desktop) tile,
+   the same choice the prompt-18 card's 9rem makes above. At 390px (one column, `<576px`)
+   a tile is ≈328px square plus its title, ≈22rem; `auto` keeps each tile's real size once
+   it has rendered, exactly as it does for the split card. */
+.card--tile {
+  display: block;
+  text-align: center;
+  contain-intrinsic-size: auto 19rem;
+}
+
+/* Centred, `--tile-title-gap` under the frame, the size closest to pargar's 0.9rem on
+   this site's ramp. Uppercase and tracking are `panel.css`'s `.card__title` and are kept
+   so the design and media titles read as one system with the projects grid (AGENTS.md,
+   decision D2) — pargar's own titles are mixed case, and this site's are not. Hyphenation
+   and `overflow-wrap` are the shared `.card__title` rule's, inherited rather than
+   restated. */
+.card--tile .card__title {
+  margin-block-start: var(--tile-title-gap);
+  font-size: var(--fs-md);
+  color: var(--t-hi);
+  text-align: center;
+}
+
+/* PARGAR'S SQUARE (prompt 25): the fixed frame `CardPlate`'s `tile` variant always
+   renders, whatever the photograph's measured shape — landscape, portrait, unmeasured or
+   the placeholder alike. `fill` + `cover`, the same pairing `--crop` uses above, just at
+   1:1 instead of 4:3 — see `CardPlate.tsx`'s header for why every branch collapses to
+   this one modifier in the tile variant. */
+.card__frame--square {
+  aspect-ratio: 1;
+}
+.card__frame--square > img {
+  object-fit: cover;
+}
 
 /* --------------------------------------------------------------------------
    No JavaScript
@@ -1031,7 +1157,7 @@ a.detail__back { text-decoration: none; }
   transition: color var(--d-sm) var(--e-out);
 }
 .team__head::-webkit-details-marker { display: none; }
-.team__head:hover { color: var(--t-md); }
+.team__head:hover { color: var(--a-1); } /* the accent marks a hover (prompt 36) */
 .team[open] > .team__head { color: var(--t-hi); }
 .team__caret {
   width: 8px;
@@ -1077,6 +1203,41 @@ a.detail__back { text-decoration: none; }
   font-size: var(--fs-xs);
   line-height: 1.4;
   color: var(--t-lo);
+}
+
+/* ─── About: the Co-founders accordion above the team (prompt 35) ─────────────
+   The team's `<details>` (`.team`, `.team__head`, `.team__caret`), reused as it is, and
+   pargar's "Co-Founders" block inside it (pargar.studio/aboutus): one row per person, the
+   photograph at 3 of 12 columns with the name and role under it, the biography at 9 of 12
+   beside it. Below 768px one column, the figure first (source order). The frame is the
+   team's `.team__plate` — square, `object-fit: cover` — and the name and role are the
+   team's own classes. Rows stack `--sp-7` apart, the sheet's section spacing; the column
+   gap steps with the responsive contract's ladder (`--cofounder-gap`, globals.css), and the
+   team accordion under it follows at `--sp-3`, as pargar's stacked items do. The
+   grid follows the document's direction, so `/fa` puts the photograph on the right with
+   no rule of its own. */
+.team--cofounders + .team { margin-top: var(--sp-3); }
+.cofounders {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-7);
+  padding-top: var(--sp-5);
+}
+.cofounder {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-5);
+}
+.cofounder__bio { max-inline-size: 68ch; }
+.cofounder__bio > .person__bio:first-child { margin-top: 0; }
+@media (min-width: 768px) {
+  .cofounder {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--cofounder-gap);
+    align-items: start;
+  }
+  .cofounder__figure { grid-column: span 3; }
+  .cofounder__bio { grid-column: span 9; }
 }
 
 /* ─── Contact: the list beside the form (prompt 23) ───────────────────────────
@@ -1134,6 +1295,49 @@ a.detail__back { text-decoration: none; }
   transition: border-color var(--d-xs) var(--e-out), color var(--d-xs) var(--e-out);
 }
 .clist__v a:hover { color: var(--a-1); border-color: var(--a-1); }
+
+/* THE MAPS (prompt 36), ~~under the split~~ IN THE DETAILS COLUMN SINCE PROMPT 37: one
+   embedded Google map per address that has an embed or a map link, captioned with its label,
+   directly under the list (`.contact-split__info`), so the left of `/en` and the right of
+   `/fa`. ~~One column below 768px; two from 768px when there are two or more (`--two`), 4:3 at
+   the sheet's content width.~~ Prompt 37: a grid of SMALL squares whatever the count — three a
+   row from 480px, two below it (three would be ~90px at 360, too narrow to show a street) — so
+   one map takes one cell, a third of the column, never the full row. Square (`--map-ratio`
+   1/1), because at ~150px wide a 4:3 frame is a strip. Each frame is drawn with the page's
+   own hairline instead of the iframe's default inset border.
+
+   The section opens `--sp-6` under the list: the distance the form column's heading keeps
+   from its intro (`.sheet__h`'s `--sp-2` padding + `--sp-4` margin, then `.cblock__v`'s
+   `--sp-2`), so the two headed groups sit alike. Its heading is `.sheet__h`, whose top margin
+   `.contact-split .sheet__h` already zeroes, like the form's "Write to us". */
+.cmaps { margin-block-start: var(--sp-6); }
+.cmaps__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--cmaps-gap);
+}
+@media (min-width: 480px) {
+  .cmaps__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.cmaps__fig { margin: 0; min-inline-size: 0; }
+.cmaps__frame {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: var(--map-ratio);
+  border: 1px solid var(--rule);
+  background: var(--s-1);
+}
+.cmaps__cap {
+  margin-block-start: var(--sp-2);
+  /* A label may wrap to two lines in a cell; it must not overflow it. */
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--fs-xs);
+  letter-spacing: var(--tr-mid);
+  text-transform: uppercase;
+  color: var(--t-lo);
+}
 
 /* ─── Prompt 17: the light theme, the second logo, the theme switch ─────────────
    Everything below is keyed on `html[data-theme='light']`, which the head script
@@ -1201,8 +1405,16 @@ html[data-theme='light'] .theme-switch__icon--to-dark { display: block; }
    `68ch` mean what it means on `.prose` (`--fs-md`). It sizes no text. The same goes for
    the note and related blocks, whose heading sets its own size too.
 
-   `.detail > .prose` also takes a gap above it: it follows the blurb now, not a plate. */
+   `.detail > .prose` also takes a gap above it: it followed the blurb then. Since prompt 32
+   the project page's prose follows its single plate, whose own `--sp-6` bottom margin it
+   collapses into, so the rule changes nothing there and is kept for the archived order.
+
+   Since prompt 31 design and media put everything under the header in `.detail__body`, so
+   their prose is `.detail__body > .prose` — the same measure, and the same start edge: a
+   block with a `max-inline-size` and no auto margin starts at its column's inline start,
+   never centred. `ProjectDetail` has no body column and keeps `.detail > .prose`. */
 .detail > .prose,
+.detail__body > .prose,
 .detail > .spec,
 .detail__note,
 .detail__related {
@@ -1210,7 +1422,8 @@ html[data-theme='light'] .theme-switch__icon--to-dark { display: block; }
   font-size: var(--fs-md);
 }
 
-.detail > .prose { margin-block-start: var(--sp-5); }
+.detail > .prose,
+.detail__body > .prose { margin-block-start: var(--sp-5); }
 
 /* --------------------------------------------------------------------------
    THE FACTS TABLE'S KEYS ARE BOLD (prompt 20)
@@ -1281,6 +1494,15 @@ html[data-theme='light'] .theme-switch__icon--to-dark { display: block; }
     inset-inline-start: var(--lbx-side);
   }
 
+  /* NO X WHERE THE SIDEBAR IS SHOWN (prompt 33, decision): the sidebar's back link, Escape
+     and a backdrop click all close the viewer here, so the toolbar keeps fullscreen alone,
+     and the header's text runs up to one button instead of two (`--lbx-tool-count`, read by
+     `--lbx-tools` in `variants/lightbox.ts`). Below 80rem, and on any viewer with no sidebar,
+     the X stays: a phone has no Escape key and a full-width photograph leaves little
+     backdrop to tap. */
+  .lbx--aside { --lbx-tool-count: 1; }
+  .lbx--aside .lbx-close { display: none; }
+
   .lbx-side {
     position: absolute;
     inset-block: 0;
@@ -1306,14 +1528,54 @@ html[data-theme='light'] .theme-switch__icon--to-dark { display: block; }
    `overscroll-behavior: contain` keeps a wheel that reaches its end from scrolling
    anything behind the dialog (the wheel never reaches the carousel: `LightboxSide` stops
    it). The container sets `user-select: none` for the carousel's drag; the text here is
-   text, and selecting it cannot drag anything, since `LightboxSide` stops the pointer. */
+   text, and selecting it cannot drag anything, since `LightboxSide` stops the pointer.
+
+   PROMPT 37: THE LOGO TAKES THE TOP BAND. ~~`padding-block-start: var(--head-h)`~~ left the
+   column's top 138px empty at 1440 × 900 (165px at 1920 × 1080). The column is now
+   `.lbx-side__col`, a flex column of a brand row (`.lbx-brand`, `flex: none`) and the
+   scrolling `.lbx-aside` (`flex: 1`). The hairline moved to the column, so it still runs
+   the full height. The brand row is the viewer's header row's height (`--lbx-head`, set on
+   the viewer's root), with the logo centred in it, so the logo, the counter and the
+   fullscreen button share one line; its inline padding is the column's 0.9vw, so the logo
+   starts where the back link does. The panel then opens one step under it: `--sp-6`, the
+   responsive contract's card-interior step at this width (`lg:p-8`, 32px). */
+.lbx-side__col {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  border-inline-end: 1px solid var(--rule);
+}
+.lbx-brand {
+  flex: none;
+  display: flex;
+  align-items: center;
+  block-size: var(--lbx-head);
+  padding-inline: 0.9vw;
+}
+/* The masthead's `.wordmark` values, through the same tokens; not that class, which the
+   motion code finds by name (`Wordmark`). The 2rem tile is `.wordmark__logo`'s own, and its
+   ink follows the theme by the rules further down. `--t-md` at rest and `--t-hi` on hover,
+   as the masthead's; no colour transition, as on the rail. */
+.lbx-brand__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75em;
+  font-size: var(--fs-sm);
+  letter-spacing: var(--tr-mid);
+  text-transform: uppercase;
+  color: var(--t-md);
+  white-space: nowrap;
+  text-decoration: none;
+}
+.lbx-brand__link:hover { color: var(--t-hi); }
 .lbx-aside {
   flex: 1 1 auto;
+  min-block-size: 0;
   min-inline-size: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--head-h) 0.9vw var(--foot-h);
-  border-inline-end: 1px solid var(--rule);
+  padding: var(--sp-6) 0.9vw var(--foot-h);
   text-align: start;
   user-select: text;
 }
@@ -1337,6 +1599,10 @@ html[data-theme='light'] .theme-switch__icon--to-dark { display: block; }
 .lbx-aside {
   --lbx-row-lh: 1.5;
   --lbx-row-pad: 0.2em;
+  /* The description's fold (prompt 33): about six lines of its own `.prose` (panel.css's
+     line height, restated below from this token so the clip and the lines cannot drift). */
+  --lbx-prose-lh: 1.75;
+  --lbx-prose-lines: 6;
 }
 .lbx-aside .spec { border-block-start: 0; }
 .lbx-aside .spec__row {
@@ -1366,6 +1632,17 @@ html[data-theme='light'] .theme-switch__icon--to-dark { display: block; }
 }
 .lbx-fold__body[data-open] { max-block-size: none; }
 
+/* THE DESCRIPTION'S OWN FOLD (prompt 33): six lines of prose instead of five fact rows, and
+   no hairline under it — it is the last thing in the panel. */
+.lbx-fold--prose {
+  margin-block-end: 0;
+  padding-block-end: 0;
+  border-block-end: 0;
+}
+.lbx-fold--prose > .lbx-fold__body:not([data-open]) {
+  max-block-size: calc(var(--lbx-prose-lines) * var(--lbx-prose-lh) * 1em);
+}
+
 /* The toggle: pargar's 0.8rem at the inline end. A class rule, because `base.css`'s
    UNLAYERED `button` reset beats every Tailwind utility (AGENTS.md 16.1, 16.6). No colour
    transition: only transform, opacity and clip-path animate on this site. */
@@ -1381,13 +1658,14 @@ html[data-theme='light'] .theme-switch__icon--to-dark { display: block; }
   text-transform: uppercase;
   color: var(--t-lo);
 }
-.lbx-fold__toggle:hover { color: var(--t-hi); }
+.lbx-fold__toggle:hover { color: var(--a-1); }
 
 /* THE DESCRIPTION: pargar's 0.9rem, justified. Justified text with no hyphenation leaves
    rivers in a column this narrow, so English hyphenates; Persian must not be hyphenated,
    and `:lang(en)` leaves it alone. */
 .lbx-aside .prose {
   font-size: var(--fs-sm);
+  line-height: var(--lbx-prose-lh);
   color: var(--t-lo);
   text-align: justify;
 }
@@ -1419,8 +1697,38 @@ html[data-theme='light'] .theme-switch__icon--to-dark { display: block; }
   padding: var(--sp-1);
   color: var(--t-lo);
 }
-.lbx-rail__btn:hover,
-.lbx-rail__btn[aria-pressed='true'] { color: var(--t-hi); }
+.lbx-rail__btn:hover { color: var(--t-hi); }
+/* The pressed view is a SELECTION, so it takes the accent (prompt 36), as `.fopt` does. */
+.lbx-rail__btn[aria-pressed='true'] { color: var(--a-1); }
+
+/* THE MASTHEAD'S TWO SWITCHES IN THE RAIL (prompt 33), under a hairline as wide as an icon.
+   They are `ThemeSwitch` and `LanguageSwitch` themselves; only their box is resized, by
+   this unlayered class (it beats the variant's `h-7 min-w-9` utilities, which are layered):
+   a 1.75rem square, centred in the 2.5rem rail like the icons. Their hit area stays the
+   control height (44px, the touch-target floor), as an invisible box centred on each control:
+   symmetric logical insets, so it needs no direction. The second switch steps down a little
+   so the two hit areas do not overlap. Colours, border and the focus ring are the variant's:
+   ~~the masthead's sage chip~~ since prompt 37 its `plain` surface (`LightboxSide` passes
+   `surface="plain"`), with no background, border or radius, `--t-lo` at rest and `--t-hi` on
+   hover, exactly as `.lbx-rail__btn` above. */
+.lbx-rail__rule {
+  display: block;
+  inline-size: 1rem;
+  block-size: 1px;
+  background: var(--rule);
+}
+.lbx-rail__switch {
+  min-inline-size: 0;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+}
+.lbx-rail__switch + .lbx-rail__switch { margin-block-start: var(--sp-1); }
+.lbx-rail__switch > :is(a, button)::after {
+  content: '';
+  position: absolute;
+  inset-block: calc((100% - var(--height-control)) / 2);
+  inset-inline: calc((100% - var(--height-control)) / 2);
+}
 
 /* THE GRID: pargar's `.owl-thumb-item.col-xl-4`, three a row (the sidebar only exists
    from 1280px, so there is no two-a-row band here). Each cell is the slide's own 192w
@@ -1466,4 +1774,477 @@ html[data-theme='light'] .theme-switch__icon--to-dark { display: block; }
    JavaScript to know the width. */
 @media (min-width: 80rem) {
   .lbx--aside .yarl__thumbnails_container { display: none; }
+}
+
+/* --------------------------------------------------------------------------
+   VIDEOS ON A MEDIA ENTRY (prompt 26)
+   --------------------------------------------------------------------------
+   The section sits between the note and the head plates (`MediaDetail`, D1), at the
+   plates' full content width rather than the note's 68ch measure: a video is a picture,
+   not a line of text.
+
+   `.vplayer` is media-chrome's `<media-controller>`, re-skinned ONLY through the custom
+   properties the library reads — it draws its controls in shadow DOM, so a selector
+   cannot reach them and a property is the one supported door. Every value is a token.
+   The controls sit over a video's frames, which do not change with the theme, so they
+   take the `*-on-image` tokens (`globals.css`), never `--t-hi` / `--rule`, which turn to
+   ink in the light theme.
+
+   The frame is 16:9 before the metadata arrives, so the page does not jump when it does;
+   a video of another shape is letterboxed on `--ground-on-image` (`object-fit: contain`),
+   never cropped. The radius is the site's, 0 — the range thumb included.
+
+   No transition is added here. The library's own (the control bar fading on idle) is on
+   light-DOM children of the controller, so `base.css`'s reduced-motion rule reaches it.
+
+   Under `html.has-cursor` the native pointer is hidden and the custom cursor draws the
+   ring; `--media-cursor` keeps the controls' own `cursor: pointer` (inside the shadow
+   root, where `base.css` cannot reach) from showing a second pointer on top of it. */
+.detail__videos { margin-block-start: var(--sp-6); }
+.detail__videos > .sheet__h { margin-block-start: 0; }
+
+.vlist {
+  display: grid;
+  gap: var(--sp-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vlist__figure { margin: 0; }
+.vlist__cap {
+  margin-block-start: var(--sp-2);
+  max-inline-size: 68ch;
+  font-size: var(--fs-sm);
+  letter-spacing: var(--tr-flat);
+  color: var(--t-lo);
+}
+
+.vplayer__frame { inline-size: 100%; }
+
+.vplayer {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 16 / 9;
+  background: var(--ground-on-image);
+
+  --media-object-fit: contain;
+  --media-primary-color: var(--t-on-image);
+  --media-secondary-color: transparent;
+  --media-text-color: var(--t-on-image);
+  --media-icon-color: var(--t-on-image);
+  --media-font-family: var(--f-sans);
+  --media-font-size: var(--fs-xs);
+  --media-control-background: transparent;
+  --media-control-hover-background: var(--scrim-on-image);
+  --media-range-track-background: var(--rule-on-image);
+  --media-time-range-buffered-color: var(--rule-on-image-hi);
+  --media-range-bar-color: var(--a-on-image);
+  --media-range-thumb-background: var(--a-on-image);
+  --media-range-thumb-border-radius: var(--radius-control);
+  --media-range-track-border-radius: var(--radius-control);
+  --media-focus-box-shadow: inset 0 0 0 1px var(--a-on-image);
+  --media-tooltip-background-color: var(--scrim-on-image);
+  --media-tooltip-border-radius: var(--radius-control);
+}
+
+.vplayer video { inline-size: 100%; block-size: 100%; }
+
+.vplayer__bar {
+  inline-size: 100%;
+  background: var(--scrim-on-image);
+}
+
+html.has-cursor .vplayer { --media-cursor: none; }
+
+/* RELOAD, AND THE ERROR OVERLAY (prompt 31). A plain button in the bar, beside media-chrome's
+   own: the same height as they are (`--height-control`, the 44px touch target), the same
+   on-image colours and hover wash, square. The overlay sits in the controller's centred layer
+   on the letterbox ground, the message and the same button. */
+.vplayer__reload {
+  display: grid;
+  place-items: center;
+  inline-size: var(--height-control);
+  block-size: var(--height-control);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--t-on-image);
+  cursor: pointer;
+}
+.vplayer__reload:hover { background: var(--scrim-on-image); }
+.vplayer__reload:focus-visible {
+  outline: 1px solid var(--a-on-image);
+  outline-offset: calc(-1 * var(--sp-1));
+}
+.vplayer__reload svg {
+  inline-size: var(--sp-5);
+  block-size: var(--sp-5);
+}
+
+.vplayer__error {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+  background: var(--scrim-on-image);
+  color: var(--t-on-image);
+  pointer-events: auto;
+}
+.vplayer__msg {
+  margin: 0;
+  text-align: center;
+  font-size: var(--fs-xs);
+  color: var(--t-on-image);
+}
+.vplayer__error .vplayer__reload { border: 1px solid var(--rule-on-image); }
+
+/* --------------------------------------------------------------------------
+   A PDF ON A DESIGN WORK (prompt 27)
+   --------------------------------------------------------------------------
+   `DesignPdf` puts the section between the description and the head plates (D1), at the
+   plates' full content width like the videos: a page of a presentation is a picture.
+
+   `.pdfv` is `common/components/pdf/`'s viewer: the stage (one page, drawn by pdf.js to a
+   canvas, fitted to the column), then ~~a bar of previous · counter · next and the download
+   link at the inline end~~ since prompt 31 two arrows OVER the page and a one-line bar under
+   it: the counter at the inline start, the reload button and the download link at the inline
+   end. The stage is `dir="ltr"` in both languages — the page is never mirrored — while the
+   arrows and the bar follow the document: on `/fa` "previous" is at the right.
+
+   `.pdfv__frame` is the box before a page is drawn and in place of one that cannot be: A4
+   portrait, 1 : 1.414, ~~on the `--s-1` ground~~ outlined by a 1px `--rule` since prompt 31,
+   so the first page lands without a jump and the empty frame does not vanish. ~~The ground is
+   also what shows around a page narrower than the column.~~ The viewer has NO ground of its
+   own any more (prompt 31): a page narrower than the column sits on the page's background,
+   with nothing grey around it. The page itself is paper — pdf.js paints it white in both
+   themes, as the document does; that is the document's content, not ours.
+
+   THE ARROWS (prompt 31). `.pdfv__page` is a box exactly the page's width and height,
+   `position: relative`; `.pdfv__arrows` fills it and carries the document's `dir`, so its
+   two buttons sit at its inline ends — inset `--sp-3` from the paper's edges, vertically
+   centred. They sit over paper in both themes, so they take the video controls' on-image
+   tokens (`--scrim-on-image`, `--t-on-image`). The hit area is `--height-control`, 44px — the
+   responsive contract's touch target. Visible at rest at `--opacity-rest` (touch has no
+   hover), full on hover and on `:focus-visible`, which also gets the site's outline; the
+   opacity changes over `--d-xs`, and not at all under `prefers-reduced-motion`. The chevron
+   is the icon set's downward one, turned to point outward.
+
+   Logical properties throughout; every value is a token. */
+.detail__pdf { margin-block-start: var(--sp-6); }
+.detail__pdf > .sheet__h { margin-block-start: 0; }
+
+.pdfv {
+  display: grid;
+  gap: var(--sp-3);
+  outline: none;
+}
+.pdfv:focus-visible {
+  outline: 1px solid var(--a-1);
+  outline-offset: var(--sp-1);
+}
+
+.pdfv__stage {
+  display: flex;
+  justify-content: center;
+  inline-size: 100%;
+}
+.pdfv__stage .react-pdf__Document,
+.pdfv__stage .react-pdf__Page { inline-size: 100%; }
+.pdfv__stage .react-pdf__Page__canvas { margin-inline: auto; }
+
+.pdfv__frame {
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  aspect-ratio: 1 / 1.414;
+  border: 1px solid var(--rule);
+}
+.pdfv__frame-body {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-2);
+}
+.pdfv__msg {
+  margin: 0;
+  padding: var(--sp-4);
+  text-align: center;
+  font-size: var(--fs-xs);
+  letter-spacing: var(--tr-mid);
+  text-transform: uppercase;
+  color: var(--t-lo);
+}
+
+/* The page's own box: the arrows are placed in it. */
+.pdfv__page {
+  position: relative;
+  max-inline-size: 100%;
+  margin-inline: auto;
+}
+.pdfv__arrows {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.pdfv__arrow {
+  position: absolute;
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  inline-size: var(--height-control);
+  block-size: var(--height-control);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--scrim-on-image);
+  color: var(--t-on-image);
+  opacity: var(--opacity-rest);
+  pointer-events: auto;
+  cursor: pointer;
+  transition: opacity var(--d-xs) var(--e-out);
+}
+.pdfv__arrow:first-child { inset-inline-start: var(--sp-3); }
+.pdfv__arrow:last-child { inset-inline-end: var(--sp-3); }
+.pdfv__arrow:hover:not(:disabled),
+.pdfv__arrow:focus-visible { opacity: 1; }
+.pdfv__arrow:focus-visible {
+  outline: 1px solid var(--a-1);
+  outline-offset: var(--sp-1);
+}
+.pdfv__arrow:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pdfv__arrow { transition: none; }
+}
+/* `ChevronIcon` points down; turned, it points outward — right, or left on the left arrow. */
+.pdfv__chev {
+  inline-size: var(--sp-5);
+  block-size: var(--sp-5);
+  rotate: -90deg;
+}
+.pdfv__chev--left { rotate: 90deg; }
+
+/* One line: the counter at the inline start, the reload and the download at the inline end. */
+.pdfv__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.pdfv__count {
+  margin: 0;
+  margin-inline-end: auto;
+  min-inline-size: 5ch;
+  font-size: var(--fs-xs);
+  letter-spacing: var(--tr-mid);
+  font-variant-numeric: tabular-nums;
+  color: var(--t-md);
+}
+.pdfv__reload {
+  display: grid;
+  place-items: center;
+  inline-size: var(--height-control);
+  block-size: var(--height-control);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--t-md);
+  cursor: pointer;
+  transition: color var(--d-xs) var(--e-out);
+}
+.pdfv__reload:hover { color: var(--a-1); }
+.pdfv__reload:focus-visible {
+  outline: 1px solid var(--a-1);
+  outline-offset: calc(-1 * var(--sp-1));
+}
+.pdfv__reload svg {
+  inline-size: var(--sp-5);
+  block-size: var(--sp-5);
+}
+.pdfv__dl {
+  font-size: var(--fs-xs);
+  letter-spacing: var(--tr-mid);
+  text-transform: uppercase;
+  color: var(--t-md);
+  text-decoration: underline;
+  text-underline-offset: var(--sp-1);
+}
+.pdfv__dl:hover { color: var(--a-1); }
+.pdfv__dl:focus-visible {
+  outline: 1px solid var(--a-1);
+  outline-offset: var(--sp-1);
+}
+
+/* --------------------------------------------------------------------------
+   DETAIL LAYOUTS ON DESIGN AND MEDIA (prompt 28)
+   --------------------------------------------------------------------------
+   The owner picks a layout per design work and per media entry (`layout`, migration 0011):
+   `'vertical'`, the sections one under another in the record's order, or `'split'`, two
+   equal columns under the header. `DesignDetail` and `MediaDetail` mark the article
+   `.detail--design` / `.detail--media`, and `.detail--split` when the split is drawn.
+
+   1. THE FACTS TABLE IS FULL WIDTH on these two pages: the prompt-19 68ch measure above is
+      lifted for `.spec` only — the key at the inline start, the value at the inline end,
+      across the whole column. The prose and the note keep 68ch. `ProjectDetail` has neither
+      modifier and keeps its 68ch table.
+
+   2. THE PICTURE BUDGETS (`globals.css`): a video's player is at most `--vplayer-max-h` tall
+      — `min(100%, budget × 16/9)` wide at 16:9 — so a 1920px screen never gets a 900px-tall
+      player; a portrait video is still contained in it (`--media-object-fit: contain`). A PDF
+      page is contained in the stage's width AND `--pdfv-max-h` of height: the stage carries
+      the budget as its `max-block-size`, which `PdfDocument` reads back in pixels and fits
+      the page to, at the page's own aspect. The placeholder frame is the A4 page at the same
+      budget, so nothing jumps when the first page draws.
+
+   3. ~~VERTICAL, FROM 1024px: the PDF and the videos are 9/12 of the content width, centred.
+      Below 1024px they are full width. Only as direct children of the article, which is
+      where the vertical layout puts them.~~ REMOVED IN PROMPT 31: it gave one page three
+      different edges. The PDF and the videos are the full width of `.detail__body` (below).
+
+   4. SPLIT: the header full width, then `.detail__split`. From 1024px, two ~~`minmax(0, 1fr)`
+      columns — equal,~~ columns, `5fr` body and `7fr` media since prompt 31 (below), whatever
+      a canvas's intrinsic width — by NAMED AREAS: `body` (plates,
+      facts, text) then `media` (the PDF or the videos). Grid columns follow the writing
+      direction, so `body` is the right-hand column on /fa and the left on /en with no RTL
+      rule. The media column comes first in the SOURCE, so below 1024px, where the areas are
+      gone and the columns stack, the PDF or video is the first thing under the header.
+
+      `--sticky` (a PDF, or ONE video) pins the media column while the other scrolls. The
+      page's scroller is `.route__main` (above 900px), which starts UNDER the masthead — the
+      stage is a fixed grid of head, route and foot — so the offset is the route's own top
+      padding (`--sp-5`), not the head's height: `--head-h` here would leave a 15vh gap. In
+      that column the budgets are lowered to what fits the scroller, `--detail-view-h`, less
+      the offset, the section heading and (for the PDF) the bar under the page — ~~10rem, which
+      holds an English bar wrapped onto two lines in a narrow column~~ (prompt 31, see 6); 6rem
+      for a video.
+      ~~Measured at 1280 × 800 (/en, the bar on two lines): 24px + a 583px section inside the
+      624px scroller.~~
+      Stacked, nothing is sticky.
+
+   5. THE CONTENT COLUMN (prompt 31). Everything under the header — the split, the vertical
+      sections, the related project, the gallery band — is in ONE `.detail__body`: the full
+      content width below 1024px, and `--detail-body-w` (10/12 of the article, the site's
+      12-column content width less one column a side) from 1024px, centred. Every section in
+      it is 100% of it, so the plates, the facts, the PDF and videos sections' rules, the
+      related project and the band share both edges; the prose and the note keep their 68ch
+      measure from the SAME start edge. The header stays flush with the masthead and overhangs
+      the column by 1/12 at the inline start — the owner's choice.
+
+   6. THE SPLIT, REBUILT (prompt 31): `minmax(0, 5fr)` body and `minmax(0, 7fr)` media — the
+      PDF or the video is the page's focus, so it gets the wider column (equal halves left a
+      portrait page with bars on both sides). The gap is the responsive contract's step for a
+      two-column split: 32px from 1024px, 40px from 1280px (`--detail-split-gap`). Both
+      columns start on one line: the media column's heading is visually hidden from 1024px
+      (`lg:sr-only`, still in the accessibility tree), so the page's first pixel and the first
+      plate share a top edge. The PDF budget is recomputed for a heading-less column and a
+      ONE-line bar: the scroller less the route's top padding, the sticky offset above and the
+      same `--sp-5` below, the viewer's `--sp-3` gap and the bar's `--height-control`.
+
+   Logical properties throughout; every value is a token. */
+.detail__body { inline-size: 100%; }
+
+@media (min-width: 1024px) {
+  .detail__body {
+    inline-size: var(--detail-body-w);
+    margin-inline: auto;
+  }
+}
+
+/* The related project's link row takes the whole column; its heading's rule does too. */
+.detail__body > .detail__related { max-inline-size: none; }
+
+/* ~~`.detail--design > .spec, .detail--media > .spec`~~ — the table's parent since prompt 31. */
+.detail__body > .spec {
+  max-inline-size: none;
+  /* The owner may put the facts straight under the blurb now; after the plates this
+     collapses into their own bottom margin, so the old spacing is unchanged. */
+  margin-block-start: var(--sp-6);
+}
+
+.vlist__figure {
+  inline-size: min(100%, calc(var(--vplayer-max-h) * 16 / 9));
+  margin-inline: auto;
+}
+
+.pdfv__stage { max-block-size: var(--pdfv-max-h); }
+.pdfv__frame {
+  inline-size: min(100%, calc(var(--pdfv-max-h) / 1.414));
+  margin-inline: auto;
+}
+/* `PdfDocument` gives the bar the page's width; it never outgrows the column. */
+.pdfv__bar {
+  max-inline-size: 100%;
+  margin-inline: auto;
+}
+
+/* ~~`.detail > .detail__pdf, .detail > .detail__videos { inline-size: 75% }` from 1024px~~ —
+   removed in prompt 31; the sections are the full width of `.detail__body`. */
+
+.detail__split {
+  display: grid;
+  gap: var(--detail-split-gap);
+  margin-block-start: var(--sp-6);
+}
+.detail__col { min-inline-size: 0; }
+.detail__col > :first-child { margin-block-start: 0; }
+.detail__col--body > .prose,
+.detail__col--body > .detail__note { margin-block-start: var(--sp-5); }
+
+@media (min-width: 1024px) {
+  .detail__split {
+    /* body 5 : media 7 — see 6 above. The areas keep the body at the inline start. */
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-areas: "body media";
+    align-items: start;
+
+    /* ~~`- var(--sp-10) - var(--sp-6)`~~ (10rem): the heading is hidden and the bar is one
+       line now. Three `--sp-5`: `.route`'s top padding, which sits OUTSIDE the scroller and
+       which `--detail-view-h` does not subtract (measured: 624 vs a 600px scroller at
+       1280 × 800), the sticky offset, and as much air below; then the viewer's gap and the
+       bar. Measured at 1280 × 800: the stuck column is 551px, 168–719 in a 144–744 scroller. */
+    --pdfv-max-h: min(
+      var(--detail-pdf-h),
+      calc(
+        var(--detail-view-h) - 3 * var(--sp-5) - var(--sp-3) - var(--height-control)
+      )
+    );
+    --vplayer-max-h: min(var(--detail-video-h), calc(var(--detail-view-h) - var(--sp-9)));
+  }
+  .detail__col--body { grid-area: body; }
+  .detail__col--media { grid-area: media; }
+
+  .detail__split--sticky > .detail__col--media {
+    position: sticky;
+    inset-block-start: var(--sp-5);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   THE PROJECT PAGE'S ORDER AND ITS DESKTOP VIEWER ENTRY (prompt 32)
+   --------------------------------------------------------------------------
+   The project page reads title, blurb, FACTS, one plate, description, band. The facts now
+   follow the blurb, which has no bottom margin, so the table takes the same `--sp-6` gap the
+   design and media table takes (`.detail__body > .spec`); its width is unchanged, the 68ch
+   measure `.detail > .spec` has had since prompt 19. The plate's own `--sp-6` margins
+   (`panel.css`) space it from the table above and the prose below, and the band's
+   `margin-top` is `--sp-6` too, so every step down the page is the same gap.
+
+   FROM 80rem A PROJECT PAGE IS THE IMAGE VIEWER. `ProjectViewerEntry` opens the viewer on
+   the first photograph as the page mounts, and this hides the article underneath so it never
+   shows before the viewer covers it, nor behind its backdrop. The viewer is a portal outside
+   the article, so it is not hidden with it. `visibility`, not `display`: the plates and the
+   band keep their layout, and the viewer's slides read each picture's loaded shape from them.
+
+   `(scripting: enabled)` IS LOAD-BEARING: with JavaScript off nothing opens the viewer, and
+   the page must then be readable. `[data-viewer-entry]` is written only for a project with a
+   photograph; one with none has no slide to open and is a page at every width. 80rem is
+   `LIGHTBOX_SIDE_QUERY`, the width from which the viewer's sidebar exists — between 1024 and
+   1279 a viewer without its sidebar would hide the facts and the description entirely. */
+.detail--project > .spec { margin-block-start: var(--sp-6); }
+
+@media (min-width: 80rem) and (scripting: enabled) {
+  .detail--project[data-viewer-entry] { visibility: hidden; }
 }

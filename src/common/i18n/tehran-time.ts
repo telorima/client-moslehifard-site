@@ -33,3 +33,15 @@ export function tehranTimeFormatter(locale: Locale): Intl.DateTimeFormat {
 export function formatTehranTime(date: Date, locale: Locale, suffix: string): string {
   return `${tehranTimeFormatter(locale).format(date)} ${suffix}`;
 }
+
+/**
+ * The GREGORIAN year in Tehran (prompt 36), for the footer's copyright line on both locales.
+ * Named zone for the reason above: on the night of 31 December it is already the next year in
+ * Tehran three and a half hours before it is in London. A number, so the caller shapes the
+ * digits (`num()`) — never a `fa-IR` date, which would give the Solar Hijri year.
+ */
+export function tehranYear(date: Date): number {
+  return Number(
+    new Intl.DateTimeFormat('en-US', { year: 'numeric', timeZone: 'Asia/Tehran' }).format(date),
+  );
+}

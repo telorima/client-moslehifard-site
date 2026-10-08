@@ -1,155 +1,77 @@
 # syntax=docker/dockerfile:1
-#
-# Multi-stage build on traced standalone output (`output: 'standalone'` in next.config.ts).
-# The runtime image contains a Node runtime, the traced server, and nothing else: no
-# node_modules tree, no source, no build toolchain.
-#
-# ╔══════════════════════════════════════════════════════════════════════════════════╗
-# ║ THE PRODUCTION SURPRISE: PUBLIC ENV VARS ARE INLINED AT BUILD TIME.               ║
-# ║                                                                                   ║
-# ║ Every `NEXT_PUBLIC_*` value is baked into the JavaScript the browser downloads,    ║
-# ║ during `npm run build`, by static text substitution. Consequences:                 ║
-# ║                                                                                   ║
-# ║  • Setting `NEXT_PUBLIC_SITE_URL` on a RUNNING container does nothing at all. The  ║
-# ║    browser keeps calling whatever URL was present on the machine that built the    ║
-# ║    image. This is consistently misdiagnosed as a caching or CORS problem.          ║
-# ║  • They must be passed as build `ARG`s in the BUILDER stage (below), and they must ║
-# ║    match what CI used, or the same source yields two different bundles.            ║
-# ║  • One image per public-config target. Staging and production with different       ║
-# ║    public URLs need different builds.                                              ║
-# ║                                                                                   ║
-# ║ SERVER-ONLY vars are the opposite: read per request at runtime, supplied by the     ║
-# ║ orchestrator. This project's server-only set is `TURSO_DATABASE_URL`,               ║
-# ║ `TURSO_AUTH_TOKEN`, `ADMIN_PASSWORD` and `SESSION_SECRET` — none of them is an ARG   ║
-# ║ here, and none is baked into any layer (`docker history` reads a layer's build args ║
-# ║ and copied files straight back out, so a secret ARG is a published secret).         ║
-# ╚══════════════════════════════════════════════════════════════════════════════════╝
-#
-# THERE ARE NOW TWO STATEFUL THINGS AND BOTH LIVE OUTSIDE THE IMAGE.
-#
-# The DATABASE is a libSQL file on the host, bind mounted at `/data/db` — it is no longer a
-# Turso instance reached over the network, and nothing in this image or in `compose.yaml`
-# talks to one. UPLOADED IMAGES are files under `UPLOAD_DIR`, on the named `uploads` volume
-# at `/data/uploads`. A container's writable layer is destroyed on every redeploy, which is
-# what makes both of those mounts load-bearing rather than conveniences.
-#
-# Both mount points are created below, owned by the non-root user this image runs as.
-# For the named volume that ownership is what Docker seeds the new volume FROM, so without
-# it the volume arrives root-owned and the very FIRST upload fails in production and
-# nowhere else. For the bind mount the HOST's ownership wins instead, which is why the
-# one-off `migrate` service in `compose.yaml` chowns `/data/db` to the same uid before the
-# web container ever starts.
+# kavan-studio: Next.js standalone server + migrator bundle, node binary on plain Alpine.
+# Build: docker build --secret id=env,src=.env.prod --build-context seed=./data -t kavan-studio .
+# Port: 3000
 
-FROM node:24-alpine AS base
+# Pinned together: the runner copies node onto plain Alpine, so both share one musl release.
+ARG NODE_VERSION=24
+ARG ALPINE_VERSION=3.24
+
+FROM node:${NODE_VERSION}-alpine${ALPINE_VERSION} AS base
 WORKDIR /app
+ENV NEXT_TELEMETRY_DISABLED=1
 
-# ── Dependencies ──────────────────────────────────────────────────────────────────
-# Its own stage so this layer is cached on the lockfile alone: a source-only change
-# skips the install entirely.
+# The database the build prerenders from. Empty by default (the CI fixture is used); compose
+# replaces it with `--build-context seed=./data`, so the image ships the studio's real pages.
+FROM scratch AS seed
+
+# Dependencies, cached on the lockfile alone.
 FROM base AS deps
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN --mount=type=cache,target=/root/.npm \
+    HUSKY=0 npm ci --no-audit --no-fund
 
-# ── Builder ───────────────────────────────────────────────────────────────────────
 FROM base AS builder
+ARG NODE_VERSION
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-
-# Public values — INLINED here, at build time. See the box above.
-ARG NEXT_PUBLIC_SITE_URL
-ARG NEXT_PUBLIC_MEDIA_URL
-ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
-ENV NEXT_PUBLIC_MEDIA_URL=$NEXT_PUBLIC_MEDIA_URL
-ENV NEXT_TELEMETRY_DISABLED=1
-
-# ── The build's database ──────────────────────────────────────────────────────────
-#
-# THE DATABASE IS NO LONGER EXTERNAL. It is a libSQL file that lives on the host, bind
-# mounted into the running container at `/data/db` by `compose.yaml`. That mount does not
-# exist during `docker build` — Docker mounts no compose volumes into a build — so the
-# build cannot read the database it will later serve. It still needs one, for two reasons:
-#
-#  1. The server-env schema (`common/config/server-env.ts`) throws at import time if
-#     TURSO_DATABASE_URL is missing, and the build imports it transitively.
-#  2. Harder: `cacheComponents: true` (next.config.ts) requires EVERY
-#     `generateStaticParams` to return at least one result. The project, design-work and
-#     media detail routes derive theirs from the database, so a build against an EMPTY
-#     database fails outright — not "zero static pages", a build error. This is the same
-#     constraint `.github/workflows/ci.yml` and `scripts/ci-fixture.ts` exist to satisfy.
-#
-# So the build makes its own throwaway copy at `/tmp/build.db`, and prefers the REAL data:
-#
-#  • `data/kavan.db` present in the context → copied and migrated. The pages prerendered
-#    into this image then show the studio's actual content, which is the point. BuildKit
-#    folds the mounted file into this layer's cache key, so editing the database rebuilds
-#    the prerenders and touching nothing does not.
-#  • Absent (a clean checkout, or CI) → `scripts/ci-fixture.ts` writes one minimal row per
-#    table, purely so the build has something to generate. Those three fixture slugs are
-#    then baked into the image's prerendered listings until the first cache revalidation,
-#    which is exactly why the real database is preferred whenever it exists.
-#
-# The copy is deliberate: a `--mount=type=bind` is read-only and libSQL opens a `file:` URL
-# read-write, so mounting it directly at the build's own URL would fail on the first query.
-# Nothing is written back — the build never mutates the studio's database.
-ENV TURSO_DATABASE_URL="file:/tmp/build.db"
-# Shape-satisfying placeholders. Nothing at build time authenticates against them, and a
-# real secret must never be baked into a layer (`docker history` reads build args and
-# copied files straight back out). No `ARG` here means none of them CAN be, by accident.
-ENV ADMIN_PASSWORD="build-time-placeholder"
-ENV SESSION_SECRET="build-time-placeholder-at-least-32-characters"
-# Also required by the schema at import time, also not a secret, and also never read during
-# a build — nothing prerenders an upload. The runtime value comes from the orchestrator; see
-# `compose.yaml`, which sets it to the volume's mount point.
-ENV UPLOAD_DIR="/data/uploads"
-
-RUN --mount=type=bind,source=data,target=/mnt/seed \
+# Public env arrives as a BuildKit secret, sourced for this RUN only. The build then works on
+# a throwaway copy of the seed database (bind mounts are read-only; libSQL opens read-write),
+# and the server-env schema gets placeholders: nothing at build time authenticates.
+RUN --mount=type=secret,id=env,required=true \
+    --mount=type=bind,from=seed,target=/mnt/seed \
+    set -a && . /run/secrets/env && set +a && \
+    unset TURSO_AUTH_TOKEN && \
+    export TURSO_DATABASE_URL=file:/tmp/build.db UPLOAD_DIR=/data/uploads \
+           ADMIN_PASSWORD=build-placeholder \
+           SESSION_SECRET=build-placeholder-at-least-32-characters-long && \
     if [ -f /mnt/seed/kavan.db ]; then \
-      echo "build database: copy of data/kavan.db"; \
+      echo "build database: copy of data/kavan.db" && \
       cp /mnt/seed/kavan.db /tmp/build.db && npm run db:migrate; \
     else \
-      echo "build database: no data/kavan.db in context, falling back to the CI fixture"; \
+      echo "build database: CI fixture (no seed context)" && \
       npx tsx --conditions=react-server scripts/ci-fixture.ts; \
-    fi \
-    && npm run build
+    fi && \
+    npm run build && rm -f /tmp/build.db
+# migrate.ts bundled into one file so the runner can migrate its own database without tsx;
+# @libsql/client stays external (native binary, already traced). glibc binaries are dead weight.
+RUN npx esbuild scripts/migrate.ts --bundle --platform=node --format=cjs \
+      --target=node${NODE_VERSION} --conditions=react-server --external:@libsql/client \
+      --log-level=warning --outfile=.next/standalone/migrate.cjs \
+    && cp -r drizzle .next/standalone/drizzle \
+    && rm -rf .next/standalone/node_modules/@libsql/linux-*-gnu
 
-# ── Runner ────────────────────────────────────────────────────────────────────────
-FROM node:24-alpine AS runner
+# Only the node binary is taken from here: no npm, no yarn, no corepack.
+FROM node:${NODE_VERSION}-alpine${ALPINE_VERSION} AS node
+
+FROM alpine:${ALPINE_VERSION} AS runner
 WORKDIR /app
-
-ENV NODE_ENV=production
-ENV NEXT_TELEMETRY_DISABLED=1
-ENV PORT=3000
-# REQUIRED. The standalone server binds loopback by default: without this the container
-# starts, reports healthy, and refuses every connection from outside itself.
-ENV HOSTNAME=0.0.0.0
-
-# Run as a non-root user: a container process running as root turns any RCE into
-# host-adjacent access. Create the user here and `--chown` on copy — a later `chown -R`
-# duplicates every copied layer and doubles the image size.
-RUN addgroup --system --gid 1001 nodejs \
-    && adduser --system --uid 1001 appuser
-
-# Standalone tracing DELIBERATELY omits `public/` and `.next/static`. Forgetting either
-# gives you a running app that serves HTML with no CSS, no JS chunks and no images.
-# THE UPLOAD DIRECTORY, CREATED BEFORE THE VOLUME EXISTS AND OWNED BY THE RUNTIME USER.
-#
-# Docker initializes an empty named volume FROM the image's contents at that path,
-# ownership and permissions included. Creating it here is therefore what makes the mounted
-# volume writable by `appuser`; leaving it to Docker gives a root-owned directory, and the
-# container — which runs as uid 1001 by design — gets EACCES on the first upload. That
-# failure appears only in production, only on the first write, and produces no useful line
-# in `docker logs` (a production Next server logs no per-request access log).
-RUN mkdir -p /data/uploads /data/db && chown -R appuser:nodejs /data
-
+# libstdc++/libgcc are all node links beyond musl. uid 1001 owns /data: the named uploads
+# volume is seeded from this ownership, and the migrate service chowns the db bind mount to it.
+RUN apk add --no-cache libstdc++ libgcc \
+    && addgroup -S -g 1001 nodejs && adduser -S -u 1001 -G nodejs appuser \
+    && mkdir -p .next/cache /data/db /data/uploads \
+    && chown appuser:nodejs .next .next/cache /data/db /data/uploads
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+# HOSTNAME=0.0.0.0 is required: standalone binds loopback otherwise.
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0 \
+    TURSO_DATABASE_URL=file:/data/db/kavan.db UPLOAD_DIR=/data/uploads
+# Standalone omits public/ and .next/static; without them the app has no CSS or JS.
 COPY --from=builder --chown=appuser:nodejs /app/public ./public
 COPY --from=builder --chown=appuser:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=appuser:nodejs /app/.next/static ./.next/static
-
 USER appuser
 EXPOSE 3000
-
 HEALTHCHECK --interval=30s --timeout=3s --start-period=20s --retries=3 \
-  CMD node -e "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
-
-# `server.js` is emitted by the standalone trace; there is no npm script in this image.
+  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 CMD ["node", "server.js"]

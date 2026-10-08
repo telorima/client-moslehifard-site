@@ -6,17 +6,23 @@
  * (`projectSubmissionSchema` in `src/modules/dashboard/schemas/project-form.ts`), so the
  * server applies the same validation it applies to a hand-entered project.
  *
- *  - Title, location, client, blurb: taken from each language's half of the sheet.
- *  - Type / status / scale: resolved against the LIVE taxonomy (see `../taxonomy.ts`).
- *  - Year: the English "Date"; failing that the Persian "تاریخ", converted from the solar
- *    calendar when it is one (1404 -> 2025).
- *  - Area: normalised to the archive's own spelling, `258.90 m²`.
- *  - Description: the sheet's description field and any prose on it — and nothing else.
+ *  - Title, blurb: taken from each language's half of the sheet.
+ *  - FILTERS (prompt 24): type / status / scale go under the LIVE axes of those keys
+ *    (`GET /api/filter-axes`), resolved against the live taxonomy (see `../taxonomy.ts`); the
+ *    year goes under the `year` axis. Year: the English "Date"; failing that the Persian
+ *    "تاریخ", converted from the solar calendar when it is one (1404 -> 2025). A value for an
+ *    axis the site no longer has, an unknown term, and a REQUIRED axis the sheet cannot fill
+ *    all stop the folder with a report.
+ *  - LOCATION, AREA, CLIENT (prompt 24): fact rows under the Location / Area / Client labels,
+ *    placed BEFORE the sheet's credit rows — the columns they used to fill are retired. Area is
+ *    normalised to the archive's own spelling, `258.90 m²`, and its Persian side is the same
+ *    string in Persian digits. A missing label stops the folder.
+ *  - Description: the sheet's description field and any prose on it — prose only, `''` when
+ *    there is none. Credits are never text.
  *  - Credits (Lead Architect, Design Team, …): FACT ROWS since prompt 21, matched against
- *    the dashboard's fact labels by `../credits.ts`. Until then they were appended to the
- *    description as one last paragraph, because the table had nowhere else to put them;
- *    `scripts/move-credits.ts` moves those paragraphs out of projects imported before. An
- *    unknown or one-sided label stops the folder. `--no-credits` imports no fact rows.
+ *    the dashboard's fact labels by `../credits.ts`. An unknown label stops the folder; a
+ *    one-sided one becomes a row in its one language since prompt 24 (D1), with a note.
+ *    `--no-credits` ignores the sheet's credit lines (Location, Area and Client still go in).
  *  - Images: طراحی, then پلان, then سایت. The first becomes the cover and the rest the
  *    gallery — the project page shows the cover first and then the gallery, so the cover is
  *    not repeated in it. Every image needs alt text in both languages; it is written from the
@@ -25,7 +31,7 @@
 import type { GalleryFolder } from '../folder';
 import type { SpecSheet } from '../spec';
 import { describeAxis, resolveTerm, resolveTerms } from '../taxonomy';
-import { pairCredits } from '../credits';
+import { labelByEnglish, pairCredits, type CreditRow } from '../credits';
 import { slugify, toLatinDigits, toPersianDigits } from '../text';
 import type { ImportKind, RecordPlan } from './kind';
 
@@ -62,7 +68,10 @@ function parseArea(text: string | undefined): string {
   return number && squareMetres ? `${number} m²` : text.trim();
 }
 
-/** The description field, then any prose on the sheet. Credits are fact rows, not text. */
+/**
+ * The description field, then any prose on the sheet — prose only, and `''` when there is
+ * none. Credits and the fixed fields are fact rows, never text.
+ */
 function describe(sheet: SpecSheet['en']): string {
   const parts = [sheet.fields.description ?? '', ...sheet.prose];
   return parts.filter(part => part.trim() !== '').join('\n\n');
@@ -74,7 +83,7 @@ export const projectsKind: ImportKind = {
   specFolderNames: ['مشخصات', 'specs', 'spec', 'info'],
   galleryFolders: GALLERY_FOLDERS,
 
-  plan({ sheet, images, terms, factLabels, options }): RecordPlan {
+  plan({ sheet, images, terms, axes, factLabels, options }): RecordPlan {
     const { en, fa } = sheet;
     const errors: string[] = [];
     const notes: string[] = [];
@@ -89,14 +98,29 @@ export const projectsKind: ImportKind = {
       errors.push(`Cannot make a URL slug from "${titleEn}". Add a line "Slug: some-name".`);
     }
 
-    /* Taxonomy */
+    /* Filters (prompt 24): the sheet's four fields, under the LIVE axes of those keys. */
+    const liveAxis = (key: string) => axes.find(item => item.key === key);
+    /** An axis the form would demand a value on — visible and required. */
+    const demanded = (key: string) => {
+      const found = liveAxis(key);
+      return found !== undefined && found.visible && found.required;
+    };
+
     const axis = (
       name: 'type' | 'status' | 'scale',
       raws: (string | undefined)[],
       fallback?: string,
     ) => {
       const given = raws.filter((raw): raw is string => !!raw);
+      if (!liveAxis(name)) {
+        // The owner deleted the axis: a value for it has nowhere to go.
+        if (given.length > 0) {
+          errors.push(`The sheet has a ${name}, but the site has no "${name}" filter any more.`);
+        }
+        return [];
+      }
       if (given.length === 0) {
+        if (!fallback && !demanded(name)) return [];
         if (fallback) {
           const value = resolveTerm(terms, name, fallback);
           if (value) {
@@ -137,17 +161,64 @@ export const projectsKind: ImportKind = {
 
     /* Year */
     const year = parseYear(en.fields.year) ?? parseYear(fa.fields.year);
-    if (year === null) errors.push('No year: expected "Date: 2025" or "تاریخ: 1404".');
-    else if (year < YEAR_MIN || year > YEAR_MAX)
+    if (year === null) {
+      if (demanded('year')) errors.push('No year: expected "Date: 2025" or "تاریخ: 1404".');
+    } else if (!liveAxis('year')) {
+      errors.push('The sheet has a year, but the site has no "year" filter any more.');
+    } else if (year < YEAR_MIN || year > YEAR_MAX) {
       errors.push(`Year ${year} is outside ${YEAR_MIN}–${YEAR_MAX}.`);
-    else if (!parseYear(en.fields.year)) notes.push(`year: ${fa.fields.year} (solar) -> ${year}.`);
+    } else if (!parseYear(en.fields.year)) {
+      notes.push(`year: ${fa.fields.year} (solar) -> ${year}.`);
+    }
 
-    /* Credits -> fact rows (prompt 21). An unknown or one-sided label stops this folder. */
+    // A required axis the sheet has no line for at all — one the owner added ("Region").
+    for (const item of axes) {
+      if (
+        item.visible &&
+        item.required &&
+        !['type', 'status', 'scale', 'year'].includes(item.key)
+      ) {
+        errors.push(`"${item.labelEn}" is required on the site, and the sheet has no line for it.`);
+      }
+    }
+
+    const filters: Record<string, string[]> = {};
+    if (types.length > 0) filters.type = types;
+    if (status) filters.status = [status];
+    if (scale) filters.scale = [scale];
+    if (year !== null && liveAxis('year')) filters.year = [String(year)];
+
+    /* Location, area, client -> fact rows BEFORE the sheet's credits (prompt 24). */
+    const area = parseArea(en.fields.area ?? fa.fields.area);
+    const fixed: CreditRow[] = [];
+    for (const [name, valueEn, valueFa] of [
+      ['Location', en.fields.location ?? '', fa.fields.location ?? ''],
+      ['Area', area, toPersianDigits(area)],
+      ['Client', en.fields.client ?? '', fa.fields.client ?? ''],
+    ] as const) {
+      if (valueEn.trim() === '' && valueFa.trim() === '') continue;
+      const label = labelByEnglish(factLabels, name);
+      if (!label) {
+        errors.push(
+          `No "${name}" fact label on the site. Add it under Fact labels, then run again.`,
+        );
+        continue;
+      }
+      fixed.push({ labelId: label.id, valueEn, valueFa });
+    }
+
+    /* Credits -> fact rows (prompt 21). An unknown label stops this folder. */
     const credits = options.includeCredits
       ? pairCredits(en.credits, fa.credits, factLabels)
-      : { rows: [], errors: [] };
+      : { rows: [], errors: [], oneSided: [] };
     errors.push(...credits.errors);
-    for (const row of credits.rows) {
+    for (const row of credits.oneSided) {
+      notes.push(
+        `fact row in ${row.side === 'en' ? 'English' : 'Persian'} only: ${row.labelEn} / ${row.labelFa}` +
+          ' — imported; the other language shows no row until it is filled in.',
+      );
+    }
+    for (const row of [...fixed, ...credits.rows]) {
       const label = factLabels.find(item => item.id === row.labelId);
       notes.push(
         `fact row: ${label?.labelEn ?? `#${row.labelId}`}: ${row.valueEn} / ${row.valueFa}`,
@@ -181,26 +252,18 @@ export const projectsKind: ImportKind = {
 
         return {
           slug,
-          types,
-          status,
-          scale,
-          year: year as number,
-          area: parseArea(en.fields.area ?? fa.fields.area),
+          filters,
           titleEn,
           titleFa,
           blurbEn: en.fields.blurb ?? '',
           blurbFa: fa.fields.blurb ?? '',
           descriptionEn: describe(en),
           descriptionFa: describe(fa),
-          locationEn: en.fields.location ?? '',
-          locationFa: fa.fields.location ?? '',
-          clientEn: en.fields.client ?? '',
-          clientFa: fa.fields.client ?? '',
           coverImage: cover?.path ?? '',
           coverAltEn: cover?.altEn ?? '',
           coverAltFa: cover?.altFa ?? '',
           gallery,
-          credits: credits.rows,
+          credits: [...fixed, ...credits.rows],
         };
       },
     };

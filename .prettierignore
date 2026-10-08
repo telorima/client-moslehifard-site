@@ -12,6 +12,8 @@ src/common/styles/
 # Generated
 .next/
 node_modules/
+# pdf.js's files, copied from pdfjs-dist on predev/prebuild (prompt 27).
+public/pdfjs/
 package-lock.json
 next-env.d.ts
 

@@ -154,6 +154,9 @@ export { MediaForm, type MediaFormProps, type MediaProjectOption } from './compo
 /* ── Studio ────────────────────────────────────────────────────────────────────── */
 export { StudioForm, type StudioFormProps } from './components/StudioForm';
 
+/* ── About (prompt 35) ─────────────────────────────────────────────────────────── */
+export { AboutForm, type AboutFormProps } from './components/AboutForm';
+
 /* ── Contact ───────────────────────────────────────────────────────────────────── */
 export { ContactForm, type ContactFormProps } from './components/ContactForm';
 
@@ -219,6 +222,13 @@ export {
   updateTaxonomyTermAction,
 } from './actions/taxonomy-actions';
 export {
+  createFilterAxisAction,
+  deleteFilterAxisAction,
+  moveFilterAxisAction,
+  setFilterAxisVisibilityAction,
+  updateFilterAxisAction,
+} from './actions/filter-axis-actions';
+export {
   createFactLabelAction,
   deleteFactLabelAction,
   moveFactLabelAction,
@@ -234,6 +244,7 @@ export {
 } from './actions/team-member-actions';
 export { updateIndexCardAction } from './actions/index-card-actions';
 export { updateStudioAction } from './actions/studio-actions';
+export { updateAboutAction } from './actions/about-actions';
 export { updateContactAction } from './actions/contact-actions';
 export {
   deleteContactMessageAction,
@@ -244,6 +255,7 @@ export {
 export {
   apiCreateProject,
   apiListFactLabels,
+  apiListFilterAxes,
   apiListProjects,
   apiListTaxonomy,
   apiLogin,
@@ -256,8 +268,6 @@ export {
   parseProjectListQuery,
   projectListFacets,
   projectListHref,
-  PROJECT_FILTER_KEYS,
-  type ProjectFilterKey,
   type ProjectListQuery,
   type RawSearchParams,
 } from './lib/project-list';

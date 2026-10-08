@@ -9,14 +9,21 @@ import { toLocaleMedia, type Media, type MediaSummary } from '@/common/schemas/m
 import { resolveCredits, withoutCredits } from '@/common/schemas/credit';
 import type { MediaCreate, MediaRow, MediaUpdate } from '@/common/schemas/media';
 import type { Locale } from '@/common/schemas/locale';
-import type { TermOption } from '@/common/schemas/taxonomy';
-import { optionsForAxis } from '@/common/utils/taxonomy';
+import type { FilterTaxonomy } from '@/common/schemas/filter-axis';
+import { buildFilterTaxonomy, resolveFilterFacts, sortByYearAxis } from '@/common/utils/filters';
 import { planReorder } from '@/common/utils/reorder';
 import * as mediaRepo from './media-repository';
+import * as axisRepo from './filter-axis-repository';
 import { getPublicTerms } from './taxonomy-service';
+import { catalogFallback, getPublicAxes } from './filter-axis-service';
 import { getPublicFactLabels } from './fact-label-service';
 import { withCoverSizes, withImageSizes } from './image-sizes';
 import { CACHE_TAGS, mediaTag, projectTag } from './cache-tags';
+
+/** Newest year first, then `sort_order` — the year is in `filters`. See `project-service`. */
+async function ordered(rows: readonly MediaRow[]): Promise<MediaRow[]> {
+  return sortByYearAxis(rows, await axisRepo.listBySubject('media'));
+}
 
 /** Summaries: no card renders the fact rows. See `listProjects`. */
 export async function listMedia(locale: Locale): Promise<MediaSummary[]> {
@@ -24,23 +31,40 @@ export async function listMedia(locale: Locale): Promise<MediaSummary[]> {
   cacheLife('max');
   cacheTag(CACHE_TAGS.media);
 
-  const rows = await mediaRepo.list();
+  const rows = await ordered(await mediaRepo.list());
   // The grid shows covers only, so only covers are measured — see `./image-sizes`.
   return withCoverSizes(rows.map(row => withoutCredits(toLocaleMedia(row, locale))));
 }
 
-/** Tagged `fact-labels` too, because it resolves the fact rows — see `getProject`. */
+/**
+ * Tagged `fact-labels` and `taxonomy-terms` too, because it resolves the fact rows and the
+ * axis rows of the facts table — see `getProject`.
+ */
 export async function getMediaEntry(slug: string, locale: Locale): Promise<Media | null> {
   'use cache';
   cacheLife('max');
-  cacheTag(CACHE_TAGS.media, mediaTag(slug), CACHE_TAGS.factLabels);
+  cacheTag(CACHE_TAGS.media, mediaTag(slug), CACHE_TAGS.factLabels, CACHE_TAGS.taxonomy);
 
   const row = await mediaRepo.bySlug(slug);
   if (!row) return null;
 
   const entry = toLocaleMedia(row, locale);
-  const labels = entry.credits.length > 0 ? await getPublicFactLabels() : [];
-  return withImageSizes({ ...entry, credits: resolveCredits(entry.credits, labels, locale) });
+  const [labels, axes, terms] = await Promise.all([
+    entry.credits.length > 0 ? getPublicFactLabels() : [],
+    getPublicAxes('media'),
+    getPublicTerms('media'),
+  ]);
+  return withImageSizes({
+    ...entry,
+    credits: resolveCredits(entry.credits, labels, locale),
+    filterFacts: resolveFilterFacts(
+      entry.filters,
+      axes,
+      terms,
+      locale,
+      catalogFallback('media', locale),
+    ),
+  });
 }
 
 /**
@@ -58,37 +82,30 @@ export async function listMediaForProject(
   cacheLife('max');
   cacheTag(CACHE_TAGS.media, projectTag(projectSlug));
 
-  const rows = await mediaRepo.byProjectSlug(projectSlug);
+  const rows = await ordered(await mediaRepo.byProjectSlug(projectSlug));
   return rows.map(row => withoutCredits(toLocaleMedia(row, locale)));
 }
 
 /**
- * The kind rail's option list, from `taxonomy_terms`.
+ * The media index's filter taxonomy: one rail group per visible axis (prompt 24) — the kind
+ * (`type`) and the year as seeded, where until then the rail filtered on the kind alone
+ * (`legacy/js/ui/panel.js:279`). Same composition and the same two tags as
+ * `getProjectFilters` — see that function's header. Counts stay on the screen.
  *
- * One axis, the `type` column (`legacy/js/ui/panel.js:279`). Same composition and the same
- * two tags as `getProjectFilters` — see that function's header. Counts stay on the screen,
- * which already holds every entry.
- *
- * Note the naming mismatch, which is deliberate and load-bearing: the COLUMN and the axis
- * are `type`, the rail's heading is "Kind", and the message catalog's fallback group is
- * `kind.*`. Renaming any of them would be a repo-wide edit for no gain — AGENTS.md records
- * that catalog keys are never renamed — so `schemas/taxonomy.ts`'s `AXIS_TERM_GROUP` maps
- * between them in one place.
+ * The axis KEY stays `type`, the URL parameter it always was, while its label is "Kind" and
+ * its catalog fallback group is `kind.*` — `filter-axis-service.ts`'s `CATALOG_GROUP` maps it.
  */
-export async function getMediaFilters(locale: Locale): Promise<{ types: TermOption[] }> {
+export async function getMediaFilters(locale: Locale): Promise<FilterTaxonomy> {
   'use cache';
   cacheLife('max');
   cacheTag(CACHE_TAGS.media, CACHE_TAGS.taxonomy);
 
-  const [rows, terms] = await Promise.all([mediaRepo.list(), getPublicTerms('media')]);
-
-  return {
-    types: optionsForAxis(
-      terms.filter(term => term.axis === 'type'),
-      rows.map(row => row.type),
-      locale,
-    ),
-  };
+  const [rows, axes, terms] = await Promise.all([
+    mediaRepo.list(),
+    getPublicAxes('media'),
+    getPublicTerms('media'),
+  ]);
+  return buildFilterTaxonomy(axes, terms, rows, locale, catalogFallback('media', locale));
 }
 
 /* ═════════════════════════════════════════════════════════════════════════════════ *
@@ -97,7 +114,7 @@ export async function getMediaFilters(locale: Locale): Promise<{ types: TermOpti
  * ═════════════════════════════════════════════════════════════════════════════════ */
 
 export async function listMediaRows(): Promise<MediaRow[]> {
-  return mediaRepo.list();
+  return ordered(await mediaRepo.list());
 }
 
 export async function getMediaRow(slug: string): Promise<MediaRow | null> {
@@ -134,7 +151,7 @@ export async function moveMediaEntry(
   id: number,
   afterId: number | null,
 ): Promise<{ moved: MediaRow; changed: MediaRow[] } | null> {
-  const rows = await mediaRepo.list();
+  const rows = await ordered(await mediaRepo.list());
   const plan = planReorder(rows, id, afterId);
   if (!plan) return null;
 

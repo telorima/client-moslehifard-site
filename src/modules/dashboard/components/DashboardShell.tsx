@@ -3,16 +3,16 @@
  * The dashboard's chrome: a navigation rail down the side, a header saying who is signed in
  * with the logout control, and the content region.
  *
- * A SERVER COMPONENT, and it stays one. The only interactive thing in here is the logout
- * control, and that is a `<form action={logoutAction}>` — a Server Action posted by a native
- * form, which needs no client JavaScript at all and works before hydration. Putting
- * `'use client'` on the shell would pull every screen below it into the client bundle.
+ * A SERVER COMPONENT, and it stays one. The logout control is a `<form action={logoutAction}>`
+ * — a Server Action posted by a native form, which needs no client JavaScript at all and
+ * works before hydration. Putting `'use client'` on the shell would pull every screen below
+ * it into the client bundle.
  *
- * It knows the current path from a REQUEST HEADER (`x-current-path`), injected by
- * `src/proxy.ts`. A Server Component has no request object and a layout cannot read the URL
- * of the child segment rendering inside it, so a request header is the supported channel —
- * and it is what lets the navigation mark the current area on the server rather than
- * shipping a `usePathname()` client leaf to do the same job.
+ * THE ACTIVE AREA IS NOT KNOWN HERE (prompt 34). This used to read it from the
+ * `x-current-path` request header, which `src/proxy.ts` still sets. But a layout is not
+ * re-rendered on a client-side navigation, so the header was read once, on the first load,
+ * and the highlight never moved. `DashboardNav` is the one client leaf and follows
+ * `usePathname()`; the shell hands it already-translated labels.
  *
  * ─── IT IS BUILT ON THE SAME TOKEN LAYER AS THE PUBLIC SITE ───────────────────────
  * Platinum grey on black, the wide uppercase tracking, the hairline rules. Not a default
@@ -22,26 +22,19 @@
  * the wrong geometry for a table of 76 rows, and AGENTS.md already reserves Tailwind
  * utilities for exactly this surface.
  */
-import { headers } from 'next/headers';
 import Link from 'next/link';
 import { BRAND } from '@/common/constants/site';
-import { DASHBOARD_AREAS, areaHref, currentArea } from '../lib/areas';
+import { DASHBOARD_AREAS, areaHref } from '../lib/areas';
 import { logoutAction } from '../actions/session-actions';
 import { getDashboardIntl } from '../i18n/server';
 import { DashboardLanguageSwitch } from './DashboardLanguageSwitch';
+import { DashboardNav } from './DashboardNav';
 
 export interface DashboardShellProps {
   children: React.ReactNode;
 }
 
 export async function DashboardShell({ children }: DashboardShellProps) {
-  /**
-   * `?? '/dashboard'` is a real fallback, not defensive noise: the header only exists on a
-   * request that passed through the proxy, and a route rendered outside one (a test, a
-   * future prerender) must still produce a navigation rather than throwing.
-   */
-  const pathname = (await headers()).get('x-current-path') ?? '/dashboard';
-  const active = currentArea(pathname);
   const { locale, tr } = await getDashboardIntl();
 
   return (
@@ -77,41 +70,17 @@ export async function DashboardShell({ children }: DashboardShellProps) {
           {BRAND.short}
         </Link>
 
-        <ul className="flex flex-col gap-px">
-          {DASHBOARD_AREAS.map(area => (
-            <li key={area.segment}>
-              {area.available ? (
-                <Link
-                  href={areaHref(area.segment)}
-                  // `aria-current="page"` is the machine-readable half of the highlight.
-                  // Colour alone tells a screen reader nothing about where it is.
-                  aria-current={active?.segment === area.segment ? 'page' : undefined}
-                  className="flex items-baseline justify-between gap-3 px-3 py-2.5 text-fs-sm tracking-tight-kavan text-t-md uppercase transition-colors duration-[var(--d-xs)] ease-out-kavan hover:bg-s-2 hover:text-t-hi aria-[current=page]:bg-s-3 aria-[current=page]:text-a-1"
-                >
-                  {tr(area.label)}
-                  <span className="font-mono text-fs-xs tracking-flat-kavan text-t-xlo lowercase">
-                    {area.table}
-                  </span>
-                </Link>
-              ) : (
-                /*
-                  Inert text, not a link. A disabled entry must not be focusable and must not
-                  navigate — a `<Link>` with `pointer-events: none` is still in the tab order
-                  and still reachable by a screen reader as a link that goes nowhere.
-                  `aria-disabled` on a non-interactive element would be a lie of a different
-                  kind, so the state is carried by the visible "soon" marker instead.
-                */
-                <p
-                  className="flex items-baseline justify-between gap-3 px-3 py-2.5 text-fs-sm tracking-tight-kavan text-t-xlo uppercase"
-                  title={tr('Not built yet')}
-                >
-                  {tr(area.label)}
-                  <span className="text-fs-xs tracking-flat-kavan lowercase">{tr('soon')}</span>
-                </p>
-              )}
-            </li>
-          ))}
-        </ul>
+        <DashboardNav
+          items={DASHBOARD_AREAS.map(area => ({
+            segment: area.segment,
+            label: tr(area.label),
+            table: area.table,
+            available: area.available,
+            href: areaHref(area.segment),
+          }))}
+          unavailableTitle={tr('Not built yet')}
+          unavailableMarker={tr('soon')}
+        />
       </nav>
 
       <div className="flex min-w-0 flex-1 flex-col">

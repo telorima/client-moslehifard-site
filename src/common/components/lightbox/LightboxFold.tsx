@@ -12,16 +12,28 @@
  * then the window widening past 1280px while the viewer is open.
  *
  * `aria-expanded` and `aria-controls` name the state and the box the button changes.
+ *
+ * TWO FOLDS SINCE PROMPT 33: the facts (`variant` `facts`, five rows) and the description
+ * (`prose`, about six lines of `.prose` — `.lbx-fold--prose` in `route.css`). Each is its
+ * own component instance, so opening one leaves the other as it was.
  */
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { cn } from '@/common/lib/utils';
 
 export interface LightboxFoldProps {
   moreLabel: string;
   lessLabel: string;
+  /** What it clips, and so how far: five fact rows, or about six lines of prose. */
+  variant?: 'facts' | 'prose';
   children: ReactNode;
 }
 
-export function LightboxFold({ moreLabel, lessLabel, children }: LightboxFoldProps) {
+export function LightboxFold({
+  moreLabel,
+  lessLabel,
+  variant = 'facts',
+  children,
+}: LightboxFoldProps) {
   const id = useId();
   const body = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -41,7 +53,7 @@ export function LightboxFold({ moreLabel, lessLabel, children }: LightboxFoldPro
   }, [open]);
 
   return (
-    <div className="lbx-fold">
+    <div className={cn('lbx-fold', variant === 'prose' && 'lbx-fold--prose')}>
       <div id={id} ref={body} className="lbx-fold__body" data-open={open || undefined}>
         {children}
       </div>

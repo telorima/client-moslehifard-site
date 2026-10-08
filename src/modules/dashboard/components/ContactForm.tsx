@@ -5,6 +5,10 @@
  * Since prompt 23 `/contact` lists the Instagram, the addresses, the phones and the email,
  * so those are the first two sections here — the lists — and the page has no picture, so
  * the cover and gallery fields are gone (their columns are kept; see the schema's header).
+ *
+ * Since prompt 24 there is no "Not shown on /contact" section either: the postcode, the press
+ * email, the coordinates and the district / city / country / hours / careers pairs are no
+ * longer edited here, and a save leaves their columns as they are — see the schema's header.
  */
 'use client';
 import { useRouter } from 'next/navigation';
@@ -14,13 +18,11 @@ import type { ContactRow } from '@/common/schemas/contact';
 import { updateContactAction } from '../actions/contact-actions';
 import {
   CONTACT_FORM_FIELDS,
-  CONTACT_LOCALE_FIELDS,
   contactFormSchema,
   toContactFormValues,
   type ContactFormValues,
 } from '../schemas/contact-form';
 import { RecordForm } from './RecordForm';
-import { LocaleFieldPair } from './LocaleFieldPair';
 import { RepeatableGroupField } from './RepeatableGroupField';
 import { useDashboardIntl } from '../i18n/DashboardIntlProvider';
 
@@ -30,9 +32,14 @@ const SOCIAL_COLUMNS = [
   { key: 'url', label: 'Link', dir: 'ltr' },
 ] as const;
 
+/** The map link and embed are Latin URLs on both sides (prompt 36); the embed takes a pasted
+ *  `<iframe>` snippet, which is why it is multi-line. Since prompt 37 both span the row, and
+ *  the embed is six rows tall, so a pasted snippet shows whole. */
 const ADDRESS_COLUMNS = [
   { key: 'label', label: 'Label' },
   { key: 'text', label: 'Address' },
+  { key: 'mapUrl', label: 'Google Maps link', dir: 'ltr', wide: true },
+  { key: 'embed', label: 'Map embed (optional)', dir: 'ltr', multiline: true, wide: true, rows: 6 },
 ] as const;
 
 const PHONE_COLUMNS = [
@@ -79,19 +86,24 @@ export function ContactForm({ contact }: ContactFormProps) {
             </p>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-2">
+          {/* Stacked, English above Persian (prompt 37): side by side, each list was half the
+              form and every field in a row ~235px; stacked, a wide field is the form's width. */}
+          <div className="flex flex-col gap-4">
             <RepeatableGroupField<ContactFormValues>
               name="addressesEn"
               label={tr('Addresses · English')}
+              description={tr(
+                'Map link: open the place in Google Maps, press Share and copy the link. Map embed: press Share → Embed a map and paste the code; without it, the map is found from the address text. Paste the same link and embed in both lists.',
+              )}
               columns={ADDRESS_COLUMNS}
-              emptyRow={{ label: '', text: '' }}
+              emptyRow={{ label: '', text: '', mapUrl: '', embed: '' }}
               itemLabel={tr('Address')}
             />
             <RepeatableGroupField<ContactFormValues>
               name="addressesFa"
               label={tr('Addresses · Persian')}
               columns={ADDRESS_COLUMNS}
-              emptyRow={{ label: '', text: '' }}
+              emptyRow={{ label: '', text: '', mapUrl: '', embed: '' }}
               itemLabel={tr('Address')}
               dir="rtl"
               lang="fa"
@@ -146,52 +158,6 @@ export function ContactForm({ contact }: ContactFormProps) {
               lang="fa"
             />
           </div>
-        </section>
-
-        <section className="flex flex-col gap-5 border-t border-rule pt-8">
-          <div className="flex flex-col gap-1">
-            <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">
-              {tr('Not shown on /contact')}
-            </h2>
-            <p className="text-fs-xs tracking-flat-kavan text-t-xlo">
-              {tr(
-                'Kept on the record, but the contact page no longer shows them. All of them may be left empty.',
-              )}
-            </p>
-          </div>
-
-          <div className="grid gap-4 md:grid-cols-2">
-            <FormInput<ContactFormValues> name="postcode" label={tr('Postcode')} />
-            <FormInput<ContactFormValues>
-              name="press"
-              dir="ltr"
-              label={tr('Press email')}
-              type="email"
-            />
-            <FormInput<ContactFormValues>
-              name="lat"
-              dir="ltr"
-              label={tr('Latitude')}
-              classNames={{ input: 'font-mono' }}
-            />
-            <FormInput<ContactFormValues>
-              name="lng"
-              dir="ltr"
-              label={tr('Longitude')}
-              classNames={{ input: 'font-mono' }}
-            />
-          </div>
-
-          {CONTACT_LOCALE_FIELDS.map(field => (
-            <LocaleFieldPair<ContactFormValues>
-              key={field.en}
-              label={tr(field.label)}
-              en={field.en}
-              fa={field.fa}
-              multiline={field.multiline}
-              rows={'rows' in field ? field.rows : undefined}
-            />
-          ))}
         </section>
       </RecordForm>
     </div>

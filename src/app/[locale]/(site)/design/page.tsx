@@ -7,9 +7,9 @@ import { notFound } from 'next/navigation';
 import { getIntl } from '@/common/i18n';
 import { isLocale } from '@/common/i18n/routing';
 import { localeAlternates, localeHref } from '@/common/i18n/navigation';
-import { parseFacet, type RawSearchParams } from '@/common/utils/facets';
+import { parseFilterSelection, type RawSearchParams } from '@/common/utils/filters';
 import { getDesignWorkFilters, listDesignWorks } from '@/common/services/design-work-service';
-import { DesignScreen, DESIGN_FACET } from '@/modules/design';
+import { DesignScreen } from '@/modules/design';
 
 type PageProps = {
   params: Promise<{ locale: string }>;
@@ -33,7 +33,7 @@ export default async function DesignPage({ params, searchParams }: PageProps) {
   const [{ locale }, rawSearchParams] = await Promise.all([params, searchParams]);
   if (!isLocale(locale)) notFound();
 
-  const [works, filters] = await Promise.all([
+  const [works, taxonomy] = await Promise.all([
     listDesignWorks(locale),
     getDesignWorkFilters(locale),
   ]);
@@ -41,8 +41,8 @@ export default async function DesignPage({ params, searchParams }: PageProps) {
   return (
     <DesignScreen
       works={works}
-      categories={filters.categories}
-      category={parseFacet(rawSearchParams, DESIGN_FACET)}
+      taxonomy={taxonomy}
+      selection={parseFilterSelection(rawSearchParams, taxonomy.axes)}
       basePath={localeHref(locale, '/design')}
       dictionary={getIntl(locale)}
     />

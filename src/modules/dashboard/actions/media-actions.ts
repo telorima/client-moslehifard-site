@@ -15,7 +15,7 @@ import {
   updateMediaEntry,
 } from '@/common/services/media-service';
 import { readSession } from '@/common/services/session';
-import { checkTaxonomy } from '../lib/taxonomy-guard';
+import { checkFilters } from '../lib/taxonomy-guard';
 import { checkFactLabels } from '../lib/fact-label-guard';
 import { mediaSubmissionSchema, toMediaColumns } from '../schemas/media-form';
 import { reorderSubmissionSchema } from '../schemas/reorder';
@@ -46,9 +46,7 @@ export async function createMediaAction(input: unknown): Promise<ActionResult<{ 
    * `@/common/schemas/enums`'s header and `project-actions.ts`'s clause 2b. It answers in the
    * same 422 envelope naming the same field, so nothing downstream changed.
    */
-  const invalid = await checkTaxonomy('media', [
-    { field: 'type', axis: 'type', values: [parsed.data.type] },
-  ]);
+  const invalid = await checkFilters('media', parsed.data.filters);
   if (invalid) return invalid;
 
   // Every fact row names a real label (prompt 21) — a table lookup, like the taxonomy's.
@@ -79,9 +77,7 @@ export async function updateMediaAction(
    * `@/common/schemas/enums`'s header and `project-actions.ts`'s clause 2b. It answers in the
    * same 422 envelope naming the same field, so nothing downstream changed.
    */
-  const invalid = await checkTaxonomy('media', [
-    { field: 'type', axis: 'type', values: [parsed.data.type] },
-  ]);
+  const invalid = await checkFilters('media', parsed.data.filters);
   if (invalid) return invalid;
 
   // Every fact row names a real label (prompt 21) — a table lookup, like the taxonomy's.

@@ -31,12 +31,12 @@ const FROM_OWNER: ContactUpdate = {
   socialsEn: [{ name: 'Instagram', handle: '@m.moslehifard', url: INSTAGRAM_URL }],
   socialsFa: [{ name: 'اینستاگرام', handle: '@m.moslehifard', url: INSTAGRAM_URL }],
   addressesFa: [
-    { label: 'آتلیه معماری', text: 'تهران، تجریش' },
-    { label: 'آتلیه هنری', text: 'تهران، قیطریه' },
+    { label: 'آتلیه معماری', text: 'تهران، تجریش', mapUrl: '', embed: '' },
+    { label: 'آتلیه هنری', text: 'تهران، قیطریه', mapUrl: '', embed: '' },
   ],
   addressesEn: [
-    { label: 'Architecture studio', text: 'Tajrish, Tehran' },
-    { label: 'Art studio', text: 'Gheytarieh, Tehran' },
+    { label: 'Architecture studio', text: 'Tajrish, Tehran', mapUrl: '', embed: '' },
+    { label: 'Art studio', text: 'Gheytarieh, Tehran', mapUrl: '', embed: '' },
   ],
   phones: [
     { display: '09124274133', href: '+989124274133' },

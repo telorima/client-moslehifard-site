@@ -16,9 +16,10 @@
  * They are allowed to differ in exactly two places, and both are asserted separately below
  * rather than waived:
  *
- *  - **The year.** The form validates the STRING a number input holds; the submission schema
- *    converts it to the number the column holds. They must still accept and reject the same
- *    SET of years.
+ *  - **An empty filter value.** ~~The year~~ — prompt 24 moved the year into `filters` as the
+ *    string both sides keep. What differs is a cleared select or year input: the form keeps
+ *    its `['']` (the control needs its value), the submission drops it, because "no value" is
+ *    stored as no key. They must still accept and reject the same payloads.
  *  - **Unknown keys.** The submission schema is `strictObject` and refuses them, because on
  *    the server an unexpected key is a mass-assignment attempt. The form schema strips them,
  *    because on the client it is not a security boundary and failing a whole form over a key
@@ -26,7 +27,6 @@
  */
 import { describe, expect, it } from 'vitest';
 import { projectTypeValues } from '@/common/schemas/enums';
-import { PROJECT_YEAR_MAX, PROJECT_YEAR_MIN } from '@/common/schemas/project';
 import {
   EMPTY_PROJECT_FORM,
   PROJECT_FORM_FIELDS,
@@ -37,22 +37,23 @@ import {
 } from '../schemas/project-form';
 
 /**
- * `status` and `scale` are spelled out here rather than inherited from `EMPTY_PROJECT_FORM`,
- * which leaves them blank since prompt 9: the options are `taxonomy_terms` rows now and there
- * is no hardcoded first value to seed them from — the create form fills them from the first
- * available term. Both schemas require a non-empty string, so a valid payload has to name one.
+ * The axis values are one `filters` object since prompt 24, spelled out here because
+ * `EMPTY_PROJECT_FORM` leaves it empty — the create form fills it from the axes it is given.
+ * Which keys exist and which are required is a table lookup (`requireFilters` in the browser,
+ * `checkFilters` on the server), so neither static schema demands any.
  */
 const VALID = {
   ...EMPTY_PROJECT_FORM,
   slug: 'qeytarieh-08-residence',
-  types: ['Residential'] as const,
-  status: 'Completed',
-  scale: 'Medium',
+  filters: { type: ['Residential'], status: ['Completed'], scale: ['Medium'], year: ['2021'] },
   titleEn: 'Qeytarieh 08 Residence',
   // REQUIRED IN BOTH LANGUAGES since prompt 14, so a valid payload carries both halves.
   titleFa: 'خانه قیطریه ۰۸',
-  year: '2021',
 };
+const filters = (patch: Record<string, unknown>) => ({
+  ...VALID,
+  filters: { ...VALID.filters, ...patch },
+});
 
 /** Does each schema accept this payload? They must always answer identically. */
 const verdicts = (payload: unknown) => ({
@@ -74,25 +75,23 @@ describe('the two schemas agree', () => {
     ['an empty PERSIAN title', { ...VALID, titleFa: '' }],
     ['a whitespace-only Persian title', { ...VALID, titleFa: '   ' }],
     ['every OPTIONAL Persian field empty', { ...VALID, blurbFa: '', descriptionFa: '' }],
-    ['no types at all', { ...VALID, types: [] }],
-    // Prompt 9: these three are ACCEPTED by both schemas now, and the agreement is still the
-    // thing being asserted. The taxonomy stopped being a `z.enum` when it became editable
-    // rows — see `unknownTermErrors` below, which is where an unknown value is actually
-    // refused. What the schemas still judge identically is that all three are non-empty
-    // strings; what they must never do is disagree about it.
-    ['a type outside the taxonomy', { ...VALID, types: ['Submarine'] }],
-    ['a status outside the taxonomy', { ...VALID, status: 'Demolished' }],
-    ['a scale outside the taxonomy', { ...VALID, scale: 'Enormous' }],
-    ['an empty status', { ...VALID, status: '' }],
-    ['an empty scale', { ...VALID, scale: '' }],
-    ['a type that is an empty string', { ...VALID, types: [''] }],
-    [`the year ${PROJECT_YEAR_MIN}`, { ...VALID, year: String(PROJECT_YEAR_MIN) }],
-    [`the year ${PROJECT_YEAR_MIN - 1}`, { ...VALID, year: String(PROJECT_YEAR_MIN - 1) }],
-    [`the year ${PROJECT_YEAR_MAX}`, { ...VALID, year: String(PROJECT_YEAR_MAX) }],
-    [`the year ${PROJECT_YEAR_MAX + 1}`, { ...VALID, year: String(PROJECT_YEAR_MAX + 1) }],
-    ['an empty year', { ...VALID, year: '' }],
-    ['a non-numeric year', { ...VALID, year: 'MMXXI' }],
-    ['a decimal year', { ...VALID, year: '2021.5' }],
+    // Prompt 24: the axes are rows, so both static schemas accept any axis-shaped key and any
+    // string value; what they must never do is disagree. The refusals that need the tables
+    // (an unknown term, a missing required axis, a bad year) are `checkFilters`', pinned in
+    // `common/services/__tests__/filter-issues.test.ts`.
+    ['no filters at all', { ...VALID, filters: {} }],
+    ['no types at all', filters({ type: [] })],
+    ['a type outside the taxonomy', filters({ type: ['Submarine'] })],
+    ['a status outside the taxonomy', filters({ status: ['Demolished'] })],
+    ['a cleared status select', filters({ status: [''] })],
+    ['an axis the owner added', filters({ region: ['north'] })],
+    ['an axis key with capitals', filters({ Type: ['Residential'] })],
+    ['an axis key with a space', filters({ 'building type': ['x'] })],
+    ['a value that is not a list', filters({ type: 'Residential' })],
+    ['a list holding a number', filters({ year: [2021] })],
+    ['no filters key', { ...VALID, filters: undefined }],
+    // The retired fixed fields: the form strips them, the submission refuses them — the
+    // unknown-key asymmetry below, not a disagreement about the record.
     ['a missing key', { slug: 'a-house' }],
   ];
 
@@ -104,13 +103,14 @@ describe('the two schemas agree', () => {
   }
 
   it('accepts every type the archive was seeded with, on both sides', () => {
+    // Under the `type` axis's key since prompt 24.
     // A value the seed writes as a term but a schema rejects would make a whole category of
     // project uncreatable, and the only symptom would be a 422 on a checkbox the form
     // offered. `projectTypeValues` is no longer the enforcement point — it is what
     // `scripts/seed-taxonomy.ts` writes into `taxonomy_terms` — so this asserts the schemas
     // stay out of the way of every term the studio starts with.
     for (const type of projectTypeValues) {
-      const { form, submission } = verdicts({ ...VALID, types: [type] });
+      const { form, submission } = verdicts(filters({ type: [type] }));
       expect({ type, form, submission }).toEqual({ type, form: true, submission: true });
     }
   });
@@ -119,7 +119,11 @@ describe('the two schemas agree', () => {
     // Pinning the MOVE, not just its consequence. Re-adding a `z.enum` here would make a term
     // the studio added five minutes ago un-saveable, and this test is what would fail —
     // rather than a 422 nobody can explain, on a value the form itself offered.
-    const invented = { ...VALID, status: 'Mothballed', scale: 'Enormous', types: ['Submarine'] };
+    const invented = filters({
+      status: ['Mothballed'],
+      scale: ['Enormous'],
+      type: ['Submarine'],
+    });
     expect(projectFormSchema.safeParse(invented).success).toBe(true);
     expect(projectSubmissionSchema.safeParse(invented).success).toBe(true);
   });
@@ -127,6 +131,12 @@ describe('the two schemas agree', () => {
 
 describe('unknown keys — the one asymmetry, and it is deliberate', () => {
   const withExtra = { ...VALID, sortOrder: -999 };
+
+  it('the SUBMISSION schema REJECTS a retired fixed field (prompt 24)', () => {
+    for (const retired of [{ types: ['Residential'] }, { year: '2021' }, { locationEn: '' }]) {
+      expect(projectSubmissionSchema.safeParse({ ...VALID, ...retired }).success).toBe(false);
+    }
+  });
 
   it('the SUBMISSION schema REJECTS an unknown key', () => {
     // `strictObject`. An unexpected key on a write is tampering or a mass-assignment attempt,
@@ -147,28 +157,19 @@ describe('unknown keys — the one asymmetry, and it is deliberate', () => {
   });
 });
 
-describe('the year, the one deliberate difference', () => {
-  it('is a string in the form and a number after submission', () => {
-    const form = projectFormSchema.parse(VALID);
-    const submission = projectSubmissionSchema.parse(VALID);
-
-    // The browser holds a string; the column holds an integer. Converting in the form schema
-    // would make its input and output types differ, which every layer above it would have to
-    // thread through — for a `Number()` call.
-    expect(form.year).toBe('2021');
-    expect(submission.year).toBe(2021);
+describe('an empty filter value, the one deliberate difference (prompt 24)', () => {
+  it('is kept by the form and dropped by the submission', () => {
+    const payload = filters({ status: [''], scale: ['  '] });
+    // The control holds its `''`; "no value" is stored as NO KEY, the migration's spelling.
+    expect(projectFormSchema.parse(payload).filters.status).toEqual(['']);
+    const stored = projectSubmissionSchema.parse(payload).filters;
+    expect(stored).not.toHaveProperty('status');
+    expect(stored).not.toHaveProperty('scale');
+    expect(stored.type).toEqual(['Residential']);
   });
 
-  it('accepts an already-numeric year on the submission side', () => {
-    // The action is a public endpoint; a caller that is not the form may well send a number.
-    expect(projectSubmissionSchema.safeParse({ ...VALID, year: 2021 }).success).toBe(true);
-  });
-
-  it('never coerces an empty year to 0', () => {
-    // `z.coerce.number()` turns `''` into `0`, which then fails the range check and reports
-    // "must be at least 1900" for a field that was simply left blank.
-    const result = projectSubmissionSchema.safeParse({ ...VALID, year: '' });
-    expect(result.success).toBe(false);
+  it('keeps the year the string both sides hold — never a number, never coerced', () => {
+    expect(projectSubmissionSchema.parse(VALID).filters.year).toEqual(['2021']);
   });
 });
 

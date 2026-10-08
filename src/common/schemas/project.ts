@@ -14,13 +14,17 @@
  * - `toLocaleProject` — the single mapper that collapses the bilingual row to one locale.
  *
  * Everything is bilingual by COLUMN PAIR (`titleEn` / `titleFa`), not by row: see
- * `@/common/services/schema`. Persian translates exactly five fields — title, blurb,
- * description, location and client — confirmed against `legacy/data/projects.fa.part1.js:8`,
- * which carries those five keys and no others. `types`, `status`, `scale`, `year` and
- * `area` are single columns; their Persian is a UI dictionary, not content.
+ * `@/common/services/schema`. Persian translates title, blurb and description here.
+ *
+ * ─── PROMPT 24: FILTERS AND FACT ROWS, NOT FIXED FIELDS ───────────────────────────
+ * `types`, `status`, `scale` and `year` became `filters` (`./filters`), keyed by the
+ * subject's axes in `filter_axes`; `area`, `location_*` and `client_*` became fact rows in
+ * `credits` (migration 0008 moved every row). The retired columns stay in the table (AGENTS.md,
+ * D3) but are NOT in these schemas, so nothing can read or write them by accident — a read
+ * drops them at the parse, and a write that names one is refused by `strictObject`.
  */
 import { z } from 'zod';
-import { jsonArray, looseString } from './helpers';
+import { looseString } from './helpers';
 import { pickLocale, type Locale } from './locale';
 import {
   galleryColumn,
@@ -32,6 +36,8 @@ import {
 } from './image';
 import { projectTypeValues } from './enums';
 import { creditsColumn, creditWriteSchema, toLocaleCredits, type Credit } from './credit';
+import { filtersColumn, filtersWriteSchema } from './filters';
+import { FILTER_YEAR_MAX, FILTER_YEAR_MIN, type FilterFact } from './filter-axis';
 
 /* ─────────────────────────────────────────────────────────────────────────────
    READ
@@ -44,19 +50,6 @@ export const projectRowSchema = z.object({
    */
   id: z.number(),
   slug: z.string().min(1),
-
-  /**
-   * Stored as a JSON string because a project carries MORE THAN ONE type
-   * (`['Residential', 'Interior Design']`, `legacy/data/projects.js:31`). It leaves this
-   * schema as a real `string[]`; nothing downstream calls `JSON.parse`.
-   *
-   * Typed `z.string()` rather than the enum on purpose — see the header of `./enums`.
-   */
-  types: jsonArray(z.string()),
-  status: z.string(),
-  scale: z.string(),
-  year: z.number(),
-  area: looseString,
   sortOrder: z.number(),
 
   titleEn: looseString,
@@ -65,10 +58,6 @@ export const projectRowSchema = z.object({
   blurbFa: looseString,
   descriptionEn: looseString,
   descriptionFa: looseString,
-  locationEn: looseString,
-  locationFa: looseString,
-  clientEn: looseString,
-  clientFa: looseString,
 
   /**
    * THE PHOTOGRAPHS (prompt 10), and every one of them is optional.
@@ -89,6 +78,12 @@ export const projectRowSchema = z.object({
    * `creditsColumn` reads as `[]` — see `./credit`.
    */
   credits: creditsColumn,
+
+  /**
+   * THE FILTER VALUES (prompt 24), per axis key — `{ type: ['Residential'], year: ['2023'] }`.
+   * NULL, junk and a bad key read as "no value", per key — see `./filters`.
+   */
+  filters: filtersColumn,
 
   createdAt: z.date(),
   updatedAt: z.date(),
@@ -112,17 +107,16 @@ export function toLocaleProject(row: ProjectRow, locale: Locale) {
   return {
     id: row.id,
     slug: row.slug,
-    types: row.types,
-    status: row.status,
-    scale: row.scale,
-    year: row.year,
-    area: row.area,
     sortOrder: row.sortOrder,
+    /**
+     * The raw values per axis key, NOT per locale: a value is a canonical string (a term's
+     * `value`, a year). A card labels the ones it shows through the catalog; the detail read
+     * resolves the facts table's rows (`filterFacts`) against the axes and terms.
+     */
+    filters: row.filters,
     title: pickLocale(locale, row.titleEn, row.titleFa),
     blurb: pickLocale(locale, row.blurbEn, row.blurbFa),
     description: pickLocale(locale, row.descriptionEn, row.descriptionFa),
-    location: pickLocale(locale, row.locationEn, row.locationFa),
-    client: pickLocale(locale, row.clientEn, row.clientFa),
     /**
      * `{ path, alt } | null` rather than a path and a string, so "is there a picture here"
      * is one check a component cannot half-do — and so the alt text is already in the
@@ -149,8 +143,11 @@ export function toLocaleProject(row: ProjectRow, locale: Locale) {
  */
 export type ProjectSummary = Omit<ReturnType<typeof toLocaleProject>, 'credits'>;
 
-/** What a DETAIL page carries: the summary plus its fact rows, labels resolved (prompt 21). */
-export type Project = ProjectSummary & { credits: Credit[] };
+/**
+ * What a DETAIL page carries: the summary plus its fact rows, labels resolved (prompt 21), and
+ * the facts table's axis rows, resolved against `filter_axes` and `taxonomy_terms` (prompt 24).
+ */
+export type Project = ProjectSummary & { credits: Credit[]; filterFacts: FilterFact[] };
 
 /* ─────────────────────────────────────────────────────────────────────────────
    WRITE — exact. Consumed by the dashboard Server Actions in prompt 6.
@@ -171,8 +168,9 @@ export type Project = ProjectSummary & { credits: Credit[] };
  * lowercase ASCII, digits and single hyphens only.
  */
 export const PROJECT_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-export const PROJECT_YEAR_MIN = 1900;
-export const PROJECT_YEAR_MAX = 2200;
+/** A year axis's bounds (prompt 24 moved them to `./filter-axis`, shared by all subjects). */
+export const PROJECT_YEAR_MIN = FILTER_YEAR_MIN;
+export const PROJECT_YEAR_MAX = FILTER_YEAR_MAX;
 
 /**
  * `strictObject`: an unexpected key on a write is tampering or a mass-assignment attempt,
@@ -184,17 +182,11 @@ export const projectCreateSchema = z.strictObject({
     .min(1)
     .regex(PROJECT_SLUG_PATTERN, 'lowercase words separated by single hyphens'),
   /**
-   * A TAXONOMY COLUMN, and no longer a `z.enum` — see `@/common/schemas/enums`'s header.
-   * The closed set moved into `taxonomy_terms` in prompt 9, so a value added five minutes
-   * ago must be accepted here; what rejects an arbitrary string is the runtime check
-   * `unknownTermErrors` in `services/taxonomy-service.ts`, which the write ACTION runs
-   * before it calls a service and reports as a 422 naming this field.
+   * THE FILTER VALUES (prompt 24), per axis key. Whether each key names an axis, whether a
+   * required axis is present and whether each value is a term is a table lookup — the write
+   * ACTION's `checkFilters`, reported as a 422 — so this schema checks only the shape.
    */
-  types: z.array(z.string().min(1)).min(1),
-  status: z.string().min(1),
-  scale: z.string().min(1),
-  year: z.number().int().min(PROJECT_YEAR_MIN).max(PROJECT_YEAR_MAX),
-  area: z.string(),
+  filters: filtersWriteSchema,
   sortOrder: z.number().int().default(0),
 
   titleEn: z.string().min(1),
@@ -214,10 +206,6 @@ export const projectCreateSchema = z.strictObject({
   blurbFa: z.string(),
   descriptionEn: z.string(),
   descriptionFa: z.string(),
-  locationEn: z.string(),
-  locationFa: z.string(),
-  clientEn: z.string(),
-  clientFa: z.string(),
 
   /**
    * NULLABLE, and the alt pair is nullable beside it, because "no photograph" is a normal

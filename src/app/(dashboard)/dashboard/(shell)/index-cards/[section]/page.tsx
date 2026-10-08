@@ -10,7 +10,10 @@
  *
  * A `null` row is NOT a 404 here, unlike the studio editor's. There is nothing to
  * reconstruct: the column has been rendering from the message catalog all along, so the
- * editor gets an empty form and the first save inserts the row.
+ * editor gets the form filled in with that wording and the first save inserts the row.
+ *
+ * THE FALLBACKS ARE BUILT HERE (prompt 34): the route owns the locale and the catalogs,
+ * and the client form reads neither. Each language comes from its own catalog.
  */
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
@@ -37,6 +40,8 @@ export default async function EditIndexCardPage({ params }: PageProps) {
 
   const card = await getIndexCardRow(entry.id);
   const { t } = getIntl((await getDashboardIntl()).locale);
+  const en = getIntl('en').t;
+  const fa = getIntl('fa').t;
 
   return (
     <IndexCardForm
@@ -44,6 +49,13 @@ export default async function EditIndexCardPage({ params }: PageProps) {
       card={card}
       path={entry.path}
       fallbackTitle={t(entry.labelKey)}
+      fallbacks={{
+        titleEn: en(entry.labelKey),
+        titleFa: fa(entry.labelKey),
+        captionEn: en(entry.captionKey),
+        captionFa: fa(entry.captionKey),
+      }}
+      banner={entry.banner}
     />
   );
 }

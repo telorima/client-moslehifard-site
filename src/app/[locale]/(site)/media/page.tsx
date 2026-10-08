@@ -11,9 +11,9 @@ import { notFound } from 'next/navigation';
 import { getIntl } from '@/common/i18n';
 import { isLocale } from '@/common/i18n/routing';
 import { localeAlternates, localeHref } from '@/common/i18n/navigation';
-import { parseFacet, type RawSearchParams } from '@/common/utils/facets';
+import { parseFilterSelection, type RawSearchParams } from '@/common/utils/filters';
 import { getMediaFilters, listMedia } from '@/common/services/media-service';
-import { MediaScreen, MEDIA_FACET } from '@/modules/media';
+import { MediaScreen } from '@/modules/media';
 
 type PageProps = {
   params: Promise<{ locale: string }>;
@@ -35,13 +35,13 @@ export default async function MediaPage({ params, searchParams }: PageProps) {
   const [{ locale }, rawSearchParams] = await Promise.all([params, searchParams]);
   if (!isLocale(locale)) notFound();
 
-  const [entries, filters] = await Promise.all([listMedia(locale), getMediaFilters(locale)]);
+  const [entries, taxonomy] = await Promise.all([listMedia(locale), getMediaFilters(locale)]);
 
   return (
     <MediaScreen
       entries={entries}
-      kinds={filters.types}
-      type={parseFacet(rawSearchParams, MEDIA_FACET)}
+      taxonomy={taxonomy}
+      selection={parseFilterSelection(rawSearchParams, taxonomy.axes)}
       basePath={localeHref(locale, '/media')}
       dictionary={getIntl(locale)}
     />

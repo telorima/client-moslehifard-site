@@ -1,18 +1,21 @@
 // src/modules/media/components/MediaFacts.tsx
 /**
- * A media entry's facts table: outlet, year, kind, author, then the record's fact rows
- * (prompt 21 — resolved by `getMediaEntry`; see `ProjectFacts`), then the record's own
- * free-text `facts` pairs.
+ * A media entry's facts table: its FILTER rows, then its FACT rows, and nothing else
+ * (prompt 24) — see `ProjectFacts`, whose header carries the rule.
+ *
+ *  1. One row per visible axis the entry holds a value on, in axis order — Kind, Year as
+ *     seeded. Resolved by `getMediaEntry`.
+ *  2. The fact rows in the record's order — Outlet, Author (moved out of their columns by
+ *     migration 0008; an award has no Author row), then any other.
+ *
+ * ~~Outlet, year, kind and author as fixed rows, then the fact rows, then the free-text
+ * `facts` pairs~~ — REVERSED IN PROMPT 24. The free-text "Other facts" are retired with their
+ * columns and no longer printed.
  *
  * ONE COMPONENT, TWO PLACES (prompt 19): the detail page and the viewer's sidebar
- * (`LightboxAside`) both render this. See `ProjectFacts`.
- *
- * `outlet` is `<Lat auto>`: it is Latin in some records and Persian in others, so its
- * direction is read from the text (`MediaDetail`'s header). `author` is empty for the award
- * records, and `SpecRow` drops the row rather than printing a blank one.
+ * (`LightboxAside`) both render this.
  */
-import { SpecRow } from '@/common/components/collection';
-import { Lat } from '@/common/components/layout';
+import { FilterFactRows, SpecRow } from '@/common/components/collection';
 import type { Dictionary } from '@/common/i18n';
 import type { Media } from '@/common/schemas/media';
 
@@ -22,19 +25,11 @@ export interface MediaFactsProps {
 }
 
 export function MediaFacts({ entry, dictionary }: MediaFactsProps) {
-  const { t, num, term } = dictionary;
   return (
     <div className="spec">
-      <SpecRow label={t('spec.outlet')} value={<Lat auto>{entry.outlet}</Lat>} />
-      <SpecRow label={t('spec.year')} value={num(entry.year)} />
-      <SpecRow label={t('filter.kind')} value={term('kind', entry.type)} />
-      <SpecRow label={t('spec.author')} value={entry.author} />
+      <FilterFactRows facts={entry.filterFacts} dictionary={dictionary} />
       {entry.credits.map((row, index) => (
         <SpecRow key={`c-${index}`} label={row.label} value={row.value} />
-      ))}
-      {/* Both halves of a fact are translated — see `DesignFacts`. */}
-      {entry.facts.map(fact => (
-        <SpecRow key={fact.k} label={fact.k} value={fact.v} />
       ))}
     </div>
   );

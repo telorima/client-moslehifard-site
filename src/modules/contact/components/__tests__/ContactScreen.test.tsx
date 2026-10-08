@@ -42,12 +42,12 @@ function contact(locale: 'en' | 'fa', overrides: Partial<Contact> = {}): Contact
     addresses:
       locale === 'fa'
         ? [
-            { label: 'آتلیه معماری', text: 'تهران، تجریش' },
-            { label: 'آتلیه هنری', text: 'تهران، قیطریه' },
+            { label: 'آتلیه معماری', text: 'تهران، تجریش', mapUrl: '', embed: '' },
+            { label: 'آتلیه هنری', text: 'تهران، قیطریه', mapUrl: '', embed: '' },
           ]
         : [
-            { label: 'Architecture studio', text: 'Tajrish, Tehran' },
-            { label: 'Art studio', text: 'Gheytarieh, Tehran' },
+            { label: 'Architecture studio', text: 'Tajrish, Tehran', mapUrl: '', embed: '' },
+            { label: 'Art studio', text: 'Gheytarieh, Tehran', mapUrl: '', embed: '' },
           ],
     phones: [
       { display: '09124274133', href: '+989124274133' },
@@ -91,7 +91,9 @@ describe('ContactScreen', () => {
     const { container, getByTestId } = renderContact('en');
     const section = container.querySelector('section.contact-split');
     expect(section?.children).toHaveLength(2);
-    expect(section?.children[0]).toHaveClass('clist');
+    // Prompt 37: the details column wraps the list (and the maps, when there are any).
+    expect(section?.children[0]).toHaveClass('contact-split__info');
+    expect(section?.children[0]?.firstElementChild).toHaveClass('clist');
     expect(within(section?.children[1] as HTMLElement).getByTestId('contact-form')).toBe(
       getByTestId('contact-form'),
     );
@@ -175,5 +177,99 @@ describe('ContactScreen', () => {
     const first = lines(container)[0];
     expect(first?.querySelector('a')).toBeNull();
     expect(first).toHaveTextContent('@m.moslehifard');
+  });
+});
+
+/* Prompt 36: a Google Maps link and an embedded map per address. */
+describe('ContactScreen — the address maps', () => {
+  const MAP = 'https://maps.app.goo.gl/AbCdEf123';
+  const EMBED = 'https://www.google.com/maps/embed?pb=!1m18!1m12';
+
+  const withMaps = (locale: 'en' | 'fa', first: object, second: object = {}) => {
+    const base = contact(locale).addresses;
+    return renderContact(locale, {
+      addresses: [
+        { ...base[0]!, ...first },
+        { ...base[1]!, ...second },
+      ],
+    });
+  };
+
+  it('renders an address with a map link as a new-tab link with the hidden hint', () => {
+    const { container } = withMaps('en', { mapUrl: MAP });
+    const link = container.querySelector(`a[href="${MAP}"]`);
+    expect(link).not.toBeNull();
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(link).toHaveTextContent('Tajrish, Tehran');
+    expect(link?.querySelector('.u-sr')).toHaveTextContent('(opens Google Maps)');
+  });
+
+  it('says the hint in Persian on /fa', () => {
+    const { container } = withMaps('fa', { mapUrl: MAP });
+    expect(container.querySelector(`a[href="${MAP}"] .u-sr`)).toHaveTextContent(
+      '(در نقشهٔ گوگل باز می‌شود)',
+    );
+  });
+
+  it('shows an iframe with the stored embed, and the q= search for a link-only address', () => {
+    const { container } = withMaps('en', { mapUrl: MAP, embed: EMBED }, { mapUrl: MAP });
+    const section = container.querySelector('section.cmaps');
+    expect(section).not.toBeNull();
+    expect(within(section as HTMLElement).getByRole('heading', { name: 'Map' })).toBeVisible();
+
+    const frames = [...container.querySelectorAll('iframe')];
+    expect(frames).toHaveLength(2);
+    expect(frames[0]).toHaveAttribute('src', EMBED);
+    expect(frames[1]).toHaveAttribute(
+      'src',
+      `https://www.google.com/maps?q=${encodeURIComponent('Gheytarieh, Tehran')}&output=embed`,
+    );
+    expect(frames[0]).toHaveAttribute('title', 'Architecture studio — Tajrish, Tehran');
+    expect(frames[0]).toHaveAttribute('loading', 'lazy');
+    expect(frames[0]).toHaveAttribute('referrerpolicy', 'no-referrer-when-downgrade');
+    expect(frames[0]).toHaveAttribute('allowfullscreen');
+    expect([...container.querySelectorAll('figcaption')].map(c => c.textContent)).toEqual([
+      'Architecture studio',
+      'Art studio',
+    ]);
+  });
+
+  it('renders no map section when no address has a link or an embed', () => {
+    const { container } = renderContact('en');
+    expect(container.querySelector('section.cmaps')).toBeNull();
+    expect(container.querySelector('iframe')).toBeNull();
+    expect(container.querySelector('.clist a[target="_blank"][href*="goo.gl"]')).toBeNull();
+  });
+
+  /* Prompt 37: the maps moved from under the split into the details column. */
+  it('puts the maps in the details column, directly under the list, and nowhere else', () => {
+    const { container } = withMaps('en', { embed: EMBED }, { mapUrl: MAP });
+    const split = container.querySelector('section.contact-split');
+    expect(split?.children).toHaveLength(2);
+
+    const info = split?.children[0];
+    expect(info).toHaveClass('contact-split__info');
+    expect([...(info?.children ?? [])].map(child => child.className)).toEqual(['clist', 'cmaps']);
+    expect(info?.children[1]?.tagName).toBe('SECTION');
+
+    expect(container.querySelectorAll('section.cmaps')).toHaveLength(1);
+    expect(container.querySelector('.contact-split ~ section.cmaps')).toBeNull();
+    expect(container.querySelector('.sheet > section.cmaps')).toBeNull();
+  });
+
+  it('uses one grid class whatever the count — no --two modifier', () => {
+    for (const second of [{}, { mapUrl: MAP }]) {
+      const { container, unmount } = withMaps('en', { embed: EMBED }, second);
+      const grid = container.querySelector('.cmaps__grid');
+      expect(grid?.className).toBe('cmaps__grid');
+      expect(container.querySelector('[class*="--two"]')).toBeNull();
+      unmount();
+    }
+  });
+
+  it('gives a small map no link of its own — the address text already opens Google Maps', () => {
+    const { container } = withMaps('en', { mapUrl: MAP, embed: EMBED });
+    expect(container.querySelector('.cmaps a')).toBeNull();
   });
 });

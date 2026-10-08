@@ -109,18 +109,53 @@ export const EMPTY_INDEX_CARD_FORM: IndexCardFormValues = {
   coverAltFa: '',
 };
 
-export function toIndexCardFormValues(row: IndexCardRow | null): IndexCardFormValues {
-  if (!row) return { ...EMPTY_INDEX_CARD_FORM };
+/**
+ * What the front page shows for a column whose card holds nothing, per language: the
+ * message catalog's `nav.<id>` and `cap.<id>`. The ROUTE computes them (it holds the
+ * catalogs, this form reads none) and hands them down.
+ *
+ * ─── PERSIAN COMES FROM THE PERSIAN CATALOG, NEVER FROM THE ENGLISH VALUE ─────────
+ * `titleFa` is the Persian catalog's wording, so the rule prompt 13 and 14 keep — nothing
+ * is copied between the languages — holds for the defaults too.
+ */
+export interface IndexCardFallbacks {
+  titleEn: string;
+  titleFa: string;
+  captionEn: string;
+  captionFa: string;
+}
+
+/** A stored value wins when it holds anything after a trim; otherwise the fallback fills it. */
+const storedOr = (stored: string, fallback: string) => (stored.trim() ? stored : fallback);
+
+/**
+ * The form's starting values: what the front page shows NOW, not a blank form.
+ *
+ * ─── DEFAULTS, NOT A WRITE ────────────────────────────────────────────────────────
+ * Nothing here touches the database. An untouched card opens already filled in, and saving
+ * it stores the wording the page was already showing, so the front page is identical
+ * before and after. The picture is not defaulted at all: the shipped banner is a file
+ * under `public/`, not an upload, and `imagePathField` accepts only the upload store's
+ * path pattern, so `coverImage` stays `''` and the field shows the banner as a preview.
+ *
+ * The captions are filled in too although the form no longer renders them (prompt 20):
+ * a save carries them through, and one that wrote `''` would clear a caption a later
+ * prompt might show again.
+ */
+export function toIndexCardFormValues(
+  row: IndexCardRow | null,
+  fallbacks: IndexCardFallbacks,
+): IndexCardFormValues {
   return {
-    titleEn: row.titleEn,
-    titleFa: row.titleFa,
-    captionEn: row.captionEn,
-    captionFa: row.captionFa,
+    titleEn: storedOr(row?.titleEn ?? '', fallbacks.titleEn),
+    titleFa: storedOr(row?.titleFa ?? '', fallbacks.titleFa),
+    captionEn: storedOr(row?.captionEn ?? '', fallbacks.captionEn),
+    captionFa: storedOr(row?.captionFa ?? '', fallbacks.captionFa),
     // `null` -> `''`: the form holds a path as a string, and a controlled input handed
     // `null` mounts uncontrolled — the flip `references/07-forms.md` warns about.
-    coverImage: row.coverImage ?? '',
-    coverAltEn: row.coverAltEn,
-    coverAltFa: row.coverAltFa,
+    coverImage: row?.coverImage ?? '',
+    coverAltEn: row?.coverAltEn ?? '',
+    coverAltFa: row?.coverAltFa ?? '',
   };
 }
 

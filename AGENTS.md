@@ -167,7 +167,7 @@ Non-negotiables, all machine-checkable:
 - Types are derived with `z.infer`. Read schemas tolerant at the leaves, strict at the
   shape; write schemas exact (`z.strictObject`).
 
-### The eight tables (nine since prompt 21, ten since prompt 23)
+### The eight tables (nine since prompt 21, ten since prompt 23, eleven since prompt 24, twelve since prompt 35)
 
 Defined in `src/common/services/schema.ts`; migrations are **generated and committed** to
 `drizzle/`. `drizzle-kit push` is not the deploy path and must not become one.
@@ -184,6 +184,8 @@ Defined in `src/common/services/schema.ts`; migrations are **generated and commi
 | `index_cards`      | 5    | the words and the picture on each front-page column — prompt 13 |
 | `fact_labels`      | 1+   | the labels of a detail page's extra facts rows — prompt 21      |
 | `team_members`     | —    | the people under the portrait on `/about` — prompt 23           |
+| `filter_axes`      | 9    | the filter axes of each subject, as rows — prompt 24            |
+| `about`            | 0–1  | the words, portrait and co-founders of `/about` — prompt 35     |
 
 `contact` and `contact_messages` are two different things that share a word, and both
 exist deliberately: one is page content an editor changes, the other is mail a stranger
@@ -241,6 +243,7 @@ stays stale until the next deploy.
 | `taxonomy-terms`     | `getPublicTerms`, and every rail read that composes it                            |
 | `fact-labels`        | `getPublicFactLabels`, `getProject`, `getDesignWork`, `getMediaEntry` (prompt 21) |
 | `team`               | `getTeamMembers` (prompt 23)                                                      |
+| `about`              | `getAbout` (prompt 35)                                                            |
 
 Singletons have no instance tag: there is one record, so the collection tag already
 identifies it, and a second name is a second thing to forget to purge. **`index-cards` has
@@ -731,6 +734,11 @@ Prompt 4 flagged `ui.sections`, `ui.retry`, `error.title` and `error.notFound`. 
 adds the fifteen `form.*` keys: the legacy site had no form of any kind, so none of them
 are ports. `brand.meaning` is NOT in that list — it is verbatim from
 `legacy/data/studio.fa.js:10`.
+
+Prompt 26 adds `media.videos` ("ویدیوها") and the dashboard's video strings in
+`modules/dashboard/i18n/fa.ts` — the Videos section's help, the poster and caption help, the
+uploader's help text, "Cancel upload", and the video route's three refusals (the QuickTime
+message among them). All authored, none ported.
 
 ## Auth and the dashboard (prompt 6)
 
@@ -1619,7 +1627,9 @@ not need one. A term is a row now.
 ### The table, and the index that is not optional
 
 `taxonomy_terms`: `id`, `subject` (`project|design|media`), `axis`
-(`type|status|scale|category`), `value`, `label_en`, `label_fa`, `sort_order`, `visible`, and
+(~~`type|status|scale|category`~~ — **REVERSED IN PROMPT 24**: the axes are rows of
+`filter_axes`, and `axis` holds one of their keys; `subject` and `axis` are no longer both
+`z.enum`s, only `subject` is), `value`, `label_en`, `label_fa`, `sort_order`, `visible`, and
 the shared timestamps. **One table for all three subjects** — the axes differ but the shape
 does not, and three tables would be three migrations, three repositories and three editors
 for one change.
@@ -1677,7 +1687,9 @@ compose `getPublicTerms(subject)` with their own rows through `common/utils/taxo
 - **Labels degrade term → message catalog → raw value**, the same three steps the i18n layer
   documents for `term()`. Verified: a project whose `status` was `Mothballed` rendered
   `Mothballed` on the Persian rail and its detail page — never `status.Mothballed`, never blank.
-- **`year` is NOT a term** and stays derived from the rows. It has no label to translate and
+- **`year` is NOT a term** and stays derived from the rows. _(Still true after prompt 24 —
+  but **REVERSED IN PROMPT 24** in one respect: year IS an axis now, a `filter_axes` row of
+  kind `year`, with no terms; its options are still derived from the records, newest first.)_ It has no label to translate and
   no order to choose.
 
 ### The editor is on each subject's own page
@@ -3508,8 +3520,10 @@ without the page building a slide list, and "next" is always the next picture do
   contain `{`/`}`.
 
 **The plugins, after two rounds of requests.** The owner first asked for the thumbnail strip,
-zoom and "all the features that library has", then cut the toolbar back to **zoom in, zoom
-out, fullscreen and close**. Current state, `LightboxGroup`:
+zoom and "all the features that library has", then cut the toolbar back to ~~**zoom in, zoom
+out, fullscreen and close**~~ — **AMENDED IN PROMPT 33: fullscreen and close, and fullscreen
+alone where the sidebar is shown** (see "The viewer's chrome and videos that stop (prompt
+33)"). Current state, `LightboxGroup`:
 
 - **Loaded:** Zoom, Thumbnails (no toggle), ~~Captions (no toggle), Counter,~~ Fullscreen.
   **AMENDED IN PROMPT 22: Captions and Counter are dropped**; their text is the viewer's header
@@ -3525,7 +3539,8 @@ out, fullscreen and close**. Current state, `LightboxGroup`:
 - **One picture:** no strip and no counter (no strip of one, no "1 of 1"). Since prompt 22 the
   counter is the header's first segment, left out for one picture.
 - **Toolbar order is the plugin array REVERSED.** Each plugin puts its button in front of
-  the ones already there, so the array lists Zoom last.
+  the ones already there, so the array lists Zoom last. (Since prompt 33 Zoom renders no
+  button; the order of what is left is fullscreen, close.)
 - **Zoom:** `scrollToZoom: true` (the default `false` makes the wheel do nothing) and
   `maxZoomPixelRatio: 2` over the largest copy (2048 since prompt 22, so 4096 px at most).
 - ~~**The counter sits under the toolbar (`--yarl__counter_top: 3.5rem`).** In its default
@@ -3536,7 +3551,7 @@ out, fullscreen and close**. Current state, `LightboxGroup`:
 - ~~**Captions are the photo's `alt`.**~~ **REPLACED IN PROMPT 22:** the `alt` is the header's
   image title, left out when it is only digits ("1", "۱") or repeats the record title.
 - Fullscreen hides itself where the browser has no Fullscreen API, including jsdom, so the
-  unit tests expect `Zoom in | Zoom out | Close`.
+  unit tests expect ~~`Zoom in | Zoom out | Close`~~ `Close` (prompt 33).
 
 **THE CRASH ON A FAST SWIPE, AND WHY THE SLIDES ARE NEVER THE ORIGINAL (`slides.ts`).** The
 first version handed every slide the original upload. Three live uploads are 9449 × 7087
@@ -3650,11 +3665,12 @@ Four changes requested together by the site's owner.
   uncommented. The front page has five columns: Projects, Design, Media, About, Contact.
   **Studio stays hidden** (its `/dashboard/studio` stub and its commented `NAV` entry), because
   About replaced it.
-- **Black, white and one grey.** Only the tokens in `globals.css` changed. The surface ramp
-  and the text ramp are neutral now, not warm. `--a-1` is `#c4c6bc` (platinum) and `--a-2`
-  is `#8e9288` (pewter), from the grey on the studio's business card
+- **~~Black, white and one grey.~~ SAGE SINCE PROMPT 36** — see "Sage surfaces, the footer's
+  copyright and the contact maps (prompt 36)". ~~Only the tokens in `globals.css` changed. The
+  surface ramp and the text ramp are neutral now, not warm. `--a-1` is `#c4c6bc` (platinum) and
+  `--a-2` is `#8e9288` (pewter), from the grey on the studio's business card
   (`public/assets/mansoure FINAL-0*.png`). Every step's contrast is equal to or better than
-  before. It is written beside each token. `--danger` is unchanged. The four
+  before. It is written beside each token. `--danger` is unchanged.~~ The four
   `rgba(12, 11, 10, …)` scrims in the ported `shell.css`/`panel.css` were left alone: they
   are byte-identical ports, and the difference from neutral black cannot be seen.
 - **"Moslehi" is "Moslehi Fard"** (Persian "مصلحی فرد") in both catalogs, `BRAND.short` and the
@@ -3836,18 +3852,20 @@ language switch stays outermost in both directions.
 - Labels: `ui.theme`, `ui.themeLight`, `ui.themeDark` (fa: پوسته، روشن، تیره).
 
 **THE TOKENS** are in one `html[data-theme='light']` block in `globals.css`, redefining BOTH
-names of every colour token. Ratios are on the light `--s-0`, `#f7f7f5`:
+names of every colour token. Ratios are on the light `--s-0`, `#f7f7f5`. **The surfaces, `--t-lo`,
+the rules and `--danger` were re-tinted in prompt 36** (struck through below; the current values
+are in that prompt's section):
 
-| token                    | light                                     | ratio                   | note                                             |
-| ------------------------ | ----------------------------------------- | ----------------------- | ------------------------------------------------ |
-| `--s-0 … --s-4`          | `#f7f7f5 #f0f0ed #e8e8e4 #e0e0db #d6d6d0` | —                       | as proposed                                      |
-| `--t-hi / md / lo / xlo` | `#111111 #3d3d3d #555555 #666666`         | 17.6 / 10.1 / 6.9 / 5.3 | as proposed; all AA                              |
-| `--a-1`                  | **`#262922`**                             | 13.8                    | NOT the proposed `#4f5249`; see decision iii     |
-| `--a-2`                  | **`#4a4e44`**                             | 7.9                     | NOT the proposed `#6d7167`                       |
-| `--rule / -md / -hi`     | `rgba(10,10,10, .09 / .16 / .34)`         | —                       | as proposed                                      |
-| `--danger`               | **`#9a4225`**                             | 6.2 (4.5 on `--s-4`)    | the dark `#d97757` is 2.9:1 here, so it fails AA |
-| `--danger-quiet`         | `#f6e4dc`                                 | —                       | a pale clay under the light danger               |
-| `--row-hover`            | `rgba(10,10,10,.03)`                      | —                       | NEW token; see below                             |
+| token                    | light                                         | ratio                   | note                                           |
+| ------------------------ | --------------------------------------------- | ----------------------- | ---------------------------------------------- |
+| `--s-0 … --s-4`          | ~~`#f7f7f5 #f0f0ed #e8e8e4 #e0e0db #d6d6d0`~~ | —                       | as proposed; sage since prompt 36              |
+| `--t-hi / md / lo / xlo` | `#111111 #3d3d3d` ~~`#555555`~~ `#666666`     | 17.6 / 10.1 / 6.9 / 5.3 | as proposed; all AA; `--t-lo` #4f4f4f (36)     |
+| `--a-1`                  | **`#262922`**                                 | 13.8                    | NOT the proposed `#4f5249`; see decision iii   |
+| `--a-2`                  | **`#4a4e44`**                                 | 7.9                     | NOT the proposed `#6d7167`                     |
+| `--rule / -md / -hi`     | ~~`rgba(10,10,10, .09 / .16 / .34)`~~         | —                       | as proposed; sage ink since prompt 36          |
+| `--danger`               | ~~**`#9a4225`**~~                             | 6.2 (4.5 on `--s-4`)    | the dark `#d97757` is 2.9:1 here; #8c3a1f (36) |
+| `--danger-quiet`         | `#f6e4dc`                                     | —                       | a pale clay under the light danger             |
+| `--row-hover`            | `rgba(10,10,10,.03)`                          | —                       | NEW token; see below                           |
 
 **DARK BY DECLARATION, NOT BY TOKEN. Each place, and what was done:**
 
@@ -3916,7 +3934,7 @@ root layouts import, now styles `::-webkit-scrollbar` globally: 3px, a transpare
   10.1:1, the active option would have been fainter than its own hover and barely darker
   than rest. `--a-1` is `#262922` (L* 16 against `--t-md`'s 26, mirroring 80 against 67 in
   the dark theme), and `--a-2` is `#4a4e44`, between `--t-md` and `--t-lo` as in the dark
-  theme. "Black, white and one grey" still holds in both themes.
+  theme. ~~"Black, white and one grey" still holds in both themes.~~ (Sage since prompt 36.)
 - **Assumptions confirmed:** licensed files supplied (with Bold missing, above); only the
   public site has a light theme; the first visit follows the OS and a choice overrides it.
 
@@ -4033,12 +4051,17 @@ body is FIRST in source order and the frame second, so the text is on the left i
 the right in `/fa` with no RTL rule. The body is a `<div>` now, because it holds a `<ul>`.
 
 - **Projects:** title, then type, status, scale, year, one a line. That is pargar's list and
-  its order. The old "year beside the title, type — status under it" is gone.
-- **Design:** title, category, status, year, then the blurb (`.card__note`) under the list.
-- **Media:** title, outlet (`<Lat auto>`, as before), kind, year, then the blurb. A media
-  entry has no status and no scale, so the outlet leads.
+  its order. The old "year beside the title, type — status under it" is gone. UNCHANGED —
+  `/projects` keeps this split card exactly (prompt 25, A1).
+- ~~**Design:** title, category, status, year, then the blurb (`.card__note`) under the
+  list.~~ REVERSED IN PROMPT 25 for design: the card is pargar's picture-then-title tile, no
+  facts and no blurb on the card at all. See "Pargar's tiles on /design and /media".
+- ~~**Media:** title, outlet (`<Lat auto>`, as before), kind, year, then the blurb. A media
+  entry has no status and no scale, so the outlet leads.~~ REVERSED IN PROMPT 25 for media,
+  the same way as design, above.
 - **`CardFacts`** (new, `collection/`) renders the list for all three and drops a fact that
-  comes out empty, so a record with no type has no blank line.
+  comes out empty, so a record with no type has no blank line. Still true for `/projects`
+  only since prompt 25 — `DesignCard` and `MediaCard` no longer call it.
 - **Type:** title `--fs-md` in `--t-hi` (pargar's titles are white), `--card-title-gap`
   below it (1vw, 0.9vw from 992 to 1199px); the list `--fs-sm` in `--t-lo`, `--fs-xs` from
   992 to 1199px (pargar's 0.8rem → 0.7rem). Uppercase and tracking are `panel.css`'s. A word
@@ -4227,8 +4250,11 @@ Every project, design and media detail page now reads: back link, title (with wh
 already showed under it), the DESCRIPTION, the first three photographs, the facts TABLE, then
 the rest of the photographs.
 
-- **Projects and design:** title, blurb, description (`.prose`), `DetailPlates`, facts,
-  `GalleryBand`.
+- ~~**Projects and design:** title, blurb, description (`.prose`), `DetailPlates`, facts,
+  `GalleryBand`.~~ **Design** still reads this way (its order is the owner's since prompt 28).
+  **Projects** read title, blurb, facts, ONE plate, description, band since prompt 32 — see
+  "Project page order and the desktop viewer entry (prompt 32)"; this order is archived in
+  `ProjectDetailClassic`.
 - **Media:** eyebrow, title, the excerpt quote, then the note (its "media.note" heading and its
   `.prose`, in `.detail__note`), `DetailPlates`, facts, the related-project block (heading and
   link, in `.detail__related`), `GalleryBand`.
@@ -4244,9 +4270,10 @@ the rest of the photographs.
   `max-inline-size: 68ch`, with `font-size: var(--fs-md)` so `ch` means the same on the
   table as on the prose (the table's rows set their own type; that `font-size` sizes no
   text). Measured at 1440: 562px for both the description and the table, 478px on `/fa`.
-- **`HEAD_PLATE_COUNT` and the lightbox order are unchanged.** The head still takes three and
-  `GalleryBand` gets `images.slice(HEAD_PLATE_COUNT)`; the viewer orders by document order
-  (16.2), and the plates still come before the band.
+- **`HEAD_PLATE_COUNT` and the lightbox order are unchanged.** ~~The head still takes three and
+  `GalleryBand` gets `images.slice(HEAD_PLATE_COUNT)`;~~ (design and media still do; the project
+  page's head takes ONE since prompt 32, `PROJECT_HEAD_PLATES`) the viewer orders by document
+  order (16.2), and the plates still come before the band.
 - **`ProjectFacts`, `DesignFacts`, `MediaFacts`** (one per module, Server Components) hold each
   page's `SpecRow` list, because the viewer's sidebar prints the same list. The page and the
   sidebar render the SAME element; the rows exist once. The design and media components keep
@@ -4359,6 +4386,9 @@ unlayered button reset beats Tailwind utilities, 16.1 and 16.6):
   hovered, pargar's grey and white. No colour transition: only transform, opacity and
   clip-path animate. **No share icon**, as the owner asked. The icons are `DetailsIcon` (four
   lines, the last short) and `GridIcon` (3 × 3 squares), on the 24px, 1.5-stroke convention.
+  **AMENDED IN PROMPT 33:** under them, a hairline, then the masthead's `ThemeSwitch` and
+  `LanguageSwitch`; the panel starts with the page's `BackLink`, and the description has its
+  own fold.
 - **The grid** replaces the details in the same panel (keyed on the view, so each starts
   scrolled to the top): three a row, 0.5rem gap, each cell a real `<button>` holding the slide's
   `thumbnail`, `object-fit: cover` in a 4:3 box (a grid of thumbnails is the one place cropping
@@ -4390,14 +4420,18 @@ unlayered button reset beats Tailwind utilities, 16.1 and 16.6):
 
 - **(i) Modal viewer with a sidebar, not pargar's inline stage.** As recommended. One viewer
   for the whole site with its keyboard, Escape and swipe behaviour, and the page keeps its
-  reading order for screen readers. The detail pages are still documents; the sidebar only
-  exists while the viewer is open.
+  reading order for screen readers. ~~The detail pages are still documents; the sidebar only
+  exists while the viewer is open.~~ Design and media detail pages are still documents. SINCE
+  PROMPT 32 A PROJECT PAGE IS NOT, from 80rem: it opens the viewer on mount and closing it
+  leaves the page (`ProjectViewerEntry`).
 - **(ii) The grid keeps the stage visible**, beside it, as pargar does and as the owner's
   screenshot shows. As recommended.
-- **(iii) The toolbar is unchanged** at ≥80rem: zoom in, zoom out, fullscreen, close, at the top
-  inline-end corner. As recommended; the owner already cut it down once (16.2). **AMENDED IN
+- ~~**(iii) The toolbar is unchanged** at ≥80rem: zoom in, zoom out, fullscreen, close, at the top
+  inline-end corner.~~ As recommended; the owner already cut it down once (16.2). **AMENDED IN
   PROMPT 22:** same buttons, same order, same corner, but the toolbar now sits in the header
-  row, a 64px band of its own above the photograph, at every width.
+  row, a 64px band of its own above the photograph, at every width. **AMENDED IN PROMPT 33:**
+  no zoom buttons anywhere, and at ≥80rem with a sidebar no close button either: fullscreen
+  alone.
 - **Assumptions, taken as written:** the blurb, eyebrow and quote stay under the title; the
   sidebar shows the same facts as the page table and invents no field pargar has and this site
   does not (credits and lead architects are not in the schema — _no longer true since prompt 21:
@@ -4557,8 +4591,10 @@ commit.
 
 `--a-1` (dark theme only) moves from `#c4c6bc` to `#d0d3c0` — the studio business card's
 grey EXACTLY, where `#c4c6bc` was only a nearby platinum. `--a-glow` and `--a-on-image` move
-with it (`rgba(208, 211, 192, 0.14)` and `#d0d3c0`). Re-measured: `#d0d3c0` on the dark
-canvas `#0a0a0a` is **~13.0:1** (up from ~11.5:1). `--a-2` is unchanged. The light theme's
+with it (`rgba(208, 211, 192, 0.14)` and `#d0d3c0`). ~~Re-measured: `#d0d3c0` on the dark
+canvas `#0a0a0a` is **~13.0:1** (up from ~11.5:1). `--a-2` is unchanged.~~ PROMPT 36: the dark
+canvas is `#0d0e08` now, where it is 12.7:1, and `--a-2` is the card's second grey `#969b8f`;
+see "Sage surfaces, the footer's copyright and the contact maps (prompt 36)". The light theme's
 `--a-1` (`#262922`) is UNCHANGED — see the decision below.
 
 ### 20.4 — one button, not a tab-shaped track
@@ -4608,6 +4644,11 @@ justify-center`), inherits the span's colour through the very `color: inherit` r
   "English"; exactly one link, no group role; `jest-axe` clean in both.
 
 ### 20.5 — a portrait card cover crops, everywhere else it still doesn't
+
+REVERSED IN PROMPT 25 for the design and media GRIDS: `CardPlate`'s `tile` variant crops
+EVERY cover to a fixed square — landscape, portrait, unmeasured and the placeholder alike —
+so the narrower rule below, which crops only a MEASURED PORTRAIT to 4:3, now governs the
+projects grid alone. See "Pargar's tiles on /design and /media (prompt 25)".
 
 `CardPlate.tsx` gained a fourth branch, between the size-unknown branch and `--natural`: a
 MEASURED photograph with `height > width` renders `.card__frame card__frame--crop` — the
@@ -4766,7 +4807,8 @@ owner to save once in the dashboard afterwards.
   `labelId` is a number (0 = not chosen); the conversion happens at the select.
 - On design works and media the old free-text section is renamed **"Other facts"** and sits
   below the new one.
-- **Validation**: a row needs a label and BOTH values (`requiredText`, so whitespace is empty).
+- **Validation**: ~~a row needs a label and BOTH values~~ **REVERSED IN PROMPT 24 (D1)** — a
+  label and AT LEAST ONE value (`requiredText`, so whitespace is empty).
   The submission schemas carry `credits` as a strict array of strict rows; after the parse,
   `checkFactLabels` answers 422 on `credits` for an id that names no label, like
   `checkTaxonomy`. Hidden labels still validate, so a record using one stays saveable.
@@ -4799,6 +4841,10 @@ Prompt 20's bold keys apply unchanged.
 
 ### `move-credits` — the credits already in descriptions, and how the owner runs it
 
+**SUPERSEDED IN PROMPT 24** by `scripts/move-facts.ts` (`npm run db:move-facts`); the
+`db:move-credits` script and file are gone. The "Statue" note below was wrong about the data —
+see "Dynamic filter axes and fact rows (prompt 24)".
+
 Projects imported before this prompt carry their credits as the LAST paragraph of both
 descriptions (`Label: value` joined by `·`). `npm run db:move-credits` splits that paragraph on
 each side, matches every label with `pairCredits`, and moves it into `credits` **only if every
@@ -4829,12 +4875,15 @@ Supervision), or the typo. Those seven need a hand edit in the dashboard.
 - **(ii) The importer stops a folder on an unknown or one-sided label** rather than creating a
   label. Recommended, taken: an auto-created label would have no text in its other language,
   and "required means required" would refuse the record anyway.
-- **(iii) The free-text `facts_en` / `facts_fa` on design works and media stay**, renamed "Other
+- ~~**(iii) The free-text `facts_en` / `facts_fa` on design works and media stay**~~
+  **REVERSED IN PROMPT 24** — "Other facts" left the forms and the pages; the columns are
+  retired, not dropped (D3). Was: they stay, renamed "Other
   facts" in the forms and rendered after the new rows. Recommended, taken — no migration. The
   dev database has no design works or media, so "Other facts" can be retired in a later prompt
   once the owner confirms nothing uses it.
 - **Assumptions, taken as written:** "types" means fact labels; rows exist on all three
-  subjects; a row needs both languages; only Lead Architect / معمار ارشد is seeded.
+  subjects; ~~a row needs both languages~~ (REVERSED IN PROMPT 24, D1); only Lead Architect /
+  معمار ارشد is seeded (prompt 24 seeded thirteen more).
 - **Also decided here:** list reads return `*Summary` types without credits (above); the loose
   duplicate check on labels; a hidden label is offered only on the row that already uses it.
 
@@ -4931,10 +4980,11 @@ var(--lbx-head) / 2)`, centred on the photograph's area). The header element's o
   dashboard dictionary.
 - **The toolbar (decision i): the library's own, moved into the row.** Its buttons keep their
   disabled states, icons, translated labels, the fullscreen button's self-hiding and the
-  plugins' keys; the order is unchanged (zoom in, zoom out, fullscreen, close, mirrored on
+  plugins' keys; the order is unchanged (~~zoom in, zoom out,~~ fullscreen, close, mirrored on
   `/fa`). The header element is opaque and later in the container than the toolbar, so it
-  stops at `--lbx-tools` (four 48px buttons plus the toolbar's padding, 208px). At 390px that
-  leaves 182px of text, so the line is cut ("3 of 13 - Sarv Residence - d…").
+  stops at `--lbx-tools` (~~four 48px buttons plus the toolbar's padding, 208px~~ two since
+  prompt 33, 112px; one at ≥80rem with a sidebar, 64px). ~~At 390px that leaves 182px of text,
+  so the line is cut ("3 of 13 - Sarv Residence - d…").~~ At 390px that leaves 278px.
 - **Nothing paints into the row at any zoom (4.1.6).** Two guarantees: each slide clips its
   own content (`slide: { overflow: 'clip' }`: the zoomed photograph is a scaled wrapper inside
   its slide, and the slide ends at the row's lower edge; `clip` rather than the library's own
@@ -5289,6 +5339,2833 @@ digit (`catalog.test.ts`).
   every dashboard route, `/dashboard/login` included, and predates this prompt. The live and
   `data/kavan.db` databases were not migrated or seeded (by instruction).
 
+## Dynamic filter axes and fact rows (prompt 24)
+
+The filter AXES of projects, design works and media — type, status, scale, year — were
+constants and columns; they are rows an editor manages now, beside the terms, on each
+subject's own list page. Every other descriptive field (location, area, client, scope,
+materials, team, outlet, author, the free-text "Other facts") left the forms and became fact
+rows, and the 32 imported project descriptions — nothing but credit lines — moved into fact
+rows too. The public facts table is the filter rows, then the fact rows, and nothing else. The
+dashboard's contact editor lost its "Not shown on /contact" section.
+
+```
+  src/common/services/schema.ts                   filter_axes; `filters` on projects, design_works, media; retired columns defaulted
+  drizzle/0008_dynamic_filters.sql                generated + hand-written seeds and backfill (read its header)
+  src/common/schemas/filter-axis.ts               the axis row and write contracts, kinds, key pattern, reserved keys, view types
+  src/common/schemas/filters.ts                   filtersColumn (per-key tolerant read) · filtersWriteSchema
+  src/common/services/filter-axis-{repository,service}.ts   getPublicAxes (cached, `taxonomy-terms`) · dashboard half · catalogFallback
+  src/common/services/taxonomy-service.ts         getTaxonomyUsage over `filters` · filterIssues (the write check) · createTaxonomyTerm checks the axis
+  src/common/utils/filters.ts                     parse / match / href / counts · buildFilterTaxonomy · resolveFilterFacts · sortByYearAxis
+  src/common/components/collection/FilterRail.tsx the one rail (was ProjectFilterRail + FacetRail)
+  src/common/components/collection/FilterFactRows.tsx   the facts table's axis rows
+  src/modules/{projects,design,media}/components/*Facts.tsx, *Screen.tsx, *Card.tsx, MediaDetail.tsx
+  src/modules/dashboard/components/TaxonomyEditor.tsx   axes + their terms, one panel
+  src/modules/dashboard/components/FilterAxisFields.tsx the forms' Filters section
+  src/modules/dashboard/components/FilterColumns.tsx    the lists' axis columns
+  src/modules/dashboard/actions/filter-axis-actions.ts  five actions, two-tag purge
+  src/modules/dashboard/schemas/{filter-axis-form,filters-form}.ts
+  src/modules/dashboard/lib/taxonomy-guard.ts     checkFilters (was checkTaxonomy)
+  src/app/api/filter-axes/route.ts                the importer's read
+  scripts/move-facts.ts, scripts/move-facts-plan.ts   `npm run db:move-facts` (replaces move-credits)
+  scripts/bulk-import/*                           filters under live axes; Location/Area/Client rows; one-sided rows
+```
+
+### The table and the column
+
+- **`filter_axes`**: `id`, `subject`, `key`, `label_en`, `label_fa` (NOT NULL), `kind`
+  (`single` | `multi` | `year`), `required`, `sort_order`, `visible`, the timestamps;
+  **`UNIQUE (subject, key)`**. The key is the URL parameter and the key in a record's
+  `filters`; it matches `^[a-z][a-z0-9-]*$` and may not be one of the list's own names (`q`,
+  `sort`, `dir`, `title`, `slug`, `order`, `actions`, `project` — `RESERVED_FILTER_AXIS_KEYS`).
+  `multi` → checkbox group, rail matches with `includes`; `single` → select, equality; `year` →
+  number input, not term-backed, options derived from the records newest first, bounds
+  1900–2200 (the importer's). The read degrades an unknown `kind` to `single`.
+- **`filters`** on `projects`, `design_works`, `media`: TEXT holding ONE JSON object
+  `{ [axisKey]: string[] }`; a single or year axis holds at most one entry, a year is its
+  string. Nullable, no default. `filtersColumn` reads NULL, junk JSON, an array, a non-list
+  value and a non-string item as "no value", **per key** — pinned per table in
+  `common/schemas/__tests__/filters.test.ts` (the ban at the foot of this file).
+- **`taxonomy_terms.axis` is no longer an enum.** `taxonomyAxisValues`, `SUBJECT_AXES`,
+  `AXIS_TERM_GROUP` and `AXIS_LABEL` are gone. `createTaxonomyTerm` refuses (`no-axis` → 422 on
+  `axis`) a key that names no axis of the subject or names a `year` axis.
+- **Labels still degrade term → catalog → raw.** The catalog step is `catalogFallback` in
+  `filter-axis-service.ts`: the seeded axes map to their old groups (design `category` → `cat.*`,
+  media `type` → `kind.*`); an axis the owner adds has no group and falls straight to the raw
+  value. Resolution happens in the SERVICE, so rails and facts rows arrive as strings.
+
+### Migration 0008, and the backfill
+
+`drizzle-kit generate` with the `turso` dialect did **not** produce a table rebuild: it emitted
+libSQL's in-place `ALTER TABLE … ALTER COLUMN … TO …` to give the retired columns defaults, which
+rewrites the column definition and copies no row. It also emitted a `DROP INDEX
+"filter_axes_identity_unique"` for the table it had just created and never re-created it — that
+line was removed by hand. Verified on a copy of the dev database: every row of every table
+identical except `projects.credits`, every index present (`migration-0008.test.ts` pins the
+index too). **A comment-only chunk between breakpoints fails the whole migration on libSQL
+("not an error")** — the hand-written header is attached to the first statement for that reason.
+
+Hand-written, in order: the nine axes (`INSERT OR IGNORE`, labels verbatim from `filter.*`,
+every one `required`, keys = today's URL parameters, so every filtered link keeps working);
+thirteen fact labels (the fixed fields' from `spec.*`, the credits' from the descriptions),
+each placed last; the fixed fields PREPENDED to every record's `credits` (projects: Location,
+Area, Client; design: Client, Scope, Materials, Design Team; media: Outlet, Author), a row
+skipped only when empty on BOTH sides, Area's Persian side in Persian digits, the design team
+joined per locale with `list()`'s separator; then `filters` backfilled from the retired columns
+(an empty value is an empty list, never `[""]`). Both updates are guarded by `filters IS NULL`,
+so rerunning them changes nothing. `common/services/__tests__/migration-0008.test.ts` runs
+0000–0007 in-memory, writes one old-shape row per subject, runs 0008 and checks all of it.
+
+**Applied to the dev `kavan.db` on 2026-09-25** (it was at 0004: 0005–0008 applied; the copy
+taken first is `kavan.db.bak-before-prompt-24`, pre-0005). `data/kavan.db` and production are
+the owner's — see below.
+
+### The retired columns (D3)
+
+`projects.types/status/scale/year/area/location_*/client_*`; `design_works.category/status/
+year/client_*/scope_*/materials_*/team_*/facts_*`; `media.type/year/outlet_*/author_*/facts_*`.
+They stay in the table with their data, each marked "RETIRED IN PROMPT 24, dropped in a later
+prompt" in `schema.ts`, with a DEFAULT so an insert that no longer names them succeeds. They are
+not in the row schemas (a read drops them at the parse) nor the write schemas (`strictObject`
+refuses them). A rollback is a code revert. The free-text `facts_*` were NOT migrated into fact
+rows — the dev database has no design works or media; **production must be checked** for any
+before those columns are dropped.
+
+### The public site
+
+- **Facts table**: `FilterFactRows` (one `SpecRow` per VISIBLE axis the record holds, axis order,
+  axis label in the page locale, a multi axis joined with `list()`, a year through `num()`), then
+  the credits. No fixed row, no free-text pair. The detail reads resolve `filterFacts` next to
+  `resolveCredits` and carry `taxonomy-terms` as well as `fact-labels`.
+- **Rails**: `getProjectFilters` / `getDesignWorkFilters` / `getMediaFilters` return
+  `{ axes, groups }` — every axis's key and kind (for the URL), one group per VISIBLE axis
+  (term axes keep `optionsForAxis`' three-way rule; a year's options are the records' years).
+  `FilterRail` renders them with the projects rail's markup and CSS; a group with no option is
+  not rendered; the first is open. A HIDDEN axis's parameter still filters (never a 404).
+- **Order**: repositories order by `sort_order, id`; the services apply `sortByYearAxis` (first
+  axis of kind `year`, newest first, then `sort_order`) for the lists, the dashboard lists and
+  `move*`, so `planReorder` still renumbers by displayed position.
+- **Cards** read the SEEDED axes by key from `filters` and label them through the catalog, as
+  before — an owner-added axis is on the rail and the facts table, not the card. **Media lost
+  its outlet on the card, in the eyebrow and in the quote's byline** (Outlet and Author are fact
+  rows, and list reads carry no fact rows); the facts table shows both. No media rows exist in
+  dev, so nothing visible changed there. The project page and its viewer sidebar print no
+  `.prose` for an empty description (`LightboxAside` skips a `null` child).
+- `kindFor` needed no change: nothing calls it with record types since prompt 14.
+
+### The dashboard
+
+- **The filter editor** is `TaxonomyEditor`, extended — no second editor, no settings page.
+  Per axis: English and Persian labels, `?key=`, kind, "required", the record count, an "On
+  the site" checkbox, Edit (labels and `required` only — key and kind are immutable, D2),
+  Delete (refused **409 with `{ count }`**, `resolveRefusal` points at the toggle), a drag
+  handle (a `SortableList` of axes, each holding its terms' own `SortableList`), and for a term
+  axis its terms as before; a year axis says it has none. "Add a filter": key, labels, kind,
+  required (off by default, so existing records stay saveable). Deleting an unused axis deletes
+  its terms in the same batch.
+- **Actions** (`filter-axis-actions.ts`): session first, `strictObject` (the update refuses
+  `key`, `kind`, `subject`), duplicate key 409 on `key`, and every success purges
+  `taxonomy-terms` AND the subject's collection tag, the subject read from the returned row.
+- **The three forms** read Slug → Filters (`FilterAxisFields`: one control per visible axis, a
+  hidden axis only when the record holds a value on it, marked "(hidden)"; multi at
+  `filters.<key>`, single and year at `filters.<key>.0`) → Title / Blurb / Description (media:
+  Title / Blurb / Excerpt / Context, and its Related project after the filters, D4) → Facts →
+  Photographs. An optional single axis has a **Clear** button — a select has no empty item.
+  `requireFilters` gives the required and year messages in the browser; `checkFilters` →
+  `filterIssues` on the server refuses an unknown key (422 on `filters`), a missing required
+  VISIBLE axis, two values on a single axis, a bad year, an unknown term (422 on the control's
+  path). Hidden axes and hidden terms still validate; a hidden axis is never required.
+- **Lists**: one column per visible axis (`filterColumns`; a single or year column keeps the
+  axis key as its sort key, so `?sort=year` works); the project list filters on every axis.
+- **Fact rows (D1)**: a label and at least one value, in `credit-form.ts`, the submission
+  schemas, `creditWriteSchema` and the importer. `CreditRowsField` marks a one-sided row "Shown
+  in English only" / "Shown in Persian only"; its value boxes are no longer starred.
+- **Contact**: the "Not shown on /contact" section and every key it edited (postcode, press,
+  lat, lng, district, city, country, hours, careers) are gone from the form schema, the field
+  list, the form values, the submission (now REFUSED) and `toContactColumns` — a save leaves
+  those columns as they are, and they can come back without a migration. `CONTACT_LOCALE_FIELDS`
+  is deleted; its now-unused Persian entries went with it.
+- Every new `tr()` literal and schema message has Persian in `i18n/fa.ts`; the value-carrying
+  messages are `FA_PATTERNS`. Filter = فیلتر.
+
+### The importer
+
+`GET /api/filter-axes?subject=` (session first) → `ApiClient.listFilterAxes`, fetched after
+sign-in; `--dry-run` offline uses `SEEDED_AXES` and the fourteen `SEEDED_FACT_LABELS`. The
+projects kind puts type / status / scale / year under those axis keys (a value for an axis the
+site no longer has, an unknown term, or a visible REQUIRED axis the sheet cannot fill stops the
+folder); location, area and client become fact rows under Location / Area / Client BEFORE the
+sheet's credits (area's Persian side in Persian digits; a missing label stops the folder);
+`describe()` is prose only. `pairCredits` keeps a one-sided label as a row and reports it in
+`oneSided`; only an unknown label stops a folder. `--no-credits` ignores credit lines but not
+Location / Area / Client. Version `2026-09-25.1`.
+
+### `move-facts`, and the owner's commands
+
+`npm run db:move-facts` (DRY RUN) / `-- --apply`. For each project: each side must be ONE
+paragraph of `Label: value · …` segments (else it is prose — left alone, reported); segments are
+paired by label with `pairCredits`; rows are APPENDED after the existing credits; both
+descriptions become `''`. A one-sided segment is a row, reported by project. Idempotent. After
+`--apply` it prints the tags a running server needs purged (restart, or save one project).
+
+**The "Statue" typo was not what prompt 21 recorded.** The data holds ONE "Statue", on
+`dar-al-salam-dormitory`: "Statue: In Construction" — no سازه on that project (the only سازه is
+`parto-vision-pharmaceutical-factory`'s, Persian only); it reads as a typo for Status, which that
+project's Status filter already carries. Asked, **the owner chose the prompt's Structure mapping**,
+so dar-al-salam shows "Structure: In Construction" on `/en` only. One hand edit removes it.
+
+Run on the dev `kavan.db` 2026-09-25: 32 moved, 0 left untouched, 7 with a one-sided row —
+amir-apartment (Supervision fa), knockmaroon-villa (Construction Developer fa, Supervision fa),
+parto-vision-pharmaceutical-factory (Structure, Mechanical Consultant, Construction Developer,
+Supervision — all fa), dar-al-salam-dormitory (Structure en — the typo above),
+almahdi-mosque (Supervision fa), amaj-auto-showroom (Supervision fa), ajin-residence
+(Supervision en). `adib-apartment` names different builders per language and was paired as is.
+
+The owner, for `data/kavan.db` (compose) and for production:
+
+```bash
+cp data/kavan.db data/kavan.db.bak-before-prompt-24     # or the production database file
+npm run db:migrate                                       # compose runs this on deploy anyway
+npm run db:move-facts                                    # read the report
+npm run db:move-facts -- --apply                         # write
+# then restart the server, or open any project in /dashboard/projects and save it
+```
+
+Point both at another database with `TURSO_DATABASE_URL=file:/path/to/kavan.db npm run …`.
+The build reads the database, so migrate BEFORE building against it.
+
+### The decisions
+
+- **D1 — a fact row needs a label and at least one value.** Reverses prompt 21's "both values"
+  for fact rows only; the source data is one-sided.
+- **D2 — an axis's key and kind are immutable; an axis in use cannot be deleted, only hidden**
+  (409 + count).
+- **D3 — the retired columns are not dropped** (above).
+- **D4 — media keeps Excerpt and Context** as its prose fields after Blurb. Taken as
+  recommended: `context` is rendered as the page's note, not as a fact.
+- **D5 — design and media rails gain groups** (status and year; year). Taken as recommended;
+  the presence rule hides groups nothing uses (dev has no design or media rows).
+- **Also decided here:** a hidden axis is never required; reserved axis keys; a key no axis has
+  is dropped by the form rather than sent back (it could only be refused); the Clear button;
+  the lists show visible axes; the card keeps the seeded axes by key; media's outlet leaves the
+  card and the eyebrow; `migrate` needed no table rebuild (libSQL `ALTER COLUMN`).
+- **Found in the environment:** the project had been re-cloned; the owner supplied the old
+  `kavan.db` (at migration 0004) and `uploads/`. `.env.local`'s `UPLOAD_DIR` pointed at a
+  folder that no longer exists and was repointed at the project's `uploads/`; the uploaded
+  directories had no execute bit (`drw-------`) and were given `u+x`. `seed-contact` was not run
+  (the dev contact row's email is empty, so its save is refused until one is entered).
+
+### Verified, and what could not be
+
+- `npm run typecheck && npm run lint && npm run build && npm run test`: all pass — 76 test
+  files, 853 tests (783 after prompt 23). New: the `filters` tolerance per table; the axis
+  actions (401 for every write, key shape, reserved keys, kind, a smuggled `visible`, duplicate
+  409 on `key`, `key`/`kind`/`subject` refused on update, 404, in-use 409 with the count, the
+  two-tag purge from the row's subject, the no-op move); `filterIssues` against a migrated
+  database (unknown axis, missing required axis, unknown term, two values, bad year, hidden term
+  valid, hidden axis valid and not required, term on a year axis refused, duplicate key, in-use
+  delete counted, terms deleted with the axis); migration 0008 in memory; `move-facts` (one-sided
+  rows, different names paired as is, Statue → Structure, prose left alone, idempotent); the
+  filter helpers; `filters-form`; the facts components (axis rows first, then credits, no fixed
+  row, Persian digits and comma); the contact schema without the removed keys. Existing tests
+  were moved to `filters` and the reversed rules asserted rather than deleted.
+- **In a browser** (headless Chromium, the dev server on :3024 against the migrated and moved
+  dev `kavan.db`): `/en` and `/fa/projects/eyvan-residence` at 1440 and 390 — Type, Status,
+  Scale, Year, Location, Area, Client, Lead Architect, Design Team, Presentation Architect;
+  نوع، وضعیت، مقیاس، سال، موقعیت، مساحت (۹۲۷.۵۰ m²)، کارفرما then the credits; no description block;
+  the same ten rows in the viewer sidebar at 1440 in both locales; no sideways scroll.
+  `/en/projects?type=Residential&status=Completed` and its `/fa` twin: 13 cards, both options
+  selected. `/dashboard/projects`: added "Region / منطقه" (single, optional) and two terms, gave
+  eyvan North and saved — the rail gained a Region group, the facts table a Region row after
+  Year, `?region=North` returned eyvan alone; hid it — group and row gone, `?region=North` still
+  filtered, the edit form showed "Region (hidden)" and saved; delete refused with "1 record has
+  a value on “Region”…"; cleared the value (Clear), saved, deleted the axis (its terms went with
+  it). The editor reads Record → Filters → Content → Facts → Photographs (and رکورد → فیلترها →
+  محتوا → مشخصات → عکس‌ها in Persian) with no Location / Area / Client input; 390px, no sideways
+  scroll. `amaj-auto-showroom` shows "Shown in Persian only" and saved; `adib-apartment` saved.
+  `/dashboard/contact` has no "Not shown on /contact" section; a save with test values put in
+  the hidden columns first left every one of them identical (the row was restored after).
+  `/en/design?category=…` and `/en/media?type=…` answer 200 with the empty state — there are no
+  design or media rows to filter.
+- **Not verified:** design and media detail pages and rails with real rows (none exist in dev);
+  the drag by POINTER, and dragging an axis at all (keyboard path neither); the importer against
+  a live server; Safari, Firefox, a real phone; `data/kavan.db` and production (the owner's).
+  The dev overlay's "1 Issue" is the pre-existing "runtime data outside `<Suspense>`" notice.
+
+## Pargar's tiles on /design and /media (prompt 25)
+
+At the owner's request, `/design` and `/media` drop the prompt-18 split text | picture card
+for pargar's own `/design` and `/media` markup instead: `.each-design.col-4 > a > img + h3`,
+a picture then a title, nothing else. `/projects` is untouched — it keeps pargar's `/projects`
+split card exactly as prompt 18 and 20 left it (A1).
+
+### 25.1 — the card: a picture, then a title, nothing else
+
+`DesignCard.tsx` and `MediaCard.tsx` no longer call `CardFacts`, no longer render
+`.card__body` or a `.card__note` blurb, and no longer read the `term()` / `num()` /
+`first()` helpers their old fact lines used — the facts (category, status, kind, year) and
+the blurb stay on the record's detail page, unchanged, and are simply absent from the card
+(A3). Each file is now a two-element `Link.card.card--tile.magnet`: `CardPlate` (the `tile`
+variant, below) FIRST in source order, then `span.card__title`. The `dictionary` prop stays
+on both — `localeHref` still needs `dictionary.locale` — but neither file destructures
+anything else from it.
+
+`DesignScreen.tsx` and `MediaScreen.tsx` each gained one modifier, `div.grid.grid--tiles`,
+in place of the bare `div.grid`; the `design-grid` / `media-grid` ids are unchanged, because
+`CardReveal` finds the cards by them. `GridSkeleton.tsx` — the route fallback for both lists,
+and NOW ONE OF `.grid`'s FIVE USERS THAT CARRIES `.grid--tiles`, the other being
+`ProjectsScreenSkeleton`, which does not — is redrawn to match: a square `Skeleton` over a
+short centred title bar, inside `.grid.grid--tiles`. The two `loading.tsx` files needed no
+change; `GridSkeleton`'s props (`cards`, `railOptions`) did not move.
+
+### 25.2 — `CardPlate`'s `tile` variant, and its own `sizes`
+
+`CardPlate` gained a `variant?: 'split' | 'tile'` prop, defaulting to `'split'` — every
+branch prompt 18 and 20 built (the frame that follows a landscape photograph, the crop for a
+measured portrait, the pillarbox for an unmeasured one) is exactly what `'split'` still is,
+so `ProjectCard` — which never passes `variant` — is untouched (A1). `'tile'` collapses all
+four of those branches into one: a fixed SQUARE frame (`.card__frame--square`,
+`aspect-ratio: 1`, `route.css`), `fill` + `object-fit: cover`, whatever the photograph's
+measured shape — landscape, portrait, unmeasured, or the placeholder alike (A2). This
+reverses 20.5's portrait-crop rule for the design and media GRIDS specifically — see that
+section, marked above. The frame is still the same `span.card__frame` element in every
+branch, so the hairline border, the `--s-1` ground, the reveal's `clip-path` and the hover
+scale (A4 — pargar's own 0.3 → 0.7 opacity hover is still not ported, per prompt 18 decision
+ii) all keep applying with no branch-specific work.
+
+A new `TILE_IMAGE_SIZES`, derived band by band in `CardPlate.tsx`'s header the way
+`CARD_IMAGE_SIZES` is, but off pargar's OWN breakpoints (992px and 576px, `.grid--tiles`
+below) rather than this site's rail-stack (900px) and rail-floor (1143px) thresholds — the
+two `sizes` strings diverge below 992px because of it:
+
+```
+(max-width: 575px) 84vw, (max-width: 900px) 42vw, (max-width: 991px) 28vw,
+(max-width: 1142px) 19vw, 20vw
+```
+
+A tile is a third of the content column above 992px, a half from 576 to 991.98px, and the
+whole column below 576px, less the gaps BETWEEN tiles only (two `--tile-gap-x` for three
+tiles, one for two) — rounded up throughout, the same rule `CARD_IMAGE_SIZES` states. The
+901–991px and 576–900px bands are worth reading side by side: the rail's disappearance at
+900px roughly doubles a tile's width, the same jump `CARD_IMAGE_SIZES`'s own 901–991 /
+768–900 pair already shows.
+
+### 25.3 — the CSS: one new headed block, three new tokens
+
+`route.css` gained one block, "PARGAR'S /design AND /media TILES (prompt 25)", after the
+prompt-18 card block: `.grid--tiles` (`repeat(3, …)` at ≥992px, `repeat(2, …)` from 576 to
+991.98px, one column below 576px, gap `--tile-gap-y --tile-gap-x`), `.card--tile` (`display:
+block`, undoing `.card`'s own two-column grid; `text-align: center`;
+`contain-intrinsic-size: auto 19rem`, re-measured: ≈272px square plus its title at 1440px,
+≈328px square plus its title at 390px — 19rem is the common, desktop, figure, the same
+choice the split card's 9rem makes), `.card--tile .card__title` (centred, `margin-block-start:
+var(--tile-title-gap)`, `--fs-md` in `--t-hi` — uppercase and tracking are inherited from the
+shared `.card__title` rule, unrestated, so design and media read as one system with projects,
+D2), and `.card__frame--square` (`aspect-ratio: 1`, `> img { object-fit: cover }`).
+`.grid--tiles` MUST beat two rules on source order — the prompt-18 `.grid` rule, including
+its own ≤767.98px one-column media rule, and `panel.css:517`'s ≤860px auto-fill rule — and
+does, because it is later in this file than the first and this whole file is imported after
+`panel.css`; the comment at `route.css`'s "`.grid` has exactly five users" line is updated to
+say which of the five now carry `.grid--tiles` too. The now-dead `.card__list + .card__note`
+rule from prompt 18 (nothing renders `.card__list` beside `.card__note` any more, on any of
+the three grids) is deleted rather than left — `route.css` is not a port.
+
+`globals.css` gained `--tile-gap-x: 0.6vw` and `--tile-gap-y: max(0.6vw, 0.75rem)` (pargar's
+0.3vw either side of a tile, 0.6vw under one; the row gap's floor is the SAME 0.75rem
+`--grid-gap-y` already uses, and for the same reason — 0.6vw is 2.3px on a 390px phone, where
+one tile a row would read as one unbroken block without it) and `--tile-title-gap: 0.5rem`
+(pargar's own gap under a tile's picture), beside `--grid-gap-x` at :293.
+
+### The decisions
+
+- **A1–A4, as written when this prompt was drafted, all held.** Only design and media
+  change; `/projects` keeps pargar's split card. The square crop is intended — pargar's own
+  thumbnails are 350×350 crops — and reverses 18's "the frame follows the photograph" and
+  20's "a portrait crops to 4:3" for the design and media GRIDS only, not the detail pages
+  or the gallery band. The blurb comes off the card and stays on the detail page, reversing
+  DesignCard's prompt-18 "no explanation removed from a card". The site's own hover
+  (`scale(1.04) → 1`, the exposure filter) stays; pargar's opacity hover is still not
+  ported.
+- **D1 — three a row at ≥992px, no drop to two in the 992–1142px band.** Computed rather
+  than assumed: in that band, where the rail sits at its 15rem floor, a tile ranges from
+  ≈173px (at 992px) to ≈213px (at 1142px) — comfortably above the ~160px floor the prompt
+  set as the trigger to drop to two. Three a row holds all the way from 992px up, with no
+  rail-aware exception.
+- **D2 — the site's own uppercase and tracking are kept on `.card--tile .card__title`.**
+  Pargar's own titles are mixed case; this site's design, media and projects titles now all
+  read as one system rather than pargar's grid reading differently from the other two.
+
+### Verified, and what could not be
+
+- `npm run typecheck && npm run lint && npm run build && npm run test`: all pass. New:
+  `plates.test.tsx`'s `tile` variant cases (a landscape, a portrait, an unmeasured
+  photograph and the placeholder all crop to `.card__frame--square` with `fill`; `split`
+  still defaults and is unaffected); `DesignCard.test.tsx` and `MediaCard.test.tsx` (the
+  picture and the title render, `.card__list` / `.card__note` / `.card__body` do not, the
+  rendered text contains no year, category or kind, the tile frame is `--square` not
+  `--natural` or `--crop`, and the link resolves in both locales).
+- **The compiled CSS**, read out of `next build`'s output rather than a browser: `.grid--
+tiles`, `.card--tile`, `.card--tile .card__title` and `.card__frame--square` all compiled
+  with exactly the declarations `route.css` states, and `--tile-gap-x` / `--tile-gap-y` /
+  `--tile-title-gap` all compiled with their stated values. The dev server's streamed HTML
+  for `/en/design` and `/en/media` carries `class="grid grid--tiles"` and the redrawn
+  square-plus-title-bar skeleton on the loading fallback, in both locales.
+- **Not verified — no browser tool is available in this session, and the dev database has
+  no design or media rows to render (prompt 24's own "Not verified" already recorded the
+  second half of this).** The populated tile grid at 1440/1024/800/600/390px in either
+  locale; the three-, two- and one-a-row breakpoints actually landing at 992px and 576px in
+  a real viewport; the hover scale and the `CardReveal` wipe on real tiles; `/en/projects`
+  pixel-identical to before (its markup and compiled CSS are unchanged, but not eyeballed);
+  RTL with real content; a slow-network reload showing the new skeleton then the real tiles
+  with nothing jumping; JavaScript disabled. `/en/design?category=…` and `/en/media?type=…`
+  still answer 200 with the empty state, unchanged from prompt 24 — there is still nothing
+  to filter in this database.
+
+## Videos on media entries (prompt 26)
+
+A media entry — a lecture, an exhibition — can carry an ordered list of videos, and its
+public page has a Videos section that plays them. The files live on the VPS's own disk under
+`UPLOAD_DIR`, beside the photographs. There is no object storage, no transcoding, no HLS/DASH,
+no streaming server and no third-party host: the public page renders a plain
+`<video src="/api/media/…">` inside media-chrome's controls, and the BROWSER loads, buffers
+and seeks through ordinary HTTP Range requests. The one server-side requirement is that
+`/api/media` answers those with 206, and it does now.
+
+```
+  src/common/lib/files/range.ts                 parseByteRange — the Range header vs. a size. PURE
+  src/common/lib/files/sniff.ts                 sniffVideo — MP4 ftyp / WebM EBML, QuickTime named. PURE
+  src/common/constants/uploads.ts               the video types, 500 MB, STORED_VIDEO_PATH_PATTERN, SERVABLE_EXTENSIONS
+  src/common/services/upload-store.ts           storeStream (to disk, never buffered); openStoredFile(range)
+  src/app/api/media/[...path]/route.ts          206 / 416 / Accept-Ranges — for every stored file
+  src/app/api/uploads/video/route.ts            POST — session, Content-Length, then the stream
+  src/common/services/schema.ts                 media.videos — one nullable JSON column
+  drizzle/0009_media_videos.sql                 ALTER TABLE `media` ADD `videos` text
+  src/common/schemas/video.ts                   read (tolerant) / write (strict) / toLocaleVideos / UploadedVideo
+  src/modules/dashboard/components/useUploadRequest.ts   the XHR, extracted from ImageUploadField
+  src/modules/dashboard/components/VideoUploadField.tsx  the video uploader, a form-tier field
+  src/modules/dashboard/components/VideoListField.tsx    the ordered rows: video, poster, caption pair
+  src/modules/dashboard/schemas/video.ts        the form row and its two conversions
+  src/common/components/video/                  VideoPlayer — the ONLY folder that imports media-chrome
+  src/modules/media/components/MediaVideos.tsx  the section, a Server Component
+  src/common/styles/route.css                   "VIDEOS ON A MEDIA ENTRY (prompt 26)" — .vplayer, .vlist
+  src/app/globals.css                           four theme-invariant *-on-image tokens
+```
+
+### Range serving — `/api/media` answers 206
+
+Before this prompt the route always answered 200 with the whole file and no `Accept-Ranges`.
+For a `<video>` that breaks two things: Safari refuses to play the file at all, and no browser
+can seek past what has already downloaded. Now, for EVERY stored file (images included — it
+costs nothing):
+
+| Request                                    | Answer                                                              |
+| ------------------------------------------ | ------------------------------------------------------------------- |
+| no `Range`                                 | 200, the whole file, `Accept-Ranges: bytes`                         |
+| `bytes=a-b`, `bytes=a-`, `bytes=-N`        | 206, `Content-Range: bytes a-b/size`, `Content-Length` of the range |
+| a range starting at or past the size       | 416, `Content-Range: bytes */size`                                  |
+| multi-range, another unit, a malformed one | 200, the whole file — deliberately; see below                       |
+
+**A multi-range request is answered whole, on purpose.** Honouring it means a
+`multipart/byteranges` body, and nothing asks for one: a `<video>` sends one range at a time.
+RFC 9110 lets a server ignore a Range it will not honour, and a correct whole file beats a
+hand-rolled multipart encoder with no caller. `If-Range` is not read either: the bytes at a
+stored path can never change (generated per upload, `immutable`), so every range of a URL is a
+range of the same file.
+
+The parsing is `parseByteRange` in `common/lib/files` — pure, with its own tests (valid,
+open-ended, suffix, beyond the size, malformed, multi-range). It needs the file's size, which
+only the store can read, so the route hands the raw header to `openStoredFile(segments,
+range)`, which replaced `openStoredImage` (the route was its only caller) and streams exactly
+`start..end` through `createReadStream({ start, end })`. **The one 404 for every refusal, the
+`immutable` cache header and `nosniff` are unchanged**, and a range is only looked at once the
+path has resolved to a real file.
+
+### The streaming store, and why it is not `storeImage`
+
+`/api/uploads` COLLECTS an image into one buffer and then sniffs it — correct at 8 MB, because
+the dimension check reads a JPEG's `SOFn` marker, which can sit 60 KB in. A video is up to
+500 MB, and holding that per concurrent upload is how a small VPS runs out of memory. So
+`storeStream(body, { limit, sniffBytes, sniff })`:
+
+1. holds chunks only until `sniffBytes` (4 KB) have arrived, and sniffs that head ONCE;
+2. on a refusal cancels the reader — no file was ever created;
+3. on a pass generates the path (the extension comes from the sniff, as for images), opens
+   `<path>.<random>.part` with `wx`, writes the head, then appends every later chunk as it
+   arrives, AWAITING each write before reading the next chunk — so the disk's pace is the
+   socket's pace and the heap holds one chunk;
+4. past the limit, or when the body stops arriving (a closed tab, Node's request timeout),
+   cancels the reader, closes and UNLINKS the `.part`, and says why (`too-large`, `aborted`);
+5. on success closes and renames atomically, exactly as `storeImage` does.
+
+`storeImage` and `/api/uploads` are untouched. The store's tests walk the directory for real
+(`listAllStoredPaths` filters by pattern and would never show a `.part`) and assert that every
+failure leaves the disk exactly as it was — including a body that passes a tiny limit
+mid-stream, after the file was already open.
+
+`resolveStoredPath`'s allowlist is now `SERVABLE_EXTENSIONS` (the five image formats plus
+`mp4` and `webm`, nothing else), `CONTENT_TYPE_BY_EXTENSION` gained the two video types, and
+`listAllStoredPaths` lists videos too so the documented sweep sees every stored file.
+
+### `POST /api/uploads/video`
+
+Beside `/api/uploads`, in the same style, and it authenticates itself for the same reason
+(the proxy matcher excludes `api`). The order: `readSession()` first and 401 **before a byte
+is read**; `Content-Length` against `MAX_VIDEO_UPLOAD_BYTES` as a courtesy (413 — a claim,
+never the enforcement); then `storeStream` with `sniffVideo`, which enforces the cap on the
+running total (413 mid-stream) and the sniff (422). Every 413/422 body is keyed `video`, the
+name the video field registers under. It answers `UploadedVideo` — `{ path, bytes }`, declared
+in `common/schemas/video.ts` beside the column's schemas, the way `UploadedImage` lives in
+`schemas/image.ts`. No width, height or duration: reading those means walking the container
+past its first box (an MP4's `moov` may sit at the end), and no render needs them — the
+`<video>` reads its own metadata.
+
+`src/app/api/uploads/video/__tests__/route.test.ts` runs the route against a real temporary
+`UPLOAD_DIR` with the cap mocked to 64 KB: 401 without a session (the body never pulled), 413
+by `Content-Length` (never pulled), 413 mid-stream (nothing on disk, the body abandoned rather
+than drained), 422 for a `.mov`, 422 for a text file, 422 empty, 200 for a tiny MP4 header.
+
+### The sniff, and its limits
+
+`sniffVideo` in `common/lib/files/sniff.ts` (a new folder, because prompt 27 adds `sniffPdf`
+there and neither is an image):
+
+- **MP4:** bytes 4–7 are `ftyp`. The major brand at 8–11 is read and `qt  ` — a QuickTime
+  `.mov` — is refused with its own message, "That is a QuickTime (.mov) file. Export it as MP4
+  (H.264) and upload that." An old QuickTime file with no `ftyp`, opening straight into a
+  `moov` / `mdat` / `wide` / `free` / `skip` atom, gets the same message.
+- **WebM:** the EBML magic `1A 45 DF A3` and a `DocType` element reading `webm`. A Matroska
+  `.mkv` (`matroska`) is refused as unrecognized.
+- Anything else: "That file is not an MP4 or WebM video."
+
+**It proves the CONTAINER, not the codec.** An MP4 can hold H.264, HEVC, AV1 or ProRes, and
+naming the codec means parsing the `moov` atom, which may be the last thing in the file. So an
+HEVC MP4 passes here and will not play in Firefox. That is why the uploader's help text says
+"MP4 with H.264 video and AAC audio plays in every browser" — the owner exports that, and
+nothing pretends to check it.
+
+### `media.videos`, and migration 0009
+
+One column, `videos` TEXT, NULLABLE with no default — a JSON array of `{ path, poster,
+captionEn, captionFa }`. ONE column rather than an `_en`/`_fa` pair like the galleries: a
+video's file and poster are the same in both languages and only its captions differ, so there
+is no alignment to keep. `poster` is a stored IMAGE path or null; the captions are optional
+strings.
+
+`drizzle/0009_media_videos.sql` is a single `ALTER TABLE \`media\` ADD \`videos\` text;` — read
+before applying; no table rebuild. The dev database (`kavan.db`) was backed up to
+`kavan.db.bak-before-prompt-26`and migrated to 0009 (10 rows in`__drizzle_migrations`).
+
+**The owner, for `data/kavan.db` (compose) and for production** — back the database up
+first; the build reads the database, so migrate BEFORE building against it:
+
+```bash
+cp data/kavan.db data/kavan.db.bak-before-prompt-26     # or the production database file
+npm run db:migrate                                       # compose's `migrate` service runs this on deploy anyway
+```
+
+No backfill: every existing row reads NULL as "no videos".
+
+**The Bans rule was the first thing written, not the last.** `videoItemSchema` normalizes an
+ABSENT key on every leaf (`path` → null, `poster` → null via `embeddedImagePath`, captions →
+`''`), and `videosColumn = jsonArray(videoItemSchema)` reads NULL and junk JSON as `[]`.
+`common/schemas/__tests__/video.test.ts` pins that FOR THIS COLUMN BY NAME through
+`mediaRowSchema.shape.videos` — NULL, unparseable JSON, a missing-key item, a real list read
+back in order, a bad path degraded per item, and a whole row with `videos: null`. The write
+side is `videoItemWriteSchema`, a `strictObject` whose `path` must match
+`STORED_VIDEO_PATH_PATTERN` and whose `poster` must match `STORED_IMAGE_PATH_PATTERN` or be
+null — which is why **`STORED_IMAGE_PATH_PATTERN` was not widened**: an image column must never
+accept a video path, and a poster must never be one.
+
+Wired through `mediaRowSchema` (`videos: videosColumn`), `toLocaleMedia` (`videos:
+toLocaleVideos(…)` — this locale's caption, nothing borrowed from the other), `Media` (and NOT
+`MediaSummary`: no list plays anything, so the card's type does not carry them),
+`mediaCreateSchema` (`z.array(videoItemWriteSchema)`), and **`media-repository.ts`'s
+`JSON_FIELDS`**, which the prompt did not name and which would otherwise have written
+`'[object Object]'`. `scripts/ci-fixture.ts` writes `videos: []`. No new cache tag: the column
+belongs to an existing record, and the actions purge `media` and `media:<slug>` as before.
+
+### The dashboard: one extracted hook, two new fields
+
+**`useUploadRequest({ endpoint, maxBytes, localPreview })`** is `ImageUploadField`'s XHR,
+moved with no behaviour change (its own commit): the real `onprogress` percentage,
+abort-on-replace, the client-side size check as feedback, the 401 copy, `mapError` on the
+envelope, and the object-URL preview's revocation (only the image field asks for one).
+`formatBytes` moved beside it. It takes no field key: `mapError` already reads the envelope's
+first field message, `{ image: […] }` and `{ video: […] }` alike. Every existing dashboard test
+passed untouched.
+
+**`VideoUploadField`** is the image field's shape: a form-tier field whose value is the stored
+path string, the `sr-only` input with a styled label as the keyboard path, the drop zone as an
+enhancement, the real progress bar, failures through `ResultRegion`. While uploading it shows
+the file's NAME and the percentage; once the file lands, a small muted `<video
+preload="metadata" controls>` of the STORED URL — never a blob, the stored-URL rule. An upload
+in flight can be CANCELLED (abort only, keeping whatever the field held); Remove clears the
+path. Help: "Drop a video here, or use the button. MP4 or WebM, up to 500 MB. MP4 with H.264
+video and AAC audio plays in every browser."
+
+**`VideoListField`** is `GalleryField`'s model: one ordered list through `SortableList` with
+`commit.to === 'form'`, so a reorder posts nothing and is saved with the record. Each row is a
+required `VideoUploadField` (an empty row is invalid, as an empty gallery row is), an optional
+`ImageUploadField` for the poster (`itemLabel` "poster"), and an optional `LocaleFieldPair` for
+the caption. `MediaForm` gained a **Videos** section between Facts and Photographs. The form
+and submission schemas carry `videos` (`schemas/video.ts`: `videoFormItemSchema`,
+`toVideoColumn`, `toVideoFormItems`); `media-actions.test.ts` covers a bad path (traversal,
+image path, empty, `.mov`) as a 422 on `videos` with nothing written, a video path refused as a
+poster, and a valid list written in order with the empty poster as `null` and read back as the
+same rows. Every new `tr()` literal and the route's three refusals have Persian in
+`i18n/fa.ts`.
+
+### The player: `common/components/video/`, re-skinned by custom property
+
+`VideoPlayer` (`'use client'`) takes `{ src, poster, label }` and renders `MediaController`
+around `<video slot="media" preload="metadata" playsInline>`, a `MediaLoadingIndicator`, and a
+`MediaControlBar` of play, time range, time display (`showDuration`), mute, volume and
+fullscreen. It is reached from this folder ONLY — the one-folder pattern
+`common/components/lightbox/` set. There is no lint rule fencing it (there is none for the
+lightbox either; `no-restricted-imports` is last-config-wins, `eslint.config.mjs:13`), so it
+is checked by `grep -rn "from 'media-chrome" src` → only `common/components/video/`.
+
+- **The control bar is `dir="ltr"` in both locales.** A timeline is a picture of time, not a
+  line of text; every RTL media player runs it left to right. Verified: on `/fa` a click at
+  80% from the LEFT seeks to 80%.
+- **Re-skin through custom properties only** (`.vplayer` in `route.css`): media-chrome draws
+  its controls in shadow DOM, so a property is the one supported door. Every value is a token.
+  The controls sit over video frames, which do not change with the theme, so they use four
+  NEW theme-invariant tokens in `globals.css` — `--ground-on-image`, `--scrim-on-image`,
+  `--rule-on-image`, `--rule-on-image-hi` — beside `--t-on-image` / `--a-on-image` and for
+  the same reason (the light block does not redefine them). Radius 0, the range thumb
+  included. The frame is 16:9 before the metadata arrives, so nothing jumps; another shape is
+  letterboxed, never cropped.
+- **No transition is added.** The library's own (the bar fading on idle) sits on light-DOM
+  children of the controller, where `base.css`'s reduced-motion rule reaches it.
+- **The custom cursor.** Under `html.has-cursor` the native pointer is hidden; the controls'
+  own `cursor: pointer` lives in shadow DOM where `base.css` cannot reach, so
+  `--media-cursor: none` keeps a second pointer from appearing over them. And `#cursor` is
+  outside the element media-chrome puts in fullscreen, so — as the lightbox found in prompt
+  22 — the player suspends the custom cursor (`useSuspendCursor`) while it is fullscreen.
+  Verified: `has-cursor` off in fullscreen, back on after.
+- **`tabIndex={-1}` on the `<video>` is not decoration.** `<media-controller>` sets it on its
+  media element the moment the custom element upgrades, which is BEFORE React hydrates, so a
+  server render without it was a hydration-mismatch warning on every player (seen in the
+  browser, not by the gate). The controller owns the keyboard; its buttons are the tab stops.
+- **Strings.** A client leaf takes no catalog (prompt 8), so the video's accessible name
+  arrives as `label`. **media-chrome 4.19.2 ships no Persian translation** (`dist/lang/`: de,
+  en, es, fr, pt, zh-CN, zh-TW), so its own control labels and tooltips ("Play", "Mute",
+  "Enter fullscreen mode") stay in English on `/fa`. Owed, not fixed: registering a Persian
+  dictionary through the library's i18n would be the fix, and its strings would join the list
+  below.
+
+### The Videos section — `MediaVideos`
+
+A Server Component in `modules/media`: when `entry.videos` is non-empty, a
+`section.detail__videos` with `h2.sheet__h` "Videos" / "ویدیوها" (new catalog key
+`media.videos`), then an `ol.vlist` of one `figure` per video — the player, and a
+`figcaption` when this language has a caption. Nothing at all when the list is empty, so an
+entry without videos renders exactly as before. The player's accessible name is the caption,
+else the entry's title numbered when there are several ("… · ۲" on `/fa`; the catalogs may not
+hold a placeholder, so the name is assembled here). The viewer's sidebar (`LightboxAside`)
+does not include videos — it is a photograph viewer. `MediaDetail.test.tsx` mocks
+`@/common/components/video` (media-chrome registers custom elements jsdom does not need) and
+asserts: no section and no heading without videos; one player per video in order, the caption
+under its own video and no empty `figcaption`; the position after the note and before the
+first plate; the Persian heading and digits.
+
+### The decisions
+
+- **A1 — media-chrome, and several videos per entry.** As written.
+- **A2 — `MAX_VIDEO_UPLOAD_BYTES` = 500 MB**, a product limit in `constants/uploads.ts`, not an
+  environment variable. A one-line change; the route test mocks it rather than depending on
+  the number.
+- **A3 — MP4 and WebM only**, `.mov` refused with its own message, no server-side conversion.
+- **A4 — no reverse proxy today.** The app is published directly on port 5624 (the
+  `compose.yaml` deploy, commit fc47c55). **If a proxy such as nginx is ever put in front, its
+  `client_max_body_size` must be at least 500m, or it answers 413 before a byte reaches the
+  route, and `proxy_request_buffering off` is advisable** — otherwise nginx spools the whole
+  upload to its own disk before forwarding it, which doubles the disk I/O and makes the
+  dashboard's progress bar reach 100% long before the app has received anything. No proxy was
+  added.
+- **D1 — the section sits after the note and before the head photographs.** As recommended: a
+  recording is primary content for a lecture or an exhibition. The alternative (after the
+  facts) is a one-line move in `MediaDetail.tsx`.
+- **D2 — a long upload and Node's request timeout. MEASURED: IT IS CUT OFF. OWED, NOT FIXED.**
+  Against `npm run build && npm start`, a 42 MB file sent at 120 KB/s was answered **408 Request
+  Timeout after 304 s**, with 37 MB received; `storeStream` saw the body error, answered
+  `aborted` and unlinked its `.part` (none left). The cause is Node's `server.requestTimeout`,
+  300 000 ms by default since Node 18, checked every 30 s (hence 304). **Next 16.3 neither sets
+  nor exposes it**: `node_modules/next/dist/server/lib/start-server.js` creates the server with
+  `http.createServer(requestListener)` and sets only `keepAliveTimeout` (from `next start
+--keepAliveTimeout` or `KEEP_ALIVE_TIMEOUT`); there is no `next.config` key, CLI flag or
+  environment variable for `requestTimeout`, and the standalone `server.js` calls the same
+  function. In practice: a full 500 MB file needs an upload speed of at least ~1.7 MB/s
+  (~14 Mbit/s) to land within 300 s; below that the dashboard shows the network error. The
+  fix has to live outside Next, and it is the owner's call which:
+  (a) a preload — `NODE_OPTIONS="--require /app/server-timeouts.cjs"` in the `Dockerfile` —
+  that wraps `http.createServer` to set `requestTimeout` (0, or an hour) on the server Next
+  creates; small, but it patches a Node built-in from outside;
+  (b) resumable, chunked uploads (each part a request well under 300 s, reassembled on disk) —
+  the robust answer, and a real piece of work;
+  (c) lower `MAX_VIDEO_UPLOAD_BYTES` to what the owner's connection sends in 300 s.
+  Until one is chosen, an owner on a slow connection should upload over a faster one, or
+  export at a lower bitrate.
+- **D3 — a poster is optional**, accepted as recommended. Without one, Safari on iOS shows the
+  player's dark ground until play; the poster field's help text says so, and the owner can add
+  one. No `#t=0.001` fragment trick — it was not verifiable on iOS here.
+
+### Orphaned video files — owed, as images are
+
+A video is written when it is uploaded, before the record is saved, so an abandoned form, a
+replaced video or a deleted entry leaves a file nothing references — the same gap images have
+had since prompt 10 (decision "Orphans are reclaimed by a documented SWEEP"). It matters more
+here: one orphaned lecture is hundreds of megabytes. `listAllStoredPaths()` now lists videos
+too, so the sweep's set difference must also read `media.videos[].path` and
+`media.videos[].poster` as referenced. The sweep itself is still not built. During this
+prompt's own verification, the first (aborted) dashboard run left two videos unreferenced in
+the scratch upload directory — exactly this gap.
+
+### Verified, and what could not be
+
+- `npm run typecheck && npm run lint && npm run build && npm run test`: all pass (82 files,
+  939 tests). The standalone trace still carries only `src/common/services/*`, no `src/app`
+  and no `public/`: `storeStream`'s `open` carries the same `turbopackIgnore` as the reads.
+- **In a browser** (headless Chromium 1243 over Playwright, the dev server, then `npm run
+build && npm start`), against a COPY of the migrated dev database and a scratch
+  `UPLOAD_DIR`, so nothing touched `kavan.db`'s content or `uploads/`. The test videos were
+  recorded in Chromium itself (`MediaRecorder`): a 142 MB H.264 MP4 and a VP8/Opus WebM.
+  - `/dashboard/media/new`: two videos with REAL progress (the MP4 sampled 0 → 14 → 29 … 100
+    over 31 s), a poster on one, captions (English on one, Persian on both), a keyboard reorder
+    (Space, ArrowUp, Space — the poster and captions moved with their row), saved; after a
+    reload the rows, their order and the captions persist, and the database holds the list. A
+    fake `.mov` answered the QuickTime message under the field; a text file renamed `.mp4`
+    answered "That file is not an MP4 or WebM video." Screenshots at 1440 and 390.
+  - `/en/media/<entry>` and `/fa/media/<entry>`: the section after the note and before the
+    plates, the players in order, each caption in its own language and none borrowed, the
+    control bar `ltr` on `/fa`, 16:9 (1166 × 656 at 1440, 328 × 184 at 390, no sideways
+    scroll). Play, pause, a seek to 80% by clicking the bar, mute, fullscreen in and out all
+    work; the network shows every video request as 206 with a `Content-Range`, and a seek
+    issues a NEW ranged request at the new offset. No hydration warning after the `tabIndex`
+    fix.
+  - `curl`: `Range: bytes=0-99` on a stored video → 206, `Content-Range: bytes
+0-99/142055896`, `Content-Length: 100`, `Accept-Ranges: bytes`; past the size → 416 with
+    `bytes */142055896`; a suffix → the last bytes; a multi-range → 200 whole; an image with
+    no Range → 200 with `Accept-Ranges`; a traversal with a Range → 404.
+  - **Memory**, on `npm start`: a 300 MB upload at full speed moved the server's RSS from 171
+    to at most 218 MB; the same file throttled to 20 MB/s held 177–211 MB for the whole 15 s —
+    flat, not +300 MB. A chunked 540 MB body with no `Content-Length` → 413 after ~500 MB, no
+    file and no `.part` left.
+  - **Firefox 1543** (Playwright): both videos play, the bar is `ltr` on `/fa`, and the
+    requests are 206 at several offsets. A seek to 18 s landed at 0.9 s — traced to the
+    FIXTURE, not the server: MediaRecorder writes a fragmented MP4 whose `moov` holds no total
+    duration, so Firefox knows only the first fragment until it reads further. (Its WebM
+    likewise shows `0:00` duration, having no duration header.)
+- **Not verified:** **Safari / WebKit** — Playwright's WebKit 2359 downloaded but will not
+  launch without host libraries (`npx playwright install-deps`, a system change not made here),
+  so the reason Range support exists was not observed in the browser that needs it most, nor
+  D3's iOS poster behaviour; a real exported (non-fragmented) H.264 + AAC MP4 — there is no
+  encoder on this machine, so seeking an ordinarily-indexed file in Firefox was not seen; a
+  real phone; the light theme's player (the tokens are theme-invariant by construction, not
+  eyeballed); drag-and-drop of a file onto the zone (the input path was used); media-chrome's
+  keyboard shortcuts.
+- **Seen, not caused here:** the dev overlay logs "Next.js encountered runtime data during
+  prerendering" for `/dashboard/media/new`; nothing under `src/app/(dashboard)` changed in this
+  prompt.
+
+## A PDF on design works (prompt 27)
+
+A design work can carry ONE PDF — a presentation, a set of drawings — and its public page draws
+that PDF in place, in the site's own viewer. The file lives on the VPS's disk under
+`UPLOAD_DIR`, uploaded and served exactly like prompt 26's videos: no third-party viewer, no
+CDN, no Google Docs embed. The viewer is react-pdf (pdf.js), loaded client-side only; its worker,
+cMaps, standard fonts and WebAssembly decoders all come from this app's own origin.
+
+```
+  src/common/constants/uploads.ts               ACCEPTED_PDF_TYPES, PDF_ACCEPT_ATTRIBUTE, 50 MB, STORED_PDF_PATH_PATTERN, SERVABLE_EXTENSIONS + pdf
+  src/common/lib/files/sniff.ts                 sniffPdf — `%PDF-` in the first 1024 bytes. PURE
+  src/common/services/upload-store.ts           pdf -> application/pdf; the sweep's listing sees PDFs
+  src/app/api/uploads/pdf/route.ts              POST — session, Content-Length, then storeStream + sniffPdf
+  src/app/api/media/[...path]/__tests__/        a stored .pdf: Accept-Ranges, and 206 for a Range
+  src/common/schemas/pdf.ts                     pdfPath (read, tolerant) / pdfPathWrite / toLocalePdf / UploadedPdf
+  src/common/services/schema.ts                 design_works.pdf_file — one nullable text column
+  drizzle/0010_design_pdf.sql                   ALTER TABLE `design_works` ADD `pdf_file` text
+  src/common/schemas/design-work.ts             pdfFile on the row and the write; `pdf` on DesignWork (not the summary)
+  scripts/copy-pdfjs-assets.mjs                 pdfjs-dist/{cmaps,standard_fonts,wasm} -> public/pdfjs/ on predev/prebuild
+  src/common/components/pdf/                    PdfViewer (the ONE export) · PdfDocument (react-pdf) · PdfFrame
+  src/modules/design/components/DesignPdf.tsx   the section, a Server Component
+  src/modules/dashboard/components/PdfUploadField.tsx   the uploader, a form-tier field
+  src/modules/dashboard/schemas/pdf.ts          pdfPathField — '' or a stored PDF path
+  src/common/styles/route.css                   "A PDF ON A DESIGN WORK (prompt 27)" — .detail__pdf, .pdfv
+```
+
+### The upload: `POST /api/uploads/pdf`, and why it is its own route
+
+The video route's twin, in the same order: `readSession()` first and 401 **before a byte is
+read**; `Content-Length` against `MAX_PDF_UPLOAD_BYTES` as a courtesy (413); then `storeStream`
+with `sniffPdf`, which enforces the cap on the running total (413 mid-stream, no file and no
+`.part` left) and the sniff (422, "That file is not a PDF."). Every 413/422 body is keyed `pdf`.
+It answers `UploadedPdf` — `{ path, bytes }`, in `common/schemas/pdf.ts` beside the column's
+schemas. A PDF is at most 50 MB and is STILL streamed: the store that never holds a body in
+memory already existed, and 50 MB per concurrent upload is what it was written to avoid.
+
+**Two short routes, not one helper** (the prompt asked for a helper if it made neither route
+harder to read). Everything with logic in it is already shared — `readSession`, `storeStream`,
+the envelope type. What is left in each route is the order of the checks, spelled top to
+bottom, and that order is the security argument each route's header makes. A helper taking a
+limit, a sniff, a field key and a map from refusals to sentences would be as long as the route,
+would move the order out of sight of the header that argues it, and would change prompt 26's
+tested route for no behaviour. So the two stay separate and deliberately alike.
+
+`src/app/api/uploads/pdf/__tests__/route.test.ts` runs against a real temporary `UPLOAD_DIR` with
+the cap mocked to 64 KB: 401 (body never pulled), 413 by header (never pulled), 413 mid-stream
+(nothing on disk, abandoned rather than drained), 422 for a JPEG labelled `application/pdf`,
+422 empty, 200 for a minimal one-page PDF whose `xref` offsets are real.
+
+### The sniff, and what it does not prove
+
+`sniffPdf` accepts a file when `%PDF-` appears anywhere in its first 1024 bytes
+(`PDF_SNIFF_BYTES`) and refuses everything else. The specification's file-header clause puts
+`%PDF-` first; Acrobat's implementation notes and pdf.js accept up to 1024 bytes of junk before
+it, and some generators and mail gateways really do prepend some — so the rule is "what readers
+open", no more. It proves the HEADER, not the document: a file that opens with `%PDF-` and is
+broken after it passes, and pdf.js on the public page then shows the viewer's error state with
+the download link still there. Tests: a real header, one at offset 100, one past 1024, a text
+file, a JPEG, an empty buffer and a truncated header.
+
+### Serving
+
+`pdf` joined `SERVABLE_EXTENSIONS` and `CONTENT_TYPE_BY_EXTENSION` (`application/pdf`); nothing
+else about `/api/media` changed — one 404 for every refusal, `immutable`, `nosniff`, and prompt
+26's Range support, which is what lets pdf.js fetch a large PDF in pieces. Seen in the browser:
+a 10 MB PDF loads as one 200 (streamed, then cancelled by pdf.js) followed by 206 range requests
+at several offsets. `listAllStoredPaths` lists PDFs too, so the documented sweep sees them.
+`src/app/api/media/[...path]/__tests__/route.test.ts` is the route's first test file: a stored
+`.pdf` is served whole as `application/pdf` with `Accept-Ranges: bytes`, and `bytes=0-7` is a 206
+with `Content-Range: bytes 0-7/<size>` and exactly those bytes.
+
+**What defends against a PDF's own content (A3)** — recorded beside the SVG note in
+`constants/uploads.ts`. Only the signed-in owner uploads. pdf.js parses the file in a Web Worker
+and draws it to a `<canvas>`; react-pdf does not load pdf.js's scripting sandbox, so a PDF's
+embedded JavaScript never runs. **pdfjs-dist 6 has no `isEvalSupported` option any more** (the
+prompt asked for `isEvalSupported: false` and to say so if it was gone): the option was removed
+with the code path it guarded, and `grep "new Function("` over `pdf.mjs`, `pdf.worker.mjs` and
+`pdf.worker.min.mjs` finds nothing — there is no eval path left to disable, so the option is not
+passed (react-pdf's `Options` type would refuse it). A PDF opened directly (the download link,
+"Open PDF") is `application/pdf` with `nosniff`, so the browser hands it to its own PDF viewer,
+never to its HTML parser. That is the whole of the defence.
+
+### `design_works.pdf_file`, and migration 0010
+
+One column, `pdf_file` TEXT, NULLABLE with no default, holding a stored path
+`YYYY/MM/<32 hex>.pdf`. One column, not an `_en`/`_fa` pair: the owner chose one PDF per work,
+the same file in both languages (A1). `drizzle/0010_design_pdf.sql` is a single
+``ALTER TABLE `design_works` ADD `pdf_file` text;`` — read before applying; no table rebuild.
+The dev database (`kavan.db`) was backed up to `kavan.db.bak-before-prompt-27` and migrated to
+0010 (11 rows in `__drizzle_migrations`). It holds no design works at all (and no media), so
+nothing was backfilled or needed to be.
+
+**The owner, for `data/kavan.db` (compose) and for production** — back the database up first;
+the build reads the database, so migrate BEFORE building against it:
+
+```bash
+cp data/kavan.db data/kavan.db.bak-before-prompt-27     # or the production database file
+npm run db:migrate                                       # compose's `migrate` service runs this on deploy anyway
+```
+
+No backfill: every existing row reads NULL as "no PDF".
+
+**The Bans rule, pinned by name.** Read side: `pdfFile: pdfPath` —
+`z.string().regex(STORED_PDF_PATH_PATTERN).nullable().catch(null)`, `imagePath`'s shape, so
+NULL and anything that is not a stored PDF path (an image path, a traversal, a number) read as
+"no PDF". `common/schemas/__tests__/pdf.test.ts` pins it through
+`designWorkRowSchema.shape.pdfFile` and through a whole row with `pdfFile: null`. Write side:
+`pdfPathWrite` — `.nullable()` with no catch, `imagePathWrite`'s shape — and the key is required
+by the `strictObject` (a submission without it is refused, not defaulted). `STORED_IMAGE_PATH_PATTERN`
+and `STORED_VIDEO_PATH_PATTERN` were NOT widened.
+
+Wired through `designWorkRowSchema`, `toLocaleDesignWork` (`pdf: row.pdfFile ? { src:
+mediaUrl(row.pdfFile) } : null`, via `toLocalePdf`), `DesignWork` (and NOT `DesignWorkSummary`:
+a card is a picture and a title, as `MediaSummary` leaves out its videos),
+`designWorkCreateSchema`, and `scripts/ci-fixture.ts` (`pdfFile: null`). It is a plain text
+column, so `design-work-repository.ts`'s `JSON_FIELDS` did not change. No new cache tag: the
+actions purge `design-works` and `design-work:<slug>` as before.
+
+### pdf.js's static files: `scripts/copy-pdfjs-assets.mjs`
+
+pdf.js fetches data files at run time: the **cMaps** (character-code-to-glyph maps for CJK and
+other text a PDF did not embed a mapping for), the **standard fonts** (the fourteen PDF base
+fonts a PDF may name without embedding) and the **WebAssembly decoders** (JPEG 2000, JBIG2,
+colour profiles). The script copies `pdfjs-dist/{cmaps,standard_fonts,wasm}` (4.1 MB) into
+`public/pdfjs/`, resolving `pdfjs-dist` through `require.resolve` rather than assuming its path,
+removing and re-copying each directory so a run after an upgrade leaves nothing stale, and
+failing if pdfjs-dist ever stops shipping one of them. It runs from **`predev` and
+`prebuild`**, so `npm run dev`, `npm run build` and the Dockerfile's `npm run build` (:113) all
+produce the files and the runner's `COPY /app/public` (:144) ships them. `/public/pdfjs/` is in
+`.gitignore` (a function of the installed version; committed copies would drift), in
+`.dockerignore` (the builder makes its own), and in ESLint's global ignores and
+`.prettierignore` (vendor output; ESLint otherwise reports four errors in the Emscripten glue).
+Verified: `rm -rf public/pdfjs && npm run build` restores it.
+
+The viewer's `OPTIONS` (a module constant, per the README): `cMapUrl: '/pdfjs/cmaps/'`,
+`standardFontDataUrl: '/pdfjs/standard_fonts/'`, `wasmUrl: '/pdfjs/wasm/'` — pdfjs-dist 6 names
+all three this way (`types/src/display/api.d.ts`). No `isEvalSupported` (above).
+
+**The worker is set in `PdfDocument.tsx`, the module that renders `<Document>`**, because
+react-pdf's README says it must be: assigned anywhere else, the library's own default can
+overwrite it depending on module evaluation order. It is
+`new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url)`, and **Turbopack (Next 16.3's default bundler) emits it as
+a same-origin asset** — `/_next/static/media/pdf.worker.min.<hash>.mjs`, 1.2 MB — which the
+browser's worker request loads, in `next dev` and under `next start` alike. So the fallback the
+prompt allowed (copying the worker into `public/pdfjs/`) was NOT needed and the script copies no
+worker.
+
+### The viewer: `common/components/pdf/`
+
+- **`PdfViewer`** (`'use client'`) is the folder's one export. It is
+  `next/dynamic(() => import('./PdfDocument'), { ssr: false, loading })` — Next 16 allows
+  `ssr: false` only inside a Client Component (the lazy-loading guide under
+  `node_modules/next/dist/docs/`), hence this thin shell that the Server Component `DesignPdf`
+  can render.
+  The server never evaluates pdf.js: no `GlobalWorkerOptions` in `.next/server`, and neither
+  `pdfjs-dist` nor `@napi-rs/canvas` is in the standalone trace. A page without a PDF requests
+  none of it (seen in the browser: zero pdf.js requests on a work with no PDF).
+- **The fallback is the page's shape.** `PdfFrame` — A4 portrait (`aspect-ratio: 1 / 1.414`) ~~on
+  the `--s-1` ground~~ (outlined by a 1px `--rule` since prompt 31) with the loading label — is what the server renders and what
+  `PdfDocument` shows until its first page is drawn, so one box stands from the HTML to the first
+  page. `next/dynamic`'s `loading` receives no props from its caller, so the label reaches it
+  through a small context. `PdfFrame` has its own module because importing it from
+  `PdfDocument` would put pdf.js in the viewer's static graph.
+- **`PdfDocument`** imports `TextLayer.css` and `AnnotationLayer.css` (text selectable, links in
+  the PDF clickable) and renders a `<Document>` (`file={src}`, `options={OPTIONS}`,
+  `suspense={false}`, `loading`, `error`) with ONE `<Page pageNumber width>`. The width is the stage's, from a
+  `ResizeObserver` (re-fits on resize — measured 1166 → 724 px); `devicePixelRatio` is react-pdf's
+  default. While the next page renders the ~~stage~~ page's box (prompt 31) keeps the last page's
+  height, so the bar does not jump. An internal link in the PDF (`onItemClick`) turns to its page; an external one opens in a
+  new tab with `rel="noopener noreferrer"`.
+- **Controls:** ~~previous and next (ds `Button`, outline, small; disabled at the ends),~~ (since
+  prompt 31: two arrow buttons OVER the page, and a reload button in the bar) a counter
+  in an `aria-live="polite"` paragraph, and a download link. The viewer is focusable (`tabIndex=0`,
+  `role="group"`, `aria-roledescription="PDF"`, named by the work's title), and the left/right
+  arrow keys turn the page while focus is anywhere inside it (without modifiers).
+- **Direction.** The stage is `dir="ltr"` in both languages — the page is a picture of paper and
+  its text layer sits in the page's coordinates — so it is never mirrored (`transform: none` on
+  `/fa`). ~~The bar follows the document~~ The arrows follow the document (prompt 31): on `/fa`
+  "previous" is at the inline start, the RIGHT (~~measured x = 1239 vs next at 1120 at 1440 px~~
+  measured x = 567 vs next at 285 at 1280 px, prompt 31). **The arrow keys follow the buttons
+  they sit beside**, so on `/fa` ArrowLeft is "next" and ArrowRight "previous" — a decision this prompt did
+  not spell out; flip the one line in `onKeyDown` if the owner reads it the other way.
+- **The error state** shows the error label in the same frame and keeps the download link, so a
+  PDF pdf.js cannot draw is still reachable.
+- **Styles:** `.pdfv` in `route.css`, tokens only, logical properties only. The page itself is
+  painted white by pdf.js in both themes, as the document is.
+- **Strings.** A client leaf takes no catalog (prompt 8), so every word arrives in `labels`;
+  digits go through `faDigits` when `locale` is `fa` ("۲ / ۱۲"). **`labels.page` is NOT a catalog
+  key**, contrary to the prompt: next-intl parses every message as ICU, where `{page}` is an
+  argument `t()` would try to fill, and `catalog.test.ts` ("contains no ICU-significant
+  characters it does not mean") forbids `{` and `}` for exactly that reason. The template
+  `{page} / {total}` holds no word to translate, so `DesignPdf` passes it as a constant.
+- **Two props beyond the prompt's list:** `title` (the viewer's accessible name — `VideoPlayer`
+  takes its `label` the same way) and `fileName` (`<slug>.pdf`), so the download saves
+  `brass-handle.pdf` rather than 32 hex characters. `download` is still the attribute (D3).
+
+### The PDF section — `DesignPdf`
+
+A Server Component in `modules/design`: when `work.pdf` is not null, a `section.detail__pdf` with
+`h2.sheet__h` "PDF" (catalog key `design.pdf`, "PDF" in both), then `PdfViewer` with labels from
+the dictionary. Nothing at all when there is no PDF, so a work without one renders exactly as
+before (seen: the article's children are unchanged). Mounted in `DesignDetail.tsx` after the
+prose and before `DetailPlates` (D1); the header's order line says so. `LightboxAside` does not
+include it. `DesignDetail.test.tsx` mocks `@/common/components/pdf` (pdf.js needs a worker and a
+canvas jsdom lacks) and asserts: no section and no viewer without a PDF; one viewer with the right
+`src` and title, after the prose and before the first plate; the Persian labels.
+
+### The dashboard: `PdfUploadField` and the PDF section
+
+`PdfUploadField` is `VideoUploadField`'s shape on `useUploadRequest` (endpoint
+`/api/uploads/pdf`, the 50 MB cap as feedback): the `sr-only` input and styled label as the
+keyboard path, the drop zone as an enhancement, the real progress bar, Cancel while uploading,
+Replace and Remove, failures through `ResultRegion`. `accept="application/pdf,.pdf"`. **The
+dashboard does not draw the PDF**: once stored, the preview is a PDF badge in an A4-shaped box,
+the size, and an "Open PDF" link to `/api/media/<path>` in a new tab (`rel="noopener"`). The size
+comes from the upload's answer, or — for a saved record opened again — from a one-byte ranged GET
+whose `Content-Range` names the whole size; a ranged GET rather than a HEAD, because
+`/api/media` answers HEAD by running GET, which opens a read stream a HEAD never consumes, while
+the one byte here is read to the end. Help: "Drop a PDF here, or use the button. Up to 50 MB.
+Shown on the work's page in a viewer, with a download link."
+
+`DesignWorkForm` has a **PDF** section between Facts and Photographs. `pdfFile` runs through
+`design-work-form.ts`: the form and submission schemas (`pdfPathField` in `schemas/pdf.ts` —
+`''` or a stored PDF path, "That is not an uploaded PDF path."), `DESIGN_WORK_FORM_FIELDS`,
+`EMPTY_DESIGN_WORK_FORM` (`''`), `toDesignWorkFormValues` (`?? ''`) and `toDesignWorkColumns`
+(the existing `toNullablePath`, `''` -> NULL). `design-work-actions.test.ts`: a traversal, an
+image path, a video path, a bare filename and a `.part` path are each a 422 on `pdfFile` with
+nothing written; a valid path is written through unchanged and purges the work; the stored path
+reads back into the form and NULL reads as `''`; `''` is written as NULL; a submission without the
+key is refused. Every new `tr()` literal, the schema message and the route's refusal have Persian
+in `i18n/fa.ts`.
+
+### The decisions
+
+- **A1 — react-pdf, one PDF per work, the same file in both languages.** As written.
+- **A2 — `MAX_PDF_UPLOAD_BYTES` = 50 MB**, a product limit in `constants/uploads.ts`. The route
+  test mocks it. A reverse proxy's body limit, if one is ever added, is already bounded by prompt
+  26's 500 MB note (A4 there).
+- **A3 — the PDF-content defence** is the owner-only upload, pdf.js drawing to a canvas with no
+  scripting, and `application/pdf` + `nosniff` when opened directly. `isEvalSupported: false`
+  could not be passed: pdfjs-dist 6 removed it along with its eval path (above).
+- **D1 — after the description, before the head photographs.** As recommended, matching
+  prompt 26's videos. The alternative (after the facts) is moving one line in `DesignDetail.tsx`.
+- **D2 — one page at a time.** As recommended: memory stays flat on a long presentation, and it
+  is a portfolio's "leaf through" reading. **Observed:** fitted to the column, a portrait page at
+  1440 px is 1166 px wide and ~1650 px tall, so the bar sits a full screen below the page's top
+  and turning a page with the mouse means scrolling down to the buttons and back up (the arrow
+  keys avoid it). Capping the page's height at the viewport's (a `max-block-size` fit) would keep
+  the page and its buttons on one screen; not done, because the prompt asked for the column
+  width — the owner's call.
+- **D3 — `download`.** The link saves the file (as `<slug>.pdf`). The alternative,
+  `target="_blank"`, opens the browser's own viewer instead — full-screen reading, its own search
+  and zoom — which the owner might prefer for long documents; it is a one-attribute change in
+  `PdfDocument.tsx`.
+
+### Authored Persian, owed a native reader
+
+Public catalog (`design.*`): "در حال بارگذاری PDF…", "نمایش PDF ممکن نشد.", "صفحهٔ قبل",
+"صفحهٔ بعد", "دانلود PDF" (and "PDF" for the heading). Dashboard (`i18n/fa.ts`): "فایل PDF",
+"باز کردن PDF", the PDF section's description, the field's help text, "این فایل PDF نیست." and
+"این مسیر یک PDF بارگذاری‌شده نیست.".
+
+### Orphaned PDF files — owed, as images and videos are
+
+A PDF is written when it is uploaded, before the record is saved; a replaced or removed PDF, an
+abandoned form or a deleted work leaves a file nothing references. `listAllStoredPaths()` lists
+PDFs, so the (still unbuilt) sweep must read `design_works.pdf_file` as referenced. This prompt's
+own verification left such files in its scratch upload directory.
+
+### Verified, and what could not be
+
+- `npm run typecheck && npm run lint && npm run build && npm run test`: all pass (85 files, 972
+  tests). `rm -rf public/pdfjs && npm run build`: `prebuild` restored it. The standalone trace
+  still carries only `src/common/services/*`; no pdf.js on the server.
+- **In a browser** (headless Chromium 1243 over Playwright; everything on `next dev`, and the
+  public page's checks again on `next start` for `/en` at 1440), against a COPY of the migrated dev database and a scratch `UPLOAD_DIR`, so
+  `kavan.db`'s content and `uploads/` were untouched. The test PDF was generated for the purpose:
+  12 pages, 10 MB (uncompressed noise images for size), a non-embedded Helvetica, a Japanese line
+  in a non-embedded CID font with the predefined `UniJIS-UCS2-H` CMap, a URI link and a link to
+  page 3.
+  - `/dashboard/design/new`, 1440 and 390: the upload throttled to 2 MB/s showed REAL progress
+    (0 → 4 → 10 … 94 → 98 over 35 s); "Open PDF" opened `/api/media/…pdf` in a new tab; created;
+    after a reload the field holds the path and shows "PDF · 10 MB". A JPEG renamed `.pdf`:
+    "That file is not a PDF." under the field (422). Remove + Save: the field reads "No PDF",
+    and `/en` and `/fa` of that work have no PDF section and request no pdf.js file.
+  - `/en/design/<work>` and `/fa/design/<work>` at 1440 and 390: the order is back link, title,
+    blurb, prose, **PDF**, plates, facts; the "Loading PDF…" / "در حال بارگذاری PDF…" frame first,
+    then page 1 fitted to the column (1166 px at 1440, 327 px at 390, no sideways scroll); next,
+    previous and the arrow keys work (disabled at the ends); the counter reads "2 / 12" and
+    "۲ / ۱۲"; the text layer is selectable ("Page 2 of 12 … 日本語のテキスト"); the URI link has
+    `target="_blank"`, the internal link turns to page 3; the download saves `<slug>.pdf`;
+    resizing re-fits; on `/fa` previous is at the right and the canvas is not transformed.
+  - **Network:** the worker from `/_next/static/media/pdf.worker.min.<hash>.mjs`, the cMaps
+    `UniJIS-UCS2-H.bcmap` and `Adobe-Japan1-UCS2.bcmap` from `/pdfjs/cmaps/`, nothing from any
+    other origin; the PDF as one 200 then 206 ranges (five to ten, at several offsets). **Zero
+    console warnings** — none about cMaps or `standardFontDataUrl`.
+- **Not verified:** no **standard font** or **WebAssembly** file was actually fetched —
+  Chromium's pdf.js drew the non-embedded Helvetica with a system font (its `useSystemFonts`
+  default) and the test PDF has no JPEG 2000 / JBIG2 image; `curl` shows `/pdfjs/standard_fonts/…`
+  and `/pdfjs/wasm/openjpeg.wasm` are served (200), and no warning appeared, but the path from
+  pdf.js to them was not observed. **Safari / WebKit and Firefox** (WebKit still will not launch
+  here without host libraries; Firefox was not run this time); a real phone; a real exported
+  presentation (a linearised PDF from InDesign or Keynote); drag-and-drop onto the zone (the input
+  path was used); the dark theme's viewer (the headless browser rendered the light theme).
+  **`/design`'s tiles and `/media`'s videos against real content:** the dev database holds no
+  design works and no media entries (32 projects only), so `/design` was seen with this prompt's
+  two test works and `/media` empty; no file under `modules/media` or the tile components
+  changed.
+- **Seen, not caused here:** the dev overlay's "Next.js encountered runtime data during
+  prerendering" for `/dashboard/login`, `/dashboard/design/new` and `/dashboard/design/[slug]`
+  (prompt 26 saw it for `/dashboard/media/new`); nothing under `src/app/(dashboard)` changed.
+- **`@napi-rs/canvas`** arrived as an OPTIONAL dependency of pdfjs-dist 6 (for rendering in
+  Node). Nothing here renders on the server, it is not in the standalone trace and the runner
+  never sees it, but `npm ci` installs its native binary (~34 MB on linux-x64) into the build
+  stages' `node_modules`.
+
+## Detail layouts on design and media (prompt 28)
+
+Every design work and every media entry has a LAYOUT the owner picks in the dashboard:
+**vertical** (one column, the sections in an owner-chosen order) or **split** (the header full
+width, then two ~~equal~~ columns (`5fr` / `7fr` since prompt 31) — the photographs, the facts and the text on one side, the PDF or
+the videos on the other). On both, the facts table spans the full content width, and a PDF or a
+video never dominates the screen.
+
+```
+  src/common/schemas/detail-layout.ts            DETAIL_LAYOUTS, DESIGN/MEDIA_SECTION_KEYS, normalise, read + write leaves
+  src/common/services/schema.ts                  layout + section_order on design_works and media
+  drizzle/0011_detail_layouts.sql                two ALTER TABLE … ADD per table, nothing else
+  src/common/schemas/design-work.ts, media.ts    row leaves, locale mappers (layout, sectionOrder), write schemas
+  src/common/services/*-repository.ts            sectionOrder in JSON_FIELDS; NULL stays SQL NULL
+  src/modules/dashboard/schemas/detail-layout-form.ts   layoutField, sectionOrderField (a permutation)
+  src/modules/dashboard/components/DetailLayoutField.tsx the Layout select + the Section order list
+  src/modules/design/components/DesignDetail.tsx vertical in order / split / fallback
+  src/modules/media/components/MediaDetail.tsx   the same, with the related project after the split
+  src/common/components/collection/DetailPlates.tsx  ~~`inSplitColumn` — a half-column `sizes` hint~~ `columnFraction` (prompt 31)
+  src/common/components/pdf/PdfDocument.tsx      the page CONTAINED in width × height budget
+  src/app/globals.css                            --detail-video-h, --detail-pdf-h, --detail-view-h, --pdfv-max-h, --vplayer-max-h
+  src/common/styles/route.css                    "DETAIL LAYOUTS ON DESIGN AND MEDIA (prompt 28)"
+```
+
+### The columns, and migration 0011
+
+Two columns on BOTH `design_works` and `media`:
+
+- `layout` TEXT NOT NULL DEFAULT `'vertical'` — `'vertical' | 'split'`. Every existing row reads
+  as the vertical page it already was.
+- `section_order` TEXT NULL — a JSON array of that entity's section keys; NULL means the default
+  order.
+
+`drizzle/0011_detail_layouts.sql` (generated with `npm run db:generate -- --name detail_layouts`)
+is exactly four statements, two per table: `ALTER TABLE … ADD \`layout\` text DEFAULT 'vertical'
+NOT NULL`and`ALTER TABLE … ADD \`section_order\` text`. No table rebuild. The dev database was
+backed up to `kavan.db.bak-before-prompt-28`and migrated (12 rows in`__drizzle_migrations`); it
+still holds no design works and no media, so nothing needed a backfill.
+
+**The owner, for `data/kavan.db` (compose) and for production** — back up first, and migrate
+BEFORE building against it (the build reads the database):
+
+```bash
+cp data/kavan.db data/kavan.db.bak-before-prompt-28     # or the production database file
+npm run db:migrate                                       # compose's `migrate` service runs this on deploy anyway
+```
+
+### Section keys and defaults — `common/schemas/detail-layout.ts`
+
+One typed readonly constant per entity, read by the row schema, the write schema, the form and
+the page. The default order is the order each page had before this prompt:
+
+| Entity | Keys, in the default order                                |
+| ------ | --------------------------------------------------------- |
+| design | `description`, `pdf`, `photos`, `facts`, `gallery`        |
+| media  | `note`, `videos`, `photos`, `facts`, `related`, `gallery` |
+
+`photos` is `DetailPlates` (the cover first, then the first plates); `gallery` is `GalleryBand`;
+`facts` is the `.spec` table (`DesignFacts` / `MediaFacts`). **The header is not a section** and
+always comes first: design = BackLink, title, blurb; media = BackLink, eyebrow, title, quote.
+
+**Read tolerant, write exact (the Bans rule, pinned by name).** `sectionOrderColumn(keys)` reads
+NULL, junk JSON, a non-array and an absent key as the default order; it drops unknown and
+repeated keys and APPENDS every missing key in its default position order, so an old row and a
+section added by a later prompt never take a section off the page. `layoutColumn` reads anything
+but the two values as `'vertical'`. `common/schemas/__tests__/detail-layout.test.ts` pins both
+through `designWorkRowSchema.shape.*` / `mediaRowSchema.shape.*` and through whole rows. The write
+(`sectionOrderWrite`) is a permutation — every key once, none unknown — or NULL; the dashboard's
+`toSectionOrderColumn` writes the DEFAULT order as NULL, so a record nobody reordered keeps
+following the default if it ever changes. Both keys are required by the `strictObject`s (a
+submission without them is refused, as `pdfFile` is). `sectionOrder` joined both repositories'
+`JSON_FIELDS`, and their `toRow` now leaves a NULL as SQL NULL rather than the string `'null'`.
+`DesignWorkSummary` / `MediaSummary` leave both out (a card is a picture and a title).
+
+### The dashboard — `DetailLayoutField`
+
+A **Page layout** section, last in both `DesignWorkForm` and `MediaForm`: a `FormSelect` "Layout"
+(Vertical / Two columns — the forms' other choices are all `FormSelect`; the ds `TabSwitch` is
+the site's navigation and theme switch, not a form control) and, **only while "vertical" is
+selected**, a "Section order" list: one row per section with its position, its label and ds
+`Button`s "Up" / "Down", `aria-label` "Move Description up" etc., disabled at the ends. A move
+writes the whole order to `sectionOrder` through react-hook-form (`field.onChange`); nothing is
+posted until the record is saved through the existing Server Actions (Zod-validated, 422 on
+`sectionOrder` / `layout`). The focus stays on the moved row's button in the same direction, or
+on the other one when the row reached an end (seen in the browser: moving PDF to the top left the
+focus on "Move PDF down"); a polite live region says "Facts: position 1 of 5". With "split" the
+list is NOT rendered and the order is kept in the form and saved unchanged. No drag library, no
+new dependency. `components/__tests__/DetailLayoutField.test.tsx`: the list only for vertical and
+kept while hidden, the disabled ends, the moves and the focus by mouse and by Enter, Persian, axe.
+
+### The pages
+
+- **Vertical:** the sections in `sectionOrder`, ~~as direct children of the article (so the
+  prompt-19 selectors still apply)~~ as direct children of `.detail__body` since prompt 31. A section with no content still renders nothing
+  (`DesignPdf` / `MediaVideos` return null; the related project needs a project).
+- **Split:** `.detail__split` under the header with `.detail__col--media` (the PDF, or the
+  videos) FIRST in the source and `.detail__col--body` (plates, facts, then the description or
+  the note). From 1024px it is ~~`grid-template-columns: minmax(0, 1fr) minmax(0, 1fr)`~~
+  `minmax(0, 5fr) minmax(0, 7fr)` (prompt 31) with named
+  areas `"body media"`, so the body column is at the inline START — the right on /fa, the left on
+  /en — with no RTL rule. Below 1024px the areas go and the columns stack in source order: the
+  PDF or video first, then photographs, facts, text. The gallery band (and media's related
+  project before it) follows the split, ~~full width~~ the full width of `.detail__body`. The article carries `.detail--design` /
+  `.detail--media`, plus `.detail--split` when the split is drawn.
+- **A split record with no PDF (design) or no videos (media) renders exactly like vertical in the
+  DEFAULT order** — never an empty half (the owner's custom order belongs to the vertical
+  layout; the fallback does not use it).
+- **Full-width facts:** ~~`.detail--design > .spec`, `.detail--media > .spec`~~
+  `.detail__body > .spec` (prompt 31) lift the 68ch
+  measure (and take a `--sp-6` top margin, which collapses into the plates' own when the table
+  follows them — needed now that the facts can come straight under the blurb). The prose and the
+  note keep 68ch. `ProjectDetail` has neither modifier and keeps its 68ch table.
+- ~~`DetailPlates` gained `inSplitColumn`: in the split its `sizes` string is prefixed with the
+  half-column widths from 1024px (`41vw` = ⌈81 / 2⌉, shared out per plate the way `rowSizes`
+  does; one plate `min(41vw, 80vh × ratio)`), so a half-width plate does not fetch a full-width
+  photograph.~~ Replaced by `columnFraction` in prompt 31 (68vw for the column, 29vw for the
+  split's body column). The geometry is untouched; `ProjectDetail` does not pass it.
+
+### The height budgets, and how each medium honours them
+
+| Token (`globals.css`) | Value                                          | Used by                        |
+| --------------------- | ---------------------------------------------- | ------------------------------ |
+| `--detail-video-h`    | `75svh`                                        | the player's height cap        |
+| `--detail-pdf-h`      | `80svh`; `70svh` below 768px                   | the PDF page's height budget   |
+| `--detail-view-h`     | `calc(100svh - var(--head-h) - var(--foot-h))` | the scroller's height (split)  |
+| `--pdfv-max-h`        | `var(--detail-pdf-h)`; lowered in the split    | `.pdfv__stage`, `.pdfv__frame` |
+| `--vplayer-max-h`     | `var(--detail-video-h)`; lowered in the split  | `.vlist__figure`               |
+
+- ~~**Vertical, ≥1024px:** `.detail > .detail__pdf` and `.detail > .detail__videos` are 75% (9/12)
+  of the content width, `margin-inline: auto`. Below 1024px, full width.~~ Removed in prompt 31:
+  both are the full width of `.detail__body`.
+- **Video:** `.vlist__figure` is `min(100%, var(--vplayer-max-h) × 16/9)` wide, centred; the
+  player stays 16:9 inside it, so it is never taller than the budget. A portrait video is still
+  contained (`--media-object-fit: contain`).
+- **PDF — contained, not width-fitted:** `.pdfv__stage` carries `max-block-size:
+var(--pdfv-max-h)`, and `PdfDocument` reads it back RESOLVED in pixels
+  (`getComputedStyle(stage).maxHeight`), so the number lives in the stylesheet once and follows
+  its media queries. `width = min(stage width, budget × page aspect)`, where the aspect is the
+  page's own from pdf.js (`getViewport({ scale: 1 })`, rotation included; A4 portrait until the
+  first page reports it). Re-fitted on the stage's width (`ResizeObserver`) and on the window's
+  height (`resize` — a taller window changes the budget, not the width). `.pdfv__frame` (the
+  placeholder, before and in place of a page) is the A4 page at the same budget, `min(100%,
+budget / 1.414)`, so nothing jumps. The bar under the page takes the page's width (an inline
+  `inlineSize`, `margin-inline: auto`), so its ends line up with the paper.
+- **Split:** the media column is `position: sticky; inset-block-start: var(--sp-5)` from 1024px
+  (`.detail__split--sticky`), and its budgets are lowered to what fits the scroller:
+  ~~`--pdfv-max-h: min(--detail-pdf-h, --detail-view-h − 10rem)` (the sticky offset, the heading,
+  and an English bar wrapped onto two lines in a narrow column)~~ since prompt 31
+  `--pdfv-max-h` is the scroller less three `--sp-5`, `--sp-3` and `--height-control`,
+  and `--vplayer-max-h:
+min(--detail-video-h, --detail-view-h − 6rem)`. Stacked, nothing is sticky.
+
+### The decisions
+
+- **Assumptions held:** "the table" is the facts table (`.spec`); "cover" is the head plates
+  (`DetailPlates`, the cover first); "right/left" is the Persian site, mirrored on /en through
+  the grid's writing direction.
+- **Budgets, as recommended:** 75svh for a video, 80svh for a PDF page on a desktop and 70svh on
+  a phone (below 768px; a tablet takes 80svh).
+- **Media's quote belongs to the header, as recommended** — it plays the blurb's role; it is not
+  orderable and sits above the split.
+- **The sticky offset is `--sp-5`, not the header token.** The prompt said to take
+  `inset-block-start` from the header offset token; that would be wrong here. The stage is a
+  FIXED grid of head, route and foot (`shell.css`), and the page scrolls inside the middle row
+  (`.route__main` above 900px), which already starts under the masthead — so `--head-h` would
+  pin the column a further 15vh down. `--sp-5` is the route's own top padding. Measured: the
+  column holds 24px under the scroller's top while the other column scrolls on.
+- **A column of SEVERAL videos is not sticky.** A sticky box taller than its scroller hides its
+  own lower half until the split ends, so only ONE video (and always the PDF) pins;
+  `MediaDetail` adds `.detail__split--sticky` from the count it already knows.
+- **Layout control = `FormSelect`**, not `TabSwitch` (above). **The order list is a list of
+  buttons**, not a drag (the prompt forbade a drag library; `SortableList`'s dnd-kit exists but
+  five rows reorder in a press or two).
+- **The drizzle columns are in `common/services/schema.ts`**, where every table is declared —
+  the prompt placed them in `design-work.ts` / `media.ts`, which hold the Zod contracts, and
+  those gained the leaves.
+- **`sectionOrder` default written as NULL** (above), so an untouched record follows the default.
+
+### Labels (content fidelity) — authored Persian, owed a native reader
+
+Dashboard only (`i18n/fa.ts`, keyed by the English); the public catalogs gained nothing — the
+public page prints no new word.
+
+| English                                   | Persian                                   |
+| ----------------------------------------- | ----------------------------------------- |
+| Page layout                               | چیدمان صفحه                               |
+| Layout                                    | چیدمان                                    |
+| Vertical                                  | عمودی                                     |
+| Two columns                               | دو ستونه                                  |
+| Section order                             | ترتیب بخش‌ها                              |
+| Description / PDF / Videos                | توضیحات / PDF / ویدیوها (existing)        |
+| Photos                                    | تصاویر                                    |
+| Facts / Related project / Gallery         | مشخصات / پروژهٔ مرتبط / گالری (existing)  |
+| Note                                      | یادداشت                                   |
+| Up / Down                                 | بالا / پایین                              |
+| Move {section} up / down                  | بردن «{section}» به بالا / به پایین       |
+| {section}: position {position} of {total} | «{section}»: جایگاه {position} از {total} |
+| Choose a layout.                          | یک چیدمان انتخاب کنید.                    |
+| Every section must appear exactly once.   | هر بخش باید دقیقاً یک بار بیاید.          |
+
+Plus the Page layout section's description, the Layout field's help text and the order list's
+help text (all in `fa.ts`). "Photos" is a NEW key for «تصاویر» because "Photographs" already
+reads «عکس‌ها» elsewhere in the dashboard.
+
+### Verified, and what could not be
+
+- `npm run typecheck && npm run lint && npm run build && npm run test`: all pass (87 files, 1009
+  tests). New: `common/schemas/__tests__/detail-layout.test.ts`; `DetailLayoutField.test.tsx`;
+  layout cases in `DesignDetail.test.tsx` and `MediaDetail.test.tsx` (a custom vertical order;
+  the split's two columns and their children in order; several videos not sticky; split without
+  a PDF / videos falls back to the default order); layout cases in both action tests (default ->
+  NULL, custom -> the array, a missing / repeated / unknown / other entity's key -> 422, a bad
+  layout -> 422, the keys required).
+- **In a browser** (headless Chromium 1243 over playwright-core, `next dev` on :3217) against a
+  COPY of the migrated dev database and a scratch `UPLOAD_DIR`; `kavan.db` and `uploads/` were
+  not touched. Test files were generated in Chromium: a 3-page A4 PDF, a 2-slide 16:9 PDF and a
+  4 s 1280×720 WebM. In the dashboard: a design work with the PDF and a media entry with the
+  video were created; each was switched vertical (PDF / Videos moved to the top, then Facts moved
+  to the top) and split, and saved. The order list is present for vertical and absent for "Two
+  columns" (screenshots). `/fa` and `/en` at 390, 768, 1280 and 1920:
+  - facts table = the content width on vertical (1037 of 1037 at 1280) and the column's width on
+    split (502);
+  - vertical ≥1024: the PDF / videos section 778 of 1037 (75%) at 1280, centred; full width at
+    390 and 768; PDF page 452×639 at 1280×800 and 610×862 at 1920×1080 (80svh), 328×463 at 390
+    (width-bound); video 778×437 at 1280, 1166×656 at 1920 — none taller than the viewport, no
+    sideways scroll anywhere; the bar as wide as the page;
+  - split: equal columns (502 | 502 at 1280, 762 | 762 at 1920), the media column on the LEFT on
+    /fa and the RIGHT on /en, `position: sticky`; with a long description, scrolling 300px moved
+    the body column 300px and the PDF column 131–147px (then held 24px under the scroller's top);
+    at 390 and 768 the columns stack with the PDF / video first and nothing sticks. Split PDF at
+    1280×800: 328×463, the section 24 + 583px inside the 624px scroller (/en, bar on two lines);
+  - a landscape deck: 502×282 at 1280 (width-bound, its own aspect), and a height-only resize to
+    1920×600 re-fitted the page to 536×301.
+- **Not verified:** Safari / WebKit and Firefox (WebKit still does not launch here without host
+  libraries); a real phone; the dark theme's public page (the headless runs rendered light); a
+  record with real photographs (the scratch records had none, so the plates were the
+  placeholder, and `inSplitColumn`'s `sizes` was read, not measured by what the browser fetched);
+  a portrait video; the media column's sticky behaviour with a caption under the video.
+- **Seen, not caused here:** the dev overlay's "Next.js encountered runtime data during
+  prerendering" for `/dashboard/login` and `/dashboard/design/[slug]` (prompts 26 and 27 saw it).
+
+## PDF buttons without tracking (prompt 29)
+
+~~The PDF viewer's previous/next page buttons (`PdfDocument.tsx`) pass `tracking-normal` after
+`pdfv__btn`, so they have no letter spacing:~~ SUPERSEDED BY PROMPT 31: the two text buttons are
+gone (icon arrows over the page carry no text), so nothing here applies to the viewer any more.
+The rule stands for anything new: no letter spacing on Persian text. The original note: tracking on Persian script breaks the joining of
+letters. `buttonVariants`' base is untouched and every other Button keeps `tracking-mid-kavan`.
+`cn()`'s tailwind-merge tracking group lists the `-kavan` steps (`lib/utils.ts`), so
+`tracking-normal` replaces `tracking-mid-kavan` (checked by calling `cn` directly), and no CSS
+rule was needed. The download link, counter and other buttons are unchanged.
+
+Verified: the build emits `.tracking-normal` (`--tracking-normal: 0em`); in headless Chromium
+against the production CSS, a button with the merged class list computes `letter-spacing:
+normal` under `html.is-fa` while a plain Button computes `3.6px`. **Not verified:** the real
+page (a design work with a PDF, on /fa and /en) and the dashboard's buttons in place — the
+check above used the built stylesheet on a minimal page. Read `getComputedStyle(button)
+.letterSpacing` on a real work to close that.
+
+## Production deploy (prompt 30)
+
+Production is the nginx-edge route `moslehifard.telorima.ir` to the container `kavan_studio`
+(port 3000), attached to the external `edge` network by
+`/root/srv/nginx/apps/client-moslehifard-site/edge.override.yaml`. **A plain `docker compose
+up` in this folder drops that override and the site answers 502**, so always use the edge CLI
+(as root):
+
+```bash
+cp -p data/kavan.db data/kavan.db.bak-before-<prompt>     # first, keeps uid 1001; gitignored
+/root/srv/nginx/edge app build client-moslehifard-site    # migrates a COPY of data/kavan.db, then prerenders
+/root/srv/nginx/edge app up client-moslehifard-site       # `migrate` (exit 0) applies the real one, then `web`
+```
+
+Never `docker compose down -v`, never remove the `./data` bind mount or the `uploads` volume,
+never `docker volume rm`. Do not edit `/root/srv/nginx` from this project.
+
+- **Deployed 2026-09-28** from `prompt-30-production-deploy` (prompts 28 and 29 included).
+  Backup: `data/kavan.db.bak-before-prompt-30` (kept; the pre-0011 database).
+- **Migration 0011 (`layout`, `section_order` on `design_works` and `media`) is applied in
+  production**: `__drizzle_migrations` went from 11 to 12 rows and both columns exist. Row
+  counts before and after are identical (projects 32, design_works 2, media 1, taxonomy_terms
+  33, fact_labels 14, filter_axes 9, index_cards 5, team_members 0, contact_messages 0).
+- The image is one 317 MB `kavan-studio:latest` (Alpine, the `node` binary, the standalone
+  tree and `migrate.cjs`); `migrate` runs the same image as `web`. `.dockerignore` keeps
+  `uploads/`, `*.zip`, `*.db.*` and `prompts/` out of the build context.
+- Checked on the live site: `/fa`, `/en`, `/fa/design`, `/fa/media` answer 200, and a design
+  work (PDF) and a media entry (video) render at 390 and 1440 px with no console error and no
+  sideways scroll. Not checked: the split layout on a live record (every record is still
+  `vertical`), Safari and Firefox, the dashboard after the deploy.
+
+## Detail content column, cover switch, reload and PDF arrows (prompt 31)
+
+Four fixes on the public design-work and media detail pages. (1) Everything under the header
+sits in ONE centred content column, `.detail__body`: 10/12 of the article from 1024px, the full
+width below. Every section shares its edges. (2) The split is rebuilt as a media-first `5fr` /
+`7fr` split in that column, with both columns starting on one line. (3) A per-record switch,
+`show_cover` (migration 0012, on by default), takes the cover off the page. (4) The PDF viewer
+loses its grey ground and its text buttons and gets arrows over the page, and both viewers get
+a reload button.
+
+```
+  src/app/globals.css                              --detail-body-w, --detail-split-gap, --opacity-rest
+  src/common/styles/route.css                      the column, the split, the viewer, the player's reload
+  src/common/services/schema.ts, drizzle/0012_show_cover.sql   show_cover on design_works and media
+  src/common/schemas/detail-layout.ts              showCoverColumn (read, tolerant), showCoverWrite
+  src/common/schemas/design-work.ts, media.ts      row leaf, locale mapper, Summary Omit, write key
+  src/modules/dashboard/schemas/*-form.ts          showCover threaded like layout; detail-layout-form.ts
+  src/modules/dashboard/components/ShowCoverField.tsx   the FormCheckbox, in both "Page layout" sections
+  src/common/components/collection/DetailPlates.tsx     columnFraction (was inSplitColumn), placeholder
+  src/modules/design/components/DesignDetail.tsx, DesignPdf.tsx   .detail__body, cover switch, lg:sr-only
+  src/modules/media/components/MediaDetail.tsx, MediaVideos.tsx   the same
+  src/common/components/pdf/PdfDocument.tsx, PdfFrame.tsx, PdfViewer.tsx   arrows, reload, action slot
+  src/common/components/video/VideoPlayer.tsx      reload button, error overlay
+  src/common/icons/outline/Reload.tsx              the one new icon (ReloadIcon)
+```
+
+### The content column
+
+- **`<div className="detail__body">`** wraps everything after the header in `DesignDetail` and
+  `MediaDetail`: the split or the vertical sections, the related project and the gallery band.
+  `LightboxAside` stays where it was. The header (BackLink, title, blurb; on media the eyebrow,
+  title and quote) does not move. It stays flush with the masthead and overhangs the column by
+  1/12 at the inline start, which is the owner's choice.
+- **Width: one token.** `--detail-body-w: calc(100% * 10 / 12)` in `globals.css`. The article is
+  the site's 12-column content width, and the column is 10 of those columns, with one column's
+  margin on each side. `.detail__body` is `inline-size: 100%`. From 1024px it is
+  `var(--detail-body-w)` with `margin-inline: auto`. `DetailPlates` spells the same fraction as
+  `DETAIL_BODY_FRACTION` for its `sizes` hint. Change both together.
+- **Removed:** the prompt-28 rule on `.detail > .detail__pdf` and `.detail > .detail__videos`
+  (`inline-size: 75%`, `margin-inline: auto`) from 1024px. It is what gave one page three different edges
+  (measured by the owner at 1440 on `/fa/design/test-test`: title and prose to 1303, the PDF
+  283–1157).
+- **Retargeted selectors** (route.css; panel.css needed nothing):
+  - `.detail--design > .spec, .detail--media > .spec` → `.detail__body > .spec` (full width,
+    `--sp-6` top margin). Without this the facts table would fall back to 68ch.
+  - The prompt-19 measure `.detail > .prose` gained `.detail__body > .prose`, for both the 68ch
+    measure and the `--sp-5` top margin. `ProjectDetail` has no body column and keeps
+    `.detail > .prose`. `.detail__note` keeps 68ch as before.
+  - `.detail__body > .detail__related { max-inline-size: none }`. The related project's heading
+    rule and its link row span the column. The prompt-19 68ch measure on `.detail__related` was the
+    only thing narrowing it, and the block holds no running text.
+  - The 68ch blocks have no auto margin, so they start at the column's inline start and are
+    never centred.
+- **`DetailPlates.columnFraction`** replaced `inSplitColumn`. It is the plates' column as a
+  fraction of the content width from 1024px, and the `sizes` hint is prefixed with that
+  column's width. The column is ⌈81 × 10/12⌉ = 68vw, and the split's body column
+  ⌈81 × 10/12 × 5/12⌉ = 29vw (`SPLIT_BODY_SHARE = 5/12`). `rowSizes` / `soloSizes` do the
+  same arithmetic on that width. The plate geometry is unchanged. `ProjectDetail` passes nothing,
+  so its hints are byte for byte what they were.
+- **The PDF in the column.** A landscape page fills the column's width (`test-test` at 1280:
+  864 × 432, at 1920: 1296 × 649). A portrait page stays inside `--pdfv-max-h` and is narrower,
+  centred. **The video** keeps `min(100%, budget × 16/9)`, so it fills the column at every width
+  measured (1296 × 729 at 1920).
+
+### The split, rebuilt
+
+- **`grid-template-columns: minmax(0, 5fr) minmax(0, 7fr)`** with the areas `"body media"`
+  unchanged. The body stays at the inline start (the right on /fa) and the PDF or video column is
+  the wider one. The source order (media first) and the stacking below 1024px are unchanged.
+- **The gap** is `--detail-split-gap`: 32px (`--sp-6`) from 1024px and 40px from 1280px. These are
+  the responsive contract's stepped gap-ladder values for a two-column content split
+  (`lg:gap-8`, `xl:gap-10`), not a guess.
+- **One top line.** In the split, the media column's heading ("PDF" / "Videos") carries
+  `lg:sr-only`, which is Tailwind's existing visually-hidden utility with `lg` = 1024px. It stays in
+  the accessibility tree and still names its section (`aria-labelledby`). `DesignPdf` and
+  `MediaVideos` take `inSplitColumn` for it. Stacked and in vertical, the heading is visible.
+  The route stylesheets are unlayered and `.sheet__h`'s margin, padding and border outrank the
+  utility's, but `sr-only`'s `clip-path: inset(50%)` and absolute position still hide it
+  (measured: `position: absolute`, `clip-path: inset(50%)`).
+- **The PDF budget, recomputed:** `--pdfv-max-h` is the smaller of `--detail-pdf-h` and
+  `--detail-view-h` less three `--sp-5`, `--sp-3` and `--height-control`. The heading is hidden and the bar is one 44px line. The
+  three `--sp-5` are the sticky offset, as much air below it, and `.route`'s own top padding. That
+  padding sits OUTSIDE the scroller, and `--detail-view-h` (prompt 28) does not subtract it:
+  at 1280 × 800 the token resolves to 624px against a 600px scroller. The prompt-28 token is left
+  alone, and the budget accounts for it. The video budget and the sticky rules are unchanged.
+
+### `show_cover` and migration 0012
+
+- **The column:** `integer('show_cover', { mode: 'boolean' }).notNull().default(true)` on
+  `design_works` and `media`, beside `layout`. `drizzle/0012_show_cover.sql` (generated with
+  `npm run db:generate -- --name show_cover`) is exactly two `ALTER TABLE … ADD` statements with no
+  rebuild. **It reads `DEFAULT true NOT NULL`, not `DEFAULT 1`**: that is drizzle's own output for a
+  boolean default, the same as `visible` in 0001, 0005 and 0006. SQLite stores `true` as the
+  integer 1. Checked on the migrated copy of production: every existing row reads
+  `show_cover = 1`, `typeof` integer. The generated file was not hand-edited.
+- **Read tolerant (the Bans rule), pinned by name:** `showCoverColumn` reads only `false` or the
+  stored `0` as hidden. NULL, a missing key and junk read as shown.
+  `common/schemas/__tests__/show-cover.test.ts` pins it through
+  `designWorkRowSchema.shape.showCover` and `mediaRowSchema.shape.showCover`, and through whole
+  rows without it.
+- **Write exact:** `showCover` is a required boolean in both `strictObject`s. Both action tests
+  gained a case for it: written through off and on, and a missing or non-boolean value is a 422.
+  `DesignWorkSummary` / `MediaSummary` omit it, because a card never reads it.
+- **Dashboard:** `ShowCoverField`, a `FormCheckbox` "Show the cover image on this page" with the
+  help text from the prompt. It sits in the "Page layout" section of `DesignWorkForm` and
+  `MediaForm`, above `DetailLayoutField`. It is one small component rather than two inline copies
+  so the label and help cannot drift apart, and so it can be tested. There are no
+  `DesignWorkForm` / `MediaForm` component tests to add a case to, so
+  `components/__tests__/ShowCoverField.test.tsx` covers it: checked by default, toggles by box and
+  label, opens unchecked, Persian, axe. `showCover` is threaded wherever `layout` is: the form and
+  submission schemas, the allow-list, `EMPTY_*_FORM` (`true`), row → form, form → columns.
+- **The page:** with the switch off, `images` is the gallery alone, so the head plates, the band's
+  split (`HEAD_PLATE_COUNT`) and the viewer all follow from that one list. With the cover off and
+  no gallery there is no photos section at all. `DetailPlates` gained `placeholder` (default
+  `true`), and the pages pass `placeholder={showCover}`. A record with the switch ON and no
+  photographs keeps the placeholder, and `ProjectDetail` never passes it. The card on `/design` /
+  `/media` keeps its cover. The Open Graph image is unchanged, as the prompt said.
+
+**The owner, for production** — back up first. The build migrates a copy and `migrate` applies
+0012 to the real file (as in prompt 30):
+
+```bash
+cp -p data/kavan.db data/kavan.db.bak-before-prompt-31
+/root/srv/nginx/edge app build client-moslehifard-site
+/root/srv/nginx/edge app up client-moslehifard-site
+```
+
+The dev `kavan.db` was backed up to `kavan.db.bak-before-prompt-31` and migrated (13 rows in
+`__drizzle_migrations`).
+
+### The PDF viewer
+
+- **No ground.** `.pdfv__stage` and `.pdfv__frame` lost `background: var(--s-1)` (#f0f0ed in the
+  light theme). The frame (the placeholder and the error frame) keeps its A4 shape, drawn with a
+  1px `--rule` border. The page itself is still paper, painted white by pdf.js as the document's
+  own content. Measured: the stage computes `rgba(0, 0, 0, 0)` in both themes.
+- **No text buttons.** The two outline `Button`s in the bar are gone, and so is prompt 29's
+  `tracking-normal` on them.
+- **Arrows over the page.** `.pdfv__page` is a `position: relative` box exactly the page's width
+  (the inline `inlineSize` PdfDocument already computed) and height (its content, the canvas).
+  The held height of the previous page moved onto it from the stage. `.pdfv__arrows` fills it
+  (`position: absolute; inset: 0`) and carries `dir={isRTL ? 'rtl' : 'ltr'}`, because the stage
+  is `dir="ltr"`. Its two buttons are absolute, vertically centred (`inset-block-start: 50%`,
+  `translate`), inset `--sp-3` from the paper at their inline ends. So on /fa "previous" is on the
+  right, which agrees with the prompt-27 keyboard mapping (ArrowRight = previous on /fa).
+  - Icon: the icon set's own `ChevronIcon` (`common/icons/outline/`, inline SVG, `currentColor`,
+    `aria-hidden`), rotated to point outward. The side comes from the placement, and it is one icon,
+    not two. The prompt said the site had no icon library. It has no dependency one, but it does
+    have this inline-SVG set, so the chevron is reused and the reload icon joined the set.
+  - Hit area `--height-control` (44px). `--scrim-on-image` / `--t-on-image` /
+    `--radius-control`. At rest the opacity is the new `--opacity-rest` (0.72), and on hover and
+    `:focus-visible` it is 1. `:focus-visible` gets the site's `1px solid var(--a-1)` outline. The
+    transition is opacity over `--d-xs`, and none under `prefers-reduced-motion`.
+  - `aria-label` = `labels.previous` / `labels.next` (the existing `design.pdfPrevious` /
+    `pdfNext`). They are disabled at the ends, and an arrow that goes disabled while focused hands
+    the focus to the other one (the `DetailLayoutField` pattern: the arrow that had the focus is
+    recorded when the page turns and checked after).
+  - Hidden while the page count is unknown, on the error frame, **and for a one-page PDF** — a
+    decision this prompt did not spell out. Production's `test-test` is one page, and two disabled
+    arrows over it read as a broken control.
+- **The bar is one line**, as wide as the page: the counter (`aria-live="polite"`) at the inline
+  start (`margin-inline-end: auto`), then the reload button and the download link. Nothing added
+  carries letter spacing.
+- **Reload** (`labels.reload`, `ReloadIcon`) remounts `<Document>` through a `key`, which
+  re-requests the file and clears react-pdf's error state. The page is kept and clamped to the new
+  count in `onLoadSuccess`. `PdfFrame` gained an optional `action` slot. The error frame shows the
+  message and the same reload button, and the bar hides its own reload while the frame has one.
+  The download link stays.
+
+### The video player
+
+- **Reload:** a plain `<button className="vplayer__reload">` in the `MediaControlBar` (light DOM,
+  styled through `route.css` with the on-image tokens, 44px), with the same icon and
+  `labels.reload`. It calls `video.load()`, restores `currentTime` once `loadedmetadata` fires, and
+  calls `play()` only if the video was playing.
+- **Its keys are its own.** `<media-controller>` listens for keydown on itself. It
+  `preventDefault`s Space (so a plain button would never be clicked by it) and toggles playback on
+  keyup. The button therefore handles Enter and Space with a NATIVE listener (a ref callback) and
+  stops them. A React `stopPropagation` would come too late, because React handles events at the
+  root, after they have bubbled through the controller. The unit test caught this.
+- **The error overlay:** on the `<video>`'s `error` event, a `role="alert"` box in the
+  `centered-chrome` slot shows `labels.error` and the same reload button. **Two things found in
+  the browser:**
+  - A missing file fails BEFORE hydration, because the server-rendered `<video>` starts loading
+    at once. The event was missed (`error.code` 4, no overlay), so the player also reads
+    `video.error` on mount.
+  - `MediaLoadingIndicator` shares the slot and its box pushed the overlay ~50px low, so it is not
+    rendered once the video has failed (then the overlay is centred: 648 vs 648).
+- `VideoPlayer` takes `labels: { reload, error }`, and `MediaVideos` resolves them from the
+  catalog (a client leaf takes no catalog, prompt 8).
+
+### Strings — authored Persian, owed a native reader
+
+| Key / literal       | English                           | Persian                      |
+| ------------------- | --------------------------------- | ---------------------------- |
+| `design.pdfReload`  | Reload PDF                        | بارگذاری دوبارهٔ PDF         |
+| `media.videoReload` | Reload video                      | بارگذاری دوبارهٔ ویدیو       |
+| `media.videoError`  | The video could not be played.    | پخش ویدیو ممکن نشد.          |
+| dashboard (`fa.ts`) | Show the cover image on this page | نمایش تصویر کاور در این صفحه |
+
+The dashboard help text ("Turn this off when the PDF or the videos should be the first thing a
+visitor sees. …") is in `fa.ts` too. "Cover" is «کاور», matching the existing «تصویر کاور».
+
+### The decisions
+
+- **Assumptions held:** the centred 10/12 column with a flush header; the flag per record, on by
+  default, design and media only; "the white background" = the `--s-1` ground; "card title image"
+  = `cover_image`. Production held the records the prompt listed (`test-test` vertical with a
+  one-page landscape PDF; `aaa` split with a 13-page portrait PDF and a cover; media `aaa` split,
+  one video, no cover).
+- **7fr : 5fr, as recommended.** The responsive contract names no standard ratio for a
+  media/content split (its column rule is "fractions derived by division"). Its gap ladder is
+  what the split uses.
+- **10/12 at every width, as recommended — not 9/12 from 1440.** Measured at 1920: the column is
+  1296px, the prose and note are held to 68ch (562px on /en), and the facts table is 1296px. That
+  is narrower than the 1555px full-width table the owner accepted in prompt 28, so nothing reads
+  wider than before.
+- **Arrows always visible, as recommended**, at `--opacity-rest`, on hover-capable devices too.
+- **Beyond the prompt, each stated above:** `DEFAULT true` rather than `DEFAULT 1`; `ShowCoverField`
+  as a component; the icon set reused; no arrows for one page; the budget counts `.route`'s padding;
+  the native key listener on the video's reload; the pre-hydration error read; no loading
+  indicator after a failure.
+
+### Verified, and what could not be
+
+- `npm run typecheck && npm run lint && npm run build && npm run test`: all pass (91 files, 1058
+  tests). New: `show-cover.test.ts`, `ShowCoverField.test.tsx`, `pdf/__tests__/PdfDocument.test.tsx`
+  (react-pdf mocked: no text buttons, two arrows, disabled ends, focus handover, one page, /fa
+  order and keys, reload remounts and clamps, the error frame's reload),
+  `video/__tests__/VideoPlayer.test.tsx` (load, position, paused stays paused, Enter/Space never
+  reach the controller, the overlay on the event and on mount). There are new cases in
+  `plates.test.tsx`, `DesignDetail.test.tsx` and `MediaDetail.test.tsx` (every section in
+  `.detail__body`, the cover out, no photos section and no placeholder, the heading in the tree),
+  and in both action tests.
+- **In a browser** (headless Chromium 1243, `next dev`), against COPIES of production's
+  `data/kavan.db` migrated to 0012 and a scratch copy of the `client-moslehifard-site_uploads`
+  volume (`docker cp` from the container). `data/kavan.db`, the volume and `uploads/` were not
+  written. A second copy gave the records a gallery, a related project and a long description, so
+  the band, the related row and the sticky column could be measured. A third pointed a PDF and a
+  video at missing files. /fa and /en at 390, 768, 1024, 1280 and 1920:
+  - Vertical (`test-test`; media `aaa` switched to vertical): the plates, the facts, the PDF and
+    videos sections (and their heading rules), the related project and the band all report the
+    column's left and right. At 1280 the article is 122–1158 and everything is 208–1072 (864 = 10/12
+    of 1036). At 1024 it is 166–858, at 1920 312–1608, and at 390 / 768 it is the article's own
+    edges. The prose and the note start on the column's start edge (/fa right edge 1072, /en left
+    208). There is no sideways scroll anywhere.
+  - Split (design `aaa`, media `aaa`): 343 | 481 at 1280 and 523 | 733 at 1920 (5 : 7), with gaps
+    of 40 / 32 / 40 at 1280 / 1024 / 1920. Both columns' tops are on one y (265). The media is on the
+    left on /fa and the right on /en, and it is `position: sticky`. With a long description,
+    scrolled at 1280 × 800, the PDF column holds at 168–719 (page 495, arrows 394–438, bar 675–719)
+    inside the 144–744 scroller. At 1024 × 768 it is 163–688 in 139–714, and at 1920 × 1080 it is
+    210–979 in 186–1004.
+  - PDF: the stage's computed background is transparent in the light and dark themes. On /fa
+    "previous" is at x 567 and "next" at 285 (1280), and on /en the reverse. The chevrons are rotated
+    −90° / 90° outward. Opacity is 0.72 at rest and 1 on hover. Disabled at 1 and 13. ArrowLeft on
+    /fa and ArrowRight on /en turn forward. Focus moved to "previous" at 13 / 13. Reload
+    re-requested the file (2 requests in the network log) and kept page 2. The error frame
+    (a missing file): message, one reload, the download link, transparent with a 1px rule, and its
+    reload re-requested the file.
+  - Video: reload clicked at 1.92s → `emptied`, `loadedmetadata`, seeked to 1.95s, playing. A
+    paused video at 5s stayed paused at 5s. Space on the reload button did not toggle playback.
+    The error overlay appears for a missing file (after the pre-hydration fix) and is centred.
+  - The cover switch: unticked and saved in the dashboard for design `aaa`, it reopened unticked
+    with `show_cover = 0`. The page then had no plates and no placeholder, and the `/design` card
+    still showed the cover. With a gallery added, the page showed three gallery plates and no
+    cover.
+  - `/fa/projects` and `/en/projects` (two slugs, at 390, 1024 and 1440): the geometry of every
+    element in the article was identical to the branch point's, and the screenshots were
+    pixel-identical except the footer's live clock.
+- **Not verified:** Safari / WebKit and Firefox; a real phone; a screen reader (the hidden heading
+  and the alert were checked in the DOM and by jsdom, not heard); whether `columnFraction`'s
+  `sizes` changed what the browser fetched (read, not measured); the video reload's network
+  request (Playwright logged none on reload; Chromium likely served it from its media cache — the
+  restored position was verified); a split media entry pinned beside a long note (only the PDF
+  column was measured pinned); the dashboard in Persian in the browser (jsdom only); the live
+  site — nothing was deployed.
+- **Seen, not caused here:** a body of identical paragraphs (my scratch fixture) logs React's
+  duplicate-key warning, because `DesignDetail` keys paragraphs by their first 32 characters.
+  The media-chrome controls are still English on /fa (prompt 26).
+
+## Project page order and the desktop viewer entry (prompt 32)
+
+Two changes to the project page, on `/fa` and `/en`. (a) A new reading order at every width:
+title, blurb, FACTS, ONE photograph, description, then the band with every other photograph.
+(b) From 80rem (1280px) a visitor never sees a project page: a card on `/projects` opens the
+image viewer on the project's first photograph, with its title, facts and description in the
+viewer's sidebar, and closing the viewer returns to the list. Below 80rem nothing about (b)
+applies. Design and media detail pages are untouched (checked: same markup, same pixels).
+
+```
+  src/modules/projects/components/ProjectDetail.tsx               the new order; .detail--project
+  src/modules/projects/components/archive/ProjectDetailClassic.tsx the old order, archived, not rendered
+  src/modules/projects/components/ProjectViewerEntry.tsx          opens the viewer, leaves on close
+  src/modules/projects/components/ProjectListMemory.tsx           the list's card-click flag + scroll
+  src/modules/projects/lib/viewer-entry.ts                        the sessionStorage flag
+  src/common/components/lightbox/LightboxGroup.tsx                openFirst, onClose, useLightboxGroup
+  src/common/styles/route.css                                     "THE PROJECT PAGE'S ORDER AND ITS DESKTOP VIEWER ENTRY"
+```
+
+### The order, at every width
+
+`ProjectDetail` renders: BackLink → `h1.detail__title` → `p.detail__blurb` → the facts
+(`ProjectFacts`) → `DetailPlates` with ONE image → the description (`.prose`) →
+`GalleryBand` with the rest → `LightboxAside` → `ProjectViewerEntry`.
+
+- **The one image is the cover**; a project with no cover leads with `gallery[0]` and the band
+  starts at `gallery[1]`. With no photographs `DetailPlates` gets `[]` and shows its
+  placeholder plate (prompt 15; `placeholder={false}` is NOT passed).
+- **The split is `PROJECT_HEAD_PLATES = 1`**, a project-local constant. `HEAD_PLATE_COUNT`
+  stays 3: design and media still take three into their heads.
+- **The two photographs that used to sit beside the cover now OPEN the band**, in stored order.
+  The band still shows `GALLERY_INITIAL_COUNT` (10) before "See more photos".
+- The single plate is `DetailPlates`' existing one-plate geometry (its own ratio, capped at the
+  content width and 80vh). No new geometry.
+- **The facts keep the 68ch measure** they have had since prompt 19 (`.detail > .spec`); "the
+  width they have today" was read literally. They follow the blurb now, which has no bottom
+  margin, so `.detail--project > .spec` takes `--sp-6` above it, as `.detail__body > .spec`
+  does on design and media. Measured at 1024: back→title 24, title/blurb→facts 32,
+  facts→plate 32, plate→prose 32, prose→band heading 64 (the band heading's own margin, as
+  before). `.detail > .prose`'s `--sp-5` now collapses into the plate's `--sp-6`; the rule is
+  kept for the archived order and its comment says so.
+- The viewer orders by document order, so its first slide is the single plate and "next" walks
+  the band.
+
+### The archived order — `archive/ProjectDetailClassic.tsx`
+
+The prompt-19/31 page (description → three head plates → facts → band), copied before the
+change and renamed `ProjectDetailClassic` / `ProjectDetailClassicProps`. **Not rendered and not
+exported from the barrel.** It typechecks, lints and has its own test
+(`archive/__tests__/ProjectDetailClassic.test.tsx`) pinning that order. **To restore it:**
+render it from `src/app/[locale]/(site)/projects/[slug]/page.tsx` in place of `ProjectDetail`
+and export it from `src/modules/projects/index.ts`. It renders no `ProjectViewerEntry` and no
+`data-viewer-entry`, so a restored page is a page at every width. It uses only classes that
+still exist; no CSS was archived.
+
+### `openFirst` and `onClose` on the lightbox group
+
+`LightboxContextValue` gained `openFirst(options?: { onClose?: () => void }) => () => void`:
+
+- It opens the set on the FIRST connected entry in document order — `open`'s filter and sort.
+- If nothing has registered yet (the triggers register in passive effects, after the caller's
+  layout effect) it retries once per animation frame, **up to 10 frames, then gives up
+  silently** (open decision; `OPEN_FIRST_FRAMES`). One or two frames is the normal case.
+- `onClose` is kept in a ref and called ONCE from `close`, after the view is cleared, then
+  forgotten. `open` (a photograph clicked) clears it, so a click-opened viewer never navigates
+  on close — verified by a test.
+- **It returns a CANCEL** — not in the prompt's sketch, and needed: it stops the retries and,
+  if the viewer this call opened is still the one showing (a token in a ref), closes it
+  WITHOUT `onClose`. `ProjectViewerEntry` returns it as its layout effect's cleanup, so a page
+  hidden by Activity (browser Back while the viewer is open) does not leave the viewer open
+  over the list, and does not navigate a second time.
+- Also on the barrel: `useLightboxGroup()` (the context, `null` outside a group) and
+  `LIGHTBOX_SIDE_QUERY = '(min-width: 80rem)'`, the width at which the sidebar exists — one
+  string for script and stylesheet. The library is still imported from
+  `common/components/lightbox/` only.
+
+### `ProjectViewerEntry` and the list's flag
+
+- **The card still navigates to `/projects/<slug>`** (chosen mechanism). The sidebar is fed by
+  the project page itself (`LightboxAside`, the triggers); `ProjectSummary` carries no fact
+  rows, so no second data path to the list was built. The URL is real and shareable, the card
+  is still a real link (middle-click and new tab land on the project URL, which opens the
+  viewer there too).
+- **`ProjectViewerEntry`** (client leaf, renders nothing, takes `listHref`): in a
+  `useLayoutEffect`, if `matchMedia(LIGHTBOX_SIDE_QUERY)` matches, it calls
+  `group.openFirst({ onClose: leave })` and returns the cancel. It does nothing below 80rem
+  and nothing on a resize after mount. `ProjectDetail` renders it **only for a project with a
+  photograph**: with none there is no slide, and the page must stay visible.
+- **`leave()`**: `router.back()` when the visitor came from the list in this tab, so the
+  list's `?type=…` and scroll come back; otherwise `router.replace(listHref)`.
+- **"Came from the list"** is `sessionStorage['kavan.projects.fromList']`, written by
+  `ProjectListMemory` on a plain left click (no modifier, button 0) of an `a.card` in
+  `#projects-grid` at ≥80rem, and consumed (removed) by the entry on every mount or reveal.
+  Every storage access is in try/catch; a blocked storage means `replace()`. The answer is
+  kept in a REF, which Activity preserves with the page, so Back to the list and Forward again
+  still knows the list is behind it. It is never reset to false; the one stale case is a
+  project page kept by Activity and reached again by a push from elsewhere (a related-project
+  link) — closing then goes back to that page rather than to `/projects`. Accepted.
+- `ProjectListMemory` is a new leaf in `modules/projects`, not a change to the shared
+  `CardReveal` (design and media render that too).
+
+### Hiding the page — `.detail--project[data-viewer-entry]`
+
+`@media (min-width: 80rem) and (scripting: enabled) { .detail--project[data-viewer-entry] {
+visibility: hidden } }`. The article carries `detail--project` always and `data-viewer-entry`
+only when it has a photograph. The viewer is a portal outside the article, so it is not hidden
+with it. `visibility`, not `display`, so the plates keep their layout and their loaded shapes
+(the slides read them). **`(scripting: enabled)` is load-bearing**: with JavaScript off nothing
+opens the viewer, and the rule must not apply (measured: `visibility: visible` with JS off).
+Measured on click at 1280, 1440 and 1920: in every frame after the URL changes the article is
+`visibility: hidden`, until the viewer covers it.
+
+### Activity
+
+Pages are hidden by React Activity, not unmounted (`preserving-ui-state.md`); effects clean up
+on hide and re-run on show. So:
+
+- **Browser Back while the viewer is open:** the entry's layout-effect cleanup (the cancel)
+  closes the viewer quietly; no `back()` or `replace()` runs.
+- **Forward to the project, or the same card clicked again:** the effect re-runs and opens ONE
+  viewer (measured: one `.yarl__root`). At ≥80rem the page under it is hidden, so a page shown
+  again with no viewer would be blank.
+- **Open decision — Back from the list does not re-open the last project's viewer**
+  (recommended, taken). It cannot: closing either went `back()` (the project is ahead of the
+  list) or `replace()`d the project out of history. The recommendation's other half, "a hidden
+  page coming back from Activity stays closed", was NOT taken for Forward: at this width that
+  page is blank, so Forward re-opens its viewer, and closing it goes back again.
+
+### The list's scroll — found here, fixed here
+
+Measured at 1024, where none of the new viewer code acts: the FIRST Back from a project to the
+list restores the list's scroll, a SECOND round trip comes back at the top (Next 16.3 Activity;
+reproduced before `ProjectListMemory` existed). The prompt asks for the scroll back on every
+close, so `ProjectListMemory` saves the scroll host's position in a layout-effect cleanup
+(before `display: none`) and restores it on reveal — `.route__main` above 900px, `.route`
+below. After: 600 → 600 on every round trip at 1024, 1280, 1440 and 1920; at 390 a stable 568
+of 600 (`.route` host).
+
+### Verified, and what could not be
+
+- `npm run typecheck && npm run lint && npm run build && npm run test`: all pass — 93 files,
+  1080 tests (1058 after prompt 31). New: `ProjectDetail` (the order; the cover alone in the
+  head with the band starting at the old plates two and three; no cover; no photographs →
+  placeholder, no band, no attribute), `ProjectDetailClassic` (archived order), `openFirst`
+  in `lightbox.test.tsx` (first in document order, waits for a late registration, gives up
+  within 10 frames, `onClose` once and none for a click-opened viewer, cancel closes quietly,
+  cancel leaves a click-opened viewer alone), `ProjectViewerEntry.test.tsx` (opens at the
+  width, not below; back with the flag, replace without; Activity hide closes without
+  navigating and reveal opens one viewer that still goes back; the flag only on a plain click
+  at the width; the scroll restored on reveal; a throwing storage).
+- **In a browser** (headless Chromium 1243; `next dev`, and the 1440 flow again on
+  `next start`) against a COPY of `data/kavan.db` with two projects edited in the copy (one
+  with no cover, one with no photographs) and a copy of the uploads volume. `data/kavan.db`,
+  the volume and `uploads/` were not written.
+  - 390, 768, 1024, /fa and /en, three projects: children in order back, title, blurb, spec,
+    plates, (prose), band; one head plate = the cover (or `gallery[0]`, or the placeholder);
+    the band starts with what were plates two and three; no sideways scroll.
+  - 1280, 1440 and 1920, /fa and /en, from `/projects?type=Residential` scrolled 600px: the card
+    opens the viewer on the cover with the sidebar ("1 of 11 - Aria Residence - design 1",
+    "۱ از ۱۱ - …"); the article never visible; Escape and a backdrop click return to
+    `?type=Residential` at 600; browser Back from the open viewer returns to the list with no
+    viewer; Forward shows exactly one viewer; a direct project URL opens the viewer and Close
+    goes to `/projects`. A project with no photographs is a visible page with no viewer.
+  - Design (`test-test`, `aaa`) and media (`aaa`) at 390 and 1440: article HTML identical to
+    the branch point apart from live player state (buffered seconds, attribute order); pixels
+    differ only in the footer clock row and the video's buffer bar.
+- **JavaScript off at 1440: NOT met, and pre-existing.** The project page shows only the
+  `projects/loading.tsx` skeleton with JS off, because its content streams into a hidden
+  boundary that needs a script to swap in. Confirmed by building the branch point (a temporary
+  worktree): identical there, and the same for `/en/media/aaa`; `/en/design/aaa` and
+  `/en/about` render. The new rule is inert with JS off (`visibility: visible` measured). Why
+  the project and media detail routes stream while design's does not was not investigated.
+- **Known limit:** a window resized from below 80rem to above on a project page shows a blank
+  stage (the CSS hides the article, the entry decides only at mount). Reload, or close-and-
+  reopen, fixes it. Not handled, as the prompt asked for no resize behaviour.
+- **Not verified:** Safari, Firefox, a real phone, a screen reader, the dashboard; nothing was
+  deployed.
+
+## The viewer's chrome and videos that stop (prompt 33)
+
+Five changes the owner asked for together. The viewer's toolbar loses its magnifier buttons
+everywhere, and its X where the sidebar is shown. The sidebar's panel starts with the page's
+own back link. The rail gains the masthead's theme and language switches. The description
+gets its own More / Less fold. A video stops when its page is left.
+
+```
+  src/common/components/lightbox/LightboxGroup.tsx   render.buttonZoom → null, render.buttonClose, followBack
+  src/common/components/lightbox/LightboxSide.tsx    the back link, the rule and the two switches
+  src/common/components/lightbox/LightboxAside.tsx   `back`, and the description in its own fold
+  src/common/components/lightbox/LightboxFold.tsx    `variant: 'facts' | 'prose'`
+  src/common/components/lightbox/side-context.ts     AsideEntry.back, SideSwitchLabels, followBack
+  src/common/components/variants/lightbox.ts         --lbx-tools counts --lbx-tool-count buttons
+  src/common/components/collection/BackLink.tsx      an optional `onClick`
+  src/common/hooks/usePauseOnLeave.ts                new — the pause, in a layout-effect cleanup
+  src/common/components/video/VideoPlayer.tsx        uses it
+  src/modules/dashboard/components/VideoUploadField.tsx   `StoredVideoPreview`, which uses it
+  src/common/styles/route.css                        .lbx-close, --lbx-tool-count, .lbx-fold--prose, the rail
+  src/app/[locale]/(site)/layout.tsx                 the switches' words in `sideLabels`
+  the three detail pages (and the archived classic one)   `back` on `LightboxAside`
+```
+
+### The toolbar
+
+- **No zoom buttons, anywhere.** The Zoom plugin stays in `PLUGINS`, so the wheel, pinch, double
+  tap and the plugin's keys still zoom. Both render constants pass `buttonZoom: () => null`.
+  Measured: a wheel over the photograph still zooms (3.9× at 1440 on `/en` and `/fa`), and no
+  viewer, the dashboard's included, has a "Zoom in" or "Zoom out" button.
+- **The close button is rendered by us** (`render.buttonClose` → `LightboxCloseButton`): the
+  library's own `IconButton` + `CloseIcon` + `useController().close`, with its translated
+  "Close", carrying the class `lbx-close`. Inside the existing `@media (min-width: 80rem)`
+  block, `route.css` hides `.lbx--aside .lbx-close`. It is a component so `useController` runs
+  inside the lightbox that renders it. Both render objects are still module constants
+  (AGENTS.md 16.2).
+- **`--lbx-tools` counts buttons:** `calc(var(--lbx-tool-count, 2) * (button) + padding)`. Two
+  is fullscreen and close. Under `.lbx--aside` at ≥80rem `route.css` sets the count to 1. The
+  count is a separate property, not a second `--lbx-tools`: `--lbx-tools` is INLINE on the
+  root (the library's `styles.root`), which no class rule can override, while the count is not
+  set inline and is read when `--lbx-tools` is computed on that same element. Measured: the
+  header ends exactly where the toolbar starts, at 1376 of 1440 with a sidebar (64px) and
+  112px from the end at 390 and 1024, in both directions.
+
+### The sidebar's back link
+
+- `AsideEntry` and `LightboxAsideProps` gained `back: { href, label }`. The pages pass what
+  their own `BackLink` gets: `localeHref(locale, '/projects')` + `ui.allProjects`, `/design` +
+  `ui.allWorks`, `/media` + `ui.allMedia`. The archived `ProjectDetailClassic` passes it too, so
+  it still typechecks.
+- **It is rendered by `LightboxSide`, not inside `content`.** This is a small departure from the
+  prompt, which put it at the top of `content`. Here it is the first child of the panel in BOTH
+  views, so the grid view starts with it too. In the details view it sits above
+  `.lbx-aside__title`, as the prompt asked. It is `BackLink` itself (the same markup, `.detail__back` and
+  arrow). Its rules in `panel.css` / `route.css` were never scoped to the page, so no selector
+  had to be widened. It mirrors on `/fa` through the existing `[dir="rtl"] .detail__back svg`.
+- **`BackLink` gained an optional `onClick`.** The pages pass none and stay Server Components.
+- **Pressing it closes the viewer** (`followBack` on the side context, implemented in
+  `LightboxGroup`). The group lives in the layout and does not close on a route change by
+  itself. When the open viewer has an `onClose` (prompt 32's desktop project entry), the link's
+  default is prevented and `close` runs `onClose`, which goes BACK to the list with its filters
+  and scroll. Otherwise the viewer closes and the link navigates. A modified or non-primary click
+  (a new tab) is left alone: nothing is prevented and the viewer stays open.
+
+### The rail's switches
+
+- After Details and All photographs: a 1rem hairline in `--rule` (`.lbx-rail__rule`,
+  decorative, `aria-hidden`), then `ThemeSwitch` and `LanguageSwitch` themselves, each with the
+  class `lbx-rail__switch`. Neither component was forked. ~~They are drawn as the masthead's
+  chips (border, `bg-s-3`, accent on hover).~~ SINCE PROMPT 37 they take the `plain` surface of
+  `mastheadSwitchVariants`: no background, border or radius, `--t-lo` / `--t-hi` like the rail's
+  icons (see prompt 37).
+- **Their words** are in `LightboxGroupProps.sideLabels`: `theme: { label, toLight, toDark }` and
+  `languages: { current, names }`. The site layout passes the keys `Masthead` uses
+  (`ui.theme`, `ui.themeToLight`, `ui.themeToDark`, `ui.langEn`, `ui.langFa`). The group memoises
+  them by their strings, so a layout re-render does not re-render the open sidebar. A key left
+  out renders no switch: the dashboard passes none, and it registers no sidebar anyway.
+- **Size:** `.lbx-rail__switch` is an unlayered 1.75rem square (it beats the variant's layered
+  `h-7 min-w-9`), centred in the 2.5rem rail like the icons. Each control has an invisible
+  `::after` box of `--height-control` (44px), centred with symmetric logical insets. The second
+  switch steps down `--sp-1`, so the two hit areas do not overlap. Measured with
+  `elementFromPoint`: ±21px vertically and ±19px horizontally from each centre lands on the
+  control. The focus ring is the variant's.
+- **The theme switch** flips `data-theme` and the open viewer re-colours in place. Measured: the
+  backdrop went from `rgb(247,247,245)` to `rgb(10,10,10)` with the same dialog open on the same
+  slide.
+- **The language switch** navigates to the same path in the other locale. Measured on every
+  record type, both directions: the URL is the same record in the other language and the old
+  viewer is gone. On a project at 1440, prompt 32's entry opened exactly ONE viewer there
+  (`.yarl__root` count 1) with the other language's sidebar, and Escape went to that locale's
+  `/projects`. On design and media no viewer is open after the switch. The rail now imports
+  next-intl's navigation, so `ProjectViewerEntry.test.tsx` mocks `next/navigation` partially
+  (`importOriginal`) rather than wholesale.
+
+### The description's fold
+
+`LightboxAside` wraps the description (`children`) in a second `LightboxFold` with the same
+words and `variant="prose"`. The two folds are independent instances. `.lbx-fold--prose` has
+no hairline or bottom margin (it is the last thing in the panel) and clips
+`.lbx-fold__body:not([data-open])` to `--lbx-prose-lines` (6) × `--lbx-prose-lh` (1.75) ×
+`1em`. Both are custom properties on `.lbx-aside`, beside `--lbx-row-*`, and
+`.lbx-aside .prose` reads its line height from the same token, so the clip and the lines cannot
+drift. The `:not([data-open])` matters: without it, this two-class selector would outrank the
+plain `[data-open]` rule and the fold could never open. A record with no description has no
+fold. Measured on a long description: 131px clipped and 547px open (`/en`), 142px and 432px
+(`/fa`).
+
+### Videos stop when the page is left
+
+**The cause** is in `node_modules/next/dist/docs/01-app/02-guides/preserving-ui-state.md`: with
+Cache Components, a page navigated away from is HIDDEN by React's `<Activity>` (`display:
+none`), not unmounted. Its DOM stays in the document, and a playing `<video>` keeps playing.
+**Measured as a control before relying on the fix**, with the hook commented out: on `/fa/media/aaa`
+a video playing at 2.5s was still playing at 5.0s and 6.1s after the wordmark took the page to
+`/fa`.
+
+**The fix** is `usePauseOnLeave(media, fullscreenBox?)` in `common/hooks/`. It is a
+`useLayoutEffect` whose cleanup pauses the element and, if the fullscreen element sits inside
+`fullscreenBox` (media-chrome puts its controller in fullscreen) or the media element itself,
+exits fullscreen. Activity runs layout-effect cleanups when it hides, and React runs them on a
+real unmount, so one effect covers both. Nothing calls `play()` when the page is shown again.
+The node is captured when the effect runs, because a ref may already be detached when an
+unmount's cleanup runs.
+
+- `VideoPlayer` calls it with its `<video>` and its frame.
+- The dashboard's preview `<video>` in `VideoUploadField` moved into a small
+  `StoredVideoPreview` component so it can hold a ref, and calls it too. Its markup is unchanged.
+- Nothing pauses on the lightbox opening or on scroll.
+
+Measured after the fix: the public video was paused at 3.0s once `/fa` was showing, still 3.0s
+1.5s later, and paused at 3.0s after Back. The dashboard preview (`/dashboard/media/aaa` →
+Projects → Back) was paused at 2.45s on both sides.
+
+### The decisions
+
+- **Assumptions held:** "the magnifier icons" are the Zoom plugin's two toolbar buttons;
+  "Details and All" are the rail's two buttons; the back link reads "All works" / "All entries"
+  on design and media.
+- **The X disappears only where the sidebar is shown** (≥80rem with a sidebar registered), as
+  recommended. There, the back link, Escape and a backdrop click all close the viewer. Below
+  80rem, and on every viewer with no sidebar (studio, about, contact, the dashboard), the X
+  stays: a phone has no Escape key and a full-width photograph leaves little backdrop.
+- **The rail's switches appear only with a sidebar**, as recommended. The rail itself only
+  exists with one.
+- **Also decided here:** the back link is rendered by `LightboxSide`, in both views (above); a
+  modified click on it is left alone; the dashboard preview became its own component.
+
+### Verified, and what could not be
+
+- `npm run typecheck && npm run lint && npm run build && npm run test`: all pass (93 files, 1090
+  tests; 1080 after prompt 32). New or changed tests:
+  - the toolbar holds only Close in jsdom, which has no Fullscreen API, and no zoom buttons;
+  - the close button carries `lbx-close`;
+  - the back link is first in the panel in both views, with the right href and label;
+  - a click-opened viewer closes and the link navigates (nothing prevented);
+  - an `openFirst({ onClose })` viewer prevents the navigation and runs `onClose` once;
+  - the rail reads Details, All photographs, rule, theme, language, and has no switches without
+    words;
+  - the theme flips with the viewer open;
+  - the description has its own fold, opened independently, and none without a description;
+  - `VideoPlayer` pauses on unmount and when `<Activity mode="hidden">` hides it, and does not
+    play when shown again.
+- **In a browser** (headless Chromium 1243 over playwright-core, `next dev`), against a COPY of
+  `data/kavan.db` and a scratch copy of the uploads volume. `data/kavan.db`, the volume and
+  `uploads/` were not written. Three changes in the copy only: long descriptions on
+  `adib-apartment` and `test-test`, adib's gallery on `test-test`, and a cover and gallery on
+  media `aaa`, which has no photographs in production. Results:
+  - **1440, `/en` and `/fa`, a project (from `/projects?type=Residential`), design `test-test`
+    and media `aaa`:** no zoom buttons and no X; the toolbar is fullscreen alone; the back link
+    is first ("All projects" / «همه پروژه‌ها», "All works" / «همه کارها», "All entries" /
+    «همه موارد»); the rail is Details / All photographs / rule / theme / language; and More on
+    the long descriptions.
+  - **The back link:** on the project it returned to `?type=Residential` with no viewer. On
+    design and media it went to `/design` and `/media`, closed.
+  - **390 and 1024, both locales:** the X is there and closes the viewer; no sidebar and no
+    zoom buttons.
+  - **The dashboard** (`/dashboard/design/aaa`, an upload preview): fullscreen and Close, no
+    zoom buttons, no rail switches; the X closes it.
+  - **Video:** as above, public and dashboard.
+- **Not verified:** a real touch device (the hit areas were measured, not tapped); Safari,
+  Firefox, a real phone; a screen reader; fullscreen being exited on leave (fullscreen was not
+  entered in this run, so only the pause was observed); the live site — nothing was deployed.
+
+## Index cards filled in and the dashboard's active link (prompt 34)
+
+Two fixes in `/dashboard`. (a) An index card opens showing what the front page shows for that
+column, instead of blank fields. (b) The sidebar's highlighted area follows the URL on every
+client-side navigation.
+
+```
+  src/modules/dashboard/schemas/index-card-form.ts       IndexCardFallbacks; toIndexCardFormValues(row, fallbacks)
+  src/app/(dashboard)/dashboard/(shell)/index-cards/[section]/page.tsx   builds the fallbacks from both catalogs
+  src/modules/dashboard/components/IndexCardForm.tsx     `fallbacks`, `banner`; the Words help reworded
+  src/modules/dashboard/components/ImageUploadField.tsx  `fallbackPreview`
+  src/modules/dashboard/components/DashboardNav.tsx      new — the one client leaf in the shell
+  src/modules/dashboard/components/DashboardShell.tsx    no longer reads `x-current-path`
+```
+
+### 34.1 — what was empty, and why
+
+Both databases (`kavan.db`, `data/kavan.db`) hold five `index_cards` rows (projects, design, media,
+studio, contact), every one with empty titles and captions and a NULL `cover_image`. `NAV` has
+an `about` column and no `studio` column, so `/dashboard/index-cards/about` finds NO row at all.
+`toIndexCardFormValues` mapped an empty row, and a missing one through `EMPTY_INDEX_CARD_FORM`,
+to empty strings, while the front page shows `t(section.labelKey)` and `section.banner`
+(`ColumnShell`). So the editor showed blank inputs for a column that was visibly titled and
+pictured. The leftover `studio` row is untouched; nothing reads it since About replaced Studio.
+
+### 34.2 — the fallbacks, and where they are computed
+
+- **`toIndexCardFormValues(row, fallbacks)`**. A stored value that is non-empty after a trim wins;
+  otherwise the fallback fills the field. `fallbacks` is `{ titleEn, titleFa, captionEn,
+captionFa }`. A missing row and an empty row give the same result.
+- **The `[section]` route builds them**, with `getIntl('en').t(...)` and `getIntl('fa').t(...)` on
+  `entry.labelKey` and `entry.captionKey`, and passes them through `IndexCardForm`. The form
+  reads no catalog. **Persian comes from the Persian catalog, never from the English value**,
+  so the rule of prompts 13 and 14 (nothing is copied between languages) holds for the
+  defaults too. It is a test.
+- **Defaults, not a write.** Nothing is stored until Save. Saving an untouched card writes the
+  wording the page already showed, so the front page is identical before and after. Save is
+  still disabled until the form is dirty (typing then reverting is pristine again), which is
+  `RecordForm`'s behaviour and unchanged.
+- **The picture is not defaulted.** The banner is a file under `public/`, not an upload.
+  `imagePathField` accepts only the upload store's path pattern, and it must never be written
+  to `cover_image`, so `coverImage` stays `''`.
+- `EMPTY_INDEX_CARD_FORM` is no longer called by the form. It stays, for the test that checks
+  every field has a non-undefined default.
+
+### 34.3 — `fallbackPreview` on `ImageUploadField`
+
+An optional `{ src, label }` prop. While the value is empty and nothing is uploading, the
+preview frame shows `src` as the current picture with `label` under it, and the picker reads
+"Replace picture". An upload replaces it as usual. Removing an uploaded picture brings it
+back. The form value stays `''` the whole time, so `requireAltWithImage` (which keys on the
+value) is unchanged and the alt fields stay optional. The banner is a plain `<img alt="">`
+and is NOT a lightbox trigger, for the reason the public placeholders are not (a bigger
+"nothing uploaded yet" is not a picture). `IndexCardForm` passes it when the section has a
+banner (all five do), with the label "Built-in banner — shown until you upload a picture".
+The component is extended, not forked.
+
+### 34.4 — the active link, and why the layout could not do it
+
+`DashboardShell` is rendered by the `(shell)` layout. A layout is not re-rendered on a
+client-side navigation (`preserving-ui-state.md`), so the `x-current-path` header it read was
+read once, on the first document load, and the highlight stayed on that load's area through
+every later sidebar click, in-screen link and Back/Forward. `DashboardNav` (client) takes the
+list as props (`segment`, translated `label`, `table`, `available`, `href`, plus the two
+strings of the inert entry), computes the area with `usePathname()` and the existing
+`currentArea()`, and keeps the markup and classes exactly, including
+`aria-[current=page]:bg-s-3 aria-[current=page]:text-a-1`. The labels are translated on the
+server, so no catalog string joins the client bundle. The brand link to `/dashboard` has no
+active state. **`src/proxy.ts` still sets `x-current-path`**: nothing else under `src` reads
+it now, but it is harmless, and the prompt said to leave it. Delete it with the header read
+the day nothing is expected to want it.
+
+### The decisions
+
+- **Assumptions held:** "auto fill" means the editor shows what the front page shows; it
+  does not write anything before Save. The banner stays a shipped file and `cover_image` stays
+  NULL when the form is saved with the banner showing.
+- **Open decision, taken as recommended: the captions are filled in too**, although the form
+  does not render them (prompt 20 removed the caption line). A save carries them through, so
+  it does not clear a caption a later prompt may show again. They are the catalog's `cap.<id>`
+  in each language.
+- **The Words help text was reworded**, since "the column falls back to its own translated
+  wording" no longer described a form that opens filled in. The rule it states, that nothing is
+  copied from the English into the Persian, is unchanged. The title field's own help ("Empty
+  falls back to …") is untouched; a title still cannot be saved empty (prompt 13, 5.3).
+
+### New dashboard strings — authored Persian, owed a native reader
+
+| English                                            | Persian                                                       |
+| -------------------------------------------------- | ------------------------------------------------------------- |
+| Built-in banner — shown until you upload a picture | بنر پیش‌فرض — تا وقتی تصویری بارگذاری نکنید نمایش داده می‌شود |
+| (the Words help, reworded)                         | «فیلدها با متنی که ستون هم‌اکنون نشان می‌دهد پر شده‌اند…»     |
+
+### Verified, and what could not be
+
+- `npm run typecheck && npm run lint && npm run build && npm run test`: all pass (96 files,
+  1104 tests). New: `index-card-form.test.ts` (empty and missing row give the fallbacks, a
+  stored title wins, whitespace counts as empty, Persian is never the English value, the rest
+  is carried through), `ImageUploadField.test.tsx` (the banner and its label with an empty
+  value, the form value staying `''`, the upload instead with a value, unchanged without the
+  prop) and `DashboardNav.test.tsx` (a nested path highlights its area, the overview nothing,
+  the highlight moves when the mocked path changes, an unavailable area is inert text).
+  `fa-coverage` passes with the new literals.
+- **In a browser** (headless Chromium 1243, `next dev`, against a COPY of `data/kavan.db` and a
+  scratch `UPLOAD_DIR`; the real database and `uploads/` were not touched):
+  - All five cards (`projects`, `design`, `media`, `about`, `contact`) in both dashboard
+    languages: the titles are `Projects … Contact` and `پروژه‌ها … تماس`, and the picture
+    field shows that column's `/banners/<id>.webp` with the built-in label.
+  - Saving the projects card with its prefilled values: the `/en` and `/fa` columns have the
+    same titles, the same photographs, and identical column HTML. `/en` is pixel-identical.
+    `/fa` pixels differ only between the FIRST load of a fresh browser and later ones (the same
+    in unmodified state), so that is a font-swap artefact, not content.
+  - Uploading a picture to the design card: the preview switches to
+    `/api/media/…png`, the built-in label goes, and the front page's design column then uses
+    that picture in both languages. Remove: the banner and its label return, and after Save
+    the front page is back on `/banners/design.webp`. A reload shows the banner.
+  - Navigation: `/dashboard` (nothing highlighted) → Projects → a link inside the projects
+    screen → Design in the sidebar → Back → Back → Forward. After each step exactly one entry
+    has `aria-current="page"` and it is the area the URL is in. No reload.
+- **Not verified:** the `about` card saved or given a picture (the same path as the others, but
+  not exercised); the other cards saved; the narrow-width layout of the preview frame and its
+  label (the 10rem frame is unchanged, the label wraps under it); a screen reader; Safari and
+  Firefox. The first project link the script found was "New project"
+  (`/dashboard/projects/new`), not a project's edit page; both are in the Projects area and
+  the highlight was right, but an individual project's edit URL was not visited.
+- **Seen, not caused here:** `next dev` logs "Next.js encountered runtime data during
+  prerendering" for `/dashboard` and `/dashboard/index-cards/[section]` (prompts 26 to 28 saw
+  it for other dashboard routes).
+
+## The about editor and the co-founders (prompt 35)
+
+`/about` was the message catalog plus one database read (the team). Everything on it that is
+content is now ONE record the owner edits under a new dashboard area, "About", with the
+catalog behind every field; and the page gained pargar's "Co-founders" accordion above the
+team. Three commits (the data layer, the page, the editor) and this record.
+
+```
+  src/common/services/schema.ts                     `about` — singleton, CHECK id = 1
+  drizzle/0013_about.sql                            one CREATE TABLE, no INSERT
+  src/common/schemas/about.ts                       row (tolerant) · toLocaleAbout · strict write
+  src/common/services/about-{repository,service}.ts get · UPSERT · getAbout (cached, tag `about`)
+  src/modules/studio/components/AboutScreen.tsx     the per-field fallback; the Co-founders section
+  src/app/[locale]/(site)/about/page.tsx            reads getAbout beside getTeamMembers
+  src/common/styles/route.css, src/app/globals.css  .cofounder*; --cofounder-gap
+  src/modules/dashboard/schemas/about-form.ts       defaults from the catalogs; the picture rules
+  src/modules/dashboard/components/AboutForm.tsx    three sections on RecordForm
+  src/modules/dashboard/actions/about-actions.ts    updateAboutAction — one-tag purge
+  src/app/(dashboard)/dashboard/(shell)/about/page.tsx   builds the fallbacks from getIntl('en'/'fa')
+```
+
+### The table and migration 0013
+
+- **`about`**: `lead_*`, `disciplines_*`, `based_*`, `profile_heading_*`, `name_*`, `role_*`,
+  `bio_*` (several paragraphs, separated by a blank line) — every one `TEXT NOT NULL DEFAULT
+''` — then `portrait_image` (nullable upload path), `portrait_alt_en/fa` (nullable),
+  `cofounders_en/fa` (nullable JSON `{ name, role, bio, image, imageAlt }[]`), the timestamps,
+  and `CHECK (id = 1)`. Its OWN table, not the hidden `studio` record (whose founders are empty
+  in both databases): Studio may come back, and the two pages are different documents.
+- **`drizzle/0013_about.sql`** (`npm run db:generate -- --name about`) is exactly one `CREATE
+TABLE`, no `INSERT`. **No row is seeded**: while none exists the page and the editor fall back
+  to the catalogs, so there is nothing to keep in sync. The dev `kavan.db` was backed up to
+  `kavan.db.bak-before-prompt-35` and migrated (14 rows in `__drizzle_migrations`).
+- **Read tolerant (the Bans rule), pinned per column** in `common/schemas/__tests__/about.test.ts`:
+  every text column reads NULL and an ABSENT key as `''`; `portraitImage` reads NULL, absent and
+  a non-upload path as `null`; each co-founder list goes through `jsonArrayOfValid`, so NULL,
+  junk JSON and a non-list read as `[]` and a malformed item is dropped while its siblings stay.
+  `cofounderSchema` is `founderSchema.omit({ born: true })` — `founderSchema` is not edited, and
+  its `embeddedImagePath` / `embeddedImageAlt` leaves come with it.
+- **Write exact:** `aboutWriteSchema` is a `strictObject` of the whole record; a co-founder is a
+  `strictObject` with `name` `.min(1)`, and neither a co-founder photograph nor the portrait is
+  ever stored without a description (both languages for the portrait).
+- **The repository UPSERTS** on `id`, `index-card-repository`'s pattern: the first save creates
+  row 1, so the action has no 404 branch.
+
+**The owner, for production** — back up first; the build migrates a copy, then `migrate` applies
+0013 to the real file (as in prompt 30):
+
+```bash
+cp -p data/kavan.db data/kavan.db.bak-before-prompt-35
+/root/srv/nginx/edge app build client-moslehifard-site
+/root/srv/nginx/edge app up client-moslehifard-site
+```
+
+`data/kavan.db` and production were NOT migrated here. Nothing needs to be seeded afterwards.
+
+### The fallback rule, and where it runs
+
+**A stored value that holds anything after a trim wins; otherwise the catalog key it replaced
+fills in**, field by field. It runs in TWO places, each with the catalog it needs:
+
+| Field           | Catalog fallback                                          |
+| --------------- | --------------------------------------------------------- |
+| lead            | `about.lead`                                              |
+| disciplines     | `about.disciplineList`                                    |
+| based in        | `ui.tehran`                                               |
+| profile heading | `about.profile`                                           |
+| name / role     | `about.name` / `about.role`                               |
+| biography       | `[about.bio1, about.bio2]` (form: bio1, blank line, bio2) |
+| portrait + alt  | `/about/mansoureh-moslehi.jpg` + `about.photoAlt`         |
+
+- **The page:** `AboutScreen` (it holds the dictionary). `getAbout` returns `null` with no row,
+  and the localized strings otherwise; a stored portrait needs a description in the page's
+  language (`toLocaleImage`), else the shipped one shows. The markup and classes are unchanged,
+  so with no row — or a row whose fields are all empty — the HTML is identical to before
+  (a test renders both and compares `innerHTML`). The meta description is the stored lead, else
+  `about.lead`. The biography is split on blank lines (`toParagraphs`; a single line break stays
+  inside its paragraph), one `.person__bio` per paragraph.
+- **The editor:** the `/dashboard/about` ROUTE computes the fallbacks with `getIntl('en')` and
+  `getIntl('fa')` and hands them to `AboutForm`, which reads no catalog. `toAboutFormValues` is
+  prompt 34's `toIndexCardFormValues` rule. **Persian comes from the Persian catalog, never from
+  the English value** (pinned). The portrait is NOT defaulted — the shipped file is not an
+  upload — so `ImageUploadField` shows it through `fallbackPreview` ("Built-in portrait — shown
+  until you upload one") while the value stays `''`. The portrait DESCRIPTION is defaulted to
+  `about.photoAlt`, the shipped portrait's own, so it is what the page reads aloud today; its
+  help text says to change it with a new upload.
+- **Defaults, not a write.** With no row, `RecordForm` gets `allowPristine` (the form is a create
+  seeded with valid defaults), so the owner can save it unchanged — which writes exactly what the
+  page shows. After the first save the form is an ordinary edit form.
+- **Nothing is required but what describes a picture**, because an empty field is a fallback on
+  the page, never a blank. What is refused: a portrait upload without a description in either
+  language (`requireAltWithImage`'s sentences, subject "portrait"); a co-founder photograph
+  without a description, checked on BOTH lists against the ENGLISH row's image by index (the
+  Persian row's own `image` is only what the last save copied); an English co-founder list
+  beside an empty Persian one (`requireTranslatedList`); a co-founder without a name.
+
+### The cache tag
+
+**`about`**, set by `getAbout` (`'use cache'`, `cacheLife('max')`), purged by
+`updateAboutAction` and by nothing else. One tag, no instance tag — a singleton. Photograph
+sizes are read from their files inside the cached read (`withImageSizes`), as `getTeamMembers`
+does. The team keeps its own `team` tag.
+
+### The dashboard area
+
+`DASHBOARD_AREAS` gained `{ segment: 'about', label: 'About', table: 'about', … }` **directly
+above Team** (both are `/about`); `DashboardNav` picks it up and highlights it on
+`/dashboard/about`. `AboutForm` has three sections: **Introduction** (lead, multiline;
+disciplines; based in), **Profile** (heading, name, role, biography — "Separate paragraphs with
+an empty line." — the portrait uploader and its description pair, `requiredWithImage`), and
+**Co-founders**: two `RepeatableGroupField`s exactly as `StudioForm` edits founders — name, role,
+biography (multiline) and portrait description, `imageKey="image"` on the English list only,
+`imageAltKey="imageAlt"` on both; `toAboutColumns` copies each photograph path from the English
+list into the Persian one by index, and nothing else crosses languages. A missing row is not an
+error screen (unlike `/dashboard/contact`).
+
+### The Co-founders section on `/about`
+
+Pargar's own markup, checked with `curl` on 2026-10-04: an accordion item "Co-Founders" above
+"Members", holding `.col-md-3` (image, name, rank) beside `.col-md-9 team-desc`.
+
+- `<details className="team team--cofounders">`, **closed by default**, with the Team
+  accordion's `<summary className="team__head">` and caret, titled `about.cofounders`; directly
+  after `.about-profile` and directly before the Team `<details>` (which follows at `--sp-3`, as
+  pargar's stacked items do). Left out entirely with no co-founder in the page's language.
+- One `.cofounder` row per person: `figure.team__member.cofounder__figure` holding the team's
+  square `.team__plate` (`object-fit: cover`) with a `LightboxTrigger` + `next/image`, or the
+  decorative placeholder (not a trigger) with no photograph; the name and role under it in the
+  team's `.team__name` / `.team__role`; and `.cofounder__bio`, one `.person__bio` per paragraph
+  (the page's body text), held to a 68ch measure.
+- **Geometry (`route.css`):** below 768px one column, figure first; from 768px a 12-column grid,
+  the figure spanning 3 and the biography 9, `align-items: start`. Column gap
+  `--cofounder-gap` (new in `globals.css`): 24px from 768px, 32px from 1024px, 40px from 1280px —
+  the responsive contract's stepped gap ladder (`md:gap-6`, `lg:gap-8`, `xl:gap-10`). Rows stack
+  `--sp-7` apart. Logical properties only; `/fa` puts the photograph on the right with no rule
+  of its own. `COFOUNDER_SIZES` = `(max-width: 767px) 92vw, (max-width: 1440px) 23vw, 20rem`.
+
+### New strings — authored Persian, owed a native reader
+
+| Where                      | English                                                                                       | Persian                                                                                     |
+| -------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| catalog `about.cofounders` | Co-founders                                                                                   | هم‌بنیان‌گذاران                                                                             |
+| dashboard area             | About                                                                                         | درباره                                                                                      |
+| dashboard sections         | Introduction / Profile / Co-founders                                                          | معرفی / نمایه / هم‌بنیان‌گذاران                                                             |
+| dashboard fields           | Lead / Disciplines / Based in / Profile heading / Biography / Portrait / Portrait description | پاراگراف آغازین / زمینه‌های کار / محل دفتر / عنوان نمایه / زندگی‌نامه / پرتره / توضیح پرتره |
+| dashboard lists            | Co-founders · English / · Persian, Co-founder                                                 | هم‌بنیان‌گذاران · انگلیسی / · فارسی، هم‌بنیان‌گذار                                          |
+| dashboard preview label    | Built-in portrait — shown until you upload one                                                | پرترهٔ پیش‌فرض — تا وقتی پرتره‌ای بارگذاری نکنید نمایش داده می‌شود                          |
+| dashboard messages         | Give every co-founder a name. / Describe the portrait in English… / in Persian…               | in `i18n/fa.ts`                                                                             |
+
+Plus the area's summary, the form's header text, the field help texts and the co-founders help,
+all in `i18n/fa.ts`. "Disciplines" and "Based in" reuse the public catalog's Persian
+(«زمینه‌های کار», «محل دفتر»).
+
+### The decisions
+
+- **Assumptions held:** a table of its own, not the studio record; the section headings
+  (Disciplines, Based in, Team, Co-founders) stay interface text in the catalogs; co-founders are
+  edited in the About editor, not on the Team screen (they carry a biography); no co-founder
+  content was invented for the real database — the section appears once the owner adds one.
+- **Open decision — the co-founders accordion opens closed.** As recommended: as on pargar and
+  as the Team accordion. Opening it by default is adding `open` to the `<details>` in
+  `AboutScreen`.
+- **Open decision — the biography is plain paragraphs, no formatting.** As recommended, like
+  every other text field in the dashboard. A blank line separates paragraphs.
+- **Also decided here:** every text field optional (an empty one is a fallback, not a blank);
+  the portrait description defaulted to `about.photoAlt`; `allowPristine` while no row exists;
+  Persian co-founder descriptions checked against the English photograph; the two accordions
+  `--sp-3` apart.
+
+### Verified, and what could not be
+
+- `npm run typecheck && npm run lint && npm run build && npm run test`: all pass (100 files,
+  1158 tests; 1104 after prompt 34). New: `common/schemas/__tests__/about.test.ts` (per column:
+  NULL, absent, junk; paragraphs; the portrait and co-founder images per locale; the strict write
+  refusing an unknown key, an undescribed photograph, a nameless co-founder),
+  `schemas/__tests__/about-form.test.ts` (catalog defaults per locale with no row and with an
+  empty row, a stored value wins, Persian never the English value, the English-photograph rule,
+  the path copied by index), `__tests__/about-actions.test.ts` (401 before parsing, upsert and
+  the `about` purge only, 422, a refused key, no purge on a failed write),
+  `lib/__tests__/areas.test.ts` (About directly before Team, highlighted on `/dashboard/about`),
+  and six new `AboutScreen` cases (catalog text and shipped portrait with no record; the same
+  HTML for no record and an empty one; field-by-field replacement; the section absent with none,
+  and closed, between the profile and the team, with photograph, name, role and biography;
+  Persian heading and placeholder). `fa-coverage` passes.
+- **In a browser** (headless Chromium 1243, `next dev` on :3235) against a COPY of
+  `data/kavan.db` migrated to 0013 and a scratch copy of the uploads volume (`docker cp`);
+  `data/kavan.db`, the volume and `uploads/` were not written:
+  - Before any save: `/fa/about` and `/en/about` at 390, 768 and 1440 — the `.sheet`'s HTML and
+    its screenshot were BYTE-IDENTICAL to the ones taken before `AboutScreen` changed.
+  - `/dashboard/about`: every field filled in both languages with today's wording, the built-in
+    portrait shown with its label, About highlighted in the sidebar directly above Team; in
+    Persian at 390 px, «درباره», no sideways scroll.
+  - Saved unchanged: row 1 created; `/about` still byte-identical in all six cases.
+  - Changed the English lead and the Persian name: `/en/about` showed the new lead and `/fa/about`
+    the new name; every other field kept its text.
+  - Added a co-founder in both lists with a photograph uploaded on the English one: the Persian
+    item got the same path. `/about` showed a closed «هم‌بنیان‌گذاران» / "Co-founders" accordion
+    between the profile and the Team accordion. Opened: at 1440 the figure is 262 px (3/12 of
+    1166 with 40 px gaps) and the biography 562 px (68ch; 9/12 would be 864); at 768, 143 px with
+    24 px gaps; at 390 they stack, figure first; on `/fa` the figure is on the right. The
+    photograph opened the viewer ("2 of 3 - Nima Rahimi on a building site", «۲ از ۳ - …»). No
+    sideways scroll. Removed the co-founder: the section disappeared on both pages.
+- **Not verified:** Safari, Firefox, a real phone, a screen reader; the portrait upload itself
+  (the co-founder upload exercised the same field); the live site — nothing was deployed. The
+  photograph used was an existing upload standing in for a person.
+- **Seen, not caused here:** `next dev`'s "runtime data during prerendering" notice on
+  `/dashboard`, `/dashboard/login` and `/dashboard/about` (prompts 26–34 saw it on other
+  dashboard routes). Production's `team_members` holds one visible member named "Test".
+
+## Sage surfaces, the footer's copyright and the contact maps (prompt 36)
+
+Three changes the owner asked for together. (a) The business card's sage, `#d0d3c0`, is felt
+across the site and the dashboard in both themes: a surface in the light theme, the hue of every
+near-black in the dark, and the accent on more hover and selection marks. (b) The footer bar has
+two ends: the city and the clock at the inline start, a copyright line at the inline end. (c) On
+`/contact` an address can carry a Google Maps link (its text becomes the link) and a map (an
+embedded Google map under the contact block). No migration, no new dependency.
+
+```
+  src/app/globals.css                            --sage; both ramps re-tinted; --map-ratio, --cmaps-gap
+  src/app/__tests__/palette.test.ts              new — every ratio below, @theme = :root, where the sage is
+  src/app/[locale]/layout.tsx, (dashboard)/layout.tsx   themeColor = the new --s-0
+  src/common/styles/route.css                    the accent's reach, the footbar's two ends, .cmaps
+  src/common/components/variants/*.ts            masthead switch (sage chip), button, tab switch
+  src/common/components/layout/Copyright.tsx     new — the cached year and the sentence
+  src/common/components/layout/Footbar.tsx       the second group
+  src/common/i18n/tehran-time.ts                 tehranYear()
+  src/common/schemas/contact.ts                  address mapUrl / embed; isGoogleMapsUrl, toEmbedSrc, mapEmbedSrc
+  src/modules/contact/components/ContactScreen.tsx   the address link and the Map section
+  src/modules/dashboard/schemas/contact-form.ts, components/ContactForm.tsx   two address columns
+```
+
+### 36.1 — the sage, by token
+
+`--sage: #d0d3c0` (and `--color-sage`) is new in `:root`, with a comment that it is the card's
+colour and is NOT redefined per theme. Every value is still written as hex in both `@theme` and
+`:root`, so the light theme's `--s-3` and the dark theme's `--a-1` are the same hex as `--sage`,
+not a `var()`. `palette.test.ts` checks that they match.
+
+**Which surface is exactly `#d0d3c0`:** in the LIGHT theme it is `--s-3`, the cards-and-wells
+step (open decision, taken as recommended). In the DARK theme it is `--a-1`, the accent, as it has
+been since prompt 20, and the dark rules are drawn in it.
+
+| token         | dark: was → is                           | light: was → is                        |
+| ------------- | ---------------------------------------- | -------------------------------------- |
+| `--s-0`       | `#0a0a0a` → `#0d0e08`                    | `#f7f7f5` → `#e7e9df`                  |
+| `--s-1`       | `#0f0f0f` → `#14150e`                    | `#f0f0ed` → `#e0e2d5`                  |
+| `--s-2`       | `#151515` → `#1b1c15`                    | `#e8e8e4` → `#d8dbcb`                  |
+| `--s-3`       | `#1b1b1b` → `#22241c`                    | `#e0e0db` → **`#d0d3c0`** (= `--sage`) |
+| `--s-4`       | `#232323` → `#2c2d26`                    | `#d6d6d0` → `#c6cab8`                  |
+| `--t-lo`      | `#8a8a8a` → `#959595`                    | `#555555` → `#4f4f4f`                  |
+| `--a-2`       | `#8e9288` → `#969b8f` (card's 2nd grey)  | unchanged `#4a4e44`                    |
+| `--rule`      | `rgba(245,245,245,.09)` → sage `.09`     | `rgba(10,10,10,.09)` → ink `.09`       |
+| `--rule-md`   | `rgba(245,245,245,.16)` → sage `.16`     | `rgba(10,10,10,.16)` → ink `.16`       |
+| `--rule-hi`   | `rgba(245,245,245,.34)` → sage `.44`     | `rgba(10,10,10,.34)` → ink `.6`        |
+| `--row-hover` | unchanged                                | `rgba(10,10,10,.03)` → ink `.04`       |
+| `--danger`    | `#d97757` → `#df7e5e`                    | `#9a4225` → `#8c3a1f`                  |
+| `themeColor`  | `#0a0a0a` → `#0d0e08` (site + dashboard) | `#f7f7f5` → `#e7e9df`                  |
+
+"sage" in the rules is `rgba(208, 211, 192, …)`; "ink" is the light accent `#262922` as
+`rgba(38, 41, 34, …)`. Unchanged in both themes: `--t-hi`, `--t-md`, `--t-xlo`, `--a-1`,
+`--a-glow`, `--danger-quiet`, and every `*-on-image` token (they sit over photographs and video).
+
+- **How the ramps were made.** Light: mixed in oklab from `--sage` and `#fbfbf8` at 45% (the
+  prompt's starting point, kept), 62% and 80%, then `--sage`, then `--sage` taken 14% toward
+  `#8e9288` for `--s-4`. Dark: the prompt's starting point
+  (`color-mix(in oklab, var(--sage) 6%, #0a0a0a)`) comes out as `#131313`, which only lifts the
+  black and rounds to a neutral grey. So each dark step takes a 2–6% oklab mix of `--sage` for
+  lightness plus half of `--sage`'s oklab hue (a, b) on its own. That reads as a deep olive-green
+  black.
+- **Three text tokens moved instead of the ground** (the rule: never lighten the ground back to
+  grey). The tinted dark `--s-4` is lighter than before, which put the dark `--t-lo` at 4.0:1 on
+  it, so `--t-lo` went up. The light `--t-lo` and `--danger` went darker for the new light
+  `--s-4`. The dark `--a-2` became `#969b8f`, the card's second grey that the old comment
+  already named, and the dark `--danger` went up a step.
+- **`--rule-hi` is the one rule held to 3:1**, because it marks a control's edge on hover.
+  `--rule` and `--rule-md` are decorative dividers (about 1.2 and 1.4:1) and stay faint.
+
+**The contrast table**, computed with the WCAG 2 formula by `palette.test.ts` (the build fails
+under target). Rules are composited over the ground they sit on. Targets: 4.5 for `--t-hi`,
+`--t-md`, `--t-lo`, `--a-2` and `--danger`; 3 for `--t-xlo`, `--a-1` (focus ring) and `--rule-hi`.
+`--t-xlo` is also held at 4.5 on `--s-0`.
+
+| token       | dark on `--s-0` / `--s-4` | light on `--s-0` / `--s-4` |
+| ----------- | ------------------------- | -------------------------- |
+| `--t-hi`    | 17.8 / 12.8               | 15.4 / 11.3                |
+| `--t-md`    | 7.7 / 5.5                 | 8.9 / 6.5                  |
+| `--t-lo`    | 6.5 / 4.6                 | 6.7 / 4.9                  |
+| `--t-xlo`   | 4.5 / 3.2                 | 4.7 / 3.4                  |
+| `--a-1`     | 12.7 / 9.1                | 12.0 / 8.8                 |
+| `--a-2`     | 6.8 / 4.9                 | 7.0 / 5.1                  |
+| `--danger`  | 6.7 / 4.8                 | 6.3 / 4.6                  |
+| `--rule-hi` | 3.3 / 3.0                 | 3.8 / 3.0                  |
+
+**Where the green shows.** The tokens reach every page by themselves: the ground, the photo
+frames and plates (`--s-1`), the filter drawer, the viewer's backdrop and sidebar, the dashboard.
+The public CSS barely used `--s-3`, though, so two rules make the sage a surface on every public
+page:
+
+- **The masthead's two switches** (`variants/masthead-switch.ts`) are filled `bg-s-3`. In the
+  light theme they are sage chips on every page and in the viewer's rail. In the dark theme they
+  are a raised green-black.
+- **A front-page column under the pointer or the focus** (`route.css`) is `--s-2`, with no
+  transition, and only while the stage is not open, so the FLIP's expanding column stays on the
+  ground.
+
+Measured at 1440: neither is heavy. The hovered column reads as a sage panel behind its
+photograph, and the chips are two small squares. So `--s-3` stays the sage step, and the `--s-2`
+fallback the decision offered was not needed.
+
+**The accent's reach.** It is applied only to marks of selection, hover on controls, and focus.
+Body text is untouched.
+
+- `route.css`: the viewer rail's pressed view, the Team accordion's hover, the fold's More/Less,
+  and the PDF reload and download hovers all take `--a-1`.
+- Utilities: the masthead switches' hover (text and border), the dashboard nav's hover, and a new
+  2px inline-start `border-a-1` mark on the current area (transparent on the others, so nothing
+  shifts). Also the outline and ghost `Button` hovers, `TabSwitch`'s unselected hover, the dialog
+  close, and `RecordTable`'s sort hover.
+- Already `--a-1`, unchanged: `:focus-visible`, the active filter option, the stepper marks and
+  the wipe.
+
+In the light theme `--a-1` is the sage ink and in the dark theme the sage, so every one of these
+reads as the brand colour. The theme script, `data-theme`, the switch, the logos, the photographs,
+the PDF paper and the video controls are untouched.
+
+### 36.2 — the footer's copyright
+
+- `Footbar` keeps `.footbar__set` (the city and the clock) first and adds
+  `<Copyright locale={locale} />` last, a `<p className="footbar__copy">`.
+- **`route.css`'s `.footbar { justify-content: center }` is removed** and its comment rewritten.
+  Prompt 12 centred a lone group. Now there are two groups again, so the port's own
+  `space-between` puts the clock on the left of `/en` and the right of `/fa` with no RTL rule.
+- ~~Where both do not fit on one line (a phone), the bar wraps (`flex-wrap`), and the copyright
+  takes the second line, still at the inline end (`margin-inline-start: auto`). The gap between
+  the groups follows the gap ladder: 16px at base, the port's 24px from 768px.~~ SUPERSEDED IN
+  PROMPT 37: below 768px the bar is a column of two centred lines in a taller `--foot-h` (see
+  prompt 37); from 768px it is unchanged. The line height is
+  1.5. At the inherited 1.85, two Persian lines measured 43px, 3px past the 40px bar at 360px.
+- **The sentence** is composed in code, because the catalogs may not hold `{`/`}`:
+  `© {num(year)} {brand.name}. {ui.rightsReserved}`. It reads "© 2026 Moslehi Fard. All rights
+  reserved." and "© ۲۰۲۶ مصلحی فرد. تمامی حقوق محفوظ است.". The bidi order was checked in the
+  browser: © at the start and both full stops in place. The footer's uppercase applies in English.
+- **The year is cached, not dynamic.** `currentTehranYear()` is `'use cache'` +
+  `cacheLife('days')` and returns `tehranYear(new Date())`, the Gregorian year in `Asia/Tehran`
+  (new in `tehran-time.ts`, tested at the New Year boundary). It is NOT inside the clock's
+  `<Suspense>`, and `Footbar` is not dynamic.
+- **The route table, compared with the branch point's prerender manifest.** The same 104
+  prerendered routes and the same dynamic routes are reported, and every ◐/○/ƒ marker is
+  unchanged. What changed is the revalidate interval. Every public page now revalidates daily
+  (`1d / 1w`; 82 routes) where it was `30d / 1y` (75 routes, from `cacheLife('max')`) or never
+  (`/en|fa/{projects,design,media,studio}`). This is the price of a year that turns over by
+  itself: the static shell is regenerated in the background at most once a day, and 1 January may
+  show the old year for up to a day.
+
+### 36.3 — the contact maps
+
+- **Two keys INSIDE each address item**, `mapUrl` and `embed`, per locale like the address. No
+  column was added. Read side (`addressSchema`): an absent key reads as `''` (the Bans rule), and
+  so does any value that is not a Google Maps link or embed. A row edited outside the dashboard
+  therefore can never put another site in the link or the iframe. Pinned in
+  `common/schemas/__tests__/contact.test.ts`.
+- **Validation**, shared through `common/schemas/contact.ts`:
+  - `isGoogleMapsUrl`: https, and the host is `google.com`, `www.google.com`, `maps.google.com`,
+    `goo.gl` or `maps.app.goo.gl`.
+  - `isGoogleMapsEmbed`: starts with `https://www.google.com/maps/embed`, has that origin, and
+    its path is `/maps/embed…`.
+  - The write schema (`addressWriteSchema`) and the dashboard's list rule
+    (`requireContactLists`) both use them. The dashboard refuses on the list's path, with a
+    sentence naming what is accepted.
+- **The snippet.** `toEmbedSrc` turns Google's whole "Share → Embed a map"
+  `<iframe src="…" …></iframe>` into its `src`, decoding `&amp;`. It runs as a transform in the
+  address row schema, on the form AND the submission, before validation. So only a
+  `https://www.google.com/maps/embed…` URL is ever stored. A snippet that is not Google's is
+  still refused.
+- **The page.** An address with a `mapUrl` has its TEXT as
+  `<a class="magnet" target="_blank" rel="noopener noreferrer">`, with a visually hidden
+  `contact.openMap`. ~~Under the split~~ (in the details column under the list since prompt 37)
+  there is a `<section class="cmaps">` with the heading
+  `contact.map` and one `<figure>` per address that has an embed or a link:
+  - The iframe's `src` is the embed, else
+    `https://www.google.com/maps?q=<encodeURIComponent(text)>&output=embed` (`mapEmbedSrc`).
+  - The iframe has `title` = "label — text", `loading="lazy"`,
+    `referrerPolicy="no-referrer-when-downgrade"`, `allowFullScreen`, and no inline style.
+  - The figcaption is the label (the text when there is none).
+  - ~~Layout: one column below 768px, two from 768px when there are two or more, each
+    `--map-ratio` (4/3, new) with a 1px `--rule` frame, gap `--cmaps-gap` (16/24/32/40 per the
+    ladder, new).~~ SUPERSEDED IN PROMPT 37: two a row below 480px, three from 480px, square
+    (`--map-ratio` 1/1), gap 8/12/16, no `--two` modifier. The 1px `--rule` frame stays.
+  - No address with either key: no section.
+- **The dashboard.** `ADDRESS_COLUMNS` gained "Google Maps link" (ltr) and "Map embed
+  (optional)" (ltr, multi-line, because a snippet is long). ~~Each about 235px wide, side by
+  side with the Persian list.~~ Since prompt 37 both span the row (`wide`), the embed is six rows,
+  and the English list is stacked above the Persian one. Both empty rows carry `''`, and the
+  English list carries the help text from the prompt, including "paste the same link and embed
+  in both lists".
+
+**The iframe and its cookies (open decision, taken as recommended).** It is lazy, so Google is
+not contacted until the map nears the viewport. Once it loads, Google sets its own third-party
+cookies and receives the visitor's IP; there is no consent flow (out of scope). If the owner ever
+wants no Google request before the visitor asks, the alternative is a click-to-load placeholder
+in `ContactScreen`.
+
+### New strings — authored Persian, owed a native reader
+
+| Where                   | English                                  | Persian                              |
+| ----------------------- | ---------------------------------------- | ------------------------------------ |
+| `ui.rightsReserved`     | All rights reserved.                     | تمامی حقوق محفوظ است.                |
+| `contact.map`           | Map                                      | نقشه                                 |
+| `contact.openMap`       | (opens Google Maps)                      | (در نقشهٔ گوگل باز می‌شود)           |
+| dashboard column        | Google Maps link / Map embed (optional)  | پیوند نقشهٔ گوگل / کد نقشه (اختیاری) |
+| dashboard help + errors | the addresses' help and the two refusals | in `modules/dashboard/i18n/fa.ts`    |
+
+The first three are the prompt's own Persian (the copyright sentence was given verbatim).
+
+### The decisions
+
+- **Assumptions held.** The owner chose surfaces AND accents. "Time zone on the left, copyright
+  on the right" describes `/en`, and `/fa` mirrors it. The owner chose a link field, and the
+  address-text search is only the fallback. The dashboard turns green too (it is dark-only, so it
+  takes the dark ramp).
+- **`--s-3` is exactly `#d0d3c0` in the light theme**, as recommended. It was judged at 1440, not
+  too heavy, on the chips and the hovered column.
+- **The Google iframe loads lazily**, as recommended, and its cookies are recorded above.
+- **Also decided here:**
+  - The dark ramp carries the hue separately from the mix (above).
+  - Three text and danger tokens and two rule alphas moved to keep the targets.
+  - The read side blanks a non-Google link or embed.
+  - The submission also reduces a snippet.
+  - The footer line height.
+  - Pages now revalidate daily (above).
+
+### Verified, and what could not be
+
+- `npm run typecheck && npm run lint && npm run build && npm run test`: all pass (102 files, 1220
+  tests; 1158 after prompt 35). New tests:
+  - `palette.test.ts`: every ratio above, `@theme` = `:root`, the light block restating both
+    names, where the sage is, and the light ground being green-grey.
+  - `footbar.test.tsx`: the set first and the copyright last, Persian digits and sentence on fa,
+    the real cached year, and the New Year turnover.
+  - Contact schema: old items read with `''`, foreign links and embeds blanked, the write schema
+    accepting `maps.app.goo.gl` and an embed src and refusing another host, http, a snippet and a
+    look-alike host, and `toEmbedSrc` / `mapEmbedSrc`.
+  - Contact form: the snippet becomes its src on the form and the submission, the refusals land
+    on the list's path, and stored values reopen.
+  - `ContactScreen`: the link with `_blank` and the hint (en and fa), the iframe src, title,
+    loading, referrer policy and full screen, the `q=` form, the captions, and no section without
+    maps.
+- **In a browser** (headless Chromium 1243, `next dev`). This branch and the branch point (a
+  temporary worktree of `prompt-35-about-editor-cofounders`) ran side by side, each against its
+  own COPY of `data/kavan.db` migrated to 0013, with uploads copied from the `kavan_studio`
+  container. `data/kavan.db`, the volume and `uploads/` were not written.
+  - **Screenshots.** 112 per server: `/en` and `/fa`, 390 and 1440, both themes, of the index,
+    `/projects`, `sarv-residence` (the viewer at 1440), `/design`, `/media`, `/about` and
+    `/contact`, plus `/dashboard/projects` at 390 and 1440. The green shows on every one, no text
+    is lost, photographs and logos are identical, and no page scrolls sideways. Computed
+    backgrounds:
+    - html/body: dark `rgb(13, 14, 8)` (was `rgb(10, 10, 10)`), light `rgb(231, 233, 223)` (was
+      `rgb(247, 247, 245)`), dashboard `rgb(13, 14, 8)`.
+    - A card's frame (`.card__frame`): dark `rgb(20, 21, 14)` (was 15), light
+      `rgb(224, 226, 213)` (was 240/240/237).
+    - The masthead chip: light `rgb(208, 211, 192)`, dark `rgb(34, 36, 28)`.
+    - A hovered column: light `rgb(216, 219, 203)`, dark `rgb(27, 28, 21)`.
+  - **The footer** at 360, 768 and 1440 on `/en` and `/fa`: the clock is at the inline start and
+    the copyright at the inline end. At 360 the two groups wrap onto two lines inside the 40px
+    bar, with no overlap and `scrollWidth === innerWidth`. The year is `2026` on `/en` and `۲۰۲۶`
+    on `/fa`.
+  - **The maps, in the dashboard on the copy.** The first address in both lists got a
+    `maps.app.goo.gl` link and Google's whole iframe snippet; the second got a link only. Saved,
+    the database holds the snippet's `src`, not the snippet.
+    - `/en` and `/fa/contact` at 390 and 1440 show both addresses as new-tab links with the hint,
+      the "Map" / «نقشه» heading, and two Google maps (the embed, then the `q=` search) with
+      their labels as captions.
+    - They are side by side at 1440 (563 × 422 each, mirrored on `/fa`) and stacked at 390
+      (328 × 246). Both maps loaded from Google in the headless browser.
+    - A non-Google link (`example.com`) and embed are refused with the sentence under the list,
+      and Save is disabled.
+- **Not verified:**
+  - Safari, Firefox, a real phone, a screen reader.
+  - Google's cookies, observed: the claim is from Google's documented behaviour, not a cookie
+    inspection.
+  - A real `maps.app.goo.gl` link: the test links are made up and were not followed.
+  - The live site: nothing was deployed.
+  - The dashboard in Persian.
+  - The FLIP transition with the hovered column's new background. The rule is off on an open
+    stage, but the transition itself was not filmed.
+
+## Contact map grid, wider dashboard rows, phone footer and the viewer's logo (prompt 37)
+
+Five owner-reported UI problems, fixed together. The contact maps move into the details column
+as a small grid. The dashboard's map-embed and co-founder fields get the form's full width. The
+phone footer becomes two calm, centred lines. The viewer's sidebar shows the logo in its top
+band, which is now smaller. The rail's theme and language switches lose their chip. No
+migration, no new dependency.
+
+```
+  src/modules/contact/components/ContactScreen.tsx      `.contact-split__info` = the list + the maps
+  src/modules/dashboard/components/RepeatableGroupField.tsx   column keys `wide`, `rows`
+  src/modules/dashboard/components/{Contact,About}Form.tsx    wide columns; the EN/FA pairs stacked
+  src/common/components/layout/Wordmark.tsx             new — the logo link, from Masthead
+  src/common/components/layout/{Masthead,ThemeSwitch,LanguageSwitch}.tsx   Wordmark; `surface`
+  src/common/components/variants/masthead-switch.ts     `surface: chip | plain`
+  src/common/components/lightbox/{LightboxSide,LightboxGroup,side-context}.tsx   brand row, followHome
+  src/app/[locale]/(site)/layout.tsx                    `sideLabels.brand`
+  src/common/styles/route.css, src/app/globals.css      .cmaps, .footbar, .lbx-side__col / .lbx-brand
+```
+
+### 37.1 — the maps in the details column
+
+- `ContactScreen` wraps the `<ul class="clist">` and the maps' `<section class="cmaps">` in one
+  `<div class="contact-split__info">`, the split's first child. The split still has exactly two
+  children, the details column and the form column. The maps sit directly under the list, so
+  they are on the left of `/en` and the right of `/fa` (the grid follows `dir`). The section after
+  the split is gone. "No address with a map → no section" still holds, and the figure, iframe and
+  caption markup and attributes are unchanged.
+- `.cmaps` opens `--sp-6` under the list. That is the distance the form column's heading keeps
+  from its intro (`.sheet__h`'s `--sp-2` padding plus `--sp-4` margin, then `.cblock__v`'s
+  `--sp-2`). The heading's top margin is already zeroed by `.contact-split .sheet__h`.
+- `.cmaps__grid` is `repeat(2, minmax(0, 1fr))` below 480px and `repeat(3, …)` from 480px,
+  whatever the count. One map takes one cell, never the row. The `--two` modifier is deleted
+  (CSS and markup).
+- `--map-ratio` is `1 / 1` (square). `--cmaps-gap` is re-picked for small tiles inside a column:
+  8px at base, 12px from 768px, 16px from 1280px (it was 16/24/32/40).
+- `.cmaps__cap` gained `min-inline-size: 0` and `overflow-wrap: anywhere`, so a long label wraps
+  inside its cell.
+- The small maps carry no link of their own. The address text above already opens Google Maps.
+
+### 37.2 — the dashboard's wide rows
+
+- `RepeatableGroupColumn` gained `wide?: boolean` and `rows?: number`.
+  - `wide` puts `sm:col-span-2` on the row grid's item: the `Textarea` itself, or the `Input`'s
+    container (`classNames.container`). That is the same span `ImageAltColumn` always had.
+  - `rows` sets the textarea's rows; the default is 2.
+  - With neither key set, the markup is exactly what it was, so every other caller is unchanged.
+- `ADDRESS_COLUMNS`: `mapUrl` is wide; `embed` is wide with 6 rows. `COFOUNDER_COLUMNS`: `bio` is
+  wide with 8 rows. Label, text, name and role stay half-width.
+- The two pairs (addresses and co-founders) are STACKED: `flex flex-col gap-4` instead of
+  `grid gap-4 md:grid-cols-2`, English above Persian. The Persian lists keep
+  `dir="rtl" lang="fa"`, and the map link and embed stay `ltr`. Every other section of both
+  forms keeps its layout. No new dashboard string.
+
+### 37.3 — the phone footer
+
+- Below 768px (`route.css`), `.footbar` is a column: `.footbar__set` (city and clock), then
+  `.footbar__copy`, both centred. The gap between them is `--sp-1`. The padding is `--sp-2`
+  above and `--sp-2 + env(safe-area-inset-bottom, 0px)` below. The copyright keeps `--fs-xs`;
+  nothing is hidden.
+- `--foot-h` in a new `(max-width: 767.98px)` block in `globals.css`, placed after the
+  `991.98px` block that it overrides:
+  `calc(max(5vh, 2 × 1.5 × var(--fs-xs) + var(--sp-1) + 2 × var(--sp-2)) + env(safe-area-inset-bottom, 0px))`.
+  - Measured: 49px on `/en` and 51–52px on `/fa`, which has the larger Persian `--fs-xs`
+    (it was 40px). 54px on `/fa` at 767 × 1024.
+  - The stage's grid row, the route's scroller and `--detail-view-h` read it.
+  - Measured: the scroller ends exactly at the bar's top on `/fa/contact` and on a project page.
+- From 768px the bar is unchanged: one row, `space-between`, the copyright at the inline end.
+  The base rules (`flex-wrap`, `row-gap: 0`, line height 1.5, the copyright's
+  `margin-inline-start: auto` and `text-align: end`) are kept. The phone block overrides them.
+- `viewportFit: 'cover'` is unchanged. This is the first use of `env(safe-area-inset-*)` in `src`.
+
+### 37.4 — the rail's switches, plain
+
+- `mastheadSwitchVariants` has a `surface` variant.
+  - `chip` is the default: today's classes, unchanged.
+  - `plain` is `text-t-lo hover:text-t-hi`, with no border, background or radius.
+- `ThemeSwitch` and `LanguageSwitch` take an optional `surface`. The masthead passes none and
+  keeps its sage chips. `LightboxSide` passes `plain` for both.
+- `mastheadSwitchControlVariants`' focus ring is untouched, and so are `.lbx-rail__switch`'s
+  1.75rem box and its 44px `::after` hit area. Neither component was forked.
+
+### 37.5 — the logo in the viewer's sidebar
+
+- **`Wordmark`** (`common/components/layout/Wordmark.tsx`, exported from the layout index)
+  renders the masthead's link: both logo tiles (`-3` / `-2`, unoptimized, with the
+  `.wordmark__logo` crops) and the name. Its props are `href`, `name`, `label` (the aria-label),
+  `className`, `id`, `priority` and `onClick`. It has no hooks and no server-only import.
+- **`id="home"` and `.wordmark` are NOT baked in.** `Masthead` passes
+  `className="wordmark magnet"`, `id="home"` and `priority` itself, so its DOM is what it was.
+  The reason:
+  - `motion/shell.ts` looks up `#home`, and a second `#home` would be invalid HTML.
+  - `motion/preload.ts` fades the first `.wordmark`, and a second one would be a target for it.
+  - Pinned in `layout/__tests__/masthead.test.tsx` (exactly one of each). Measured in the browser
+    with the viewer open: one `#home` and one `.wordmark`.
+- **The words** come in `SideSwitchLabels.brand?: { name, label, href }`. The site layout passes
+  `t('brand.name')`, `` `${t('brand.name')} — ${t('ui.home')}` `` and `localeHref(locale)`.
+  `LightboxGroup` memoises them by their strings, like `theme` and `languages`. The dashboard
+  passes none, and then no logo renders.
+- **Structure.** `.lbx-side` holds the rail, then `.lbx-side__col`. The column is a flex column
+  holding:
+  - `.lbx-brand` (`flex: none`, `--lbx-head` tall, inline padding 0.9vw), holding the
+    `Wordmark` with class `lbx-brand__link`;
+  - then the keyed `<section class="lbx-aside">` (`flex: 1`, `overflow-y: auto`).
+
+  The logo is outside the keyed panel, so switching Details ↔ All photographs remounts the
+  panel, never the logo, and the logo does not scroll away. The column's inline-end hairline
+  moved from `.lbx-aside` to `.lbx-side__col`, so it still runs the full height.
+
+- `.lbx-brand__link` copies `.wordmark`'s values through the same tokens: `--fs-sm`, `--tr-mid`,
+  uppercase, the 0.75em gap, `--t-md`, `--t-hi` on hover. It has no colour transition, like the
+  rail. The 2rem tile and its theme ink come from the existing `.wordmark__logo` rules.
+- `.lbx-aside`'s top padding is `--sp-6`, the contract's card-interior step at ≥1024
+  (`lg:p-8`). It was `var(--head-h)`. Its bottom (`--foot-h`) and inline (0.9vw) padding are
+  unchanged.
+- **`followHome`** (in `LightboxGroup`, passed in the side context). It closes the viewer and
+  lets the link navigate. Modified and non-primary clicks are left alone, as `followBack` leaves
+  them. **Unlike `followBack`, it drops the viewer's `onClose` first.** A project page's desktop
+  entry (prompt 32) leaves through `onClose` (`router.back()` or `replace(listHref)`), and running
+  it would race the home navigation the visitor asked for. Pinned:
+  - a test proves `onClose` is not called and the click is not prevented;
+  - the browser lands on `/en` or `/fa` with no viewer.
+
+### The decisions
+
+- **Assumptions held.**
+  - "The left sidebar under the user informations" is the details column, mirrored on `/fa`.
+  - "Three a row" applies from 480px, two below.
+  - "Much more bigger" means wider; the controls were already 44px tall.
+  - The empty space is the sidebar's `--head-h` band.
+  - "Like the grid and description buttons" means the rail's icon buttons.
+- **Open decision — the full wordmark at the narrowest sidebar.** Taken as recommended: tile
+  plus name at every width. Measured: the link is 162px on `/en` (100px on `/fa`) in a column of
+  288px at 1280, 317px at 1440 and 416px at 1920.
+- **Open decision — no click-to-enlarge on a small map.** Taken as recommended. The address text
+  already opens Google Maps in a new tab.
+- **Observed, not changed: 900–1023px.** In that band the split is two columns, and the details
+  column is only ~315px wide, so a map cell is ~97px. That is the size the "two below 480px"
+  rule avoids on phones. The prompt fixed three a row "at every width from 480px", so it was
+  built that way.
+  - If the owner finds those cells too small, the fix is a container query on
+    `.contact-split__info`: three a row only when the COLUMN is wider than ~400px.
+- **Also decided here:**
+  - `.cmaps` sits `--sp-6` under the list.
+  - The map gap is 8/12/16.
+  - The phone footer's gap is `--sp-1` and its padding `--sp-2`.
+  - `.lbx-aside` starts `--sp-6` under the brand row.
+  - `followHome` drops `onClose`.
+  - The sidebar's logo is not `priority`.
+  - The two stacked lists keep `gap-4`.
+
+### Verified, and what could not be
+
+- `npm run typecheck && npm run lint && npm run build && npm run test`: all pass (104 files,
+  1241 tests; 1220 after prompt 36). New or changed tests:
+  - `ContactScreen`: the split's first child is `.contact-split__info`, holding `.clist` and
+    then `section.cmaps`; no `.cmaps` outside it; one grid class whatever the count; no link
+    inside a map.
+  - `dashboard/components/__tests__/RepeatableGroupField.test.tsx`:
+    - `wide` and `rows` on an input and a textarea; a column with neither renders as before;
+    - `ContactForm`'s link and embed are wide and the embed has 6 rows; `AboutForm`'s biography
+      is wide with 8 rows;
+    - both pairs stacked with English first, Persian still `rtl`.
+  - `lightbox.test.tsx`:
+    - the rail switches are plain and keep the focus-ring class;
+    - the logo links home with the brand label, outside the panel and the same node across
+      views;
+    - pressing it closes the viewer without preventing the navigation, and does not run
+      `onClose`;
+    - a Ctrl-click is left alone; no brand words means no logo.
+
+    The `next/link` mock now passes every prop through.
+
+  - `layout/__tests__/masthead.test.tsx`: one `#home` and one `.wordmark`; both switches are
+    chips; a switch with no `surface` is the chip and `plain` is bare; `Wordmark` bakes in
+    neither the id nor the class.
+- **In a browser** (headless Chromium 1243, `next dev`). This branch and the branch point (a
+  temporary worktree of `prompt-36-sage-footer-map` with a hard-linked `node_modules`: Turbopack
+  refuses a symlinked one) ran side by side. Each used its own COPY of `data/kavan.db`, with the
+  uploads copied from the `kavan_studio` container. `data/kavan.db`, the volume and `uploads/`
+  were not written. On the copies:
+  - the second address got the first one's embed;
+  - a third address was added with a link only;
+  - a fourth was added with an embed and a long label.
+
+  Results:
+  - **`/contact`, `/en` and `/fa`, at 360, 480, 768, 900, 1280 and 1440.**
+    - The split has 2 children, and the maps are inside the details column under the list.
+      None are outside it.
+    - Two cells a row at 360 (147px); three from 480 at equal widths and the same top: 129px at
+      480, 207px at 768, 97px at 900, 136px at 1280, 155px at 1440. Every frame is square.
+    - Captions stay inside their cells. No sideways scroll anywhere.
+  - **The dashboard at 1280 and 1440.**
+    - The embed and biography boxes are 918px / 998px wide. They were 235px at 1440 on the
+      branch point. The embed is 148px tall (6 rows) and the biography 189px (8 rows).
+    - A name or label input is 455px / 495px.
+    - The English list is above the Persian one.
+    - Google's whole `<iframe …>` snippet (339 characters) fits the embed box with no scroll.
+      Saved, the copy's database holds the `src`, and `/en/contact` renders that map.
+    - Studio could not be compared: `/dashboard/studio` is a deliberate 404 on both branches
+      (hidden since 2026-09-18).
+    - The editors that use `RepeatableGroupField` without the new keys are byte-identical to
+      the branch point in both the form's HTML and a full-page screenshot: a project (fact
+      rows), a design work, a media entry and the team.
+  - **The footer.**
+    - At 320 × 640, 360 × 740, 390 × 844 and 767 × 1024, on `/en`, `/fa`, `/fa/contact` and a
+      project page: both lines are inside the bar, centred (±1.5px), one line each, the
+      copyright's bottom 8px above the screen's bottom, no sideways scroll.
+    - With `Emulation.setSafeAreaInsetsOverride` (bottom 34px; `env()` resolved to 34px): the
+      bar is 83px and the copyright 42px above the bottom.
+    - At 768 and 1440, on the same four pages, the bar's, the set's and the copyright's
+      geometry and computed styles are identical to the branch point's.
+  - **The viewer** at 1280 × 800, 1440 × 900 and 1920 × 1080, `/en` and `/fa`
+    (`/projects/adib-apartment`):
+    - The logo, the tile, the counter and the fullscreen button are all centred at y = 32.
+    - The logo's start edge equals the back link's.
+    - The back link's top is 99px. It was 138px at 1440 and 165px at 1920.
+    - The logo is the same node after Details → grid → Details.
+    - The rail's theme switch flipped light → dark with the viewer open, and the logo went from
+      `-2` to `-3` in place.
+    - The rail switches: a transparent background, 0px border and 0 radius. At rest they match
+      the icons' colour in both themes (`rgb(79,79,79)` light, `rgb(149,149,149)` dark), and on
+      hover the icons' `rgb(17,17,17)`. "FA" / "EN" stay 11px text.
+    - Keyboard focus shows a 1px ring on Details, All photographs, the theme and the language
+      switch.
+    - Clicking the logo lands on `/en` or `/fa` with no `.yarl__root`.
+    - The masthead's switches are sage chips (`rgb(208,211,192)`, 1px border) on `/en`,
+      `/fa/projects`, `/en/contact`, `/fa/about` and `/en/design`, and behind the open viewer.
+
+- **Not verified:**
+  - A real iPhone's home indicator (only Chromium's safe-area emulation).
+  - Safari, Firefox, a real phone, a screen reader.
+  - The dashboard in Persian.
+  - The live site: nothing was deployed.
+
 ## Deviations from the architecture playbook
 
 Each is deliberate. Re-enable conditions are stated so the next agent does not "fix" them.
@@ -5360,6 +8237,34 @@ Each is deliberate. Re-enable conditions are stated so the next agent does not "
   exactly one folder, `common/components/lightbox/`. See "The lightbox, the tab switch and
   the dashboard's sideways scroll (prompt 16)".
 
+  **Prompt 26 is the third: `media-chrome` 4.19.2**, the owner's choice for playing a media
+  entry's videos. What was checked: nothing in `common/` or the design system plays video; a
+  bare `<video controls>` works with no dependency, but its controls are drawn by each browser,
+  differ between Chrome, Safari and Firefox, and cannot take the site's tokens; media-chrome
+  WRAPS the native element rather than replacing it, so the browser still does all the
+  loading, buffering and seeking — the requirement; and the owner chose it over Vidstack (1.x
+  only on npm's `next` tag), Plyr (`plyr-react` last published 2025) and native controls. Its
+  one dependency is `ce-la-react` 0.3.2, which declares `react: >=17.0.0` — React 19.2.8
+  satisfies it with no override — and `npm run build` (server rendering included) is clean
+  under Next 16.3. It ships no Persian
+  translation. It is reached from exactly one folder, `common/components/video/`. See "Videos
+  on media entries (prompt 26)".
+
+  **Prompt 27 is the fourth: `react-pdf` 11.0.0**, the owner's choice for drawing a design
+  work's PDF in place. It brings `pdfjs-dist` 6.3.289 (Mozilla's pdf.js) as its one real
+  dependency, and pdfjs-dist brings `@napi-rs/canvas` as an OPTIONAL one for rendering in Node,
+  which nothing here does. What was checked: nothing in `common/` or the design system renders a
+  PDF; the platform's built-in viewer (`<iframe>` / `<object>`) is inconsistent — iOS Safari
+  shows the first page only, Android usually offers a download instead — and cannot take the
+  site's tokens; and the owner chose react-pdf over it and over EmbedPDF (PDFium compiled to
+  WebAssembly, much heavier). Its peers are React 19 and react-dom 19 — 19.2.8 satisfies them
+  with no override — and pdfjs-dist declares `node: >=22.13.0 || >=24`, which the Dockerfile's
+  `node:24-alpine` and the dev machine's Node 24.21 meet. `npm run build` is clean under Next
+  16.3 with Turbopack, which emits the pdf.js worker as a same-origin asset. It is reached from
+  exactly one folder, `common/components/pdf/`, loaded client-side only through `next/dynamic`
+  with `ssr: false`, and its static files are copied into `public/pdfjs/` by a script rather
+  than fetched from a CDN. See "A PDF on design works (prompt 27)".
+
   **Prompt 11 is the first deliberate exception on record** — `@dnd-kit/*`, added at the request
   of the person who uses the tool, after checking that what `common/` and the design system
   provided was the arrow control it replaces and that the platform has no keyboard-capable drag
@@ -5380,3 +8285,25 @@ Each is deliberate. Re-enable conditions are stated so the next agent does not "
   Prompt 14 added `gallery_en` / `gallery_fa` to three more tables and pinned the tolerance
   per table, by name, in `common/schemas/__tests__/image.test.ts` — an abstract test of
   `galleryColumn` would not have caught a single column declared wrong.
+
+<!-- project-analyzer:start -->
+
+## Project stack
+
+`project-info.json` at the repository root is the generated description of this project's
+stack: ecosystems, frameworks, every dependency with its resolved version, the tooling, and the
+commands to run. **Read it at the start of every session, before searching for the stack by
+hand.** The `summary`, `frameworks` and `commands` blocks are first in the file, so
+`sed -n '1,60p' project-info.json` is usually enough.
+
+Refresh it after adding, removing or upgrading a package — this costs no tokens:
+
+```bash
+python3 .claude/scripts/update-project-info.py
+```
+
+`--check` exits non-zero when the file is stale, which makes it usable in CI or a pre-commit
+hook. The `analysis` block is written by a model and preserved across refreshes; everything else
+is regenerated from the manifests. Re-run the `project-analyzer` skill only when the project's
+architecture changes, never for a routine dependency bump.
+<!-- project-analyzer:end -->

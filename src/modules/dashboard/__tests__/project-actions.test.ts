@@ -31,7 +31,7 @@ const moveProject = vi.fn();
 const getProjectRowById = vi.fn();
 
 const readSession = vi.fn();
-const unknownTermErrors = vi.fn();
+const filterIssues = vi.fn();
 const unknownFactLabelErrors = vi.fn();
 
 vi.mock('next/cache', () => ({
@@ -53,11 +53,13 @@ vi.mock('@/common/services/session', () => ({
 
 /**
  * The taxonomy service is mocked like every other service here: this file tests the ACTION's
- * own logic, and reaching the real one would open a database connection. `unknownTermErrors`
- * resolving to `{}` is "every value is a term" — the case the write path takes.
+ * own logic, and reaching the real one would open a database connection. `filterIssues`
+ * (prompt 24) resolving to `[]` is "every key is an axis and every value a term" — the case
+ * the write path takes. Its rules are pinned against a real database in
+ * `common/services/__tests__/filter-issues.test.ts`.
  */
 vi.mock('@/common/services/taxonomy-service', () => ({
-  unknownTermErrors: (...args: unknown[]) => unknownTermErrors(...args),
+  filterIssues: (...args: unknown[]) => filterIssues(...args),
 }));
 
 /** The fact-label lookup (prompt 21), mocked for the same reason: it reads a table. */
@@ -68,24 +70,26 @@ vi.mock('@/common/services/fact-label-service', () => ({
 const { createProjectAction, deleteProjectAction, moveProjectAction, updateProjectAction } =
   await import('../actions/project-actions');
 
-/** A payload the form could actually produce. `year` is a STRING, as a number input gives. */
+/**
+ * A payload the form could actually produce. The axis values are one `filters` object since
+ * prompt 24; the year is a STRING inside it, as the number input and the column both have it.
+ */
+const FILTERS = {
+  type: ['Residential'],
+  status: ['Completed'],
+  scale: ['Medium'],
+  year: ['2021'],
+};
+
 const VALID = {
   slug: 'qeytarieh-08-residence',
-  types: ['Residential'],
-  status: 'Completed',
-  scale: 'Medium',
-  year: '2021',
-  area: '1,450 m²',
+  filters: FILTERS,
   titleEn: 'Qeytarieh 08 Residence',
   titleFa: 'خانه قیطریه ۰۸',
   blurbEn: 'A house on a north-facing slope.',
   blurbFa: '',
   descriptionEn: '',
   descriptionFa: '',
-  locationEn: 'Tehran',
-  locationFa: '',
-  clientEn: '',
-  clientFa: '',
   // No photograph — the state of every seeded record, and the one the generated-drawing
   // fallback has to keep working in. `strictObject` requires the keys to be present.
   coverImage: '',
@@ -99,11 +103,7 @@ const row = (overrides: Partial<ProjectRow> = {}): ProjectRow =>
   ({
     id: 7,
     slug: 'qeytarieh-08-residence',
-    types: ['Residential'],
-    status: 'Completed',
-    scale: 'Medium',
-    year: 2021,
-    area: '1,450 m²',
+    filters: FILTERS,
     sortOrder: 0,
     titleEn: 'Qeytarieh 08 Residence',
     titleFa: 'خانه قیطریه ۰۸',
@@ -111,10 +111,6 @@ const row = (overrides: Partial<ProjectRow> = {}): ProjectRow =>
     blurbFa: '',
     descriptionEn: '',
     descriptionFa: '',
-    locationEn: '',
-    locationFa: '',
-    clientEn: '',
-    clientFa: '',
     createdAt: new Date('2024-01-01'),
     updatedAt: new Date('2024-01-01'),
     ...overrides,
@@ -129,7 +125,7 @@ const everyWrite = () => [createProject, updateProject, deleteProject, moveProje
 beforeEach(() => {
   vi.clearAllMocks();
   // Every value is a declared term unless a test says otherwise.
-  unknownTermErrors.mockResolvedValue({});
+  filterIssues.mockResolvedValue([]);
   unknownFactLabelErrors.mockResolvedValue({});
   signedIn();
   createProject.mockResolvedValue(row());
@@ -207,14 +203,21 @@ describe('validation', () => {
   });
 
   it('names EVERY offending field, not just the first', async () => {
-    const result = await updateProjectAction(7, { ...VALID, slug: '', titleEn: '', types: [] });
+    // `Type` is not an axis KEY shape (keys are lowercase), so the schema refuses `filters`
+    // itself before any lookup runs.
+    const result = await updateProjectAction(7, {
+      ...VALID,
+      slug: '',
+      titleEn: '',
+      filters: { Type: ['Residential'] },
+    });
 
     if (result.ok) throw new Error('unreachable');
     expect(result.status).toBe(422);
     const body = result.body as Record<string, string[]>;
     // A form binds all of them at once; reporting one at a time makes a sixteen-field form
     // a sixteen-round-trip form.
-    expect(Object.keys(body).sort()).toEqual(['slug', 'titleEn', 'types']);
+    expect(Object.keys(body).sort()).toEqual(['filters', 'slug', 'titleEn']);
     expect(updateProject).not.toHaveBeenCalled();
   });
 
@@ -227,60 +230,90 @@ describe('validation', () => {
     expect(createProject).not.toHaveBeenCalled();
   });
 
-  it('rejects a type with no term, 422, naming the field, and writes nothing', async () => {
-    /**
-     * THE CHECK THAT REPLACED `z.enum`. Until prompt 9 the submission schema carried
-     * `z.enum(projectTypeValues)` and this test drove that; the taxonomy is editable rows
-     * now, so the check is a table lookup in the service and this drives the lookup.
-     *
-     * The two things worth asserting are unchanged, and both are the reason the check had to
-     * survive the move at all: the answer is a 422 NAMING THE FIELD, so `RecordForm` binds it
-     * to the input that caused it, and NOTHING IS WRITTEN — a rejection returned after the
-     * row landed is still a bad write, and it looks identical from the outside.
-     */
-    unknownTermErrors.mockResolvedValue({ types: ['“Submarine” is not a type term.'] });
+  /** An axis as `filterIssues` returns it on an issue. */
+  const axis = (key: string, kind: 'single' | 'multi' | 'year') => ({
+    id: 1,
+    subject: 'project',
+    key,
+    labelEn: key,
+    labelFa: key,
+    kind,
+    required: true,
+    sortOrder: 0,
+    visible: true,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  });
 
-    const result = await createProjectAction({ ...VALID, types: ['Submarine'] });
+  it('rejects a type with no term, 422 on the control that shows the axis, and writes nothing', async () => {
+    /**
+     * THE CHECK THAT REPLACED `z.enum` — and, since prompt 24, the fixed axis columns. The
+     * axes and their terms are rows, so the check is a table lookup (`filterIssues`) and this
+     * drives the lookup. The two things worth asserting are unchanged: the answer is a 422
+     * NAMING THE FIELD — for a multi axis the checkbox group at `filters.type` — so
+     * `RecordForm` binds it to the control, and NOTHING IS WRITTEN.
+     */
+    filterIssues.mockResolvedValue([
+      { axis: axis('type', 'multi'), key: 'type', message: '“Submarine” is not a “Type” term.' },
+    ]);
+
+    const result = await createProjectAction({
+      ...VALID,
+      filters: { ...FILTERS, type: ['Submarine'] },
+    });
 
     if (result.ok) throw new Error('unreachable');
     expect(result.status).toBe(422);
-    expect(result.body).toHaveProperty('types');
+    expect(result.body).toEqual({ 'filters.type': ['“Submarine” is not a “Type” term.'] });
     expect(createProject).not.toHaveBeenCalled();
     expect(updateTag).not.toHaveBeenCalled();
   });
 
-  it('asks about all three project axes, by their column names', async () => {
-    // A wrong axis here is invisible: the lookup would still answer, just about the wrong
-    // set, so a scale would be accepted as a status. The field names are the FORM's, because
-    // they are what a 422 has to name for the binding to land on the right input.
-    await createProjectAction(VALID);
-
-    expect(unknownTermErrors).toHaveBeenCalledWith('project', [
-      { field: 'types', axis: 'type', values: ['Residential'] },
-      { field: 'status', axis: 'status', values: ['Completed'] },
-      { field: 'scale', axis: 'scale', values: ['Medium'] },
+  it('files a single or year axis under its first item — where the select or input binds', async () => {
+    filterIssues.mockResolvedValue([
+      { axis: axis('status', 'single'), key: 'status', message: 'Choose a value for “Status”.' },
+      { axis: null, key: 'region', message: '“region” is not a filter of this record.' },
     ]);
-  });
 
-  it('runs the taxonomy check on UPDATE too, not only on create', async () => {
-    // The update path is the one an editor uses on an existing record, so it is the path a
-    // retired term is most likely to reach — and the one where forgetting the check would go
-    // unnoticed longest.
-    unknownTermErrors.mockResolvedValue({ status: ['“Mothballed” is not a status term.'] });
-
-    const result = await updateProjectAction(7, { ...VALID, status: 'Mothballed' });
+    const result = await updateProjectAction(7, VALID);
 
     if (result.ok) throw new Error('unreachable');
     expect(result.status).toBe(422);
+    // A key that names no axis has no control, so it lands on `filters` itself.
+    expect(Object.keys(result.body as object).sort()).toEqual(['filters', 'filters.status.0']);
     expect(updateProject).not.toHaveBeenCalled();
   });
 
-  it('refuses an out-of-range year rather than storing it', async () => {
-    const result = await createProjectAction({ ...VALID, year: '3000' });
+  it('asks about the record’s whole filters object, for this subject', async () => {
+    // A wrong subject here is invisible: the lookup would still answer, about the wrong axes.
+    await createProjectAction(VALID);
 
-    if (result.ok) throw new Error('unreachable');
-    expect(result.status).toBe(422);
-    expect(result.body).toHaveProperty('year');
+    expect(filterIssues).toHaveBeenCalledWith('project', FILTERS);
+  });
+
+  it('drops the empty value a cleared select or year input sends, before the check', async () => {
+    // A cleared control posts `['']`; "no value" is stored as no key, the migration's spelling.
+    await createProjectAction({ ...VALID, filters: { ...FILTERS, scale: [''] } });
+
+    const { scale: _scale, ...rest } = FILTERS;
+    void _scale;
+    expect(filterIssues).toHaveBeenCalledWith('project', rest);
+    expect(createProject).toHaveBeenCalledWith(expect.objectContaining({ filters: rest }));
+  });
+
+  it('REFUSES the retired fixed fields — strictObject, not ignored (prompt 24, D3)', async () => {
+    for (const retired of [
+      { types: ['Residential'] },
+      { status: 'Completed' },
+      { year: '2021' },
+      { area: '1,450 m²' },
+      { locationEn: 'Tehran' },
+      { clientFa: '' },
+    ]) {
+      const result = await createProjectAction({ ...VALID, ...retired });
+      expect(result.ok).toBe(false);
+    }
+    expect(createProject).not.toHaveBeenCalled();
   });
 });
 
@@ -309,14 +342,24 @@ describe('the fact rows (prompt 21)', () => {
     expect(updateTag).not.toHaveBeenCalled();
   });
 
-  it('refuses a row with a value in one language only — required means required', async () => {
-    for (const credits of [[{ ...ROW, valueFa: '' }], [{ ...ROW, valueEn: '   ' }]]) {
+  it('ACCEPTS a row with a value in one language only (prompt 24, D1)', async () => {
+    // ~~required means required~~ — reversed for fact rows: the imported data is one-sided.
+    for (const credits of [[{ ...ROW, valueFa: '' }], [{ ...ROW, valueEn: '' }]]) {
       const result = await updateProjectAction(7, { ...VALID, credits });
-
-      if (result.ok) throw new Error('unreachable');
-      expect(result.status).toBe(422);
-      expect(result.body).toHaveProperty('credits');
+      expect(result.ok).toBe(true);
     }
+    expect(updateProject).toHaveBeenCalledTimes(2);
+  });
+
+  it('refuses a row with NO value in either language — whitespace is empty', async () => {
+    const result = await updateProjectAction(7, {
+      ...VALID,
+      credits: [{ ...ROW, valueEn: '   ', valueFa: '' }],
+    });
+
+    if (result.ok) throw new Error('unreachable');
+    expect(result.status).toBe(422);
+    expect(result.body).toHaveProperty('credits');
     expect(updateProject).not.toHaveBeenCalled();
   });
 
@@ -341,7 +384,7 @@ describe('updateProjectAction', () => {
 
     expect(result).toEqual({ ok: true, data: { slug: 'qeytarieh-08-residence' } });
     expect(updateProject).toHaveBeenCalledTimes(1);
-    expect(updateProject).toHaveBeenCalledWith(7, expect.objectContaining({ year: 2021 }));
+    expect(updateProject).toHaveBeenCalledWith(7, expect.objectContaining({ filters: FILTERS }));
 
     // The exact strings, read from the same vocabulary the read side sets them with. A tag
     // purged under a name that was never set is a silent no-op.
@@ -350,12 +393,12 @@ describe('updateProjectAction', () => {
     expect(updateTag).toHaveBeenCalledTimes(2);
   });
 
-  it('converts the year from the string a number input sends', async () => {
+  it('keeps the year the string a number input sends — `filters` stores it as one', async () => {
+    // ~~converts the year to a number~~ — prompt 24: the year is a value in `filters`, which
+    // holds strings (what a URL carries), not the retired integer column.
     await updateProjectAction(7, VALID);
-    const [, payload] = updateProject.mock.calls[0] as [number, { year: unknown }];
-    // Not `'2021'`. The column is an integer, and a string here is a row that reads back
-    // wrong through the schema.
-    expect(payload.year).toBe(2021);
+    const [, payload] = updateProject.mock.calls[0] as [number, { filters: { year: unknown } }];
+    expect(payload.filters.year).toEqual(['2021']);
   });
 
   /**
@@ -370,11 +413,11 @@ describe('updateProjectAction', () => {
     await updateProjectAction(7, VALID);
     const [, payload] = updateProject.mock.calls[0] as [number, Record<string, string>];
 
-    // `blurbFa` and `locationFa` are empty in VALID and stay empty. They are OPTIONAL
+    // `blurbFa` and `descriptionFa` are empty in VALID and stay empty. They are OPTIONAL
     // fields, so an empty one is a legitimate save — it is the REQUIRED pairs the schema
     // refuses, before the action ever reaches this mapper.
     expect(payload.blurbFa).toBe('');
-    expect(payload.locationFa).toBe('');
+    expect(payload.descriptionFa).toBe('');
     expect(payload.titleFa).toBe(VALID.titleFa);
   });
 

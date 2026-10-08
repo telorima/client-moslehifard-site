@@ -17,14 +17,22 @@ import type {
   DesignWorkUpdate,
 } from '@/common/schemas/design-work';
 import type { Locale } from '@/common/schemas/locale';
-import type { TermOption } from '@/common/schemas/taxonomy';
-import { optionsForAxis } from '@/common/utils/taxonomy';
+import type { FilterTaxonomy } from '@/common/schemas/filter-axis';
+import { buildFilterTaxonomy, resolveFilterFacts, sortByYearAxis } from '@/common/utils/filters';
 import { planReorder } from '@/common/utils/reorder';
 import * as designWorkRepo from './design-work-repository';
+import * as axisRepo from './filter-axis-repository';
 import { getPublicTerms } from './taxonomy-service';
+import { catalogFallback, getPublicAxes } from './filter-axis-service';
 import { getPublicFactLabels } from './fact-label-service';
 import { withCoverSizes, withImageSizes } from './image-sizes';
 import { CACHE_TAGS, designWorkTag } from './cache-tags';
+
+/** Newest year first, then `sort_order` — the year is in `filters`. See `project-service`. */
+async function listOrdered(): Promise<DesignWorkRow[]> {
+  const [rows, axes] = await Promise.all([designWorkRepo.list(), axisRepo.listBySubject('design')]);
+  return sortByYearAxis(rows, axes);
+}
 
 /** Summaries: no card renders the fact rows. See `listProjects`. */
 export async function listDesignWorks(locale: Locale): Promise<DesignWorkSummary[]> {
@@ -32,52 +40,62 @@ export async function listDesignWorks(locale: Locale): Promise<DesignWorkSummary
   cacheLife('max');
   cacheTag(CACHE_TAGS.designWorks);
 
-  const rows = await designWorkRepo.list();
+  const rows = await listOrdered();
   // The grid shows covers only, so only covers are measured — see `./image-sizes`.
   return withCoverSizes(rows.map(row => withoutCredits(toLocaleDesignWork(row, locale))));
 }
 
-/** Tagged `fact-labels` too, because it resolves the fact rows — see `getProject`. */
+/**
+ * Tagged `fact-labels` and `taxonomy-terms` too, because it resolves the fact rows and the
+ * axis rows of the facts table — see `getProject`.
+ */
 export async function getDesignWork(slug: string, locale: Locale): Promise<DesignWork | null> {
   'use cache';
   cacheLife('max');
-  cacheTag(CACHE_TAGS.designWorks, designWorkTag(slug), CACHE_TAGS.factLabels);
+  cacheTag(CACHE_TAGS.designWorks, designWorkTag(slug), CACHE_TAGS.factLabels, CACHE_TAGS.taxonomy);
 
   const row = await designWorkRepo.bySlug(slug);
   if (!row) return null;
 
   const work = toLocaleDesignWork(row, locale);
-  const labels = work.credits.length > 0 ? await getPublicFactLabels() : [];
-  return withImageSizes({ ...work, credits: resolveCredits(work.credits, labels, locale) });
+  const [labels, axes, terms] = await Promise.all([
+    work.credits.length > 0 ? getPublicFactLabels() : [],
+    getPublicAxes('design'),
+    getPublicTerms('design'),
+  ]);
+  return withImageSizes({
+    ...work,
+    credits: resolveCredits(work.credits, labels, locale),
+    filterFacts: resolveFilterFacts(
+      work.filters,
+      axes,
+      terms,
+      locale,
+      catalogFallback('design', locale),
+    ),
+  });
 }
 
 /**
- * The category rail's option list, from `taxonomy_terms`.
+ * The design index's filter taxonomy: one rail group per visible axis (prompt 24) — category,
+ * status and year as seeded, where until then the rail filtered on the category alone
+ * (`legacy/js/ui/panel.js:215`). Same composition, same two tags and the same presence rule
+ * as `getProjectFilters`, whose header carries the reasoning: a group nothing uses offers no
+ * option and the rail skips it.
  *
- * The design index filters on ONE axis (`legacy/js/ui/panel.js:215`), and until prompt 9 its
- * options were derived from the rows alone — so a category could not be reordered, retired
- * or relabelled without a deploy. Same composition and the same two tags as
- * `getProjectFilters`; that function's header carries the full reasoning, including why
- * nesting a cached read does not lift its tag onto this entry.
- *
- * The COUNTS are not here: the screen already has every row in memory for the grid it is
- * about to render, so counting there costs nothing and counting here would mean returning a
- * second parallel structure for the screen to zip back together.
+ * The COUNTS are not here: the screen already holds every row for the grid it renders.
  */
-export async function getDesignWorkFilters(locale: Locale): Promise<{ categories: TermOption[] }> {
+export async function getDesignWorkFilters(locale: Locale): Promise<FilterTaxonomy> {
   'use cache';
   cacheLife('max');
   cacheTag(CACHE_TAGS.designWorks, CACHE_TAGS.taxonomy);
 
-  const [rows, terms] = await Promise.all([designWorkRepo.list(), getPublicTerms('design')]);
-
-  return {
-    categories: optionsForAxis(
-      terms.filter(term => term.axis === 'category'),
-      rows.map(row => row.category),
-      locale,
-    ),
-  };
+  const [rows, axes, terms] = await Promise.all([
+    designWorkRepo.list(),
+    getPublicAxes('design'),
+    getPublicTerms('design'),
+  ]);
+  return buildFilterTaxonomy(axes, terms, rows, locale, catalogFallback('design', locale));
 }
 
 /* ═════════════════════════════════════════════════════════════════════════════════ *
@@ -87,7 +105,7 @@ export async function getDesignWorkFilters(locale: Locale): Promise<{ categories
  * ═════════════════════════════════════════════════════════════════════════════════ */
 
 export async function listDesignWorkRows(): Promise<DesignWorkRow[]> {
-  return designWorkRepo.list();
+  return listOrdered();
 }
 
 export async function getDesignWorkRow(slug: string): Promise<DesignWorkRow | null> {
@@ -131,7 +149,7 @@ export async function moveDesignWork(
   id: number,
   afterId: number | null,
 ): Promise<{ moved: DesignWorkRow; changed: DesignWorkRow[] } | null> {
-  const rows = await designWorkRepo.list();
+  const rows = await listOrdered();
   const plan = planReorder(rows, id, afterId);
   if (!plan) return null;
 

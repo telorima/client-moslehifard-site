@@ -17,22 +17,13 @@
  * Nothing replaces the closer; the switch simply moves into the end of the row, which is
  * where the reader's eye already went for it.
  */
-import Image from 'next/image';
-import Link from 'next/link';
 import type { Locale } from '@/common/schemas/locale';
 import { getIntl } from '@/common/i18n';
 import { localeHref } from '@/common/i18n/navigation';
 import { LanguageSwitch } from './LanguageSwitch';
 import { MarkStepper } from './MarkStepper';
 import { ThemeSwitch } from './ThemeSwitch';
-
-/**
- * The logo tile in each ink. The file names have a space in them, so the URLs spell it
- * encoded. `-3` is a white "M" on a black tile, for the dark theme; `-2` is the same mark
- * and the same 313px tile with the "M" knocked out to transparent, for the light theme.
- */
-const LOGO_ON_DARK = { src: '/assets/Moslehi%20LOGO-3.png', width: 457, height: 468 };
-const LOGO_ON_LIGHT = { src: '/assets/Moslehi%20LOGO-2.png', width: 454, height: 495 };
+import { Wordmark } from './Wordmark';
 
 export interface MastheadProps {
   locale: Locale;
@@ -49,31 +40,14 @@ export function Masthead({ locale }: MastheadProps) {
         Middle-click, open-in-new-tab and a crawler all work now, and with JavaScript off
         it is the way back from a section.
       */}
-      <Link
+      <Wordmark
         className="wordmark magnet"
         href={localeHref(locale)}
         id="home"
-        aria-label={`${brand} — ${t('ui.home')}`}
-      >
-        {/*
-          The brand book's own logo tile, served as the file is: no recolouring, no mask, no
-          optimizer re-encode. BOTH inks are in the HTML and CSS shows one per theme
-          (`route.css`, keyed on `html[data-theme="light"]`): the theme is decided by the
-          head script before first paint, so a CSS switch is right from the first frame,
-          where a JavaScript swap would flash the wrong logo. `-3` (white "M" on a black
-          square) is the one asset drawn light-on-dark; `-2` is the same tile in dark ink.
-          Each file has its own transparent margin, so each span crops its own (see
-          `route.css`). Their own class, not `.wordmark__glyph`: that one rotates when a
-          column opens and mirrors in Persian, neither of which a logo may do.
-        */}
-        <span className="wordmark__logo wordmark__logo--on-dark" aria-hidden="true">
-          <Image {...LOGO_ON_DARK} alt="" unoptimized priority />
-        </span>
-        <span className="wordmark__logo wordmark__logo--on-light" aria-hidden="true">
-          <Image {...LOGO_ON_LIGHT} alt="" unoptimized priority />
-        </span>
-        <span>{brand}</span>
-      </Link>
+        label={`${brand} — ${t('ui.home')}`}
+        name={brand}
+        priority
+      />
 
       <MarkStepper isRTL={isRTL} />
 

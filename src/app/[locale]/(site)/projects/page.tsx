@@ -7,8 +7,9 @@ import { notFound } from 'next/navigation';
 import { getIntl } from '@/common/i18n';
 import { isLocale } from '@/common/i18n/routing';
 import { localeAlternates, localeHref } from '@/common/i18n/navigation';
+import { parseFilterSelection, type RawSearchParams } from '@/common/utils/filters';
 import { getProjectFilters, listProjects } from '@/common/services/project-service';
-import { ProjectsScreen, parseProjectFilters, type RawSearchParams } from '@/modules/projects';
+import { ProjectsScreen } from '@/modules/projects';
 
 type PageProps = {
   params: Promise<{ locale: string }>;
@@ -44,7 +45,9 @@ export default async function ProjectsPage({ params, searchParams }: PageProps) 
     <ProjectsScreen
       projects={projects}
       taxonomy={taxonomy}
-      filters={parseProjectFilters(rawSearchParams)}
+      // Every axis's key is read, hidden ones included: a hidden axis's parameter still
+      // filters for someone holding the URL (prompt 24, prompt 9's rule for terms).
+      selection={parseFilterSelection(rawSearchParams, taxonomy.axes)}
       basePath={localeHref(locale, '/projects')}
       dictionary={getIntl(locale)}
     />

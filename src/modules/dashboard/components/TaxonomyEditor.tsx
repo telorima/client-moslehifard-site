@@ -1,52 +1,56 @@
 // src/modules/dashboard/components/TaxonomyEditor.tsx
 /**
- * THE TERM EDITOR — one component, mounted three times, once per subject.
+ * THE FILTER EDITOR — the AXES of one subject and the TERMS under each, one component,
+ * mounted three times, once per subject.
  *
  * It is what made the taxonomy editable: adding a category, retiring one, changing the order
  * options appear in and changing a Persian label were all code edits and a deploy before
- * prompt 9, from a dashboard that exists so the studio would not need one.
+ * prompt 9. SINCE PROMPT 24 THE AXES ARE EDITABLE HERE TOO — they were constants
+ * (`SUBJECT_AXES`) and are rows of `filter_axes` now. Per axis this offers: add (a key, both
+ * labels, a kind, required), edit the labels and `required`, the visible toggle, a drag
+ * handle, and delete — refused with the count while any record carries a value on it. The key
+ * and the kind are shown and never editable (D2). Terms nest under each `single` or `multi`
+ * axis exactly as before; a `year` axis has none — its options are the years the records
+ * carry.
  *
  * ─── ONE COMPONENT, THREE SUBJECTS ────────────────────────────────────────────────
  * `subject` is the only difference between the copy on `/dashboard/projects`, `/dashboard/
- * design` and `/dashboard/media`. Which axes each has comes from `SUBJECT_AXES` in
- * `@/common/schemas/taxonomy` — the same map the write-time check reads — so the editor
- * cannot offer an axis the check would refuse, or miss one it accepts. Three copies of this
- * would be three places to fix one bug, and `index.ts` already lists which pieces exist to be
- * reused rather than copied; this joins them.
+ * design` and `/dashboard/media`. Three copies of this would be three places to fix one bug,
+ * and `index.ts` already lists which pieces exist to be reused rather than copied.
  *
  * ─── IT LIVES ON EACH SUBJECT'S OWN PAGE, NOT ON A SETTINGS PAGE ──────────────────
  * Above the record list, collapsed. That placement is the feature: the relationship between
- * a term and the records using it is only visible when they are on one screen, and the
- * question an editor actually has — "can I get rid of this one?" — is answerable here and
- * nowhere else, because the count is right there beside it. A settings area would put the
- * option list a navigation away from the only evidence about it.
+ * an axis or a term and the records using it is only visible when they are on one screen, and
+ * the question an editor actually has — "can I get rid of this one?" — is answerable here and
+ * nowhere else, because the count is right there beside it. Prompt 24 kept that decision for
+ * the axes rather than adding a settings page.
  *
  * ─── COLLAPSED BY DEFAULT, AS A `<details>` ───────────────────────────────────────
- * The same pattern `FacetRail.tsx:64` uses, and for the same reason inverted: that rail has
- * one group and nothing below it, so it opens; this page's job is the LIST, and an editor
- * with six axes expanded would push the list off the fold on arrival. `<details>` also needs
- * no state and no JavaScript to do it.
+ * The same pattern the filter rail uses, inverted: this page's job is the LIST, and an editor
+ * with every axis expanded would push the list off the fold on arrival. `<details>` needs no
+ * state and no JavaScript to do it.
  *
  * ─── EVERY ROW SHOWS ITS USE COUNT ────────────────────────────────────────────────
- * `usage` is counted from the content rows, not from the terms, so it also answers the
+ * Counted from the content rows' `filters`, not from the terms, so it also answers the
  * question the terms cannot: a value some record carries that no term declares shows up as a
- * row here marked "no term", rather than being invisible until somebody wonders why the
- * public rail has an option the editor does not list.
+ * row marked "no term", rather than being invisible until somebody wonders why the public
+ * rail has an option the editor does not list.
+ *
+ * ─── TWO DRAG CONTEXTS DEEP ───────────────────────────────────────────────────────
+ * The axes are one `SortableList`, and each axis's terms another inside its item. A handle
+ * reaches the NEAREST item through context, so the axis's handle moves the axis and a term's
+ * handle moves the term, and neither list can drop into the other.
  */
 'use client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button, Checkbox } from '@/common/components/ds';
-import { FormInput } from '@/common/components/form';
-import {
-  AXIS_LABEL,
-  SUBJECT_AXES,
-  type TaxonomyAxis,
-  type TaxonomySubject,
-  type TaxonomyTermRow,
-} from '@/common/schemas/taxonomy';
+import { FormCheckbox, FormInput, FormSelect } from '@/common/components/form';
+import { isTermKind, type FilterAxisRow } from '@/common/schemas/filter-axis';
+import type { TaxonomySubject, TaxonomyTermRow } from '@/common/schemas/taxonomy';
 import type { TaxonomyUsage } from '@/common/services/taxonomy-service';
+import type { FilterAxisUsage } from '@/common/services/filter-axis-service';
 import {
   createTaxonomyTermAction,
   deleteTaxonomyTermAction,
@@ -54,6 +58,13 @@ import {
   setTaxonomyTermVisibilityAction,
   updateTaxonomyTermAction,
 } from '../actions/taxonomy-actions';
+import {
+  createFilterAxisAction,
+  deleteFilterAxisAction,
+  moveFilterAxisAction,
+  setFilterAxisVisibilityAction,
+  updateFilterAxisAction,
+} from '../actions/filter-axis-actions';
 import {
   EMPTY_TAXONOMY_TERM,
   type TaxonomyLabelValues,
@@ -65,48 +76,95 @@ import {
   type TaxonomyTermCreateFormValues,
   type TaxonomyTermEditFormValues,
 } from '../schemas/taxonomy-form';
+import {
+  EMPTY_FILTER_AXIS,
+  FILTER_AXIS_CREATE_FIELDS,
+  FILTER_AXIS_EDIT_FIELDS,
+  FILTER_AXIS_KINDS,
+  filterAxisCreateFormSchema,
+  filterAxisEditFormSchema,
+  toFilterAxisEditValues,
+  type FilterAxisCreateFormValues,
+  type FilterAxisEditFormValues,
+} from '../schemas/filter-axis-form';
 import { RecordForm } from './RecordForm';
 import { DeleteRecordDialog } from './DeleteRecordDialog';
 import { SortableDragHandle, SortableList } from './SortableList';
 import { useDashboardIntl } from '../i18n/DashboardIntlProvider';
+import type { DashboardIntl } from '../i18n/translate';
 
 export interface TaxonomyEditorProps {
   subject: TaxonomySubject;
+  /** Every axis of this subject, hidden ones included, in axis order. */
+  axes: readonly FilterAxisRow[];
   /** Every term for this subject, hidden ones included, in `sortOrder` within each axis. */
   terms: readonly TaxonomyTermRow[];
-  /** `usage[axis][value]` — how many content rows carry it. From `getTaxonomyUsage`. */
+  /** `usage[axisKey][value]` — how many content rows carry it. From `getTaxonomyUsage`. */
   usage: TaxonomyUsage;
+  /** `axisUsage[axisKey]` — how many records carry any value on it. From `getFilterAxisUsage`. */
+  axisUsage: FilterAxisUsage;
 }
 
-export function TaxonomyEditor({ subject, terms, usage }: TaxonomyEditorProps) {
-  const { tr } = useDashboardIntl();
-  const axes = SUBJECT_AXES[subject];
+/** An axis's label in the interface language, falling back to the English. */
+function axisName(axis: Pick<FilterAxisRow, 'labelEn' | 'labelFa'>, { isRTL }: DashboardIntl) {
+  return (isRTL && axis.labelFa.trim()) || axis.labelEn;
+}
+
+export function TaxonomyEditor({ subject, axes, terms, usage, axisUsage }: TaxonomyEditorProps) {
+  const intl = useDashboardIntl();
+  const { tr } = intl;
   const total = terms.length;
 
   return (
     <details className="border border-rule">
       <summary className="flex cursor-pointer items-center justify-between gap-4 px-4 py-3 text-fs-xs tracking-mid-kavan text-t-lo uppercase select-none hover:text-t-hi">
-        <span>{tr('Taxonomy')}</span>
+        <span>{tr('Filters')}</span>
         <span className="text-t-xlo normal-case">
           {tr(total === 1 ? '{count} term' : '{count} terms', { count: total })}{' '}
           {tr(axes.length === 1 ? 'across {count} axis' : 'across {count} axes', {
             count: axes.length,
           })}
           {' · '}
-          {tr('the options this subject’s records and the public filter rail can use')}
+          {tr('the filters this subject’s records carry, and the public filter rail offers')}
         </span>
       </summary>
 
-      <div className="flex flex-col gap-10 border-t border-rule px-4 py-6">
-        {axes.map(axis => (
-          <AxisGroup
-            key={axis}
-            subject={subject}
-            axis={axis}
-            terms={terms.filter(term => term.axis === axis)}
-            usage={usage[axis] ?? {}}
+      <div className="flex flex-col gap-6 border-t border-rule px-4 py-6">
+        <ul className="flex flex-col">
+          {/*
+            ONE drag context for the AXES of this subject — the order of the rail's groups, the
+            form's controls and the facts table's rows. Each axis's terms are a second context
+            inside its item; see the header.
+          */}
+          <SortableList<number>
+            id={`filter-axes-${subject}`}
+            variant="item"
+            itemNoun={tr('filter')}
+            commit={{ to: 'server', action: moveFilterAxisAction }}
+            items={axes.map(axis => ({
+              id: axis.id,
+              name: axisName(axis, intl),
+              className: 'flex flex-col gap-4 border-t border-rule py-5',
+              children: (
+                <AxisGroup
+                  subject={subject}
+                  axis={axis}
+                  count={axisUsage[axis.key] ?? 0}
+                  terms={terms.filter(term => term.axis === axis.key)}
+                  usage={usage[axis.key] ?? {}}
+                />
+              ),
+            }))}
           />
-        ))}
+
+          {axes.length === 0 && (
+            <li className="border-t border-rule py-3 text-fs-xs text-t-xlo">
+              {tr('No filters yet. The public filter rail shows none until one is added.')}
+            </li>
+          )}
+        </ul>
+
+        <CreateAxis subject={subject} />
       </div>
     </details>
   );
@@ -116,14 +174,176 @@ export function TaxonomyEditor({ subject, terms, usage }: TaxonomyEditorProps) {
    One axis
    ──────────────────────────────────────────────────────────────────────────────── */
 
+/**
+ * One axis's contents: its own row (labels, key, kind, count, toggle, edit, delete, handle),
+ * then — for a term axis — its terms. Renders NO `<li>` of its own: the element belongs to
+ * `SortableList`, which holds the drag ref on it.
+ */
 function AxisGroup({
+  subject,
+  axis,
+  count,
+  terms,
+  usage,
+}: {
+  subject: TaxonomySubject;
+  axis: FilterAxisRow;
+  count: number;
+  terms: readonly TaxonomyTermRow[];
+  usage: Record<string, number>;
+}) {
+  const intl = useDashboardIntl();
+  const { tr } = intl;
+  const router = useRouter();
+  const [editing, setEditing] = useState(false);
+  const [visibilityError, setVisibilityError] = useState<string | null>(null);
+  const kind = FILTER_AXIS_KINDS.find(item => item.value === axis.kind);
+
+  const toggleVisible = async (next: boolean) => {
+    setVisibilityError(null);
+    const result = await setFilterAxisVisibilityAction({ id: axis.id, visible: next });
+    if (result.ok) {
+      router.refresh();
+      return;
+    }
+    // Branch on status, never on message text.
+    setVisibilityError(
+      result.status === 401
+        ? tr('Your session has expired. Reload the page and sign in again.')
+        : tr('That did not save. Try again.'),
+    );
+  };
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <h3 className="min-w-[10rem] flex-1 text-fs-sm tracking-mid-kavan text-t-hi uppercase">
+          {axis.labelEn}
+          {axis.required && <span className="ms-2 text-t-xlo normal-case">{tr('required')}</span>}
+          {!axis.visible && <span className="ms-2 text-t-xlo normal-case">{tr('(hidden)')}</span>}
+        </h3>
+        <span dir="rtl" lang="fa" className="min-w-[8rem] flex-1 text-fs-sm text-t-md">
+          {axis.labelFa}
+        </span>
+        {/* The KEY — the URL parameter and the key in every record's `filters`. Immutable. */}
+        <code className="min-w-[6rem] font-mono text-fs-xs tracking-flat-kavan text-t-lo">
+          ?{axis.key}=
+        </code>
+        <span className="min-w-[8rem] text-fs-xs text-t-lo">
+          {kind ? tr(kind.label) : axis.kind}
+        </span>
+        <span className="w-24 text-fs-xs text-t-xlo tabular-nums">
+          {tr(count === 1 ? '{count} record' : '{count} records', { count })}
+        </span>
+
+        <div className="flex items-center gap-3">
+          <Checkbox
+            checked={axis.visible}
+            onCheckedChange={next => void toggleVisible(next === true)}
+            label={
+              <span className="sr-only">
+                {tr('Show {label} on the site', { label: axis.labelEn })}
+              </span>
+            }
+            aria-label={tr('Show {label} on the site', { label: axis.labelEn })}
+          />
+
+          <Button variant="ghost" size="sm" onClick={() => setEditing(value => !value)}>
+            {editing ? tr('Close') : tr('Edit')}
+          </Button>
+
+          <DeleteRecordDialog
+            recordName={axis.labelEn}
+            recordKind={tr('filter')}
+            onConfirm={() => deleteFilterAxisAction(axis.id)}
+            onDeleted={() => router.refresh()}
+            /**
+             * THE IN-USE REFUSAL: 409 with `{ count }` while any record carries a value on the
+             * axis. The sentence names the number and points at the toggle, which takes the
+             * axis off the site and leaves every record's value where it is. Branching on the
+             * STATUS and the named key, never on the message.
+             */
+            resolveRefusal={failure => {
+              if (failure.status !== 409) return null;
+              const body = failure.body as { count?: number } | undefined;
+              const using = body?.count ?? count;
+              return tr(
+                using === 1
+                  ? '{count} record has a value on “{label}”, so it cannot be deleted without orphaning it. Clear the “show on site” checkbox instead — that takes the filter off the public site and leaves every record as it is.'
+                  : '{count} records have a value on “{label}”, so it cannot be deleted without orphaning them. Clear the “show on site” checkbox instead — that takes the filter off the public site and leaves every record as it is.',
+                { count: using, label: axis.labelEn },
+              );
+            }}
+            trigger={
+              <Button variant="ghost" size="sm">
+                {tr('Delete')}
+              </Button>
+            }
+          />
+
+          <SortableDragHandle />
+        </div>
+      </div>
+
+      {visibilityError && (
+        <p role="alert" className="text-fs-xs text-danger">
+          {visibilityError}
+        </p>
+      )}
+
+      {editing && (
+        <div className="border-s-2 border-rule ps-4">
+          {/* The labels and `required` only: the key and the kind are immutable (D2). */}
+          <RecordForm<FilterAxisEditFormValues, void>
+            resolver={zodResolver(filterAxisEditFormSchema)}
+            defaultValues={toFilterAxisEditValues(axis)}
+            fields={FILTER_AXIS_EDIT_FIELDS}
+            submitLabel={tr('Save filter')}
+            successMessage={tr('Saved. The public rail is already showing it.')}
+            resetToSubmitted
+            onSave={values => updateFilterAxisAction({ id: axis.id, ...values })}
+            onSaved={() => {
+              setEditing(false);
+              router.refresh();
+            }}
+          >
+            <LabelPair />
+            <FormCheckbox<FilterAxisEditFormValues>
+              name="required"
+              label={tr('Required on every record')}
+              description={tr(
+                'A record cannot be saved without a value on a required filter. A hidden filter is never required.',
+              )}
+            />
+          </RecordForm>
+        </div>
+      )}
+
+      {isTermKind(axis.kind) ? (
+        <TermList subject={subject} axis={axis} terms={terms} usage={usage} />
+      ) : (
+        <p className="border-s-2 border-rule ps-4 text-fs-xs text-t-xlo">
+          {tr(
+            'A year is not a term: the public rail offers the years the records carry, newest first.',
+          )}
+        </p>
+      )}
+    </>
+  );
+}
+
+/* ────────────────────────────────────────────────────────────────────────────────
+   One axis's terms
+   ──────────────────────────────────────────────────────────────────────────────── */
+
+function TermList({
   subject,
   axis,
   terms,
   usage,
 }: {
   subject: TaxonomySubject;
-  axis: TaxonomyAxis;
+  axis: FilterAxisRow;
   terms: readonly TaxonomyTermRow[];
   usage: Record<string, number>;
 }) {
@@ -143,13 +363,10 @@ function AxisGroup({
     .sort(([a], [b]) => a.localeCompare(b));
 
   return (
-    <section className="flex flex-col gap-3">
-      <h3 className="text-fs-xs tracking-mid-kavan text-t-md uppercase">
-        {tr(AXIS_LABEL[axis])}
-        <span className="ms-2 text-t-xlo normal-case">
-          {tr(terms.length === 1 ? '{count} term' : '{count} terms', { count: terms.length })}
-        </span>
-      </h3>
+    <section className="flex flex-col gap-3 border-s-2 border-rule ps-4">
+      <p className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">
+        {tr(terms.length === 1 ? '{count} term' : '{count} terms', { count: terms.length })}
+      </p>
 
       <ul className="flex flex-col">
         {/*
@@ -160,7 +377,7 @@ function AxisGroup({
           on the server too; this is the half that makes it unreachable in the interface.
         */}
         <SortableList<number>
-          id={`taxonomy-${subject}-${axis}`}
+          id={`taxonomy-${subject}-${axis.key}`}
           variant="item"
           itemNoun={tr('term')}
           commit={{ to: 'server', action: moveTaxonomyTermAction }}
@@ -369,16 +586,17 @@ function UndeclaredRow({ value, count }: { value: string; count: number }) {
    Adding a term
    ──────────────────────────────────────────────────────────────────────────────── */
 
-function CreateTerm({ subject, axis }: { subject: TaxonomySubject; axis: TaxonomyAxis }) {
+function CreateTerm({ subject, axis }: { subject: TaxonomySubject; axis: FilterAxisRow }) {
   const router = useRouter();
-  const { tr } = useDashboardIntl();
+  const intl = useDashboardIntl();
+  const { tr } = intl;
   const [open, setOpen] = useState(false);
 
   if (!open) {
     return (
       <div>
         <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
-          {tr('Add a {axis} term', { axis: tr(AXIS_LABEL[axis]).toLowerCase() })}
+          {tr('Add a {axis} term', { axis: axisName(axis, intl).toLowerCase() })}
         </Button>
       </div>
     );
@@ -395,7 +613,7 @@ function CreateTerm({ subject, axis }: { subject: TaxonomySubject; axis: Taxonom
         // A create form seeded with valid defaults is never `isDirty` until something is
         // typed, so without this the button on an otherwise-valid form would never enable.
         allowPristine
-        onSave={values => createTaxonomyTermAction({ subject, axis, ...values })}
+        onSave={values => createTaxonomyTermAction({ subject, axis: axis.key, ...values })}
         onSaved={() => {
           setOpen(false);
           router.refresh();
@@ -417,6 +635,84 @@ function CreateTerm({ subject, axis }: { subject: TaxonomySubject; axis: Taxonom
           classNames={{ input: 'font-mono' }}
         />
         <LabelPair />
+      </RecordForm>
+    </div>
+  );
+}
+
+/* ────────────────────────────────────────────────────────────────────────────────
+   Adding an axis (prompt 24)
+   ──────────────────────────────────────────────────────────────────────────────── */
+
+/**
+ * A new axis: its key, both labels, its kind and whether it is required. It lands LAST and
+ * visible; `required` starts unticked, so every existing record stays saveable. The key and
+ * the kind cannot be changed afterwards — the form says so.
+ */
+function CreateAxis({ subject }: { subject: TaxonomySubject }) {
+  const router = useRouter();
+  const { tr } = useDashboardIntl();
+  const [open, setOpen] = useState(false);
+
+  if (!open) {
+    return (
+      <div>
+        <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+          {tr('Add a filter')}
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="border border-rule p-4">
+      <RecordForm<FilterAxisCreateFormValues, { id: number }>
+        resolver={zodResolver(filterAxisCreateFormSchema)}
+        defaultValues={EMPTY_FILTER_AXIS}
+        fields={FILTER_AXIS_CREATE_FIELDS}
+        submitLabel={tr('Add filter')}
+        successMessage={tr('Added. It is on the record form straight away.')}
+        allowPristine
+        onSave={values => createFilterAxisAction({ subject, ...values })}
+        onSaved={() => {
+          setOpen(false);
+          router.refresh();
+        }}
+        actions={
+          <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
+            {tr('Cancel')}
+          </Button>
+        }
+      >
+        <div className="grid gap-4 md:grid-cols-2">
+          <FormInput<FilterAxisCreateFormValues>
+            name="key"
+            dir="ltr"
+            label={tr('URL key')}
+            required
+            description={tr(
+              'The URL parameter — ?region=… — and the name the records store values under. Lowercase letters, digits and hyphens. It cannot be changed afterwards; the labels can.',
+            )}
+            classNames={{ input: 'font-mono' }}
+          />
+          <FormSelect<FilterAxisCreateFormValues>
+            name="kind"
+            label={tr('Kind')}
+            required
+            options={FILTER_AXIS_KINDS.map(item => ({ value: item.value, label: tr(item.label) }))}
+            description={tr(
+              'How many values a record takes on it. It cannot be changed afterwards.',
+            )}
+          />
+        </div>
+        <LabelPair />
+        <FormCheckbox<FilterAxisCreateFormValues>
+          name="required"
+          label={tr('Required on every record')}
+          description={tr(
+            'Leave it off unless every record already has a value: a required filter refuses to save a record without one.',
+          )}
+        />
       </RecordForm>
     </div>
   );

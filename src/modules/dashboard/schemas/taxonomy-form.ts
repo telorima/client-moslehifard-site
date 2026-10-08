@@ -26,11 +26,8 @@
  * changed — `.min(1)` on both labels was right and stays — but it is no longer an exception.
  */
 import { z } from 'zod';
-import {
-  taxonomyAxisEnum,
-  taxonomySubjectEnum,
-  type TaxonomyTermRow,
-} from '@/common/schemas/taxonomy';
+import { taxonomySubjectEnum, type TaxonomyTermRow } from '@/common/schemas/taxonomy';
+import { FILTER_AXIS_KEY_PATTERN } from '@/common/schemas/filter-axis';
 
 /**
  * The wire value a content row stores.
@@ -110,7 +107,12 @@ export function toTaxonomyTermEditValues(term: TaxonomyTermRow): TaxonomyTermEdi
  */
 export const taxonomyTermCreateSubmissionSchema = z.strictObject({
   subject: taxonomySubjectEnum,
-  axis: taxonomyAxisEnum,
+  /**
+   * An axis KEY (prompt 24), no longer `z.enum(['type', 'status', 'scale', 'category'])`.
+   * Whether it names a term axis of `subject` is the service's check (`createTaxonomyTerm`),
+   * answered 422 on `axis`.
+   */
+  axis: z.string().regex(FILTER_AXIS_KEY_PATTERN),
   value: termValue,
   labelEn: z.string().min(1),
   labelFa: z.string().min(1),

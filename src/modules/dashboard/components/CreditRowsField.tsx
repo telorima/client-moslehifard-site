@@ -29,6 +29,13 @@
  * owner took off the site — the rule `withCurrentValues` applies to the taxonomy selects. A
  * row naming a label that no longer exists shows it as missing, and the save is refused at
  * the server until it is changed.
+ *
+ * ─── A ROW IN ONE LANGUAGE IS ALLOWED, AND MARKED (prompt 24, D1) ─────────────────
+ * A row needs a label and AT LEAST ONE value; one with a single side filled shows on that
+ * language's page only (`resolveCredits` drops the empty side). Under such a row this prints
+ * "Shown in English only" or "Shown in Persian only", so the owner can find the one-sided rows
+ * the imported data brought in — ساخت without "Construction Developer", say — and fill the
+ * other side without the form refusing to save meanwhile.
  */
 'use client';
 import { useId } from 'react';
@@ -82,7 +89,11 @@ export function CreditRowsField<TValues extends FieldValues>({
   });
   // The label each row currently names, so a drag handle and an announcement can say
   // "Lead Architect" rather than "fact 3".
-  const rows = (useWatch({ control: form.control, name }) ?? []) as { labelId?: number }[];
+  const rows = (useWatch({ control: form.control, name }) ?? []) as {
+    labelId?: number;
+    valueEn?: string;
+    valueFa?: string;
+  }[];
   const byId = new Map(labels.map(item => [item.id, item]));
 
   return (
@@ -97,7 +108,7 @@ export function CreditRowsField<TValues extends FieldValues>({
           <div className="flex flex-col gap-4">
             {fields.length === 0 && (
               <p className="text-fs-xs tracking-flat-kavan text-t-xlo">
-                {tr('No facts yet. The table shows only its fixed rows until one is added.')}
+                {tr('No facts yet. The table shows only the filters until one is added.')}
               </p>
             )}
 
@@ -108,6 +119,15 @@ export function CreditRowsField<TValues extends FieldValues>({
               commit={{ to: 'form', move: (from, to) => move(from, to) }}
               items={fields.map((field, index) => {
                 const chosen = byId.get(rows[index]?.labelId ?? 0);
+                const hasEn = (rows[index]?.valueEn ?? '').trim() !== '';
+                const hasFa = (rows[index]?.valueFa ?? '').trim() !== '';
+                // One side filled: allowed (D1), and said out loud, so it can be found.
+                const oneSided =
+                  hasEn && !hasFa
+                    ? tr('Shown in English only')
+                    : hasFa && !hasEn
+                      ? tr('Shown in Persian only')
+                      : null;
                 return {
                   id: field.id,
                   name: chosen
@@ -153,6 +173,10 @@ export function CreditRowsField<TValues extends FieldValues>({
                           lang="fa"
                         />
                       </div>
+
+                      {oneSided && (
+                        <p className="text-fs-xs tracking-flat-kavan text-t-lo">{oneSided}</p>
+                      )}
                     </>
                   ),
                 };
@@ -244,7 +268,11 @@ function CreditLabelSelect<TValues extends FieldValues>({
   );
 }
 
-/** One value box, labelled and marked required — see `GalleryField`'s `GalleryAltInput`. */
+/**
+ * One value box, labelled — see `GalleryField`'s `GalleryAltInput`. Not marked required since
+ * prompt 24: a row needs a value in AT LEAST ONE language, which no single box's asterisk can
+ * say; the row's own message does (`../schemas/credit-form`).
+ */
 function CreditValueInput<TValues extends FieldValues>({
   name,
   label,
@@ -263,9 +291,7 @@ function CreditValueInput<TValues extends FieldValues>({
 
   return (
     <div className="flex flex-col gap-1">
-      <Label htmlFor={inputId} required>
-        {label}
-      </Label>
+      <Label htmlFor={inputId}>{label}</Label>
       <Input
         {...form.register(name)}
         id={inputId}

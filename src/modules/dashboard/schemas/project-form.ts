@@ -32,16 +32,18 @@
  * database was written by the old path and therefore has both columns populated
  * (verified per table before this shipped; see AGENTS.md).
  *
- * ─── THE TAXONOMY FIELDS ARE NOT ENUMS ANY MORE (prompt 9) ────────────────────────
- * `types`, `status` and `scale` were `z.enum(...)` on both schemas below, which is what made
- * a category a code edit and a deploy. They are non-empty STRINGS here now, and the closed
- * set is enforced at runtime against `taxonomy_terms` by `unknownTermErrors()` in
- * `services/taxonomy-service.ts`, which the actions run before they call a service — see
- * `@/common/schemas/enums`'s header for why a compile-time enum became the wrong check.
+ * ─── ~~THE TAXONOMY FIELDS~~ THE FILTERS (prompt 24) ──────────────────────────────
+ * ~~`types`, `status` and `scale` were `z.enum(...)` … non-empty STRINGS here now~~ — prompt 9
+ * made the values rows; prompt 24 made the AXES rows too. `types`, `status`, `scale` and `year`
+ * are gone from both schemas and replaced by ONE field, `filters: Record<string, string[]>`,
+ * keyed by the subject's axes (`./filters-form`). Which keys exist, which are required and
+ * which values are terms is checked against the tables — in the browser by `requireFilters`,
+ * on the server by `checkFilters` — because a compile-time list of axes is the wrong check
+ * for axes an editor adds.
  *
- * Everything else about the submission schema is EXACTLY as strict: still `strictObject`, so
- * an unexpected key is still refused, and `.min(1)` still refuses an empty string, so the
- * runtime check is never handed a blank to look up.
+ * `area`, `location_*` and `client_*` are gone too: they are fact rows (`credits`) since
+ * migration 0008. The submission is still `strictObject`, so a POST carrying any retired key
+ * is REFUSED, not ignored — and nothing writes those columns any more (AGENTS.md, D3).
  *
  * ─── WHY `sortOrder` IS ABSENT ────────────────────────────────────────────────────
  * Position is not a field anyone types. It is owned by the reorder control on the list
@@ -51,11 +53,10 @@
 import { z } from 'zod';
 import {
   PROJECT_SLUG_PATTERN,
-  PROJECT_YEAR_MAX,
-  PROJECT_YEAR_MIN,
   type ProjectCreate,
   type ProjectRow,
 } from '@/common/schemas/project';
+import type { FilterAxisRow } from '@/common/schemas/filter-axis';
 import {
   galleryField,
   imagePathField,
@@ -72,44 +73,7 @@ import {
   toCreditColumns,
   toCreditFormItems,
 } from './credit-form';
-
-/* ────────────────────────────────────────────────────────────────────────────────
-   The year field
-   ──────────────────────────────────────────────────────────────────────────────── */
-
-const YEAR_RANGE_MESSAGE = `A four-digit year between ${PROJECT_YEAR_MIN} and ${PROJECT_YEAR_MAX}.`;
-
-/**
- * `<input type="number">` hands react-hook-form a STRING, and the form schema keeps it one.
- *
- * THE FORM SCHEMA DOES NOT TRANSFORM, and that is deliberate. A zod transform makes a
- * schema's input type differ from its output type, which forces every layer above it —
- * `defaultValues`, the controlled input, `handleSubmit`'s callback, the generic form
- * scaffold — to thread two type parameters instead of one, for the sake of a `Number()`
- * call. Validation belongs where the value lives: the browser holds a string, so the form
- * schema validates a string, and `projectSubmissionSchema` converts on arrival because the
- * DATABASE holds a number.
- *
- * Neither side may use `z.coerce.number()` to do that conversion. It turns `''`, `null`,
- * `false` and `[]` all into `0`, so a cleared year field becomes the year 0, fails the range
- * check, and reports "must be at least 1900" for a field that was simply left blank — the
- * wrong sentence for the wrong reason. The explicit union rejects those instead, which is
- * the rule `common/schemas/helpers.ts`'s `numberFromString` encodes and the reason that
- * helper exists.
- */
-const yearAsString = z
-  .string()
-  .regex(/^\d{4}$/, YEAR_RANGE_MESSAGE)
-  .refine(value => {
-    const year = Number(value);
-    return year >= PROJECT_YEAR_MIN && year <= PROJECT_YEAR_MAX;
-  }, YEAR_RANGE_MESSAGE);
-
-/** The submission side: accept the string the form sends OR a number, and store a number. */
-const yearAsNumber = z
-  .union([z.number(), z.string().regex(/^\d+$/, 'expected a year')])
-  .transform(Number)
-  .pipe(z.number().int().min(PROJECT_YEAR_MIN).max(PROJECT_YEAR_MAX));
+import { filtersFormField, filtersSubmissionField, toFilterFormValues } from './filters-form';
 
 /* ────────────────────────────────────────────────────────────────────────────────
    The form schema — carries copy
@@ -129,11 +93,11 @@ export const projectFormSchema = z
         PROJECT_SLUG_PATTERN,
         'Lowercase words separated by single hyphens — qeytarieh-08-residence.',
       ),
-    types: z.array(z.string().min(1)).min(1, 'Choose at least one type.'),
-    status: z.string().min(1, 'Choose a status.'),
-    scale: z.string().min(1, 'Choose a scale.'),
-    year: yearAsString,
-    area: z.string(),
+    /**
+     * The value on every axis (prompt 24) — see `./filters-form`. The rules that need the
+     * axes are refined on by `ProjectForm` (`requireFilters`), which has them as a prop.
+     */
+    filters: filtersFormField,
 
     // The title is the only required piece of content — and since prompt 14 it is
     // required in BOTH languages. See the header.
@@ -145,10 +109,6 @@ export const projectFormSchema = z
     blurbFa: z.string(),
     descriptionEn: z.string(),
     descriptionFa: z.string(),
-    locationEn: z.string(),
-    locationFa: z.string(),
-    clientEn: z.string(),
-    clientFa: z.string(),
 
     /**
      * THE PHOTOGRAPHS (prompt 10). `''` is "no cover", which is the state of the whole
@@ -166,30 +126,25 @@ export const projectFormSchema = z
   .superRefine(requireAltWithImage);
 
 /**
- * Input and output are the SAME type, because nothing in `projectFormSchema` transforms —
- * see `yearAsString`. That is what lets the generic form scaffold carry one type parameter
- * instead of two.
+ * Input and output are the SAME type, because nothing in `projectFormSchema` transforms. That
+ * is what lets the generic form scaffold carry one type parameter instead of two.
  */
 export type ProjectFormValues = z.infer<typeof projectFormSchema>;
 
-/** The fields this form renders — the allow-list `applyFieldErrors` binds against. */
+/**
+ * The fields this form renders — the allow-list `applyFieldErrors` binds against. The axes'
+ * own controls (`filters.type`, `filters.status.0`, …) are data, so `ProjectForm` appends
+ * them (`filterFieldName`); `filters` itself catches a 422 about a key that names no axis.
+ */
 export const PROJECT_FORM_FIELDS = [
   'slug',
-  'types',
-  'status',
-  'scale',
-  'year',
-  'area',
+  'filters',
   'titleEn',
   'titleFa',
   'blurbEn',
   'blurbFa',
   'descriptionEn',
   'descriptionFa',
-  'locationEn',
-  'locationFa',
-  'clientEn',
-  'clientFa',
   'coverImage',
   'coverAltEn',
   'coverAltFa',
@@ -203,30 +158,19 @@ export const PROJECT_FORM_FIELDS = [
  * warns about and which leaves selects stuck on their placeholder. It is also what makes
  * `isDirty` mean anything — the flag compares against these.
  *
- * The taxonomy fields start EMPTY rather than at a hardcoded first value, because there is
- * no longer a hardcoded list to take one from — the options are rows now, and which one
- * should lead is an editorial choice expressed by the term order. `ProjectForm` fills these
- * from the first available term before it mounts; `''` is what a select renders as its
- * placeholder, and `.min(1)` above is what makes leaving it there a validation error rather
- * than a blank column.
+ * `filters` starts EMPTY: the axes are rows, so `ProjectForm` fills it before it mounts
+ * (`newFilterFormValues` — a required single axis opens on its first term, a required year on
+ * this year), and `requireFilters` makes leaving a required one empty a validation error.
  */
 export const EMPTY_PROJECT_FORM: ProjectFormValues = {
   slug: '',
-  types: [],
-  status: '',
-  scale: '',
-  year: String(new Date().getFullYear()),
-  area: '',
+  filters: {},
   titleEn: '',
   titleFa: '',
   blurbEn: '',
   blurbFa: '',
   descriptionEn: '',
   descriptionFa: '',
-  locationEn: '',
-  locationFa: '',
-  clientEn: '',
-  clientFa: '',
   coverImage: '',
   coverAltEn: '',
   coverAltFa: '',
@@ -237,35 +181,29 @@ export const EMPTY_PROJECT_FORM: ProjectFormValues = {
 /**
  * A stored row -> the values the edit form mounts with.
  *
- * THE ROW'S TAXONOMY VALUES ARE CARRIED THROUGH UNTOUCHED, and that is a change from prompt
+ * THE ROW'S FILTER VALUES ARE CARRIED THROUGH UNTOUCHED, and that is a change from prompt
  * 6, which filtered `types` against the frozen array and substituted a default for an
  * unrecognized `status` or `scale`. Both were silent rewrites: opening a project and saving
- * it — without touching a taxonomy field — could change what it said. With terms editable
- * that is no longer a rare edge case, it is what happens to every record using a term
- * somebody retired.
+ * it — without touching a taxonomy field — could change what it said.
  *
- * `ProjectForm` merges these values into its option lists (`withCurrentValues`), so a value
- * with no term is DISPLAYED and preserved rather than dropped through a control that never
- * rendered it.
+ * `axes` are the subject's axes (prompt 24): every axis the form renders gets a value, and a
+ * hidden axis the record holds a value on keeps it (`toFilterFormValues`). The form merges
+ * the values into its option lists (`withCurrentValues`), so a value with no term is
+ * DISPLAYED and preserved rather than dropped through a control that never rendered it.
  */
-export function toProjectFormValues(row: ProjectRow): ProjectFormValues {
+export function toProjectFormValues(
+  row: ProjectRow,
+  axes: readonly FilterAxisRow[] = [],
+): ProjectFormValues {
   return {
     slug: row.slug,
-    types: row.types,
-    status: row.status,
-    scale: row.scale,
-    year: String(row.year),
-    area: row.area,
+    filters: toFilterFormValues(row.filters, axes),
     titleEn: row.titleEn,
     titleFa: row.titleFa,
     blurbEn: row.blurbEn,
     blurbFa: row.blurbFa,
     descriptionEn: row.descriptionEn,
     descriptionFa: row.descriptionFa,
-    locationEn: row.locationEn,
-    locationFa: row.locationFa,
-    clientEn: row.clientEn,
-    clientFa: row.clientFa,
     // `?? ''` on every one: the columns are nullable and a controlled input handed `null`
     // mounts uncontrolled, which is the flip `references/07-forms.md` warns about.
     coverImage: row.coverImage ?? '',
@@ -293,11 +231,8 @@ export function toProjectFormValues(row: ProjectRow): ProjectFormValues {
 export const projectSubmissionSchema = z
   .strictObject({
     slug: z.string().min(1).regex(PROJECT_SLUG_PATTERN),
-    types: z.array(z.string().min(1)).min(1),
-    status: z.string().min(1),
-    scale: z.string().min(1),
-    year: yearAsNumber,
-    area: z.string(),
+    /** Checked against `filter_axes` and `taxonomy_terms` by the action (`checkFilters`). */
+    filters: filtersSubmissionField,
 
     titleEn: requiredText('required'),
     titleFa: requiredText('required'),
@@ -305,10 +240,6 @@ export const projectSubmissionSchema = z
     blurbFa: z.string(),
     descriptionEn: z.string(),
     descriptionFa: z.string(),
-    locationEn: z.string(),
-    locationFa: z.string(),
-    clientEn: z.string(),
-    clientFa: z.string(),
 
     /** Same three plus the list. The alt rule below is the same one the form applies. */
     coverImage: imagePathField,
@@ -348,21 +279,13 @@ export type ProjectSubmission = z.output<typeof projectSubmissionSchema>;
 export function toProjectColumns(input: ProjectSubmission): Omit<ProjectCreate, 'sortOrder'> {
   return {
     slug: input.slug,
-    types: input.types,
-    status: input.status,
-    scale: input.scale,
-    year: input.year,
-    area: input.area,
+    filters: input.filters,
     titleEn: input.titleEn,
     titleFa: input.titleFa,
     blurbEn: input.blurbEn,
     blurbFa: input.blurbFa,
     descriptionEn: input.descriptionEn,
     descriptionFa: input.descriptionFa,
-    locationEn: input.locationEn,
-    locationFa: input.locationFa,
-    clientEn: input.clientEn,
-    clientFa: input.clientFa,
 
     /**
      * Alt text was the ONE field that never fell back; since prompt 14 nothing does. The
@@ -382,7 +305,8 @@ export function toProjectColumns(input: ProjectSubmission): Omit<ProjectCreate, 
    ──────────────────────────────────────────────────────────────────────────────── */
 
 /**
- * The five translated fields, as English/Persian PAIRS.
+ * The translated fields, as English/Persian PAIRS — title, blurb, description, in that order,
+ * which is the form's order since prompt 24 (location and client are fact rows now).
  *
  * Driving the form from this list rather than writing ten inputs by hand is what makes the
  * side-by-side layout a property of the data model instead of a template that has to be
@@ -397,8 +321,6 @@ export const PROJECT_LOCALE_FIELDS = [
   { label: 'Title', en: 'titleEn', fa: 'titleFa', multiline: false, required: true },
   { label: 'Blurb', en: 'blurbEn', fa: 'blurbFa', multiline: true, rows: 3 },
   { label: 'Description', en: 'descriptionEn', fa: 'descriptionFa', multiline: true, rows: 8 },
-  { label: 'Location', en: 'locationEn', fa: 'locationFa', multiline: false },
-  { label: 'Client', en: 'clientEn', fa: 'clientFa', multiline: false },
 ] as const satisfies ReadonlyArray<{
   label: string;
   en: keyof ProjectFormValues;

@@ -24,14 +24,21 @@
 import 'server-only';
 import { cacheLife, cacheTag } from 'next/cache';
 import {
-  SUBJECT_AXES,
   taxonomySubjectEnum,
-  type TaxonomyAxis,
   type TaxonomySubject,
   type TaxonomyTermRow,
 } from '@/common/schemas/taxonomy';
+import {
+  FILTER_YEAR_MAX,
+  FILTER_YEAR_MIN,
+  isFilterYear,
+  isTermKind,
+  type FilterAxisRow,
+} from '@/common/schemas/filter-axis';
+import type { RecordFilters } from '@/common/schemas/filters';
 import { planReorder } from '@/common/utils/reorder';
 import * as taxonomyRepo from './taxonomy-repository';
+import * as axisRepo from './filter-axis-repository';
 import * as projectRepo from './project-repository';
 import * as designWorkRepo from './design-work-repository';
 import * as mediaRepo from './media-repository';
@@ -93,7 +100,22 @@ export async function listTaxonomyRows(subject: TaxonomySubject): Promise<Taxono
   return taxonomyRepo.listBySubject(subject);
 }
 
-/** How many content rows carry each value, per axis: `usage.status['Completed'] === 41`. */
+/**
+ * Every record's `filters` for one subject — what the usage counts and the axis editor's
+ * in-use refusal count over (prompt 24). A read of three repositories, for the reason the
+ * header gives: a taxonomy is defined by the rows that reference it.
+ */
+export async function listRecordFilters(subject: TaxonomySubject): Promise<RecordFilters[]> {
+  const rows =
+    subject === 'project'
+      ? await projectRepo.list()
+      : subject === 'design'
+        ? await designWorkRepo.list()
+        : await mediaRepo.list();
+  return rows.map(row => row.filters);
+}
+
+/** How many content rows carry each value, per axis key: `usage.status['Completed'] === 41`. */
 export type TaxonomyUsage = Record<string, Record<string, number>>;
 
 /**
@@ -104,98 +126,119 @@ export type TaxonomyUsage = Record<string, Record<string, number>>;
  * makes it also answer "is anything using a value I never declared?", which is the case the
  * rails degrade for.
  *
- * Counted in memory over rows the repositories already parse: 76 projects, 9 design works
- * and 14 media entries. A `GROUP BY` per axis would be three more queries and a second
- * definition of what "uses" means for a JSON array column. Revisit at a few thousand rows.
+ * SINCE PROMPT 24 IT COUNTS THE `filters` COLUMN, per axis KEY, for every axis a record
+ * carries — the axes are rows now, so there is no fixed list of columns to walk. A `multi`
+ * axis counts a record once against each value it holds: counting the joined string is the
+ * mistake that makes a multi-type project vanish from a type filter.
+ *
+ * Counted in memory over rows the repositories already parse. Revisit at a few thousand rows.
  */
 export async function getTaxonomyUsage(subject: TaxonomySubject): Promise<TaxonomyUsage> {
-  const usage: TaxonomyUsage = Object.fromEntries(
-    SUBJECT_AXES[subject].map(axis => [axis, {} as Record<string, number>]),
-  );
-
-  const tally = (axis: TaxonomyAxis, values: readonly string[]) => {
-    const bucket = usage[axis];
-    for (const value of values) bucket[value] = (bucket[value] ?? 0) + 1;
-  };
-
-  if (subject === 'project') {
-    const rows = await projectRepo.list();
-    for (const row of rows) {
-      // `types` is an ARRAY column: a project counts once against each type it carries.
-      // Counting it as one value — or as the joined string — is the same mistake that
-      // makes a multi-type project vanish from a type filter, which prompt 4 pinned a test
-      // against on the read side.
-      tally('type', row.types);
-      tally('status', [row.status]);
-      tally('scale', [row.scale]);
+  const usage: TaxonomyUsage = {};
+  for (const filters of await listRecordFilters(subject)) {
+    for (const [key, values] of Object.entries(filters)) {
+      const bucket = (usage[key] ??= {});
+      for (const value of new Set(values)) bucket[value] = (bucket[value] ?? 0) + 1;
     }
-    return usage;
   }
-
-  if (subject === 'design') {
-    const rows = await designWorkRepo.list();
-    for (const row of rows) {
-      tally('category', [row.category]);
-      tally('status', [row.status]);
-    }
-    return usage;
-  }
-
-  const rows = await mediaRepo.list();
-  for (const row of rows) tally('type', [row.type]);
   return usage;
 }
 
-/* ── The write-time taxonomy check ──────────────────────────────────────────────── */
+/* ── The write-time filter check ────────────────────────────────────────────────── */
 
-/** One field of a submission, and the axis its value or values must exist on. */
-export interface TaxonomyCheck {
-  /** The FORM field name — `status`, `types`, `category`. It is what a 422 must name. */
-  field: string;
-  axis: TaxonomyAxis;
-  values: readonly string[];
+/**
+ * One problem with a record's `filters`, and the axis it is about — `null` for a key that
+ * names no axis of the subject. The dashboard's guard turns each into a 422 on the form field
+ * that shows that axis (`checkFilters`), which is interface knowledge this ring does not have.
+ */
+export interface FilterIssue {
+  axis: FilterAxisRow | null;
+  key: string;
+  message: string;
 }
 
 /**
- * THE WRITE-PATH ENFORCEMENT, in the place that replaced `z.enum`.
+ * THE WRITE-PATH ENFORCEMENT, in the place that replaced `z.enum` in prompt 9 and — since
+ * prompt 24 — the fixed axis columns too. A Server Action is a public endpoint, so something
+ * has to stop a crafted POST storing an arbitrary value, and that needs two tables:
  *
- * A Server Action is a public HTTP endpoint and the parse is the only thing standing in
- * front of the database, so something still has to stop a crafted POST writing an arbitrary
- * status. That check cannot be a compile-time enum any more (see `@/common/schemas/enums`),
- * and it cannot live in a zod schema at all, because it needs to read a table — so it lives
- * here, where a service can, and the action reports what it returns.
+ *  1. every key names an AXIS of this subject (`filter_axes`);
+ *  2. every VISIBLE, REQUIRED axis has a value — a hidden axis is not required, because a
+ *     form that does not show a field cannot be asked to fill it;
+ *  3. a `single` or `year` axis holds at most one value;
+ *  4. a `year` value is a four-digit year in bounds;
+ *  5. every value on a term axis is a TERM of it (`taxonomy_terms`).
  *
- * Returns the canonical `{ field: [message] }` envelope every other 422 in this app uses, so
- * `RecordForm` binds it onto the offending input with no new branch anywhere. An empty
- * object means everything checked out.
+ * ─── HIDDEN AXES AND HIDDEN TERMS STILL VALIDATE ──────────────────────────────────
+ * Checked against ALL axes and ALL terms, hidden ones included. Hiding takes an option off
+ * the public rail; it does not retract the value from the records that carry it, and those
+ * records must stay saveable — checking against the visible set would make every save of an
+ * older record fail on a field the editor never touched.
  *
- * ─── IT CHECKS AGAINST ALL TERMS, VISIBLE OR NOT ──────────────────────────────────
- * Deliberately not `getVisibleTerms`. Hiding a term takes an option off the public rails; it
- * does not retract the value from the records that already carry it, and those records must
- * stay editable and saveable. Checking against the visible set would make every save of an
- * older project fail on a field the editor never touched.
+ * An empty list means everything checked out.
  */
-export async function unknownTermErrors(
+export async function filterIssues(
   subject: TaxonomySubject,
-  checks: readonly TaxonomyCheck[],
-): Promise<Record<string, string[]>> {
-  const terms = await taxonomyRepo.listBySubject(subject);
-  const declared = new Set(terms.map(term => `${term.axis} ${term.value}`));
+  filters: RecordFilters,
+): Promise<FilterIssue[]> {
+  const [axes, terms] = await Promise.all([
+    axisRepo.listBySubject(subject),
+    taxonomyRepo.listBySubject(subject),
+  ]);
+  const byKey = new Map(axes.map(axis => [axis.key, axis]));
+  const declared = new Set(terms.map(term => `${term.axis} ${term.value}`));
+  const issues: FilterIssue[] = [];
 
-  const errors: Record<string, string[]> = {};
-  for (const check of checks) {
-    const unknown = check.values.filter(value => !declared.has(`${check.axis} ${value}`));
-    if (unknown.length > 0) {
-      // Names the values AND where to add them. A bare "invalid" would leave an editor
-      // guessing which of three types was the problem.
-      errors[check.field] = [
-        `${unknown.map(value => `“${value}”`).join(', ')} ${
-          unknown.length === 1 ? 'is not a' : 'are not'
-        } ${check.axis} term. Add it in the taxonomy editor above the list first.`,
-      ];
+  for (const key of Object.keys(filters)) {
+    if (!byKey.has(key)) {
+      issues.push({
+        axis: null,
+        key,
+        message: `“${key}” is not a filter of this record. Add it in the filter editor above the list first.`,
+      });
     }
   }
-  return errors;
+
+  for (const axis of axes) {
+    const values = filters[axis.key] ?? [];
+    const label = axis.labelEn;
+
+    if (values.length === 0) {
+      if (axis.visible && axis.required) {
+        issues.push({ axis, key: axis.key, message: `Choose a value for “${label}”.` });
+      }
+      continue;
+    }
+    if (axis.kind !== 'multi' && values.length > 1) {
+      issues.push({ axis, key: axis.key, message: `Only one value for “${label}”.` });
+      continue;
+    }
+    if (axis.kind === 'year') {
+      if (!values.every(isFilterYear)) {
+        issues.push({
+          axis,
+          key: axis.key,
+          message: `A four-digit year between ${FILTER_YEAR_MIN} and ${FILTER_YEAR_MAX}.`,
+        });
+      }
+      continue;
+    }
+    if (isTermKind(axis.kind)) {
+      const unknown = values.filter(value => !declared.has(`${axis.key} ${value}`));
+      if (unknown.length > 0) {
+        // Names the values AND where to add them. A bare "invalid" would leave an editor
+        // guessing which of three types was the problem.
+        issues.push({
+          axis,
+          key: axis.key,
+          message: `${unknown.map(value => `“${value}”`).join(', ')} ${
+            unknown.length === 1 ? 'is not a' : 'are not'
+          } “${label}” term. Add it in the taxonomy editor above the list first.`,
+        });
+      }
+    }
+  }
+  return issues;
 }
 
 /* ── Writes ────────────────────────────────────────────────────────────────────────
@@ -205,9 +248,14 @@ export async function unknownTermErrors(
    and whether a delete is allowed at all.
    ──────────────────────────────────────────────────────────────────────────────────── */
 
-/** A create either lands or collides with the unique index on (subject, axis, value). */
+/**
+ * A create lands, collides with the unique index on (subject, axis, value), or names an axis
+ * that cannot hold terms — none on this subject, or a `year` axis (prompt 24).
+ */
 export type TaxonomyCreateOutcome =
-  { status: 'created'; term: TaxonomyTermRow } | { status: 'duplicate'; term: TaxonomyTermRow };
+  | { status: 'created'; term: TaxonomyTermRow }
+  | { status: 'duplicate'; term: TaxonomyTermRow }
+  | { status: 'no-axis' };
 
 /**
  * Add a term to an axis, placed LAST.
@@ -224,12 +272,17 @@ export type TaxonomyCreateOutcome =
  */
 export async function createTaxonomyTerm(input: {
   subject: TaxonomySubject;
-  axis: TaxonomyAxis;
+  axis: string;
   value: string;
   labelEn: string;
   labelFa: string;
   visible: boolean;
 }): Promise<TaxonomyCreateOutcome> {
+  // The axis is a row now, not an enum: it must be an axis of this subject whose values are
+  // terms. A term on a `year` axis, or on a key no axis has, would be an option nothing shows.
+  const axis = (await axisRepo.listBySubject(input.subject)).find(row => row.key === input.axis);
+  if (!axis || !isTermKind(axis.kind)) return { status: 'no-axis' };
+
   const existing = await taxonomyRepo.listBySubject(input.subject);
 
   const collision = existing.find(term => term.axis === input.axis && term.value === input.value);

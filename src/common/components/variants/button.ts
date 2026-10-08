@@ -20,8 +20,8 @@ export const buttonVariants = cva(
       variant: {
         primary: 'bg-a-1 text-s-0 hover:bg-a-1/90',
         secondary: 'bg-s-3 text-t-hi hover:bg-s-4',
-        outline: 'border border-rule bg-transparent text-t-md hover:border-rule-md hover:text-t-hi',
-        ghost: 'bg-transparent text-t-lo hover:text-t-hi',
+        outline: 'border border-rule bg-transparent text-t-md hover:border-a-1 hover:text-a-1',
+        ghost: 'bg-transparent text-t-lo hover:text-a-1',
         danger: 'bg-danger text-s-0 hover:bg-danger/90',
       },
       size: {

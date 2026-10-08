@@ -16,15 +16,33 @@
  * The HTML `<select>` element cannot hold a `null` value, so the form spells "no related
  * project" as `''` and the submission schema converts that to `null` on the way in —
  * `MediaCreate.projectSlug` is `string | null`, matching the nullable column.
+ *
+ * ─── PROMPT 24: SLUG, FILTERS, TITLE / BLURB / EXCERPT / CONTEXT, FACTS, PHOTOGRAPHS ──
+ * `type` and `year` are gone and replaced by `filters` (`./filters-form`); outlet and author
+ * are fact rows since migration 0008, and the free-text "Other facts" are retired with their
+ * columns. Media has no description column, so its prose is the EXCERPT and the CONTEXT, kept
+ * after the blurb (AGENTS.md, prompt 24, D4): they are prose, not facts. The submission is
+ * `strictObject`: a POST carrying any retired key is refused.
+ *
+ * ─── PROMPT 26: VIDEOS ────────────────────────────────────────────────────────────
+ * `videos` is one ordered list of `{ path, poster, captionEn, captionFa }` rows — see
+ * `./video`. Like the gallery, its order is a field of the record and is saved with it.
+ *
+ * ─── PROMPT 28: THE LAYOUT ────────────────────────────────────────────────────────
+ * `layout` ('vertical' | 'split') and `sectionOrder` (every key of `MEDIA_SECTION_KEYS`,
+ * once) — see `./detail-layout-form`. The order is written as NULL when it is the default.
+ *
+ * ─── PROMPT 31: THE COVER SWITCH ──────────────────────────────────────────────────
+ * `showCover`, a boolean, `true` by default: whether the public page shows the cover.
  */
 import { z } from 'zod';
 import type { MediaCreate, MediaRow } from '@/common/schemas/media';
-import { requiredText, yearFieldAsNumber, yearFieldAsString } from './shared';
+import type { FilterAxisRow } from '@/common/schemas/filter-axis';
+import { requiredText } from './shared';
 import {
   galleryField,
   imagePathField,
   requireAltWithImage,
-  requireTranslatedList,
   toGalleryColumns,
   toGalleryFormItems,
   toNullableAlt,
@@ -36,23 +54,15 @@ import {
   toCreditColumns,
   toCreditFormItems,
 } from './credit-form';
-
-/**
- * ─── THE TAXONOMY FIELDS ARE NOT ENUMS ANY MORE (prompt 9) ────────────────────────
- * Non-empty strings on both schemas below; the closed set is enforced at runtime against
- * `taxonomy_terms` by `unknownTermErrors()` in `services/taxonomy-service.ts`, which the
- * write actions run before they call a service. See `@/common/schemas/enums`'s header.
- * Everything else is exactly as strict as it was, `strictObject` included.
- */
+import { filtersFormField, filtersSubmissionField, toFilterFormValues } from './filters-form';
+import { toVideoColumn, toVideoFormItems, videosField } from './video';
+import { MEDIA_SECTION_KEYS, toSectionOrderColumn } from '@/common/schemas/detail-layout';
+import { layoutField, sectionOrderField, showCoverField } from './detail-layout-form';
 
 export const MEDIA_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-export const MEDIA_YEAR_MIN = 1900;
-export const MEDIA_YEAR_MAX = 2200;
 
 /** The sentinel the `<select>` sends for "no related project". */
 export const NO_RELATED_PROJECT = '';
-
-const factFormSchema = z.object({ k: z.string(), v: z.string() });
 
 /* ────────────────────────────────────────────────────────────────────────────────
    The form schema — carries copy
@@ -64,8 +74,8 @@ export const mediaFormSchema = z
       .string()
       .min(1, 'A slug is required.')
       .regex(MEDIA_SLUG_PATTERN, 'Lowercase words separated by single hyphens.'),
-    type: z.string().min(1, 'Choose a kind.'),
-    year: yearFieldAsString(MEDIA_YEAR_MIN, MEDIA_YEAR_MAX),
+    /** The value on every axis (prompt 24) — see `./filters-form`. */
+    filters: filtersFormField,
     /** `''` = no related project, matching `NO_RELATED_PROJECT`. */
     projectSlug: z.string(),
 
@@ -73,25 +83,14 @@ export const mediaFormSchema = z
     titleFa: requiredText(
       'A Persian title is required — it is no longer copied from the English one on save.',
     ),
-    outletEn: z.string(),
-    outletFa: z.string(),
     blurbEn: z.string(),
     blurbFa: z.string(),
-    authorEn: z.string(),
-    authorFa: z.string(),
     excerptEn: z.string(),
     excerptFa: z.string(),
     contextEn: z.string(),
     contextFa: z.string(),
 
-    factsEn: z.array(factFormSchema),
-    factsFa: z.array(factFormSchema),
-
-    /**
-     * A COVER AND A GALLERY, since prompt 14. What is unchanged is the FALLBACK SEED: an
-     * entry with no cover still takes the related PROJECT's drawing rather than its own, so
-     * a cutting about a building is still tied to the building (AGENTS.md).
-     */
+    /** A COVER AND A GALLERY, since prompt 14. */
     coverImage: imagePathField,
     coverAltEn: z.string(),
     coverAltFa: z.string(),
@@ -99,94 +98,96 @@ export const mediaFormSchema = z
 
     /** The fact rows (prompt 21) — see `./credit-form`. */
     credits: creditsFormField,
+
+    /** The videos, in play order (prompt 26) — see `./video`. */
+    videos: videosField,
+
+    /** THE PAGE'S LAYOUT (prompt 28) — see `./detail-layout-form`. */
+    layout: layoutField,
+    sectionOrder: sectionOrderField(MEDIA_SECTION_KEYS),
+    /** The cover switch (prompt 31) — see `./detail-layout-form`. */
+    showCover: showCoverField,
   })
-  .superRefine((values, ctx) => {
-    requireAltWithImage(values, ctx);
-    requireTranslatedList(values.factsEn, values.factsFa, ctx, 'factsFa', 'facts');
-  });
+  .superRefine(requireAltWithImage);
 
 export type MediaFormValues = z.infer<typeof mediaFormSchema>;
 
+/** The allow-list; the axes' own controls are appended by `MediaForm` — see `project-form.ts`. */
 export const MEDIA_FORM_FIELDS = [
   'slug',
-  'type',
-  'year',
+  'filters',
   'projectSlug',
   'titleEn',
   'titleFa',
-  'outletEn',
-  'outletFa',
   'blurbEn',
   'blurbFa',
-  'authorEn',
-  'authorFa',
   'excerptEn',
   'excerptFa',
   'contextEn',
   'contextFa',
-  'factsEn',
-  'factsFa',
   'coverImage',
   'coverAltEn',
   'coverAltFa',
   'gallery',
   'credits',
+  'videos',
+  'layout',
+  'sectionOrder',
+  'showCover',
 ] as const satisfies ReadonlyArray<keyof MediaFormValues>;
 
+/** `filters` starts empty; `MediaForm` fills it before it mounts (`newFilterFormValues`). */
 export const EMPTY_MEDIA_FORM: MediaFormValues = {
   slug: '',
-  // Empty, not a hardcoded first value — see `EMPTY_DESIGN_WORK_FORM`.
-  type: '',
-  year: String(new Date().getFullYear()),
+  filters: {},
   projectSlug: NO_RELATED_PROJECT,
   titleEn: '',
   titleFa: '',
-  outletEn: '',
-  outletFa: '',
   blurbEn: '',
   blurbFa: '',
-  authorEn: '',
-  authorFa: '',
   excerptEn: '',
   excerptFa: '',
   contextEn: '',
   contextFa: '',
-  factsEn: [],
-  factsFa: [],
   coverImage: '',
   coverAltEn: '',
   coverAltFa: '',
   gallery: [],
   credits: [],
+  videos: [],
+  layout: 'vertical',
+  sectionOrder: [...MEDIA_SECTION_KEYS],
+  showCover: true,
 };
 
-export function toMediaFormValues(row: MediaRow): MediaFormValues {
+/** A stored row -> the edit form's values. Filter values carried through — see `toProjectFormValues`. */
+export function toMediaFormValues(
+  row: MediaRow,
+  axes: readonly FilterAxisRow[] = [],
+): MediaFormValues {
   return {
     slug: row.slug,
-    // Carried through untouched — see `toProjectFormValues`.
-    type: row.type,
-    year: String(row.year),
+    filters: toFilterFormValues(row.filters, axes),
     projectSlug: row.projectSlug ?? NO_RELATED_PROJECT,
     titleEn: row.titleEn,
     titleFa: row.titleFa,
-    outletEn: row.outletEn,
-    outletFa: row.outletFa,
     blurbEn: row.blurbEn,
     blurbFa: row.blurbFa,
-    authorEn: row.authorEn,
-    authorFa: row.authorFa,
     excerptEn: row.excerptEn,
     excerptFa: row.excerptFa,
     contextEn: row.contextEn,
     contextFa: row.contextFa,
-    factsEn: row.factsEn,
-    factsFa: row.factsFa,
     // `?? ''` — nullable columns, and a controlled input handed `null` mounts uncontrolled.
     coverImage: row.coverImage ?? '',
     coverAltEn: row.coverAltEn,
     coverAltFa: row.coverAltFa,
     gallery: toGalleryFormItems(row.galleryEn, row.galleryFa),
     credits: toCreditFormItems(row.credits),
+    videos: toVideoFormItems(row.videos),
+    // Already a full order: the read schema normalised it (`sectionOrderColumn`).
+    layout: row.layout,
+    sectionOrder: row.sectionOrder,
+    showCover: row.showCover,
   };
 }
 
@@ -197,25 +198,18 @@ export function toMediaFormValues(row: MediaRow): MediaFormValues {
 export const mediaSubmissionSchema = z
   .strictObject({
     slug: z.string().min(1).regex(MEDIA_SLUG_PATTERN),
-    type: z.string().min(1),
-    year: yearFieldAsNumber(MEDIA_YEAR_MIN, MEDIA_YEAR_MAX),
+    /** Checked against `filter_axes` and `taxonomy_terms` by the action (`checkFilters`). */
+    filters: filtersSubmissionField,
     projectSlug: z.string().transform(value => (value === NO_RELATED_PROJECT ? null : value)),
 
     titleEn: requiredText('required'),
     titleFa: requiredText('required'),
-    outletEn: z.string(),
-    outletFa: z.string(),
     blurbEn: z.string(),
     blurbFa: z.string(),
-    authorEn: z.string(),
-    authorFa: z.string(),
     excerptEn: z.string(),
     excerptFa: z.string(),
     contextEn: z.string(),
     contextFa: z.string(),
-
-    factsEn: z.array(factFormSchema),
-    factsFa: z.array(factFormSchema),
 
     /** Same three plus the list — see the form schema. */
     coverImage: imagePathField,
@@ -225,36 +219,34 @@ export const mediaSubmissionSchema = z
 
     /** The fact rows (prompt 21). Label ids are checked by the action after the parse. */
     credits: creditsSubmissionField,
+    /** The videos (prompt 26): a stored video path per row, a poster image or `''`. */
+    videos: videosField,
+
+    /** The layout (prompt 28): the enum, and a permutation of the section keys. */
+    layout: layoutField,
+    sectionOrder: sectionOrderField(MEDIA_SECTION_KEYS),
+    /** The cover switch (prompt 31) — see `./detail-layout-form`. */
+    showCover: showCoverField,
   })
-  .superRefine((values, ctx) => {
-    requireAltWithImage(values, ctx);
-    requireTranslatedList(values.factsEn, values.factsFa, ctx, 'factsFa', 'facts');
-  });
+  .superRefine(requireAltWithImage);
 
 export type MediaSubmission = z.output<typeof mediaSubmissionSchema>;
 
 /** The parsed submission -> the write payload. Nothing is copied between locales; see
- *  `project-form.ts`'s `toProjectColumns`. */
+ *  `project-form.ts`'s `toProjectColumns` for why this stopped being `withPersianFallback`. */
 export function toMediaColumns(input: MediaSubmission): Omit<MediaCreate, 'sortOrder'> {
   return {
     slug: input.slug,
-    type: input.type,
-    year: input.year,
+    filters: input.filters,
     projectSlug: input.projectSlug,
     titleEn: input.titleEn,
     titleFa: input.titleFa,
-    outletEn: input.outletEn,
-    outletFa: input.outletFa,
     blurbEn: input.blurbEn,
     blurbFa: input.blurbFa,
-    authorEn: input.authorEn,
-    authorFa: input.authorFa,
     excerptEn: input.excerptEn,
     excerptFa: input.excerptFa,
     contextEn: input.contextEn,
     contextFa: input.contextFa,
-    factsEn: input.factsEn,
-    factsFa: input.factsFa,
 
     /** Alt text was the one field that never fell back; since prompt 14 nothing does. */
     coverImage: toNullablePath(input.coverImage),
@@ -262,6 +254,11 @@ export function toMediaColumns(input: MediaSubmission): Omit<MediaCreate, 'sortO
     coverAltFa: toNullableAlt(input.coverAltFa),
     ...toGalleryColumns(input.gallery),
     credits: toCreditColumns(input.credits),
+    videos: toVideoColumn(input.videos),
+    layout: input.layout,
+    /** The default order -> `null`, so an untouched record follows the default. */
+    sectionOrder: toSectionOrderColumn(MEDIA_SECTION_KEYS, input.sectionOrder),
+    showCover: input.showCover,
   };
 }
 
@@ -269,11 +266,13 @@ export function toMediaColumns(input: MediaSubmission): Omit<MediaCreate, 'sortO
    Layout metadata
    ──────────────────────────────────────────────────────────────────────────────── */
 
+/**
+ * Title, blurb, then media's two prose fields, excerpt and context (D4) — the form's order
+ * since prompt 24. Outlet and author left for the fact rows.
+ */
 export const MEDIA_LOCALE_FIELDS = [
   { label: 'Title', en: 'titleEn', fa: 'titleFa', multiline: false, required: true },
-  { label: 'Outlet', en: 'outletEn', fa: 'outletFa', multiline: false },
   { label: 'Blurb', en: 'blurbEn', fa: 'blurbFa', multiline: true, rows: 3 },
-  { label: 'Author', en: 'authorEn', fa: 'authorFa', multiline: false },
   { label: 'Excerpt', en: 'excerptEn', fa: 'excerptFa', multiline: true, rows: 4 },
   { label: 'Context', en: 'contextEn', fa: 'contextFa', multiline: true, rows: 6 },
 ] as const satisfies ReadonlyArray<{

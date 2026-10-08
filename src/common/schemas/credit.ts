@@ -62,15 +62,28 @@ export const creditsColumn = z
 /* ── WRITE ────────────────────────────────────────────────────────────────────── */
 
 /**
- * One row as a write stores it. Both values are required — AGENTS.md's "required means
- * required", in both languages — and `strictObject`, so a crafted row cannot smuggle a key
- * into the stored JSON.
+ * One row as a write stores it: a label and AT LEAST ONE value. `strictObject`, so a crafted
+ * row cannot smuggle a key into the stored JSON.
+ *
+ * ~~Both values are required~~ REVERSED IN PROMPT 24 (D1) for fact rows, and only for them —
+ * a title and every other translated field still need both languages. The source data is
+ * one-sided (the imported credits carry ساخت on sixteen projects and "Construction
+ * Developer" on fourteen), and requiring both would make those records unsaveable until
+ * somebody invented a translation. A one-sided row simply shows in one language:
+ * `resolveCredits` drops a row whose value is empty in the page's locale.
  */
-export const creditWriteSchema = z.strictObject({
-  labelId: z.number().int().positive(),
-  valueEn: z.string().min(1),
-  valueFa: z.string().min(1),
-});
+export const creditWriteSchema = z
+  .strictObject({
+    labelId: z.number().int().positive(),
+    valueEn: z.string(),
+    valueFa: z.string(),
+  })
+  .refine(row => hasCreditValue(row), 'a fact row needs a value in at least one language');
+
+/** Whether a row carries a value in at least one language. Whitespace is empty. */
+export function hasCreditValue(row: { valueEn: string; valueFa: string }): boolean {
+  return row.valueEn.trim() !== '' || row.valueFa.trim() !== '';
+}
 
 export type CreditWrite = z.infer<typeof creditWriteSchema>;
 
@@ -101,8 +114,9 @@ export function toLocaleCredits(locale: Locale, rows: readonly CreditItem[]): Lo
  *
  * A row is DROPPED, not rendered blank, when its label no longer exists (deleted from a
  * database shell — the dashboard refuses the delete), when the label is hidden (the owner
- * took it off the site), or when its value is empty in this locale (a row written outside
- * the dashboard, which requires both). Whitespace counts as empty, as `requiredText` does.
+ * took it off the site), or when its value is empty in this locale — since prompt 24 that is
+ * a one-sided row the dashboard allows (D1), which therefore shows in one language only.
+ * Whitespace counts as empty, as `requiredText` does.
  */
 export function resolveCredits(
   rows: readonly LocaleCredit[],

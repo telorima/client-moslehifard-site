@@ -102,6 +102,9 @@ const eslintConfig = [
       'next-env.d.ts',
       // The prompt artifacts this work was generated from; documents, not source.
       'prompts/**',
+      // pdf.js's own files, copied from node_modules/pdfjs-dist by `predev`/`prebuild`
+      // (prompt 27) and gitignored — vendor output, like `node_modules`, not source.
+      'public/pdfjs/**',
     ],
   },
 

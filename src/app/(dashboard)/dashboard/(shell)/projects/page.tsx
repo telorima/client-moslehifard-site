@@ -13,6 +13,7 @@
 import type { Metadata } from 'next';
 import { listProjectRows } from '@/common/services/project-service';
 import { getTaxonomyUsage, listTaxonomyRows } from '@/common/services/taxonomy-service';
+import { getFilterAxisUsage, listFilterAxisRows } from '@/common/services/filter-axis-service';
 import { getDashboardIntl, ProjectListScreen, requireDashboardSession } from '@/modules/dashboard';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -32,18 +33,22 @@ export default async function DashboardProjectsPage({ searchParams }: PageProps)
    * the UNCACHED dashboard half of the service, like every other read on this route — an
    * editor shown the label they just replaced cannot tell a stale cache from a failed save.
    */
-  const [rows, terms, usage, params] = await Promise.all([
+  const [rows, axes, terms, usage, axisUsage, params] = await Promise.all([
     listProjectRows(),
+    listFilterAxisRows('project'),
     listTaxonomyRows('project'),
     getTaxonomyUsage('project'),
+    getFilterAxisUsage('project'),
     searchParams,
   ]);
   return (
     <ProjectListScreen
       rows={rows}
       searchParams={params}
+      axes={axes}
       terms={terms}
       usage={usage}
+      axisUsage={axisUsage}
       intl={await getDashboardIntl()}
     />
   );

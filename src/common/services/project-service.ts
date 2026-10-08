@@ -41,26 +41,42 @@ import {
 } from '@/common/schemas/project';
 import { resolveCredits, withoutCredits } from '@/common/schemas/credit';
 import type { Locale } from '@/common/schemas/locale';
-import type { TermOption } from '@/common/schemas/taxonomy';
-import { optionsForAxis } from '@/common/utils/taxonomy';
+import type { FilterTaxonomy } from '@/common/schemas/filter-axis';
+import { buildFilterTaxonomy, resolveFilterFacts, sortByYearAxis } from '@/common/utils/filters';
 import { planReorder } from '@/common/utils/reorder';
 import * as projectRepo from './project-repository';
+import * as axisRepo from './filter-axis-repository';
 import { getPublicTerms } from './taxonomy-service';
+import { catalogFallback, getPublicAxes } from './filter-axis-service';
 import { getPublicFactLabels } from './fact-label-service';
 import { withCoverSizes, withImageSizes } from './image-sizes';
 import { CACHE_TAGS, projectTag } from './cache-tags';
 
 /**
- * The whole archive, newest year first and by `sort_order` within a year (the repository's
- * order). A SUMMARY per project: no card renders the fact rows, so they are left off rather
- * than resolved — see `withoutCredits`.
+ * The archive in its displayed order: newest YEAR first, then `sort_order` within a year.
+ *
+ * The year is a value in `filters` since prompt 24, under the subject's year axis, so the
+ * order is computed here (`sortByYearAxis`) rather than by the query — for the public lists,
+ * the dashboard list and `moveProject` alike, which is what keeps the three in agreement. The
+ * axes are read uncached: this runs inside cached reads and uncached dashboard reads alike,
+ * and every axis write purges `projects` anyway (the two-tag rule).
+ */
+async function listOrdered(): Promise<ProjectRow[]> {
+  const [rows, axes] = await Promise.all([projectRepo.list(), axisRepo.listBySubject('project')]);
+  return sortByYearAxis(rows, axes);
+}
+
+/**
+ * The whole archive, newest year first and by `sort_order` within a year. A SUMMARY per
+ * project: no card renders the fact rows, so they are left off rather than resolved — see
+ * `withoutCredits`.
  */
 export async function listProjects(locale: Locale): Promise<ProjectSummary[]> {
   'use cache';
   cacheLife('max');
   cacheTag(CACHE_TAGS.projects);
 
-  const rows = await projectRepo.list();
+  const rows = await listOrdered();
   // The grid shows covers only, so only covers are measured — see `./image-sizes`.
   return withCoverSizes(rows.map(row => withoutCredits(toLocaleProject(row, locale))));
 }
@@ -77,85 +93,77 @@ export async function listProjects(locale: Locale): Promise<ProjectSummary[]> {
  * from `fact_labels`, read here through `getPublicFactLabels`. That read's own tag is not
  * lifted onto this entry, so it is spelled out — without it a renamed label would keep its
  * old text on this page until the project itself was next saved.
+ *
+ * AND WITH `taxonomy-terms` (prompt 24): the facts table's AXIS rows — "Type: Residential" —
+ * are resolved here, next to the credits, from `getPublicAxes` and `getPublicTerms`: the axis
+ * label in this locale, each value labelled term -> catalog -> raw (`resolveFilterFacts`).
+ * Neither inner read's tag is lifted, so it is spelled out too.
  */
 export async function getProject(slug: string, locale: Locale): Promise<Project | null> {
   'use cache';
   cacheLife('max');
-  cacheTag(CACHE_TAGS.projects, projectTag(slug), CACHE_TAGS.factLabels);
+  cacheTag(CACHE_TAGS.projects, projectTag(slug), CACHE_TAGS.factLabels, CACHE_TAGS.taxonomy);
 
   const row = await projectRepo.bySlug(slug);
   if (!row) return null;
 
   const project = toLocaleProject(row, locale);
-  const labels = project.credits.length > 0 ? await getPublicFactLabels() : [];
-  return withImageSizes({ ...project, credits: resolveCredits(project.credits, labels, locale) });
+  const [labels, axes, terms] = await Promise.all([
+    project.credits.length > 0 ? getPublicFactLabels() : [],
+    getPublicAxes('project'),
+    getPublicTerms('project'),
+  ]);
+  return withImageSizes({
+    ...project,
+    credits: resolveCredits(project.credits, labels, locale),
+    filterFacts: resolveFilterFacts(
+      project.filters,
+      axes,
+      terms,
+      locale,
+      catalogFallback('project', locale),
+    ),
+  });
 }
 
 /**
- * The filter taxonomy for the projects index — the OPTION LIST from `taxonomy_terms`, the
- * counts and the years from the rows.
+ * The filter taxonomy for the projects index: one rail group per VISIBLE axis, and every
+ * axis's key and kind for reading the URL — the OPTIONS from `taxonomy_terms`, the counts and
+ * the years from the rows.
  *
- * ─── IT USED TO BE DERIVED FROM THE ROWS ALONE ────────────────────────────────────
- * Until prompt 9 the options were `enums.ts`'s frozen arrays intersected with the values
- * some row happened to use. That is why there was no way to add a category, hide a retired
- * one, reorder the options or change a Persian label without a code edit and a deploy. The
- * canon is a table now; both halves of the old rule survive and live in `optionsForAxis`:
+ * ─── IT USED TO BE FOUR FIXED GROUPS ──────────────────────────────────────────────
+ * Until prompt 24 this returned `{ types, statuses, scales, years }` — the axes were columns.
+ * They are rows of `filter_axes` now, so the rail has as many groups as the owner made, in
+ * the order they chose, and a hidden axis has none (while its URL parameter still filters,
+ * which is why `axes` lists it). What each group offers is unchanged:
  *
- *  - **Presence still gates.** A term nothing uses is not offered, because an option beside
- *    a zero is a filter that matches nothing — the failure AGENTS.md's prompt-2 decision
- *    named. `visible` is a VETO over that set, not a way to force an empty option on.
- *  - **An unknown value is APPENDED, not dropped.** A project whose status has no term still
- *    appears in the rail carrying its raw value, so the records holding it stay reachable.
+ *  - **A term axis** keeps `optionsForAxis`' three-way rule, from prompt 9: presence gates
+ *    (an option nothing uses is not offered), `visible` vetoes, and a value no term declares
+ *    is APPENDED, labelled from the catalog or as itself, so its records stay reachable.
+ *  - **A year axis** is derived from the rows, newest first — the only order a year can have,
+ *    and nothing about `2019` an editor could usefully edit. Year is NOT a term; it IS an
+ *    axis, of kind `year`.
+ *
+ * Labels are resolved HERE, term -> catalog -> raw, so the rail renders strings.
  *
  * ─── BOTH TAGS, AND WHY BOTH ARE SPELLED OUT HERE ─────────────────────────────────
- * This entry is a composition of two tables, so it is purged by two tags. `getPublicTerms`
- * is itself a cached function and carries `taxonomy-terms` on its OWN entry; nesting does
- * not lift that tag onto this one, so a term write would refresh the inner read and leave
- * this rail exactly as stale as before. Every taxonomy write action therefore purges the
- * pair — see `cache-tags.ts`'s `taxonomySubjectTag`.
- *
- * ─── `year` IS NOT A TERM ─────────────────────────────────────────────────────────
- * It stays derived from the rows, and that is not an omission. A year has no label to
- * translate and no order to choose: it is sorted newest-first below, which is the only order
- * it can sensibly have, and there is nothing an editor could usefully edit about `2019`.
- *
- * Labels: a known term's label comes from the table, in this locale. `null` marks a value
- * with no term, which the rail degrades through the message catalog to the raw value — the
- * same three-step the i18n layer documents for `term()`.
+ * This entry is a composition of three tables, purged by two tags. `getPublicTerms` and
+ * `getPublicAxes` carry `taxonomy-terms` on their OWN entries; nesting does not lift that tag
+ * onto this one, so a term or axis write would refresh the inner reads and leave this rail
+ * exactly as stale as before. Every taxonomy write therefore purges the pair — see
+ * `cache-tags.ts`'s `taxonomySubjectTag`.
  */
-export async function getProjectFilters(locale: Locale): Promise<{
-  types: TermOption[];
-  statuses: TermOption[];
-  scales: TermOption[];
-  years: string[];
-}> {
+export async function getProjectFilters(locale: Locale): Promise<FilterTaxonomy> {
   'use cache';
   cacheLife('max');
   cacheTag(CACHE_TAGS.projects, CACHE_TAGS.taxonomy);
 
-  const [rows, terms] = await Promise.all([projectRepo.list(), getPublicTerms('project')]);
-  const onAxis = (axis: string) => terms.filter(term => term.axis === axis);
-
-  return {
-    types: optionsForAxis(
-      onAxis('type'),
-      rows.flatMap(row => row.types),
-      locale,
-    ),
-    statuses: optionsForAxis(
-      onAxis('status'),
-      rows.map(row => row.status),
-      locale,
-    ),
-    scales: optionsForAxis(
-      onAxis('scale'),
-      rows.map(row => row.scale),
-      locale,
-    ),
-    // Newest first, as strings: these are filter option VALUES compared against a query
-    // parameter, and `String(year)` is what the URL carries.
-    years: [...new Set(rows.map(row => row.year))].sort((a, b) => b - a).map(String),
-  };
+  const [rows, axes, terms] = await Promise.all([
+    projectRepo.list(),
+    getPublicAxes('project'),
+    getPublicTerms('project'),
+  ]);
+  return buildFilterTaxonomy(axes, terms, rows, locale, catalogFallback('project', locale));
 }
 
 /* ═════════════════════════════════════════════════════════════════════════════════ *
@@ -187,7 +195,7 @@ export async function getProjectFilters(locale: Locale): Promise<{
  * nothing: a cache that does not exist has nothing to purge.
  */
 export async function listProjectRows(): Promise<ProjectRow[]> {
-  return projectRepo.list();
+  return listOrdered();
 }
 
 /**
@@ -284,9 +292,9 @@ export async function moveProject(
   id: number,
   afterId: number | null,
 ): Promise<{ moved: ProjectRow; changed: ProjectRow[] } | null> {
-  // `list()` is the displayed order (year, then `sortOrder`), which is what `planReorder` needs:
-  // it renumbers by position in it.
-  const rows = await projectRepo.list();
+  // The displayed order (year, then `sortOrder`), which is what `planReorder` needs: it
+  // renumbers by position in it.
+  const rows = await listOrdered();
   const plan = planReorder(rows, id, afterId);
   if (!plan) return null;
 

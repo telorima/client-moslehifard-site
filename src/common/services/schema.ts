@@ -93,13 +93,19 @@ export const projects = sqliteTable(
     id: integer('id').primaryKey({ autoIncrement: true }),
     slug: text('slug').notNull(),
 
-    /** JSON string array — a project carries MORE THAN ONE type (`['Residential', 'Interior Design']`). */
-    types: text('types').notNull(),
-    status: text('status').notNull(),
-    scale: text('scale').notNull(),
-    year: integer('year').notNull(),
-    /** Free text, not a number: the legacy values carry their unit and grouping (`'4,180 m²'`). */
-    area: text('area').notNull(),
+    /**
+     * RETIRED IN PROMPT 24, dropped in a later prompt. `types` / `status` / `scale` / `year`
+     * moved into `filters` and `area` / `location_*` / `client_*` into `credits`; migration
+     * 0008 copied every row across. Nothing reads or writes these columns any more. They keep
+     * their data so that a rollback is a code revert, not a data restore, and they have a
+     * DEFAULT so an insert that no longer names them still succeeds.
+     */
+    types: text('types').notNull().default('[]'),
+    status: text('status').notNull().default(''),
+    scale: text('scale').notNull().default(''),
+    year: integer('year').notNull().default(0),
+    /** RETIRED IN PROMPT 24, dropped in a later prompt — see this table's first retired column. */
+    area: text('area').notNull().default(''),
     /** Seeded from the legacy array order (reverse-chronological); the dashboard edits it. */
     sortOrder: integer('sort_order').notNull().default(0),
 
@@ -109,10 +115,14 @@ export const projects = sqliteTable(
     blurbFa: text('blurb_fa').notNull(),
     descriptionEn: text('description_en').notNull(),
     descriptionFa: text('description_fa').notNull(),
-    locationEn: text('location_en').notNull(),
-    locationFa: text('location_fa').notNull(),
-    clientEn: text('client_en').notNull(),
-    clientFa: text('client_fa').notNull(),
+    /** RETIRED IN PROMPT 24, dropped in a later prompt — see this table's first retired column. */
+    locationEn: text('location_en').notNull().default(''),
+    /** RETIRED IN PROMPT 24, dropped in a later prompt — see this table's first retired column. */
+    locationFa: text('location_fa').notNull().default(''),
+    /** RETIRED IN PROMPT 24, dropped in a later prompt — see this table's first retired column. */
+    clientEn: text('client_en').notNull().default(''),
+    /** RETIRED IN PROMPT 24, dropped in a later prompt — see this table's first retired column. */
+    clientFa: text('client_fa').notNull().default(''),
 
     /**
      * The cover photograph's stored path, or NULL for a project with no photograph — which
@@ -159,6 +169,21 @@ export const projects = sqliteTable(
      * than fail a read. The dashboard refuses to delete a label a record uses.
      */
     credits: text('credits'),
+    /**
+     * THE FILTER VALUES (prompt 24): ONE JSON object, `{ [axisKey]: string[] }` —
+     * `{"type":["Residential"],"status":["Completed"],"scale":["Large"],"year":["2023"]}`.
+     * The keys are `filter_axes.key` for this table's subject; a `single` or `year` axis holds
+     * at most one entry, and a year is stored as its string (what a URL carries).
+     *
+     * It replaced the fixed taxonomy columns above, which are RETIRED: an axis is a row the
+     * owner adds in the dashboard now, and a column per axis would be a migration per axis.
+     *
+     * NULLABLE WITH NO DEFAULT. Migration 0008 backfilled every row that existed; the read
+     * (`filtersColumn` in `@/common/schemas/filters`) still treats NULL, junk JSON, a missing
+     * key and a non-array value as "no value" PER KEY — the ban at the foot of AGENTS.md,
+     * pinned per table by `common/schemas/__tests__/filters.test.ts`.
+     */
+    filters: text('filters'),
 
     ...timestamps,
   },
@@ -174,29 +199,45 @@ export const designWorks = sqliteTable(
   {
     id: integer('id').primaryKey({ autoIncrement: true }),
     slug: text('slug').notNull(),
-    category: text('category').notNull(),
-    year: integer('year').notNull(),
-    status: text('status').notNull(),
+    /**
+     * RETIRED IN PROMPT 24, dropped in a later prompt — as on `projects`: `category` /
+     * `status` / `year` moved into `filters`; `client_*`, `scope_*`, `materials_*` and
+     * `team_*` into `credits`; the free-text `facts_*` ("Other facts") left the form and the
+     * page. Unread, unwritten, kept with their data, and defaulted so an insert succeeds.
+     */
+    category: text('category').notNull().default(''),
+    /** RETIRED IN PROMPT 24, dropped in a later prompt — see this table's first retired column. */
+    year: integer('year').notNull().default(0),
+    /** RETIRED IN PROMPT 24, dropped in a later prompt — see this table's first retired column. */
+    status: text('status').notNull().default(''),
     sortOrder: integer('sort_order').notNull().default(0),
 
     titleEn: text('title_en').notNull(),
     titleFa: text('title_fa').notNull(),
     blurbEn: text('blurb_en').notNull(),
     blurbFa: text('blurb_fa').notNull(),
-    clientEn: text('client_en').notNull(),
-    clientFa: text('client_fa').notNull(),
-    scopeEn: text('scope_en').notNull(),
-    scopeFa: text('scope_fa').notNull(),
-    materialsEn: text('materials_en').notNull(),
-    materialsFa: text('materials_fa').notNull(),
+    /** RETIRED IN PROMPT 24, dropped in a later prompt — see this table's first retired column. */
+    clientEn: text('client_en').notNull().default(''),
+    /** RETIRED IN PROMPT 24, dropped in a later prompt — see this table's first retired column. */
+    clientFa: text('client_fa').notNull().default(''),
+    /** RETIRED IN PROMPT 24, dropped in a later prompt — see this table's first retired column. */
+    scopeEn: text('scope_en').notNull().default(''),
+    /** RETIRED IN PROMPT 24, dropped in a later prompt — see this table's first retired column. */
+    scopeFa: text('scope_fa').notNull().default(''),
+    /** RETIRED IN PROMPT 24, dropped in a later prompt — see this table's first retired column. */
+    materialsEn: text('materials_en').notNull().default(''),
+    /** RETIRED IN PROMPT 24, dropped in a later prompt — see this table's first retired column. */
+    materialsFa: text('materials_fa').notNull().default(''),
     descriptionEn: text('description_en').notNull(),
     descriptionFa: text('description_fa').notNull(),
-    /** JSON string array of names. */
-    teamEn: text('team_en').notNull(),
-    teamFa: text('team_fa').notNull(),
-    /** JSON array of `{ k, v }` — translated in full (legacy/data/works.fa.js:28). */
-    factsEn: text('facts_en').notNull(),
-    factsFa: text('facts_fa').notNull(),
+    /** JSON string array of names. RETIRED IN PROMPT 24, dropped in a later prompt. */
+    teamEn: text('team_en').notNull().default('[]'),
+    /** RETIRED IN PROMPT 24, dropped in a later prompt — see this table's first retired column. */
+    teamFa: text('team_fa').notNull().default('[]'),
+    /** JSON array of `{ k, v }`. RETIRED IN PROMPT 24, dropped in a later prompt. */
+    factsEn: text('facts_en').notNull().default('[]'),
+    /** RETIRED IN PROMPT 24, dropped in a later prompt — see this table's first retired column. */
+    factsFa: text('facts_fa').notNull().default('[]'),
 
     /** Same four columns as `projects`, same reasons — see there. */
     coverImage: text('cover_image'),
@@ -206,6 +247,37 @@ export const designWorks = sqliteTable(
     galleryFa: text('gallery_fa'),
     /** The fact rows (prompt 21) — see `projects.credits`. NULL on every older row. */
     credits: text('credits'),
+    /** The filter values (prompt 24) — see `projects.filters`. */
+    filters: text('filters'),
+    /**
+     * The work's one PDF (prompt 27): a stored path, `YYYY/MM/<hex>.pdf`, the same file in
+     * both languages. NULLABLE with no default — NULL on every row that predates migration
+     * 0010, and NULL is "no PDF", which is what those rows mean. Read by `pdfPath`, which
+     * also reads a malformed value as NULL (`common/schemas/pdf.ts`).
+     */
+    pdfFile: text('pdf_file'),
+    /**
+     * THE PAGE'S LAYOUT (prompt 28): `'vertical'` (one column, sections in `section_order`)
+     * or `'split'` (two columns, the PDF at the inline end). NOT NULL with a default, so every
+     * row that predates migration 0011 reads as the vertical page it already was. The read
+     * schema also reads any other value as vertical (`@/common/schemas/detail-layout`).
+     */
+    layout: text('layout', { enum: ['vertical', 'split'] })
+      .notNull()
+      .default('vertical'),
+    /**
+     * WHETHER THE PAGE SHOWS THE COVER (prompt 31). `false` leaves the cover out of the head
+     * plates and the viewer, so a PDF can be the first thing a visitor sees; the card on
+     * `/design` keeps it either way. NOT NULL DEFAULT 1, so every row that predates migration
+     * 0012 reads as shown — and the read schema reads a missing or NULL value as `true` too.
+     */
+    showCover: integer('show_cover', { mode: 'boolean' }).notNull().default(true),
+    /**
+     * A JSON array of section keys (`DESIGN_SECTION_KEYS`), or NULL for the default order.
+     * NULLABLE with no default: NULL on every older row, which is exactly "the order the page
+     * had". Normalised on read — a missing key is appended, an unknown one dropped.
+     */
+    sectionOrder: text('section_order'),
 
     ...timestamps,
   },
@@ -221,9 +293,15 @@ export const media = sqliteTable(
   {
     id: integer('id').primaryKey({ autoIncrement: true }),
     slug: text('slug').notNull(),
-    /** Publication | Award | Lecture | Exhibition. */
-    type: text('type').notNull(),
-    year: integer('year').notNull(),
+    /**
+     * Publication | Award | Lecture | Exhibition. RETIRED IN PROMPT 24, dropped in a later
+     * prompt — as on `projects`: `type` / `year` moved into `filters`; `outlet_*` and
+     * `author_*` into `credits`; the free-text `facts_*` left the form and the page. Unread,
+     * unwritten, kept with their data, and defaulted so an insert succeeds.
+     */
+    type: text('type').notNull().default(''),
+    /** RETIRED IN PROMPT 24, dropped in a later prompt — see this table's first retired column. */
+    year: integer('year').notNull().default(0),
     /**
      * The related project's slug, or NULL for the four entries about the practice rather
      * than a building. Deliberately NOT a foreign key: a project may be un-published or
@@ -240,8 +318,9 @@ export const media = sqliteTable(
      * keeps "ArchDaily" as-is. Both columns exist even though many pairs are identical,
      * because which ones differ is content, not a rule.
      */
-    outletEn: text('outlet_en').notNull(),
-    outletFa: text('outlet_fa').notNull(),
+    outletEn: text('outlet_en').notNull().default(''),
+    /** RETIRED IN PROMPT 24, dropped in a later prompt — see this table's first retired column. */
+    outletFa: text('outlet_fa').notNull().default(''),
     blurbEn: text('blurb_en').notNull(),
     blurbFa: text('blurb_fa').notNull(),
     /**
@@ -249,16 +328,20 @@ export const media = sqliteTable(
      * entries are awards and carry `author: null` in `legacy/data/works.js` — an award has
      * no byline, which is a fact about the record and not a missing value. Storing `''`
      * would erase the difference between "nobody wrote it" and "we forgot to enter who".
+     *
+     * RETIRED IN PROMPT 24, dropped in a later prompt (an Author fact row now).
      */
     authorEn: text('author_en'),
+    /** RETIRED IN PROMPT 24, dropped in a later prompt — see this table's first retired column. */
     authorFa: text('author_fa'),
     excerptEn: text('excerpt_en').notNull(),
     excerptFa: text('excerpt_fa').notNull(),
     contextEn: text('context_en').notNull(),
     contextFa: text('context_fa').notNull(),
-    /** JSON array of `{ k, v }`. */
-    factsEn: text('facts_en').notNull(),
-    factsFa: text('facts_fa').notNull(),
+    /** JSON array of `{ k, v }`. RETIRED IN PROMPT 24, dropped in a later prompt. */
+    factsEn: text('facts_en').notNull().default('[]'),
+    /** RETIRED IN PROMPT 24, dropped in a later prompt — see this table's first retired column. */
+    factsFa: text('facts_fa').notNull().default('[]'),
 
     /**
      * A COVER AND A GALLERY — the same five columns `projects` and `design_works` carry.
@@ -283,6 +366,32 @@ export const media = sqliteTable(
     galleryFa: text('gallery_fa'),
     /** The fact rows (prompt 21) — see `projects.credits`. NULL on every older row. */
     credits: text('credits'),
+    /** The filter values (prompt 24) — see `projects.filters`. */
+    filters: text('filters'),
+    /**
+     * THE VIDEOS (prompt 26): a JSON array of `{ path, poster, captionEn, captionFa }`, in
+     * the order the entry's page plays them. `path` is a stored VIDEO path, `poster` a stored
+     * IMAGE path or null, and the captions optional strings, one per language — so, unlike
+     * the gallery, ONE column rather than an `_en` / `_fa` pair: the file and the poster are
+     * the same in both languages, and only the captions differ.
+     *
+     * NULLABLE with no default, like `gallery_en`, and every row that predates it holds NULL.
+     * `videosColumn` in `@/common/schemas/video` reads NULL and unparseable JSON as `[]` —
+     * the ban at the foot of AGENTS.md — and `__tests__/video.test.ts` pins it for this
+     * column by name. The files live under `UPLOAD_DIR` beside the photographs.
+     */
+    videos: text('videos'),
+    /** The page's layout (prompt 28) — see `design_works.layout`. */
+    layout: text('layout', { enum: ['vertical', 'split'] })
+      .notNull()
+      .default('vertical'),
+    /** Whether the page shows the cover (prompt 31) — see `design_works.show_cover`. */
+    showCover: integer('show_cover', { mode: 'boolean' }).notNull().default(true),
+    /**
+     * A JSON array of section keys (`MEDIA_SECTION_KEYS`), or NULL for the default order —
+     * see `design_works.section_order`.
+     */
+    sectionOrder: text('section_order'),
 
     ...timestamps,
   },
@@ -457,6 +566,63 @@ export const contact = sqliteTable(
 );
 
 /* ═══════════════════════════════════════════════════════════════════════════════
+   about — ONE row, the editable CONTENT of /about (prompt 35)
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+/**
+ * Everything `/about` shows that is content: the lead paragraph, the disciplines, the
+ * place it is based in, the profile heading, the name, the role, the biography, the
+ * portrait with its description, and the co-founders. Its OWN table, not the hidden
+ * `studio` record: the two pages are different documents and Studio may come back.
+ *
+ * ─── NO ROW IS SEEDED, AND EMPTY IS A FALLBACK, NOT A BLANK ───────────────────────
+ * Until the first save there is no row at all, and `/about` renders the message catalog's
+ * `about.*` text and the shipped portrait exactly as it did before this table existed. A
+ * row that exists falls back FIELD BY FIELD: an empty column shows the catalog's wording
+ * for that field (`AboutScreen`). So every text column is NOT NULL DEFAULT '' — `''` is the
+ * one spelling of "not written", and there is nothing for a seed to keep in sync.
+ *
+ * `bio_*` holds several paragraphs separated by a blank line. `portrait_image` is an
+ * upload path or NULL (the shipped portrait). `cofounders_*` are JSON
+ * `{ name, role, bio, image, imageAlt }[]` — `studio.founders`' shape without `born` — and,
+ * as there, the IMAGE has one author: the dashboard uploads on the English list only and
+ * the save copies each path into the Persian list by index. Nullable, read as `[]`.
+ *
+ * Singleton, pinned to id 1 the way `contact` is.
+ */
+export const about = sqliteTable(
+  'about',
+  {
+    id: integer('id').primaryKey(),
+
+    leadEn: text('lead_en').notNull().default(''),
+    leadFa: text('lead_fa').notNull().default(''),
+    disciplinesEn: text('disciplines_en').notNull().default(''),
+    disciplinesFa: text('disciplines_fa').notNull().default(''),
+    basedEn: text('based_en').notNull().default(''),
+    basedFa: text('based_fa').notNull().default(''),
+    profileHeadingEn: text('profile_heading_en').notNull().default(''),
+    profileHeadingFa: text('profile_heading_fa').notNull().default(''),
+    nameEn: text('name_en').notNull().default(''),
+    nameFa: text('name_fa').notNull().default(''),
+    roleEn: text('role_en').notNull().default(''),
+    roleFa: text('role_fa').notNull().default(''),
+    bioEn: text('bio_en').notNull().default(''),
+    bioFa: text('bio_fa').notNull().default(''),
+
+    portraitImage: text('portrait_image'),
+    portraitAltEn: text('portrait_alt_en'),
+    portraitAltFa: text('portrait_alt_fa'),
+
+    cofoundersEn: text('cofounders_en'),
+    cofoundersFa: text('cofounders_fa'),
+
+    ...timestamps,
+  },
+  table => [check('about_singleton', sql`${table.id} = 1`)],
+);
+
+/* ═══════════════════════════════════════════════════════════════════════════════
    contact_messages — the INBOUND side: submissions from the public form
    ═══════════════════════════════════════════════════════════════════════════════ */
 
@@ -575,7 +741,11 @@ export const taxonomyTerms = sqliteTable(
     id: integer('id').primaryKey({ autoIncrement: true }),
     /** `project` | `design` | `media` — which content table's rows carry this value. */
     subject: text('subject').notNull(),
-    /** `type` | `status` | `scale` | `category` — which column of that table. */
+    /**
+     * The `filter_axes.key` of an axis of this subject whose kind is `single` or `multi` —
+     * `type`, `status`, `scale`, `category`, or one the owner added (prompt 24). No longer a
+     * closed set: the write path checks it against `filter_axes`, not against an enum.
+     */
     axis: text('axis').notNull(),
     /**
      * The canonical English string a content row actually stores — `'Interior Design'`,
@@ -690,3 +860,54 @@ export const teamMembers = sqliteTable('team_members', {
 
   ...timestamps,
 });
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   filter_axes — the filter AXES of each subject, as rows (prompt 24)
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+/**
+ * "Type", "Status", "Scale", "Year" on the projects rail; "Category", "Status", "Year" on
+ * design; "Type", "Year" on media — and any axis the owner adds ("Region / منطقه"). Until
+ * prompt 24 the axes were constants (`SUBJECT_AXES` in `@/common/schemas/taxonomy`) and each
+ * was a COLUMN of its content table; now each is a row here, and a record's values live in
+ * its `filters` JSON column under the axis's `key`.
+ *
+ * ─── `key` AND `kind` ARE IMMUTABLE (AGENTS.md, prompt 24, D2) ────────────────────
+ * `key` is the URL query parameter (`?type=Residential`) and the key inside every record's
+ * `filters` object; `kind` decides how those values are read — `multi` (several terms, the
+ * rail matches with `includes`), `single` (one term) or `year` (a four-digit year, not
+ * term-backed, options derived from the records). Changing either would reinterpret every
+ * stored value behind a green toast, for the reason a term's `value` is immutable. The
+ * labels, `required`, `visible` and the order are what an editor changes.
+ *
+ * `UNIQUE (subject, key)` is the identity, like `taxonomy_terms`' triple. There is no
+ * foreign key from a record's `filters` to this table, for that table's reason: a value on
+ * an axis that is gone must degrade (be ignored), not fail a read. The dashboard refuses to
+ * delete an axis any record carries a value on (409 with the count) and points at `visible`.
+ *
+ * `required` is enforced by the write actions for VISIBLE axes only — a field the form does
+ * not show cannot be demanded of it. A new axis defaults to NOT required, so every existing
+ * record stays saveable.
+ */
+export const filterAxes = sqliteTable(
+  'filter_axes',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    /** `project` | `design` | `media` — which content table's records carry it. */
+    subject: text('subject').notNull(),
+    /** `^[a-z][a-z0-9-]*$` — the URL parameter and the `filters` key. IMMUTABLE. */
+    key: text('key').notNull(),
+    labelEn: text('label_en').notNull(),
+    labelFa: text('label_fa').notNull(),
+    /** `single` | `multi` | `year`. IMMUTABLE. */
+    kind: text('kind').notNull(),
+    required: integer('required', { mode: 'boolean' }).notNull().default(false),
+    /** The order of the rail's groups, the form's controls and the facts table's rows. */
+    sortOrder: integer('sort_order').notNull().default(0),
+    /** Shown on the rail, the form and the facts table. `false` hides it without touching a record. */
+    visible: integer('visible', { mode: 'boolean' }).notNull().default(true),
+
+    ...timestamps,
+  },
+  table => [uniqueIndex('filter_axes_identity_unique').on(table.subject, table.key)],
+);

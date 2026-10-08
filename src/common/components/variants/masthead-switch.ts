@@ -21,11 +21,32 @@ import { cva } from 'class-variance-authority';
  * design. `h-7 min-w-9` is the old `ds/TabSwitch` track's own size, kept so the masthead's
  * row height does not change.
  */
-export const mastheadSwitchVariants = cva([
-  'relative inline-flex h-7 min-w-9 shrink-0 items-center justify-center',
-  'rounded-control border border-rule text-t-lo',
-  'transition-colors duration-[var(--d-xs)] ease-out-kavan hover:text-t-hi',
-]);
+export const mastheadSwitchVariants = cva(
+  [
+    'relative inline-flex h-7 min-w-9 shrink-0 items-center justify-center',
+    'transition-colors duration-[var(--d-xs)] ease-out-kavan',
+  ],
+  {
+    variants: {
+      /**
+       * `chip` is the masthead's: a hairline square on `bg-s-3` (prompt 36: in the light theme
+       * `--s-3` IS the business card's sage, so the two chips are the sage surface on every
+       * page; in the dark theme a raised green-black), the accent on hover.
+       *
+       * `plain` (prompt 37) is the viewer rail's copy: no border, no background, no radius —
+       * exactly the rail's Details and All photographs icons (`.lbx-rail__btn`), `--t-lo` at
+       * rest and `--t-hi` on hover. The focus ring is the control's, in both.
+       */
+      surface: {
+        chip: 'rounded-control border border-rule bg-s-3 text-t-lo hover:border-a-1 hover:text-a-1',
+        plain: 'text-t-lo hover:text-t-hi',
+      },
+    },
+    defaultVariants: { surface: 'chip' },
+  },
+);
+
+export type MastheadSwitchSurface = 'chip' | 'plain';
 
 export const mastheadSwitchControlVariants = cva([
   'inline-flex size-full items-center justify-center gap-1',

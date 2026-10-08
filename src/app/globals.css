@@ -37,28 +37,32 @@
    complete set.
    ────────────────────────────────────────────────────────────────────────── */
 @theme {
-  /* surface ramp (near-black -> raised) */
-  --color-s-0: #0a0a0a;
-  --color-s-1: #0f0f0f;
-  --color-s-2: #151515;
-  --color-s-3: #1b1b1b;
-  --color-s-4: #232323;
+  /* the brand's own colour (prompt 36) — the business card's sage, the same in both themes;
+     see `--sage` in `:root` */
+  --color-sage: #d0d3c0;
+
+  /* surface ramp (green-black -> raised) — sage-tinted since prompt 36; see `:root` */
+  --color-s-0: #0d0e08;
+  --color-s-1: #14150e;
+  --color-s-2: #1b1c15;
+  --color-s-3: #22241c;
+  --color-s-4: #2c2d26;
 
   /* text ramp — the two dim steps were lifted on 2026-09-19; see `:root` below */
   --color-t-hi: #f5f5f5;
   --color-t-md: #a3a3a3;
-  --color-t-lo: #8a8a8a;
+  --color-t-lo: #959595;
   --color-t-xlo: #7a7a7a;
 
   /* accent — #d0d3c0, the studio's business card grey exactly (prompt 20); see `:root` */
   --color-a-1: #d0d3c0;
-  --color-a-2: #8e9288;
+  --color-a-2: #969b8f;
   --color-a-glow: rgba(208, 211, 192, 0.14);
 
-  /* hairlines — usable as `border-rule`, `bg-rule-hi` */
-  --color-rule: rgba(245, 245, 245, 0.09);
-  --color-rule-md: rgba(245, 245, 245, 0.16);
-  --color-rule-hi: rgba(245, 245, 245, 0.34);
+  /* hairlines — usable as `border-rule`, `bg-rule-hi`. Sage since prompt 36; see `:root` */
+  --color-rule: rgba(208, 211, 192, 0.09);
+  --color-rule-md: rgba(208, 211, 192, 0.16);
+  --color-rule-hi: rgba(208, 211, 192, 0.44);
   /* the `.row` hover wash; see `:root` */
   --color-row-hover: rgba(244, 239, 231, 0.022);
   /* text over a darkened photograph — the same in both themes; see `:root` */
@@ -137,9 +141,9 @@
      site could fail; the dashboard in prompts 6 and 7 has destructive actions
      and invalid fields, and both need one. Chosen as a clay red inside the
      existing warm family rather than a pure signal red, which would be the only
-     cold, saturated thing on the page. 6.3:1 on `--s-0` and 5.1:1 on the input
-     well `--s-4`, so it passes AA as body-sized text on either. */
-  --color-danger: #d97757;
+     cold, saturated thing on the page. Lifted to #df7e5e in prompt 36 so it still
+     passes AA on the sage-tinted input well: 6.7:1 on `--s-0`, 4.8:1 on `--s-4`. */
+  --color-danger: #df7e5e;
   --color-danger-quiet: #3a1f16;
 
   /* The ten-step `--sp-*` ramp is deliberately NOT mirrored into a Tailwind
@@ -163,12 +167,25 @@
    nothing reads from it any more.
    ────────────────────────────────────────────────────────────────────────── */
 :root {
-  /* ---- surface ramp (near-black -> raised) ---------------------------- */
-  --s-0: #0a0a0a; /* page canvas                                        */
-  --s-1: #0f0f0f; /* column rest state                                  */
-  --s-2: #151515; /* raised / hovered                                   */
-  --s-3: #1b1b1b; /* cards, wells                                       */
-  --s-4: #232323; /* input, active well                                 */
+  /* ---- the brand colour (prompt 36) ----------------------------------- */
+  /* THE BUSINESS CARD'S SAGE, #d0d3c0 (`public/assets/mansoure FINAL-0*.png`). It is the
+     colour the whole palette is tinted from, and it is NOT redefined per theme: the light
+     block below uses it as its `--s-3`, the dark block as its `--a-1` and its rules (each
+     spelled as the same hex, as the rest of this file spells its values). Change a theme's
+     ramp, never this. */
+  --sage: #d0d3c0;
+
+  /* ---- surface ramp (green-black -> raised) ---------------------------- */
+  /* SAGE-TINTED SINCE PROMPT 36. Each step was #0a0a0a … #232323, neutral. Now each takes a
+     touch of `--sage` (2–6%, mixed in oklab) and half of its hue, so the near-blacks read as
+     one deep green-black rather than as grey. Was → is, beside each. Mixing in oklab alone
+     (`color-mix(in oklab, var(--sage) 6%, #0a0a0a)` = #131313) only lifted the black and
+     rounded to a neutral grey; the hue had to be carried on its own. */
+  --s-0: #0d0e08; /* page canvas                 was #0a0a0a             */
+  --s-1: #14150e; /* column rest state           was #0f0f0f             */
+  --s-2: #1b1c15; /* raised / hovered            was #151515             */
+  --s-3: #22241c; /* cards, wells                was #1b1b1b             */
+  --s-4: #2c2d26; /* input, active well          was #232323             */
 
   /* ---- text ramp ------------------------------------------------------ */
   /* THE TWO DIM STEPS WERE LIFTED (2026-09-19), at the owner's request: the card
@@ -182,10 +199,12 @@
      same grey, and nothing dim came near `--t-hi`. They are NEUTRAL greys, so they
      stay distinct from the platinum accent sitting at a similar lightness (`--a-2`,
      ~6.2:1) — that one carries a sage cast and means "active", not "secondary". */
-  --t-hi: #f5f5f5; /* titles at full attention        ~18.2:1 on --s-0   */
-  --t-md: #a3a3a3; /* resting titles, body            ~7.9:1             */
-  --t-lo: #8a8a8a; /* metadata, captions              ~5.7:1 (was 3.7)   */
-  --t-xlo: #7a7a7a; /* spec keys, decorative           ~4.6:1 (was 2.0)   */
+  /* Ratios on --s-0 / on --s-4 (the input well, the darkest surface text sits on). `--t-lo`
+     was #8a8a8a until prompt 36, where it fell to 4.0:1 on the lighter, tinted `--s-4`. */
+  --t-hi: #f5f5f5; /* titles at full attention        17.8 / 12.8:1      */
+  --t-md: #a3a3a3; /* resting titles, body            7.7 / 5.5:1        */
+  --t-lo: #959595; /* metadata, captions              6.5 / 4.6:1        */
+  --t-xlo: #7a7a7a; /* spec keys, decorative           4.5 / 3.2:1        */
 
   /* ---- accent --------------------------------------------------------- */
   /* Black, white and one luxury grey. The champagne and burnt amber that were
@@ -196,14 +215,20 @@
      #c4c6bc was a nearby platinum, not the card's own value. It is lighter
      than `--t-md`, so an active state still reads by lightness without a
      hue. */
-  --a-1: #d0d3c0; /* the business card's grey — marks, active, focus  ~13.0:1 */
-  --a-2: #8e9288; /* pewter grey — secondary, hover                   ~6.2:1  */
+  /* Prompt 36: `--a-1` IS `--sage` (written as hex, as every value here is). `--a-2` is the card's second grey, #969b8f (was
+     #8e9288), which keeps 4.5:1 on the tinted `--s-4`. Ratios on --s-0 / --s-4. */
+  --a-1: #d0d3c0; /* = --sage — marks, active, focus, hover     12.7 / 9.1:1 */
+  --a-2: #969b8f; /* the card's pewter — secondary, hover        6.8 / 4.9:1  */
   --a-glow: rgba(208, 211, 192, 0.14);
 
   /* ---- hairlines ------------------------------------------------------ */
-  --rule: rgba(245, 245, 245, 0.09);
-  --rule-md: rgba(245, 245, 245, 0.16);
-  --rule-hi: rgba(245, 245, 245, 0.34);
+  /* SAGE, NOT WHITE, SINCE PROMPT 36 (were rgba(245, 245, 245, …)). `--rule` and `--rule-md`
+     are decorative dividers (1.2 and 1.4:1 composited on --s-0). `--rule-hi` is the one that
+     marks a control's edge on hover, so it was raised from 0.34 to 0.44: 3.3:1 on --s-0,
+     3.0:1 on --s-4. */
+  --rule: rgba(208, 211, 192, 0.09);
+  --rule-md: rgba(208, 211, 192, 0.16);
+  --rule-hi: rgba(208, 211, 192, 0.44);
 
   /* The `.row` hover wash — `panel.css:440`'s own literal, made a token in prompt 17
      so the light theme can restate it (`route.css`). Too faint for any step of the
@@ -217,6 +242,15 @@
      at them under the light theme, where `--t-hi` would be ink on a dark scrim. */
   --t-on-image: #f5f5f5;
   --a-on-image: #d0d3c0;
+  /* The video player (prompt 26), for the same reason: its controls sit over a video's
+     frames, which do not change with the theme. The ground is the dark theme's `--s-0`
+     (the letterbox around a video of another shape), the scrim that ground at 72% under
+     the control bar, and the two rules the dark theme's `--rule-hi` and a brighter step
+     for the buffered range. None is redefined in the light block. */
+  --ground-on-image: #0a0a0a;
+  --scrim-on-image: rgba(10, 10, 10, 0.72);
+  --rule-on-image: rgba(245, 245, 245, 0.34);
+  --rule-on-image-hi: rgba(245, 245, 245, 0.55);
 
   /* ---- type ----------------------------------------------------------- */
   /* Futura Bk BT first — the face pargar.studio sets, self-hosted and preloaded
@@ -295,6 +329,56 @@
   --card-split: 1.5rem;
   --card-title-gap: 1vw;
 
+  /* PARGAR'S /design AND /media TILE GRID (prompt 25): 0.3vw either side of a tile
+     (0.6vw between two, `--tile-gap-x`) and 0.6vw under one (`--tile-gap-y`). The row
+     gap gets the SAME 0.75rem floor `--grid-gap-y` above already uses, and for the same
+     reason: 0.6vw is 2.3px on a 390px phone, where one tile a row would read as one
+     unbroken block without it; the floor only binds below ~800px. `route.css` reads both
+     by name. `--tile-title-gap`: pargar's own 0.5rem between a tile and its title. */
+  --tile-gap-x: 0.6vw;
+  --tile-gap-y: max(0.6vw, 0.75rem);
+  --tile-title-gap: 0.5rem;
+
+  /* THE DETAIL PAGE'S PICTURE BUDGETS (prompt 28). A design work's PDF page and a media
+     entry's video never dominate the screen: the player is at most `--detail-video-h` tall
+     (16:9, so its width follows), and a PDF page is CONTAINED in `--detail-pdf-h` of height
+     as well as the column's width (`PdfDocument` reads the resolved number back). 70svh on a
+     phone, below. `svh`, not `vh`: a phone's collapsing toolbar would otherwise leave the
+     bottom of a page under it. `--detail-view-h` is the scroller's own height — the stage is
+     a fixed grid of head, route and foot, so the page scrolls INSIDE the middle row — which
+     is what the split layout's sticky column must fit in. `route.css` reads all of them. */
+  --detail-video-h: 75svh;
+  --detail-pdf-h: 80svh;
+  --detail-view-h: calc(100svh - var(--head-h) - var(--foot-h));
+  /* What the viewer and the player read; the split layout's sticky column lowers them. */
+  --pdfv-max-h: var(--detail-pdf-h);
+  --vplayer-max-h: var(--detail-video-h);
+
+  /* THE DETAIL CONTENT COLUMN (prompt 31). Under the header, a design work's or a media
+     entry's page is one column, `.detail__body`: from 1024px 10 of the content width's 12
+     columns — one column's margin a side, centred — and the full width below. A percentage,
+     so it resolves against the article that holds it. `DetailPlates` spells the same 10/12
+     (`DETAIL_BODY_FRACTION`) for its `sizes` hint; change both together. */
+  --detail-body-w: calc(100% * 10 / 12);
+  /* The split's gap, stepped per the responsive contract's gap ladder for a two-column split:
+     32px (`--sp-6`) from 1024px, 40px from 1280px (below). Stacked, it is the same 32px. */
+  --detail-split-gap: var(--sp-6);
+  /* The co-founders' row on /about (prompt 35): photograph | biography, 3/12 | 9/12 from
+     768px. Stepped per the responsive contract's gap ladder — 24px (`--sp-5`) from 768px,
+     32px (`--sp-6`) from 1024px, 40px from 1280px (below). Stacked, it is unused. */
+  --cofounder-gap: var(--sp-5);
+  /* The contact page's maps (prompt 36): ~~a 4:3 frame per map, and the gap between two maps
+     stepped per the responsive contract's ladder — 16px at base, 24px from 768px, 32px from
+     1024px, 40px from 1280px (below).~~ SINCE PROMPT 37 they are small squares, three a row
+     inside the details column, so the frame is 1:1 and the gap is the small-tile end of the
+     ladder rather than the page-level one: 8px at base, 12px from 768px, 16px from 1280px
+     (below). `route.css` reads both. */
+  --map-ratio: 1 / 1;
+  --cmaps-gap: var(--sp-2);
+  /* The PDF arrows at rest (prompt 31): visible, since touch has no hover, but quieter than
+     the paper under them; full opacity on hover and focus. */
+  --opacity-rest: 0.72;
+
   /* ---- motion ---------------------------------------------------------- */
   /* expo-out: the reference used anime's easeOutExpo. This bezier is a
      faithful stand-in and is compositor-friendly. */
@@ -316,7 +400,7 @@
   --min-width-control: 12rem;
   --radius-control: 0;
   --opacity-disabled: 0.5;
-  --danger: #d97757;
+  --danger: #df7e5e;
   --danger-quiet: #3a1f16;
 
   /* ---- layers ---------------------------------------------------------- */
@@ -346,12 +430,57 @@
   }
 }
 
+/* The split's gap from 1280px (prompt 31) — the contract's `xl:gap-10`, 40px. */
+@media (min-width: 768px) {
+  :root {
+    --cmaps-gap: var(--sp-3);
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --cofounder-gap: var(--sp-6);
+  }
+}
+
+@media (min-width: 1280px) {
+  :root {
+    --detail-split-gap: 2.5rem;
+    --cofounder-gap: 2.5rem;
+    --cmaps-gap: var(--sp-4);
+  }
+}
+
+/* A phone's PDF budget (prompt 28): a smaller share of a small screen, so the page's bar is
+   still in view under it. */
+@media (max-width: 767.98px) {
+  :root {
+    --detail-pdf-h: 70svh;
+  }
+}
+
 /* Pargar's narrow geometry, below its 992px (Bootstrap `lg`) breakpoint. */
 @media (max-width: 991.98px) {
   :root {
     --head-h: max(10vh, 3.75rem);
     --foot-h: max(5vh, 2.5rem);
     --stage-x: 8vw;
+  }
+}
+
+/* A PHONE'S FOOTER (prompt 37), below 768px: the bar is two centred lines — the city and the
+   clock, then the copyright (`route.css`) — so its row holds both at `--fs-xs` × the bar's
+   1.5 line height, `--sp-1` between them and `--sp-2` above and below, and never less than
+   pargar's 5vh. The home indicator's inset is ADDED on top (`viewportFit: 'cover'` lets the
+   page run under it), and `route.css` pads the bar's end by the same amount, so the text
+   stays above it. Everything reading `--foot-h` — the stage's third row, the route's scroller
+   and `--detail-view-h` — follows. After the block above, which it overrides. */
+@media (max-width: 767.98px) {
+  :root {
+    --foot-h: calc(
+      max(5vh, 2 * 1.5 * var(--fs-xs) + var(--sp-1) + 2 * var(--sp-2)) +
+        env(safe-area-inset-bottom, 0px)
+    );
   }
 }
 
@@ -381,34 +510,41 @@
    ported CSS. Miss one and half the site stays dark.
 
    The constraints are the dark ramp's, mirrored: every text step passes AA
-   (4.5:1) on `--s-0`, and each step sits visibly below the one above it.
-   Ratios are against `#f7f7f5`.
+   (4.5:1) on `--s-0` AND on `--s-4`, and each step sits visibly below the one
+   above it. Ratios are given on --s-0 / --s-4.
+
+   SAGE SINCE PROMPT 36. The paper (#f7f7f5 … #d6d6d0) was neutral grey. Now the
+   ground is a light tint of `--sage` and the ramp steps toward it and past it, with
+   `--sage` ITSELF as `--s-3` — the cards-and-wells step — so the business card's
+   colour is a surface, not only a mark.
    ────────────────────────────────────────────────────────────────────────── */
 html[data-theme='light'] {
   /* Form controls and scrollbars follow the theme. */
   color-scheme: light;
 
   /* surface ramp (paper -> pressed). `--s-0` is ALSO spelled in the viewport's
-     `themeColor` in `app/[locale]/layout.tsx`; change both together. */
-  --s-0: #f7f7f5; /* page canvas                                        */
-  --s-1: #f0f0ed; /* column rest state                                  */
-  --s-2: #e8e8e4; /* raised / hovered                                   */
-  --s-3: #e0e0db; /* cards, wells                                       */
-  --s-4: #d6d6d0; /* input, active well                                 */
-  --color-s-0: #f7f7f5;
-  --color-s-1: #f0f0ed;
-  --color-s-2: #e8e8e4;
-  --color-s-3: #e0e0db;
-  --color-s-4: #d6d6d0;
+     `themeColor` in `app/[locale]/layout.tsx`; change both together. Each is mixed in oklab
+     from `--sage` and #fbfbf8 (45%, 62%, 80%), `--s-3` is `--sage`, and `--s-4` is `--sage`
+     taken 14% toward `--a-2`'s old pewter #8e9288. Was → is, beside each. */
+  --s-0: #e7e9df; /* page canvas                 was #f7f7f5             */
+  --s-1: #e0e2d5; /* column rest state           was #f0f0ed             */
+  --s-2: #d8dbcb; /* raised / hovered            was #e8e8e4             */
+  --s-3: #d0d3c0; /* = --sage — cards, wells     was #e0e0db             */
+  --s-4: #c6cab8; /* input, active well          was #d6d6d0             */
+  --color-s-0: #e7e9df;
+  --color-s-1: #e0e2d5;
+  --color-s-2: #d8dbcb;
+  --color-s-3: #d0d3c0;
+  --color-s-4: #c6cab8;
 
-  /* text ramp */
-  --t-hi: #111111; /* titles at full attention        ~17.6:1 on --s-0   */
-  --t-md: #3d3d3d; /* resting titles, body            ~10.1:1            */
-  --t-lo: #555555; /* metadata, captions              ~6.9:1             */
-  --t-xlo: #666666; /* spec keys, decorative           ~5.3:1             */
+  /* text ramp. `--t-lo` was #555555 until prompt 36 (4.45:1 on the new `--s-4`). */
+  --t-hi: #111111; /* titles at full attention        15.4 / 11.3:1      */
+  --t-md: #3d3d3d; /* resting titles, body            8.9 / 6.5:1        */
+  --t-lo: #4f4f4f; /* metadata, captions              6.7 / 4.9:1        */
+  --t-xlo: #666666; /* spec keys, decorative           4.7 / 3.4:1        */
   --color-t-hi: #111111;
   --color-t-md: #3d3d3d;
-  --color-t-lo: #555555;
+  --color-t-lo: #4f4f4f;
   --color-t-xlo: #666666;
 
   /* accent — still grey, still the business card's sage cast, now DARK INK.
@@ -423,31 +559,33 @@ html[data-theme='light'] {
      KEPT AT #262922 IN PROMPT 20, deliberately not the dark theme's own #d0d3c0 (the
      business card's grey; see `:root` above). Measured: #d0d3c0 on this canvas
      (#f7f7f5) is 1.4:1 — the marks, the active states and the focus ring would be
-     almost invisible on paper. #262922 stays the dark-ink mirror it always was. */
-  --a-1: #262922; /* sage ink — marks, active, focus       ~13.8:1      */
-  --a-2: #4a4e44; /* pewter ink — secondary, hover         ~7.9:1       */
+     almost invisible on paper. #262922 stays the dark-ink mirror it always was.
+     PROMPT 36: `--sage` is a SURFACE here (`--s-3`) instead, so the ink stays the ink. */
+  --a-1: #262922; /* sage ink — marks, active, focus   12.0 / 8.8:1      */
+  --a-2: #4a4e44; /* pewter ink — secondary, hover     7.0 / 5.1:1       */
   --a-glow: rgba(38, 41, 34, 0.14);
   --color-a-1: #262922;
   --color-a-2: #4a4e44;
   --color-a-glow: rgba(38, 41, 34, 0.14);
 
-  /* hairlines — ink on paper instead of light on black */
-  --rule: rgba(10, 10, 10, 0.09);
-  --rule-md: rgba(10, 10, 10, 0.16);
-  --rule-hi: rgba(10, 10, 10, 0.34);
-  --color-rule: rgba(10, 10, 10, 0.09);
-  --color-rule-md: rgba(10, 10, 10, 0.16);
-  --color-rule-hi: rgba(10, 10, 10, 0.34);
-  --row-hover: rgba(10, 10, 10, 0.03);
-  --color-row-hover: rgba(10, 10, 10, 0.03);
+  /* hairlines — the sage INK on the sage paper since prompt 36 (were rgba(10, 10, 10, …)).
+     `--rule-hi` raised from 0.34 to 0.6: 3.8:1 on --s-0, 3.0:1 on --s-4, as in the dark theme. */
+  --rule: rgba(38, 41, 34, 0.09);
+  --rule-md: rgba(38, 41, 34, 0.16);
+  --rule-hi: rgba(38, 41, 34, 0.6);
+  --color-rule: rgba(38, 41, 34, 0.09);
+  --color-rule-md: rgba(38, 41, 34, 0.16);
+  --color-rule-hi: rgba(38, 41, 34, 0.6);
+  --row-hover: rgba(38, 41, 34, 0.04);
+  --color-row-hover: rgba(38, 41, 34, 0.04);
 
   /* destructive — the dark value is 2.9:1 on this canvas and fails AA, so the
-     same clay is taken darker: ~6.2:1 on `--s-0` and ~4.5:1 on the input well
-     `--s-4`, the dark theme's two measurements (6.3 and 5.1) as near as the
-     lighter well allows. The quiet fill becomes a pale clay under it. */
-  --danger: #9a4225;
+     same clay is taken darker. Prompt 36 took it darker again (was #9a4225, 3.9:1 on the
+     new `--s-4`): 6.3:1 on `--s-0`, 4.6:1 on `--s-4`. The quiet fill becomes a pale clay
+     under it. */
+  --danger: #8c3a1f;
   --danger-quiet: #f6e4dc;
-  --color-danger: #9a4225;
+  --color-danger: #8c3a1f;
   --color-danger-quiet: #f6e4dc;
 }
 

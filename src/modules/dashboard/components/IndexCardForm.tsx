@@ -15,9 +15,11 @@
  * one line rather than leaving somebody to wonder where the rest of the fields went.
  *
  * ─── THE FALLBACK IS SHOWN, NOT JUST IMPLEMENTED ──────────────────────────────────
- * The title field's help text names the wording the public page falls back to when it is
- * left empty. Without that the empty state reads as broken — an editor looking at a blank
- * title beside a column that visibly says PROJECTS has no way to know the two are related.
+ * Prompt 34: a card nobody has edited opens ALREADY FILLED IN with what the column shows
+ * — the catalog wording in each language, and the shipped banner as the current picture.
+ * Before, it opened blank beside a column that visibly said PROJECTS with a photograph
+ * behind it, which read as broken. The defaults are computed by the route and are not
+ * written anywhere until the editor presses Save.
  *
  * ─── THE CAPTION FIELD IS GONE (prompt 20) ────────────────────────────────────────
  * The front page no longer shows a description line under a column's title — the owner
@@ -36,6 +38,7 @@ import {
   INDEX_CARD_FORM_FIELDS,
   indexCardFormSchema,
   toIndexCardFormValues,
+  type IndexCardFallbacks,
   type IndexCardFormValues,
 } from '../schemas/index-card-form';
 import { RecordForm, RecordFormCancel } from './RecordForm';
@@ -53,11 +56,25 @@ export interface IndexCardFormProps {
   card: IndexCardRow | null;
   /** The public path this column leads to, for the header. */
   path: string;
-  /** What the column shows today when the card is empty — `nav.<id>` in English. */
+  /** The column's name in the DASHBOARD's language, for the header only. */
   fallbackTitle: string;
+  /**
+   * What the front page shows in each language when the card holds nothing, computed by the
+   * route from the catalogs. They start the fields filled in (prompt 34).
+   */
+  fallbacks: IndexCardFallbacks;
+  /** The shipped banner behind this column, a path under `public/`; absent for none. */
+  banner?: string;
 }
 
-export function IndexCardForm({ sectionId, card, path, fallbackTitle }: IndexCardFormProps) {
+export function IndexCardForm({
+  sectionId,
+  card,
+  path,
+  fallbackTitle,
+  fallbacks,
+  banner,
+}: IndexCardFormProps) {
   const router = useRouter();
   const { tr } = useDashboardIntl();
 
@@ -86,7 +103,7 @@ export function IndexCardForm({ sectionId, card, path, fallbackTitle }: IndexCar
 
       <RecordForm<IndexCardFormValues, void>
         resolver={zodResolver(indexCardFormSchema)}
-        defaultValues={toIndexCardFormValues(card)}
+        defaultValues={toIndexCardFormValues(card, fallbacks)}
         fields={INDEX_CARD_FORM_FIELDS}
         submitLabel={tr('Save changes')}
         successMessage={tr('Saved. The front page is already showing it, in both languages.')}
@@ -104,7 +121,7 @@ export function IndexCardForm({ sectionId, card, path, fallbackTitle }: IndexCar
             <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">{tr('Words')}</h2>
             <p className="text-fs-xs tracking-flat-kavan text-t-xlo">
               {tr(
-                'English on the left, Persian on the right. Nothing is filled in from the English — here the column falls back to its own translated wording instead, which is better Persian than the English word would be. Required in both languages.',
+                'English on the left, Persian on the right. The fields start with the wording the column shows now, each language from its own: nothing is copied from the English into the Persian. Required in both languages.',
               )}
             </p>
           </div>
@@ -134,6 +151,14 @@ export function IndexCardForm({ sectionId, card, path, fallbackTitle }: IndexCar
             name="coverImage"
             label={tr('Column picture')}
             itemLabel={tr('picture')}
+            fallbackPreview={
+              banner
+                ? {
+                    src: banner,
+                    label: tr('Built-in banner — shown until you upload a picture'),
+                  }
+                : undefined
+            }
             description={tr(
               'Fills the whole column behind the title, cropped to it, under the same vignette as the drawing. Large screens only.',
             )}

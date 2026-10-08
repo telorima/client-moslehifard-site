@@ -57,6 +57,48 @@
       "when": 1790313963723,
       "tag": "0007_contact_lists",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1790328061893,
+      "tag": "0008_dynamic_filters",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1790338247070,
+      "tag": "0009_media_videos",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1790342008437,
+      "tag": "0010_design_pdf",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1790610375550,
+      "tag": "0011_detail_layouts",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1790784127535,
+      "tag": "0012_show_cover",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1791149529502,
+      "tag": "0013_about",
+      "breakpoints": true
     }
   ]
 }

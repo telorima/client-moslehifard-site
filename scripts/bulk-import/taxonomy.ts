@@ -8,7 +8,7 @@
  * differs from the dashboard's labels — the sample sheet says "در حال ساخت" where the term's
  * Persian label is "در دست ساخت". Add a group here when a sheet uses a new phrasing.
  */
-import type { TaxonomyTerm } from './api-client';
+import type { FilterAxis, TaxonomyTerm } from './api-client';
 import { matchKey } from './text';
 
 const SYNONYMS: readonly (readonly string[])[] = [
@@ -173,4 +173,29 @@ export const SEEDED_TERMS: readonly TaxonomyTerm[] = [
     labelEn: value!,
     labelFa: labelFa!,
   })),
+];
+
+/**
+ * The project axes migration `0008` seeds (prompt 24). Used ONLY by `--dry-run` when it
+ * cannot sign in, like `SEEDED_TERMS`; a real import reads `/api/filter-axes`.
+ */
+export const SEEDED_AXES: readonly FilterAxis[] = [
+  { key: 'type', labelEn: 'Type', labelFa: 'نوع', kind: 'multi', required: true, visible: true },
+  {
+    key: 'status',
+    labelEn: 'Status',
+    labelFa: 'وضعیت',
+    kind: 'single',
+    required: true,
+    visible: true,
+  },
+  {
+    key: 'scale',
+    labelEn: 'Scale',
+    labelFa: 'مقیاس',
+    kind: 'single',
+    required: true,
+    visible: true,
+  },
+  { key: 'year', labelEn: 'Year', labelFa: 'سال', kind: 'year', required: true, visible: true },
 ];

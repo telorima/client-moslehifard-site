@@ -16,6 +16,21 @@
  *    visible rows of `team_members`, which the ROUTE reads through `getTeamMembers` and
  *    hands in — this screen stays presentational.
  *
+ * ─── PROMPT 35: THE WORDS AND THE PORTRAIT ARE A RECORD, WITH THE CATALOG BEHIND IT ──
+ * Everything above the team is the `about` record now (`getAbout`, handed in by the
+ * route), resolved FIELD BY FIELD: a stored value that holds anything after a trim wins,
+ * otherwise the catalog key it replaced fills in — `about.lead`, `about.disciplineList`,
+ * `ui.tehran`, `about.profile`, `about.name`, `about.role`, `[about.bio1, about.bio2]`, and
+ * `PORTRAIT_PATH` with `about.photoAlt`. With no record at all (`null`) every field falls
+ * back, and the HTML is the HTML this screen rendered before the table existed. The
+ * headings (`about.disciplines`, `about.based`, `about.team`, `about.cofounders`) are
+ * interface words and stay in the catalog.
+ *
+ * And the CO-FOUNDERS (prompt 35): a second `<details>`, the team accordion's markup and
+ * caret, directly above it — pargar's "Co-Founders" block (pargar.studio/aboutus): one row
+ * per person, the photograph at 3/12 with the name and role under it, the biography at 9/12
+ * beside it. Left out when the record has none.
+ *
  * ~~the contact details, from the same card~~ REMOVED IN PROMPT 23: the owner moved them to
  * `/contact`, which lists the Instagram, both addresses, both phones and the email.
  *
@@ -25,6 +40,7 @@ import Image from 'next/image';
 import { LightboxTrigger } from '@/common/components/lightbox';
 import { PLACEHOLDER_IMAGE_PATH, mediaUrl } from '@/common/constants/uploads';
 import type { Dictionary } from '@/common/i18n';
+import type { About, LocaleCofounder } from '@/common/schemas/about';
 import type { TeamMember } from '@/common/schemas/team-member';
 
 const PORTRAIT_PATH = '/about/mansoureh-moslehi.jpg';
@@ -39,37 +55,56 @@ const PORTRAIT_SIZES = '(max-width: 900px) 92vw, 22rem';
 const TEAM_SIZES =
   '(max-width: 575px) 46vw, (max-width: 767px) 30vw, (max-width: 1440px) 22vw, 20rem';
 
+/**
+ * `.cofounder` (route.css) is the whole sheet below 768px and 3 of 12 columns from it, in a
+ * sheet of at most 80rem: ⌈92 / 1⌉ on a phone, ⌈92 × 3/12⌉ = 23vw above, capped at 20rem.
+ */
+const COFOUNDER_SIZES = '(max-width: 767px) 92vw, (max-width: 1440px) 23vw, 20rem';
+
+/** A stored value when it holds anything after a trim; otherwise the catalog's. */
+const storedOr = (stored: string | undefined, fallback: string) =>
+  stored?.trim() ? stored : fallback;
+
 export interface AboutScreenProps {
   dictionary: Dictionary;
+  /**
+   * The `about` record in this language (`getAbout`), or `null` when nothing has been saved.
+   * Every empty field falls back to the catalog — see the header.
+   */
+  about: About | null;
   /** The visible members, in order. From `getTeamMembers`; `[]` omits the accordion. */
   team: readonly TeamMember[];
 }
 
-export function AboutScreen({ dictionary, team }: AboutScreenProps) {
+export function AboutScreen({ dictionary, about, team }: AboutScreenProps) {
   const { t } = dictionary;
-  const alt = t('about.photoAlt');
+  const portrait = about?.portrait
+    ? { src: mediaUrl(about.portrait.path), alt: about.portrait.alt }
+    : { src: PORTRAIT_PATH, alt: t('about.photoAlt') };
+  const bio = about?.bio.length ? about.bio : [t('about.bio1'), t('about.bio2')];
+  const cofounders = about?.cofounders ?? [];
 
   return (
     <div className="route route--solo" id="main">
       <div className="route__main">
         <div className="sheet">
           <div className="split">
-            <p className="sheet__lead">{t('about.lead')}</p>
+            <p className="sheet__lead">{storedOr(about?.lead, t('about.lead'))}</p>
             <aside className="side">
               <h2 className="side__h">{t('about.disciplines')}</h2>
-              <p className="side__p">{t('about.disciplineList')}</p>
+              <p className="side__p">{storedOr(about?.disciplines, t('about.disciplineList'))}</p>
               <h2 className="side__h">{t('about.based')}</h2>
-              <p className="side__p">{t('ui.tehran')}</p>
+              <p className="side__p">{storedOr(about?.based, t('ui.tehran'))}</p>
             </aside>
           </div>
 
-          <h2 className="sheet__h">{t('about.profile')}</h2>
+          <h2 className="sheet__h">{storedOr(about?.profileHeading, t('about.profile'))}</h2>
           <div className="about-profile person">
             <span className="person__plate">
-              <LightboxTrigger src={PORTRAIT_PATH} alt={alt}>
+              <LightboxTrigger src={portrait.src} alt={portrait.alt}>
                 <Image
-                  src={PORTRAIT_PATH}
-                  alt={alt}
+                  src={portrait.src}
+                  alt={portrait.alt}
                   fill
                   sizes={PORTRAIT_SIZES}
                   className="person__photo"
@@ -78,12 +113,38 @@ export function AboutScreen({ dictionary, team }: AboutScreenProps) {
               </LightboxTrigger>
             </span>
             <div>
-              <p className="person__name">{t('about.name')}</p>
-              <p className="person__role">{t('about.role')}</p>
-              <p className="person__bio">{t('about.bio1')}</p>
-              <p className="person__bio">{t('about.bio2')}</p>
+              <p className="person__name">{storedOr(about?.name, t('about.name'))}</p>
+              <p className="person__role">{storedOr(about?.role, t('about.role'))}</p>
+              {bio.map((paragraph, index) => (
+                <p key={index} className="person__bio">
+                  {paragraph}
+                </p>
+              ))}
             </div>
           </div>
+
+          {/*
+            THE CO-FOUNDERS (prompt 35), directly above the team and in the same markup: a
+            native `<details>`, CLOSED by default as pargar's is, with the team's caret. One
+            row per person — the photograph and the name under it, the biography beside it.
+            Left out entirely with no co-founder, like the team.
+          */}
+          {cofounders.length > 0 && (
+            <details className="team team--cofounders">
+              <summary className="team__head">
+                <span>{t('about.cofounders')}</span>
+                <svg className="team__caret" viewBox="0 0 8 8" aria-hidden="true">
+                  <line x1="0" y1="4" x2="8" y2="4" />
+                  <line x1="4" y1="0" x2="4" y2="8" />
+                </svg>
+              </summary>
+              <div className="cofounders">
+                {cofounders.map((cofounder, index) => (
+                  <CofounderRow key={index} cofounder={cofounder} />
+                ))}
+              </div>
+            </details>
+          )}
 
           {/*
             THE TEAM (prompt 23), directly under the portrait's block. A native `<details>`,
@@ -138,6 +199,52 @@ export function AboutScreen({ dictionary, team }: AboutScreenProps) {
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** One co-founder: the photograph with the name and role under it, the biography beside. */
+function CofounderRow({ cofounder }: { cofounder: LocaleCofounder }) {
+  const { image } = cofounder;
+  return (
+    <div className="cofounder">
+      <figure className="team__member cofounder__figure">
+        <span className="team__plate">
+          {image ? (
+            <LightboxTrigger src={mediaUrl(image.path)} alt={image.alt}>
+              <Image
+                src={mediaUrl(image.path)}
+                alt={image.alt}
+                fill
+                sizes={COFOUNDER_SIZES}
+                className="team__photo"
+              />
+            </LightboxTrigger>
+          ) : (
+            /* Decorative and not a trigger, as a team member's placeholder (AGENTS.md 16.2). */
+            <Image
+              src={PLACEHOLDER_IMAGE_PATH}
+              alt=""
+              fill
+              sizes={COFOUNDER_SIZES}
+              className="team__photo"
+            />
+          )}
+        </span>
+        <figcaption>
+          <span className="team__name">{cofounder.name}</span>
+          {cofounder.role && <span className="team__role">{cofounder.role}</span>}
+        </figcaption>
+      </figure>
+      {cofounder.bio.length > 0 && (
+        <div className="cofounder__bio">
+          {cofounder.bio.map((paragraph, index) => (
+            <p key={index} className="person__bio">
+              {paragraph}
+            </p>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
