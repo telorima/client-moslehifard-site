@@ -1447,6 +1447,63 @@ html[data-theme='light'] .theme-switch__icon--to-dark { display: block; }
 }
 
 /* --------------------------------------------------------------------------
+   THE VIEWER SITS IN THE PAGE'S FRAME (prompt 38)
+   --------------------------------------------------------------------------
+   The owner wants the viewer's gaps and sizes to be the page's. Every page is framed by the
+   stage (prompt 18): `--stage-x` of gutter on each side (137px at 1440, 8vw below 992px), a
+   `--head-h` band on top holding the logo, a `--foot-h` band at the bottom. Measured on the
+   live site before this, the viewer ran to every edge: its sidebar at x 0, its counter in a
+   64px band at y 0–64, its photograph from x 373 to 1424. Now the same rectangle frames it.
+
+   ONLY THE SITE'S VIEWER. This file is loaded by the site's layout and not by the dashboard's
+   (which loads `globals.css` alone), so every rule here is site-only by construction, and
+   they key on the library's own root class `.yarl__root` — present on EVERY viewer, with or
+   without a sidebar (`.lbx--aside` is only set while a detail page registers one). The
+   dashboard's viewer stays edge to edge with its 64px band.
+
+   - THE TOP BAND is `--head-h`. `--lbx-head` is inline on the root (`variants/lightbox.ts`)
+     and reads `--lbx-head-site` first; setting that here, on the same element, is what makes
+     the band the page's head without fighting an inline value.
+   - THE PHOTOGRAPH'S BOX is the container's CONTENT box, which the library measures and
+     contains every slide in (re-measured on resize): `--stage-x` of inline padding, the band
+     above (inline, from the slot), `--lbx-foot` below.
+   - `--lbx-foot` is the bottom band, or 0 where the thumbnail strip takes it: the strip is
+     a sibling of the container in the plugin's column, so it sits under the photograph, and
+     it is the STRIP that ends at the frame's bottom (its own padding, below). The nav
+     buttons' slot reads the same property, so they stay on the photograph's middle.
+   - EVERYTHING ELSE THE LIBRARY POSITIONS FROM THE PADDING BOX moves into the frame by
+     hand, as prompt 19 already did for the sidebar: the toolbar to `--stage-x` from the
+     inline end, the header row between the frame's start and the toolbar, the two nav
+     buttons to the frame's edges (three classes: the library's `[dir=rtl]` flips have two).
+   The backdrop still covers the whole viewport: the container is the viewport, and its
+   background is the backdrop's colour. */
+.yarl__root {
+  --lbx-head-site: var(--head-h);
+  --lbx-foot: var(--foot-h);
+}
+.yarl__root .yarl__container {
+  padding-inline: var(--stage-x);
+  padding-block-end: var(--lbx-foot);
+}
+.yarl__root .yarl__thumbnails_wrapper { --lbx-foot: 0px; }
+/* The strip is inset by MARGIN, not padding: it clips its scrolling track at its own padding
+   box, so an inline padding left the thumbnails running into the gutters (seen at 390). The
+   plugin's column behind it takes the backdrop's colour, so the gutters beside the strip are
+   the backdrop and not the page under the viewer. */
+.yarl__root .yarl__thumbnails { background: var(--s-0); }
+.yarl__root .yarl__thumbnails_container {
+  margin-inline: var(--stage-x);
+  padding: var(--sp-4) 0 var(--foot-h);
+}
+.yarl__root .yarl__container .yarl__toolbar { inset-inline-end: var(--stage-x); }
+.yarl__root .lbx-head {
+  inset-inline-start: var(--stage-x);
+  inset-inline-end: calc(var(--stage-x) + var(--lbx-tools));
+}
+.yarl__root .yarl__container .yarl__navigation_prev { inset-inline-start: var(--stage-x); }
+.yarl__root .yarl__container .yarl__navigation_next { inset-inline-end: var(--stage-x); }
+
+/* --------------------------------------------------------------------------
    THE VIEWER'S SIDEBAR AT ≥1280px (prompt 19) — pargar's detail layout
    --------------------------------------------------------------------------
    Pargar splits a detail page into a narrow sidebar (title, facts, description) and a wide
@@ -1466,8 +1523,8 @@ html[data-theme='light'] .theme-switch__icon--to-dark { display: block; }
    before) and the previous button. The toolbar and the next button are at the inline end.
 
    A CSS media query, not `matchMedia`: no hydration mismatch, no flash on open. Below
-   80rem the sidebar is `display: none` and the container has no padding, so the viewer is
-   exactly what it was. The library's classes are fixed, which is why these are class
+   80rem the sidebar is `display: none` and the container has ~~no padding~~ only the page's
+   frame (prompt 38, the block above), so the viewer is exactly what it was. The library's classes are fixed, which is why these are class
    rules; every colour is still a token.
 
    The sidebar sits inside the portal, so it needs no z-index of its own. */
@@ -1481,17 +1538,23 @@ html[data-theme='light'] .theme-switch__icon--to-dark { display: block; }
     --lbx-side: calc(var(--lbx-rail) + var(--lbx-aside));
   }
 
-  .lbx--aside .yarl__container { padding-inline-start: var(--lbx-side); }
+  /* PROMPT 38: every offset below is past the frame's gutter too (~~`var(--lbx-side)` from
+     the viewport's edge~~), since the sidebar now sits inside the page's frame. */
+  .lbx--aside .yarl__container {
+    padding-inline-start: calc(var(--stage-x) + var(--lbx-side));
+  }
+  /* The strip is hidden here (further down), so the photograph takes the bottom band back. */
+  .lbx--aside .yarl__thumbnails_wrapper { --lbx-foot: var(--foot-h); }
 
   /* The header row (prompt 22; its structure is in `variants/lightbox.ts`, because the
      dashboard's viewer has it too) starts after the sidebar, and the sidebar keeps the
      full height. Unlayered, so it beats the header's `start-0` utility. */
-  .lbx--aside .lbx-head { inset-inline-start: var(--lbx-side); }
+  .lbx--aside .lbx-head { inset-inline-start: calc(var(--stage-x) + var(--lbx-side)); }
 
   /* Three classes, because the library's own `[dir=rtl] .yarl__navigation_prev` has two
      and the order of the two stylesheets is not ours to rely on. */
   .lbx--aside .yarl__container .yarl__navigation_prev {
-    inset-inline-start: var(--lbx-side);
+    inset-inline-start: calc(var(--stage-x) + var(--lbx-side));
   }
 
   /* NO X WHERE THE SIDEBAR IS SHOWN (prompt 33, decision): the sidebar's back link, Escape
@@ -1503,10 +1566,14 @@ html[data-theme='light'] .theme-switch__icon--to-dark { display: block; }
   .lbx--aside { --lbx-tool-count: 1; }
   .lbx--aside .lbx-close { display: none; }
 
+  /* PROMPT 38: IN THE FRAME. ~~`inset-block: 0; inset-inline-start: 0`~~ — it starts at the
+     frame's gutter, and runs from the top of the band to the frame's bottom, stopping at the
+     bottom band (open decision, as recommended): its hairline then ends where the index
+     page's column rules end, at `--foot-h`. */
   .lbx-side {
     position: absolute;
-    inset-block: 0;
-    inset-inline-start: 0;
+    inset-block: 0 var(--foot-h);
+    inset-inline-start: var(--stage-x);
     display: flex;
     inline-size: var(--lbx-side);
     /* The rail's column. */
@@ -1517,6 +1584,19 @@ html[data-theme='light'] .theme-switch__icon--to-dark { display: block; }
        column on /fa (measured at 1440: x 1424–1440), and every swipe slid under the
        text. The sidebar is later in the container than the carousel, so it paints over
        it with no z-index. */
+    background: var(--s-0);
+  }
+  /* PROMPT 38: AND THE GUTTER BEYOND IT. With the sidebar inside the frame, the slide laid
+     out on the sidebar's side (the carousel's 30% spacing puts its edge ~250px from the
+     photograph at 1440) reached past the sidebar into the gutter. This box, in the
+     backdrop's colour, covers that gutter from the sidebar's outer edge to the viewport's,
+     so nothing but the backdrop shows there. Painted with the sidebar, over the carousel. */
+  .lbx-side::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 100%;
+    inline-size: var(--stage-x);
     background: var(--s-0);
   }
 }
@@ -1546,12 +1626,17 @@ html[data-theme='light'] .theme-switch__icon--to-dark { display: block; }
   flex-direction: column;
   border-inline-end: 1px solid var(--rule);
 }
+/* PROMPT 38: THE LOGO IS WHERE THE MASTHEAD'S IS. The band is `--head-h` now (the root's
+   `--lbx-head-site`), so the logo's vertical centre is `#home`'s; and the row reaches back
+   over the rail's column to the sidebar's own start — the frame's gutter — with no inline
+   padding (~~0.9vw~~), so its x is `#home`'s too. The rail starts under the band (below), so
+   it does not sit over the logo. */
 .lbx-brand {
   flex: none;
   display: flex;
   align-items: center;
   block-size: var(--lbx-head);
-  padding-inline: 0.9vw;
+  margin-inline-start: calc(-1 * var(--lbx-rail));
 }
 /* The masthead's `.wordmark` values, through the same tokens; not that class, which the
    motion code finds by name (`Wordmark`). The 2rem tile is `.wordmark__logo`'s own, and its
@@ -1575,7 +1660,9 @@ html[data-theme='light'] .theme-switch__icon--to-dark { display: block; }
   min-inline-size: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--sp-6) 0.9vw var(--foot-h);
+  /* PROMPT 38: the back link starts just under the band (~~`--sp-6` above it~~), and the
+     column now ends at the frame's bottom, so it keeps only a step of air (~~`--foot-h`~~). */
+  padding: 0 0.9vw var(--sp-6);
   text-align: start;
   user-select: text;
 }
@@ -1683,7 +1770,9 @@ html[data-theme='light'] .theme-switch__icon--to-dark { display: block; }
    does not want one. Class rules, because the buttons meet `base.css`'s unlayered reset. */
 .lbx-rail {
   position: absolute;
-  inset-block: 0;
+  /* Under the band since prompt 38 (~~`inset-block: 0`~~): the logo row reaches over this
+     column, and the icons stay centred in what is left. */
+  inset-block: var(--lbx-head) 0;
   inset-inline-start: 0;
   inline-size: var(--lbx-rail);
   display: flex;

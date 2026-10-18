@@ -1121,3 +1121,41 @@ describe('the sidebar logo (prompt 37)', () => {
     expect(within(dialog).queryByRole('link', { name: BRAND.label })).toBeNull();
   });
 });
+
+/*
+  Prompt 38: the site's viewer sits in the page's frame, and its top band is the page's
+  `--head-h` — through `--lbx-head-site`, which only `route.css` (the site's stylesheet) sets.
+  The dashboard loads `globals.css` alone, so its band must still resolve to `--sp-8`.
+*/
+describe('the viewer’s band (prompt 38)', async () => {
+  const { lightboxStyles } = await import('../../variants/lightbox');
+  const { readFileSync } = await import('node:fs');
+  const { fileURLToPath } = await import('node:url');
+  const read = (path: string) =>
+    readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8');
+
+  /** `var(--a, fallback)` resolved against the custom properties a stylesheet set. */
+  const resolve = (value: string, set: ReadonlyMap<string, string>): string => {
+    const match = /^var\((--[\w-]+),\s*(.+)\)$/.exec(value.trim());
+    if (!match) return value.trim();
+    return set.get(match[1]!) ?? resolve(match[2]!, set);
+  };
+
+  const head = (lightboxStyles.root as Record<string, string>)['--lbx-head']!;
+
+  it('reads the site override first and falls back to --sp-8', () => {
+    expect(head).toBe('var(--lbx-head-site, var(--sp-8))');
+  });
+
+  it('resolves to --sp-8 where nothing sets the override (the dashboard)', () => {
+    // The dashboard's only stylesheet: no `--lbx-head-site` anywhere in it.
+    expect(read('../../../../app/globals.css')).not.toContain('--lbx-head-site');
+    expect(resolve(head, new Map())).toBe('var(--sp-8)');
+  });
+
+  it('resolves to the page head on the site, where route.css sets it on the root', () => {
+    const route = read('../../../styles/route.css');
+    expect(route).toMatch(/\.yarl__root \{\s*--lbx-head-site: var\(--head-h\);/);
+    expect(resolve(head, new Map([['--lbx-head-site', 'var(--head-h)']]))).toBe('var(--head-h)');
+  });
+});
