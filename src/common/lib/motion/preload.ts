@@ -182,8 +182,13 @@ export function revealShell(): Promise<unknown> {
     step: 55,
   });
 
+  // Only the marks that REST visible (prompt 38): on the index every mark rests hidden
+  // (`MarkStepper`, `route.css`), and an animation's own keyframes would override that and
+  // flash all six in for half a second. A section route's marks still pop in.
   void stagger(
-    [...document.querySelectorAll<HTMLElement>('.mark')],
+    [...document.querySelectorAll<HTMLElement>('.mark')].filter(
+      mark => getComputedStyle(mark).opacity !== '0',
+    ),
     [
       { opacity: 0, transform: 'scale(0)' },
       { opacity: 0.85, transform: 'scale(1)' },

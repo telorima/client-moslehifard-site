@@ -17,12 +17,16 @@
  * same function, so when the route commits and this effect re-runs, it re-asserts the
  * position the transition just animated to. Nothing moves.
  *
- * AT REST, THE TWO OUTER MARKS ARE HIDDEN (prompt 20). Mark 0 sits at `--x: 0%` and the
+ * ~~AT REST, THE TWO OUTER MARKS ARE HIDDEN (prompt 20). Mark 0 sits at `--x: 0%` and the
  * last mark at `--x: 100%` — the outer edges of the first and last column — and the owner
- * asked for the square dot there gone. The four marks between columns (1–4) are untouched,
- * and so is every mark once a section is open: five sections need five steps plus the lead
- * bar, so the stepper still shows all six. `place()` below is the one place both states are
- * decided, so the opacity is set there rather than fought over with a CSS rule.
+ * asked for the square dot there gone. The four marks between columns (1–4) are
+ * untouched.~~ AT REST, EVERY MARK IS HIDDEN (prompt 38): the owner asked for no dots on the
+ * index page at all. Every mark once a section is open is untouched: five sections need
+ * five steps plus the lead bar, so the stepper still shows all six. `place()` below is the
+ * one place both states are decided for a settled route. `route.css` backs it with
+ * `.stage:not(.is-open) .mark { opacity: 0 }`, so the server's HTML, the moment before this
+ * effect runs, and the shell's own clears of the inline value (`motion/shell.ts`) all agree;
+ * and the intro (`motion/preload.ts`) does not fade in a mark that rests hidden.
  */
 import { useEffect, useRef, type CSSProperties } from 'react';
 import { usePathname } from 'next/navigation';
@@ -70,10 +74,9 @@ export function MarkStepper({ isRTL }: MarkStepperProps) {
           delay: duration > 1 ? k * 26 : 0,
           fill: 'forwards',
         });
-        // At rest (no section open) the outer two marks — the front page's "square dot" on
-        // the first and last column — are hidden; every other mark keeps CSS's own opacity.
-        // With a section open all marks show, the active one full strength, as before.
-        const hideAtRest = activeIndex == null && (k === 0 || k === marks.length - 1);
+        // At rest (no section open) every mark is hidden (prompt 38; ~~only the outer two~~,
+        // prompt 20). With a section open all marks show, the active one full strength.
+        const hideAtRest = activeIndex == null;
         mark.style.opacity = hideAtRest
           ? '0'
           : activeIndex != null && k === activeIndex + 1

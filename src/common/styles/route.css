@@ -512,10 +512,18 @@ details > .fgroup__body { grid-template-rows: 1fr; }
    parallel state. This rule only gives that change something to transition ON: `shell.css`
    sets a bare `opacity: 0.85` with no `transition`, so the inline `0` / `''` MarkStepper
    now writes at rest would otherwise snap instead of fade. `--d-sm`, an existing token, so
-   `prefers-reduced-motion` still collapses it like every other move on the page. */
+   `prefers-reduced-motion` still collapses it like every other move on the page.
+
+   PROMPT 38: NO MARK AT REST AT ALL. `MarkStepper` now hides all six on the index, and this
+   rule says the same thing from the stage's own state, which is settled on the server from
+   the pathname (`Stage`): so the server's HTML has no dot before hydration, and when the shell
+   hands a mark back to CSS (it clears the inline value, `motion/shell.ts`) on the index, CSS
+   hides it. The shell adds `is-open` in the FLIP's layout mutation, so the stepper still
+   fades in as a column opens; a section route is `is-open` and is untouched. */
 .mark {
   transition: opacity var(--d-sm) var(--e-out);
 }
+.stage:not(.is-open) .mark { opacity: 0; }
 
 /* A front-page column under the pointer or the focus is RAISED (prompt 36): `--s-2`, the
    "raised / hovered" step, a sage tint in the light theme and a green-black in the dark. No

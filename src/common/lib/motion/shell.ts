@@ -643,7 +643,8 @@ export function createShell(options: ShellOptions): ShellApi {
     // The marks live in the MASTHEAD and outlive every shell. `MarkStepper` owns their
     // resting position and re-asserts it on each pathname change, so what has to go is
     // only what this shell wrote on top: its own `fill: 'forwards'` animations and the
-    // inline opacity it set on the active dot.
+    // inline opacity it set on the active dot. Cleared, not zeroed: on the index CSS hides
+    // every mark (`.stage:not(.is-open) .mark`, prompt 38), and on a section route CSS shows it.
     for (const animation of markAnimations) animation.cancel();
     markAnimations.length = 0;
     for (const mark of marks) mark.style.opacity = '';
