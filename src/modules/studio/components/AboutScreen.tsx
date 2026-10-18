@@ -29,7 +29,19 @@
  * And the CO-FOUNDERS (prompt 35): a second `<details>`, the team accordion's markup and
  * caret, directly above it — pargar's "Co-Founders" block (pargar.studio/aboutus): one row
  * per person, the photograph at 3/12 with the name and role under it, the biography at 9/12
- * beside it. Left out when the record has none.
+ * beside it. ~~Left out when the record has none.~~
+ *
+ * ─── PROMPT 38: THE FOUNDER IS THE FIRST CO-FOUNDER ───────────────────────────────
+ * ~~The founder block under the hero: the `profileHeading` heading, the large portrait beside
+ * the name, role and biography (`.about-profile`).~~ Gone. Mansoureh Moslehi Fard is now the
+ * FIRST row of the Co-founders block, built from the same field-by-field fallback the block
+ * used (name, role, biography, portrait), followed by the stored co-founders in order. It is
+ * done in the RENDERING, not in the data: the dashboard's founder fields still edit her, and
+ * `profileHeading` is no longer shown (its column and field stay). Since she always exists,
+ * the block always renders; the empty branch remains only for a list that is somehow empty.
+ * Her photograph is a viewer trigger, as the portrait was. The block stays CLOSED by default,
+ * as pargar's is. The page's heading outline is now the hero's two `h2`s (Disciplines, Based
+ * in); the accordions' summaries are not headings.
  *
  * ~~the contact details, from the same card~~ REMOVED IN PROMPT 23: the owner moved them to
  * `/contact`, which lists the Instagram, both addresses, both phones and the email.
@@ -45,9 +57,6 @@ import type { TeamMember } from '@/common/schemas/team-member';
 
 const PORTRAIT_PATH = '/about/mansoureh-moslehi.jpg';
 
-/** `.about-profile` gives the portrait at most 22rem, and the whole column below 900px. */
-const PORTRAIT_SIZES = '(max-width: 900px) 92vw, 22rem';
-
 /**
  * `.team__grid` (route.css) is pargar's Members grid, measured: four columns from 768px, three
  * from 576px, two below, in a sheet of at most 80rem.
@@ -58,6 +67,7 @@ const TEAM_SIZES =
 /**
  * `.cofounder` (route.css) is the whole sheet below 768px and 3 of 12 columns from it, in a
  * sheet of at most 80rem: ⌈92 / 1⌉ on a phone, ⌈92 × 3/12⌉ = 23vw above, capped at 20rem.
+ * Prompt 38 made the frame a 2:3 portrait; its width, and so this hint, did not change.
  */
 const COFOUNDER_SIZES = '(max-width: 767px) 92vw, (max-width: 1440px) 23vw, 20rem';
 
@@ -76,13 +86,33 @@ export interface AboutScreenProps {
   team: readonly TeamMember[];
 }
 
+/** One row of the Co-founders block, its photograph already resolved to a URL. */
+interface CofounderView {
+  name: string;
+  role: string;
+  bio: string[];
+  photo: { src: string; alt: string } | null;
+}
+
+const toView = (cofounder: LocaleCofounder): CofounderView => ({
+  name: cofounder.name,
+  role: cofounder.role,
+  bio: cofounder.bio,
+  photo: cofounder.image ? { src: mediaUrl(cofounder.image.path), alt: cofounder.image.alt } : null,
+});
+
 export function AboutScreen({ dictionary, about, team }: AboutScreenProps) {
   const { t } = dictionary;
-  const portrait = about?.portrait
-    ? { src: mediaUrl(about.portrait.path), alt: about.portrait.alt }
-    : { src: PORTRAIT_PATH, alt: t('about.photoAlt') };
-  const bio = about?.bio.length ? about.bio : [t('about.bio1'), t('about.bio2')];
-  const cofounders = about?.cofounders ?? [];
+  // THE FOUNDER (prompt 38), from the same field-by-field fallback the founder block used.
+  const founder: CofounderView = {
+    name: storedOr(about?.name, t('about.name')),
+    role: storedOr(about?.role, t('about.role')),
+    bio: about?.bio.length ? about.bio : [t('about.bio1'), t('about.bio2')],
+    photo: about?.portrait
+      ? { src: mediaUrl(about.portrait.path), alt: about.portrait.alt }
+      : { src: PORTRAIT_PATH, alt: t('about.photoAlt') },
+  };
+  const cofounders = [founder, ...(about?.cofounders ?? []).map(toView)];
 
   return (
     <div className="route route--solo" id="main">
@@ -98,36 +128,11 @@ export function AboutScreen({ dictionary, about, team }: AboutScreenProps) {
             </aside>
           </div>
 
-          <h2 className="sheet__h">{storedOr(about?.profileHeading, t('about.profile'))}</h2>
-          <div className="about-profile person">
-            <span className="person__plate">
-              <LightboxTrigger src={portrait.src} alt={portrait.alt}>
-                <Image
-                  src={portrait.src}
-                  alt={portrait.alt}
-                  fill
-                  sizes={PORTRAIT_SIZES}
-                  className="person__photo"
-                  priority
-                />
-              </LightboxTrigger>
-            </span>
-            <div>
-              <p className="person__name">{storedOr(about?.name, t('about.name'))}</p>
-              <p className="person__role">{storedOr(about?.role, t('about.role'))}</p>
-              {bio.map((paragraph, index) => (
-                <p key={index} className="person__bio">
-                  {paragraph}
-                </p>
-              ))}
-            </div>
-          </div>
-
           {/*
             THE CO-FOUNDERS (prompt 35), directly above the team and in the same markup: a
             native `<details>`, CLOSED by default as pargar's is, with the team's caret. One
             row per person — the photograph and the name under it, the biography beside it.
-            Left out entirely with no co-founder, like the team.
+            Since prompt 38 the founder is its first row, so it always renders.
           */}
           {cofounders.length > 0 && (
             <details className="team team--cofounders">
@@ -147,7 +152,7 @@ export function AboutScreen({ dictionary, about, team }: AboutScreenProps) {
           )}
 
           {/*
-            THE TEAM (prompt 23), directly under the portrait's block. A native `<details>`,
+            THE TEAM (prompt 23), directly under the Co-founders block. A native `<details>`,
             CLOSED by default, following `FacetRail`'s markup and caret: it opens and closes
             with no JavaScript, and `<summary>` is its keyboard control (Enter or Space). With
             no visible member the whole accordion is left out — a heading that opens onto
@@ -203,18 +208,21 @@ export function AboutScreen({ dictionary, about, team }: AboutScreenProps) {
   );
 }
 
-/** One co-founder: the photograph with the name and role under it, the biography beside. */
-function CofounderRow({ cofounder }: { cofounder: LocaleCofounder }) {
-  const { image } = cofounder;
+/**
+ * One co-founder: the photograph with the name and role under it, the biography beside. The
+ * frame is the team's `.team__plate` with the portrait modifier (prompt 38): 2:3, as pargar's.
+ */
+function CofounderRow({ cofounder }: { cofounder: CofounderView }) {
+  const { photo } = cofounder;
   return (
     <div className="cofounder">
       <figure className="team__member cofounder__figure">
-        <span className="team__plate">
-          {image ? (
-            <LightboxTrigger src={mediaUrl(image.path)} alt={image.alt}>
+        <span className="team__plate team__plate--portrait">
+          {photo ? (
+            <LightboxTrigger src={photo.src} alt={photo.alt}>
               <Image
-                src={mediaUrl(image.path)}
-                alt={image.alt}
+                src={photo.src}
+                alt={photo.alt}
                 fill
                 sizes={COFOUNDER_SIZES}
                 className="team__photo"

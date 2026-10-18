@@ -668,6 +668,9 @@ export const FA: Readonly<Record<string, string>> = {
   'Based in': 'محل دفتر',
   Profile: 'نمایه',
   'Profile heading': 'عنوان نمایه',
+  'Founder — shown first under Co-founders': 'بنیان‌گذار — نخستین ردیف زیر «هم‌بنیان‌گذاران»',
+  'Not shown on the page since the founder moved into Co-founders.':
+    'از وقتی بنیان‌گذار به «هم‌بنیان‌گذاران» رفت، در صفحه نمایش داده نمی‌شود.',
   Biography: 'زندگی‌نامه',
   'Separate paragraphs with an empty line.': 'پاراگراف‌ها را با یک خط خالی از هم جدا کنید.',
   Portrait: 'پرتره',

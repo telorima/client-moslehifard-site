@@ -1120,27 +1120,28 @@ a.detail__back { text-decoration: none; }
   height: auto;
 }
 
-/* ─── About: the portrait beside the profile ──────────────────────────────────
-   `.person` / `.person__plate` from `panel.css`, laid out as two columns. The
-   plate takes the photograph's own 2:3 portrait ratio instead of the founders'
-   5:4, so the portrait is not cropped to a landscape strip. */
-.about-profile {
-  display: grid;
-  grid-template-columns: minmax(12rem, 22rem) 1fr;
-  gap: var(--sp-6);
-  align-items: start;
-}
-.about-profile .person__plate {
-  aspect-ratio: 2 / 3;
-  margin-bottom: 0;
-}
-.about-profile .person__bio { max-width: 60ch; }
-@media (max-width: 900px) {
-  .about-profile { grid-template-columns: 1fr; }
-  .about-profile .person__plate { max-width: 26rem; }
+/* THE DARK THEME'S TILE IS SAGE (prompt 38). The palette went back to black and white, and
+   the business card's sage (`--sage`) survives in exactly one place: here. The tile is a
+   `--sage` fill drawn through the same file as a MASK — the tile is opaque, so the sage
+   shows; the "M" is transparent, so the black page shows through it. A sage tile with a
+   black "M", at the same crop as the light theme's black tile. The span's own `<img>` (the
+   same file, so one download serves both) stays in the box for its size and is hidden; the
+   fill is an `::after` of exactly the image's box. The light theme hides this span and shows
+   the `-2` image as it is (below), so the light logo is black. */
+.wordmark__logo--on-dark > img { visibility: hidden; }
+.wordmark__logo--on-dark::after {
+  content: '';
+  height: calc(495 / 313 * 100%);
+  background: var(--sage);
+  mask: url('/assets/Moslehi%20LOGO-2.png') 0 0 / 100% 100% no-repeat;
 }
 
-/* ─── About: the Team accordion under the portrait (prompt 23) ────────────────
+/* ─── ~~About: the portrait beside the profile~~ REMOVED IN PROMPT 38 ─────────────
+   `.about-profile` laid the founder's portrait (2:3, at most 22rem) beside her name, role
+   and biography. The founder is the first row of the Co-founders block now (below), so the
+   block and its rules are gone. */
+
+/* ─── About: the Team accordion under the Co-founders (prompt 23) ─────────────
    A native `<details>`, closed by default, with `FacetRail`'s summary and caret
    restated under its own names: `.fgroup` carries the filter rail's margins and its
    `panel.css` grid-collapse, neither of which belongs here. The focus ring on the
@@ -1150,7 +1151,15 @@ a.detail__back { text-decoration: none; }
    390px on 2026-09-25: Bootstrap's `col-6 col-sm-4 col-md-3` with 6px of padding each
    side, so two columns below 576px, three to 767px, four from 768px, and a 12px
    gutter both ways (`--sp-3`). Pargar's frames are 2:3 portraits; these are SQUARE,
-   as prompt 23 specified — one `aspect-ratio` to change if the owner wants pargar's. */
+   as prompt 23 specified — one `aspect-ratio` to change if the owner wants pargar's.
+
+   THE HEAD IS PARGAR'S SINCE PROMPT 38, for BOTH accordions (they share one style, as
+   pargar's "Co-Founders" and "Members" do). Measured on pargar.studio/aboutus at 1440 on
+   2026-10-18: `a.each-team`, 16px sentence case, white, a 1px hairline ABOVE it and 8px of
+   padding. So: ~~`--fs-xs`, uppercase, `--tr-mid`, `--t-lo`, a hairline under~~ `--fs-lg`
+   (the nearest step above the 14px body, 18px at 1440), no case change, no tracking (the
+   Persian rule too, prompt 29), `--t-hi`, the hairline on the block-start edge. The caret
+   stays: it is this site's affordance for a control pargar draws without one. */
 .team { margin-top: var(--sp-7); }
 .team__head {
   display: flex;
@@ -1158,18 +1167,16 @@ a.detail__back { text-decoration: none; }
   justify-content: space-between;
   gap: var(--sp-3);
   padding: var(--sp-2) 0;
-  border-bottom: 1px solid var(--rule);
-  font-size: var(--fs-xs);
-  letter-spacing: var(--tr-mid);
-  text-transform: uppercase;
-  color: var(--t-lo);
+  border-block-start: 1px solid var(--rule);
+  font-size: var(--fs-lg);
+  letter-spacing: normal;
+  color: var(--t-hi);
   cursor: pointer;
   list-style: none;
   transition: color var(--d-sm) var(--e-out);
 }
 .team__head::-webkit-details-marker { display: none; }
 .team__head:hover { color: var(--a-1); } /* the accent marks a hover (prompt 36) */
-.team[open] > .team__head { color: var(--t-hi); }
 .team__caret {
   width: 8px;
   height: 8px;
@@ -1201,6 +1208,9 @@ a.detail__back { text-decoration: none; }
   border: 1px solid var(--rule);
 }
 .team__plate img { object-fit: cover; } /* descendant: a photograph sits in the trigger */
+/* A co-founder's frame (prompt 38): pargar's natural-ratio photograph is a 2:3 portrait
+   (139 × 208 at 1440), so this one is 2:3, `cover`. The team grid stays square. */
+.team__plate--portrait { aspect-ratio: 2 / 3; }
 .team__name {
   display: block;
   margin-top: var(--sp-2);
@@ -1226,20 +1236,40 @@ a.detail__back { text-decoration: none; }
    gap steps with the responsive contract's ladder (`--cofounder-gap`, globals.css), and the
    team accordion under it follows at `--sp-3`, as pargar's stacked items do. The
    grid follows the document's direction, so `/fa` puts the photograph on the right with
-   no rule of its own. */
+   no rule of its own.
+
+   PROMPT 38, matched to pargar's open block (measured at 1440): the photograph opens under
+   the head with pargar's small gap (`--sp-3`, ~~`--sp-5`~~); the frame is 2:3
+   (`.team__plate--portrait`, above); the NAME is pargar's 14.4px white, the body size
+   (`--fs-md`, `--t-hi`; the team's own name stays `--fs-sm`); the ROLE pargar's 12.8px grey
+   (`--fs-sm`, `--t-lo`); the BIOGRAPHY pargar's 14.4px on a 21.6px line in its dim grey
+   (`--fs-md`, line height 1.5, `--t-md`), where the page's `.person__bio` is `--fs-sm` at
+   1.7. The measure stays 68ch: the owner's screenshot runs about 71 characters a line, and
+   68ch of Futura at `--fs-md` sets about 74; the 9 columns of this wider sheet would set
+   ~120. The `font-size` is on the column so `ch` resolves at the text's own size. */
 .team--cofounders + .team { margin-top: var(--sp-3); }
 .cofounders {
   display: flex;
   flex-direction: column;
   gap: var(--sp-7);
-  padding-top: var(--sp-5);
+  padding-top: var(--sp-3);
 }
 .cofounder {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-5);
 }
-.cofounder__bio { max-inline-size: 68ch; }
+.cofounder .team__name { font-size: var(--fs-md); }
+.cofounder .team__role { font-size: var(--fs-sm); }
+.cofounder__bio {
+  max-inline-size: 68ch;
+  font-size: var(--fs-md);
+}
+.cofounder__bio > .person__bio {
+  font-size: inherit;
+  line-height: 1.5;
+  color: var(--t-md);
+}
 .cofounder__bio > .person__bio:first-child { margin-top: 0; }
 @media (min-width: 768px) {
   .cofounder {

@@ -1,6 +1,8 @@
 /**
- * `/about` after prompt 23: the lead, the profile with the portrait, and under the portrait a
- * "Team" accordion — and NO contact section, which moved to `/contact`.
+ * `/about` after prompt 23: the lead, ~~the profile with the portrait~~, and a "Team"
+ * accordion — and NO contact section, which moved to `/contact`. Since prompt 38 there is no
+ * founder block: the founder is the FIRST row of the Co-founders accordion, which therefore
+ * always renders.
  *
  * Pinned here: the accordion is a native `<details>`, CLOSED by default, with a name and a
  * role per member in the rendered locale; with no member it is left out entirely; and a
@@ -72,16 +74,16 @@ describe('AboutScreen', () => {
     expect(container.querySelector('.cgrid')).toBeNull();
   });
 
-  it('renders the Team accordion CLOSED, after the portrait, with each name and role', () => {
+  it('renders the Team accordion CLOSED, after the Co-founders, with each name and role', () => {
     const { container } = renderAbout([SARA, REZA]);
 
-    const details = container.querySelector('details.team');
+    const details = container.querySelector('details.team:not(.team--cofounders)');
     expect(details).not.toBeNull();
     expect(details).not.toHaveAttribute('open');
     expect(details?.querySelector('summary.team__head')).toHaveTextContent('Team');
 
-    // Directly after the profile's person block.
-    expect(container.querySelector('.about-profile')?.nextElementSibling).toBe(details);
+    // Directly after the Co-founders block.
+    expect(container.querySelector('.team--cofounders')?.nextElementSibling).toBe(details);
 
     const figures = [...(details?.querySelectorAll('figure.team__member') ?? [])];
     expect(figures.map(figure => figure.querySelector('.team__name')?.textContent)).toEqual([
@@ -95,7 +97,8 @@ describe('AboutScreen', () => {
 
   it('renders the member’s photograph with its description, in a square frame', () => {
     const { container } = renderAbout([SARA]);
-    const plate = container.querySelector('.team__plate');
+    const plate = container.querySelector('.team__grid .team__plate');
+    expect(plate).not.toHaveClass('team__plate--portrait');
     const img = within(plate as HTMLElement).getByRole('img');
     expect(img).toHaveAttribute('alt', 'Sara Ahmadi at her desk');
     expect(img.getAttribute('src')).not.toContain(encodeURIComponent(PLACEHOLDER_IMAGE_PATH));
@@ -103,42 +106,61 @@ describe('AboutScreen', () => {
 
   it('shows the placeholder for a member with no photograph, decorative', () => {
     const { container } = renderAbout([REZA]);
-    const img = container.querySelector('.team__plate img');
+    const img = container.querySelector('.team__grid .team__plate img');
     expect(img?.getAttribute('src')).toContain(encodeURIComponent(PLACEHOLDER_IMAGE_PATH));
     expect(img).toHaveAttribute('alt', '');
   });
 
-  it('omits the accordion entirely with no visible member', () => {
+  it('omits the Team accordion entirely with no visible member', () => {
     const { container } = renderAbout([]);
-    expect(container.querySelector('details')).toBeNull();
+    expect(container.querySelector('details.team:not(.team--cofounders)')).toBeNull();
     expect(screen.queryByText('Team')).toBeNull();
     // The rest of the page is still there.
-    expect(container.querySelector('.about-profile')).not.toBeNull();
+    expect(container.querySelector('.team--cofounders')).not.toBeNull();
   });
 
   it('titles the accordion in Persian on /fa', () => {
     const { container } = renderAbout([{ ...REZA, name: 'رضا کریمی' }], 'fa');
-    expect(container.querySelector('summary.team__head')).toHaveTextContent('تیم');
-    expect(container.querySelector('.team__name')).toHaveTextContent('رضا کریمی');
+    expect(container.querySelector('.team:not(.team--cofounders) summary')).toHaveTextContent(
+      'تیم',
+    );
+    expect(container.querySelector('.team__grid .team__name')).toHaveTextContent('رضا کریمی');
   });
 
   /* ── Prompt 35: the record, the catalog behind it, and the co-founders ─────────── */
 
-  it('renders today’s catalog text and shipped portrait with no record', () => {
+  /* ── Prompt 38: no founder block; the founder is the first co-founder ───────────── */
+
+  const rows = (container: HTMLElement) => [...container.querySelectorAll('.cofounder')];
+
+  it('renders no founder block: no .about-profile and no heading of its own', () => {
+    const { container } = renderAbout([], 'en', null);
+    expect(container.querySelector('.about-profile')).toBeNull();
+    expect(container.querySelector('.person__plate')).toBeNull();
+    expect(container.querySelector('.sheet__h')).toBeNull();
+    expect(screen.queryByText(getIntl('en').t('about.profile'))).toBeNull();
+    // The hero is unchanged.
+    expect(container.querySelector('.split .sheet__lead')).not.toBeNull();
+  });
+
+  it('renders today’s catalog text, and the founder from the catalog, with no record', () => {
     const { t } = getIntl('en');
     const { container } = renderAbout([], 'en', null);
 
     expect(container.querySelector('.sheet__lead')).toHaveTextContent(t('about.lead'));
     const sides = [...container.querySelectorAll('.side__p')].map(p => p.textContent);
     expect(sides).toEqual([t('about.disciplineList'), t('ui.tehran')]);
-    expect(container.querySelector('.sheet__h')).toHaveTextContent(t('about.profile'));
-    expect(container.querySelector('.person__name')).toHaveTextContent(t('about.name'));
-    expect(container.querySelector('.person__role')).toHaveTextContent(t('about.role'));
-    const bios = [...container.querySelectorAll('.about-profile .person__bio')];
+
+    const [founder] = rows(container);
+    expect(founder?.querySelector('.team__name')).toHaveTextContent(t('about.name'));
+    expect(founder?.querySelector('.team__role')).toHaveTextContent(t('about.role'));
+    const bios = [...(founder?.querySelectorAll('.cofounder__bio .person__bio') ?? [])];
     expect(bios.map(p => p.textContent)).toEqual([t('about.bio1'), t('about.bio2')]);
 
-    const portrait = container.querySelector('.person__plate img');
-    expect(portrait?.getAttribute('src')).toContain(
+    const plate = founder?.querySelector('.team__plate');
+    expect(plate).toHaveClass('team__plate--portrait');
+    const portrait = within(plate as HTMLElement).getByRole('img');
+    expect(portrait.getAttribute('src')).toContain(
       encodeURIComponent('/about/mansoureh-moslehi.jpg'),
     );
     expect(portrait).toHaveAttribute('alt', t('about.photoAlt'));
@@ -166,44 +188,49 @@ describe('AboutScreen', () => {
     });
 
     expect(container.querySelector('.sheet__lead')).toHaveTextContent('A new lead.');
-    expect(container.querySelector('.person__name')).toHaveTextContent('M. Moslehi Fard');
+    const [founder] = rows(container);
+    expect(founder?.querySelector('.team__name')).toHaveTextContent('M. Moslehi Fard');
     // Empty in the record, so still the catalog's.
-    expect(container.querySelector('.person__role')).toHaveTextContent(t('about.role'));
-    expect(container.querySelector('.sheet__h')).toHaveTextContent(t('about.profile'));
-    const bios = [...container.querySelectorAll('.about-profile .person__bio')];
+    expect(founder?.querySelector('.team__role')).toHaveTextContent(t('about.role'));
+    const bios = [...(founder?.querySelectorAll('.person__bio') ?? [])];
     expect(bios.map(p => p.textContent)).toEqual(['One.', 'Two.', 'Three.']);
-    const portrait = container.querySelector('.person__plate img');
+    const portrait = founder?.querySelector('.team__plate img');
     expect(portrait).toHaveAttribute('alt', 'A new portrait');
     expect(portrait?.getAttribute('src')).toContain(
       encodeURIComponent('/api/media/2026/10/abcdefabcdefabcdefabcdefabcdefab.jpg'),
     );
   });
 
-  it('omits the Co-founders section with none', () => {
+  it('renders the Co-founders section with the founder alone when none is stored', () => {
     const { container } = renderAbout([SARA], 'en', EMPTY_ABOUT);
-    expect(container.querySelector('.team--cofounders')).toBeNull();
-    expect(screen.queryByText('Co-founders')).toBeNull();
+    expect(container.querySelector('.team--cofounders')).not.toBeNull();
+    expect(rows(container)).toHaveLength(1);
   });
 
-  it('renders the Co-founders section CLOSED, above the team, with photo, name, role and bio', () => {
+  it('renders the Co-founders section CLOSED, before the team: the founder, then the stored', () => {
+    const { t } = getIntl('en');
     const { container } = renderAbout([SARA], 'en', { ...EMPTY_ABOUT, cofounders: [NIMA] });
 
     const section = container.querySelector('details.team--cofounders');
     expect(section).not.toBeNull();
     expect(section).not.toHaveAttribute('open');
     expect(section?.querySelector('summary.team__head')).toHaveTextContent('Co-founders');
-    // After the profile, and directly before the team.
-    expect(container.querySelector('.about-profile')?.nextElementSibling).toBe(section);
+    // Directly after the hero, and directly before the team.
+    expect(container.querySelector('.split')?.nextElementSibling).toBe(section);
     expect(section?.nextElementSibling).toBe(
       container.querySelector('details.team:not(.team--cofounders)'),
     );
 
-    const row = section?.querySelector('.cofounder') as HTMLElement;
-    const img = within(row.querySelector('.cofounder__figure') as HTMLElement).getByRole('img');
+    const [founder, row] = rows(container);
+    expect(founder?.querySelector('.team__name')).toHaveTextContent(t('about.name'));
+    const img = within(row?.querySelector('.cofounder__figure') as HTMLElement).getByRole('img');
     expect(img).toHaveAttribute('alt', 'Nima Rahimi on a site');
-    expect(row.querySelector('.team__name')).toHaveTextContent('Nima Rahimi');
-    expect(row.querySelector('.team__role')).toHaveTextContent('Co-founder, architect');
-    const bio = [...row.querySelectorAll('.cofounder__bio .person__bio')].map(p => p.textContent);
+    expect(row?.querySelector('.team__plate')).toHaveClass('team__plate--portrait');
+    expect(row?.querySelector('.team__name')).toHaveTextContent('Nima Rahimi');
+    expect(row?.querySelector('.team__role')).toHaveTextContent('Co-founder, architect');
+    const bio = [...(row?.querySelectorAll('.cofounder__bio .person__bio') ?? [])].map(
+      p => p.textContent,
+    );
     expect(bio).toEqual(['Nima studied in Tehran.', 'He leads the site work.']);
   });
 
@@ -215,7 +242,10 @@ describe('AboutScreen', () => {
     expect(container.querySelector('.team--cofounders summary')).toHaveTextContent(
       'هم‌بنیان‌گذاران',
     );
-    const img = container.querySelector('.cofounder__figure img');
+    expect(rows(container)[0]?.querySelector('.team__name')).toHaveTextContent(
+      getIntl('fa').t('about.name'),
+    );
+    const img = rows(container)[1]?.querySelector('.cofounder__figure img');
     expect(img?.getAttribute('src')).toContain(encodeURIComponent(PLACEHOLDER_IMAGE_PATH));
     expect(img).toHaveAttribute('alt', '');
   });

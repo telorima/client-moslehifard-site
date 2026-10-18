@@ -104,11 +104,16 @@ export function AboutForm({ about, fallbacks }: AboutFormProps) {
         </section>
 
         <section className="flex flex-col gap-6 border-t border-rule pt-8">
-          <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">{tr('Profile')}</h2>
+          {/* Prompt 38: the founder renders as the first co-founder on /about, so her section
+              says so, and the profile heading (kept, with its column) says it is not shown. */}
+          <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">
+            {tr('Founder — shown first under Co-founders')}
+          </h2>
           <LocaleFieldPair<AboutFormValues>
             label={tr('Profile heading')}
             en="profileHeadingEn"
             fa="profileHeadingFa"
+            description={tr('Not shown on the page since the founder moved into Co-founders.')}
           />
           <LocaleFieldPair<AboutFormValues> label={tr('Name')} en="nameEn" fa="nameFa" />
           <LocaleFieldPair<AboutFormValues> label={tr('Role')} en="roleEn" fa="roleFa" />
