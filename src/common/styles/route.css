@@ -1260,6 +1260,13 @@ a.detail__back { text-decoration: none; }
    BETWEEN sections, and here it would drop the form below the list's first line. */
 .contact-split .sheet__h { margin-top: 0; }
 
+/* THE THREE GROUPS (prompt 38): Address, Phone, Social networks, each a small heading in the
+   about page's group-label look (`.side__h`, a port: small, tracked, uppercase, dim) and then
+   its list. Groups stand `--sp-6` apart — the distance the maps already keep under the last
+   one (`.cmaps`), so the column reads as one rhythm. The heading's own `--sp-2` under it is
+   `.side__h`'s; its top margin is zero as each heading is its group's first child. */
+.cgroup + .cgroup { margin-block-start: var(--sp-6); }
+
 .clist {
   display: flex;
   flex-direction: column;

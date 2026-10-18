@@ -1,7 +1,8 @@
 /**
- * `/contact` after prompt 23: NO picture, and two columns — at the inline start a list with
- * an icon per line (Instagram, the addresses, the phones, the email, in that order), at the
- * inline end the form.
+ * `/contact` after prompt 23: NO picture, and two columns — at the inline start the details
+ * with an icon per line, at the inline end the form. ~~One list: Instagram, the addresses, the
+ * phones, the email.~~ Since prompt 38 three labelled groups: Address, Phone (the numbers,
+ * then the email), Social networks.
  *
  * The form itself is a client leaf with its own action and provider; it is stubbed here, so
  * this is the screen's markup and nothing below it.
@@ -93,23 +94,72 @@ describe('ContactScreen', () => {
     expect(section?.children).toHaveLength(2);
     // Prompt 37: the details column wraps the list (and the maps, when there are any).
     expect(section?.children[0]).toHaveClass('contact-split__info');
-    expect(section?.children[0]?.firstElementChild).toHaveClass('clist');
+    expect(section?.children[0]?.firstElementChild).toHaveClass('cgroup');
     expect(within(section?.children[1] as HTMLElement).getByTestId('contact-form')).toBe(
       getByTestId('contact-form'),
     );
   });
 
-  it('lists Instagram, the two addresses, the two phones and the email, in that order', () => {
+  it('lists the two addresses, the two phones, the email and Instagram, in that order', () => {
     const { container } = renderContact('en');
     const text = lines(container).map(line => line.querySelector('.clist__v')?.textContent);
     expect(text).toEqual([
-      'Instagram @m.moslehifard',
       'Architecture studio: Tajrish, Tehran',
       'Art studio: Gheytarieh, Tehran',
       'Telephone 09124274133',
       'Telephone 021-22730054',
       'Email m.moslehifard@gmail.com',
+      'Instagram @m.moslehifard',
     ]);
+  });
+
+  /* Prompt 38: three labelled groups. */
+  it('heads three groups Address, Telephone, Social networks, each list named by its heading', () => {
+    const { container } = renderContact('en');
+    const groups = [...container.querySelectorAll('.contact-split__info > .cgroup')];
+    expect(groups.map(group => group.querySelector('h2')?.textContent)).toEqual([
+      'Address',
+      'Telephone',
+      'Social networks',
+    ]);
+    for (const group of groups) {
+      const heading = group.querySelector('h2');
+      expect(heading).toHaveClass('side__h');
+      expect(group.querySelector('ul.clist')).toHaveAttribute('aria-labelledby', heading?.id);
+    }
+  });
+
+  it('heads the groups in Persian on /fa', () => {
+    const { container } = renderContact('fa');
+    const headings = [...container.querySelectorAll('.cgroup > h2')].map(h => h.textContent);
+    expect(headings).toEqual(['نشانی', 'تلفن', 'شبکه‌های اجتماعی']);
+  });
+
+  it('puts the email last in the Phone group', () => {
+    const { container } = renderContact('en');
+    const phone = container.querySelectorAll('.cgroup')[1];
+    const hrefs = [...(phone?.querySelectorAll('a') ?? [])].map(a => a.getAttribute('href'));
+    expect(hrefs).toEqual([
+      'tel:+989124274133',
+      'tel:+982122730054',
+      'mailto:m.moslehifard@gmail.com',
+    ]);
+  });
+
+  it('draws a LinkedIn social with its icon and a visually hidden name', () => {
+    const { container } = renderContact('en', {
+      socials: [
+        { name: 'LinkedIn', handle: 'moslehifard', url: 'https://www.linkedin.com/in/moslehifard' },
+        { name: 'Behance', handle: 'moslehifard', url: '' },
+      ],
+    });
+    const social = container.querySelectorAll('.cgroup')[2];
+    const [linkedin, other] = [...(social?.querySelectorAll('li') ?? [])];
+    expect(linkedin?.querySelectorAll('svg')).toHaveLength(1);
+    expect(linkedin?.querySelector('.u-sr')).toHaveTextContent('LinkedIn');
+    // A platform with no icon keeps its name visible.
+    expect(other?.querySelector('svg')).toBeNull();
+    expect(other?.querySelector('.clist__k')).toHaveTextContent('Behance');
   });
 
   it('gives every line one icon, hidden from assistive technology', () => {
@@ -125,10 +175,10 @@ describe('ContactScreen', () => {
     const { container } = renderContact('en');
     const hrefs = [...container.querySelectorAll('.clist a')].map(a => a.getAttribute('href'));
     expect(hrefs).toEqual([
-      INSTAGRAM,
       'tel:+989124274133',
       'tel:+982122730054',
       'mailto:m.moslehifard@gmail.com',
+      INSTAGRAM,
     ]);
 
     const instagram = container.querySelector(`a[href="${INSTAGRAM}"]`);
@@ -151,7 +201,7 @@ describe('ContactScreen', () => {
   it('reads the addresses on /fa exactly as the owner wrote them', () => {
     const { container } = renderContact('fa');
     const addresses = lines(container)
-      .slice(1, 3)
+      .slice(0, 2)
       .map(line => line.querySelector('.clist__v')?.textContent);
     expect(addresses).toEqual(['آتلیه معماری: تهران، تجریش', 'آتلیه هنری: تهران، قیطریه']);
   });
@@ -161,22 +211,34 @@ describe('ContactScreen', () => {
     expect(container.querySelector('.clist a[href^="tel:"] bdi')).toHaveTextContent('09124274133');
   });
 
-  it('leaves out a group with no data', () => {
+  it('leaves out a group with no data, heading and all', () => {
     const { container } = renderContact('en', { socials: [], addresses: [], phones: [] });
     expect(lines(container)).toHaveLength(1);
     expect(container.querySelector('.clist a')).toHaveAttribute(
       'href',
       'mailto:m.moslehifard@gmail.com',
     );
+    // The email alone keeps the Phone group; the other two are gone, headings included.
+    expect([...container.querySelectorAll('.cgroup > h2')].map(h => h.textContent)).toEqual([
+      'Telephone',
+    ]);
+  });
+
+  it('leaves out the Phone group when there is no phone and no email', () => {
+    const { container } = renderContact('en', { phones: [], email: '' });
+    expect([...container.querySelectorAll('.cgroup > h2')].map(h => h.textContent)).toEqual([
+      'Address',
+      'Social networks',
+    ]);
   });
 
   it('renders a social with no URL as text, not a dead link', () => {
     const { container } = renderContact('en', {
       socials: [{ name: 'Instagram', handle: 'm.moslehifard', url: '' }],
     });
-    const first = lines(container)[0];
-    expect(first?.querySelector('a')).toBeNull();
-    expect(first).toHaveTextContent('@m.moslehifard');
+    const social = lines(container).at(-1);
+    expect(social?.querySelector('a')).toBeNull();
+    expect(social).toHaveTextContent('@m.moslehifard');
   });
 });
 
@@ -243,15 +305,20 @@ describe('ContactScreen — the address maps', () => {
   });
 
   /* Prompt 37: the maps moved from under the split into the details column. */
-  it('puts the maps in the details column, directly under the list, and nowhere else', () => {
+  it('puts the maps in the details column, directly under the lists, and nowhere else', () => {
     const { container } = withMaps('en', { embed: EMBED }, { mapUrl: MAP });
     const split = container.querySelector('section.contact-split');
     expect(split?.children).toHaveLength(2);
 
     const info = split?.children[0];
     expect(info).toHaveClass('contact-split__info');
-    expect([...(info?.children ?? [])].map(child => child.className)).toEqual(['clist', 'cmaps']);
-    expect(info?.children[1]?.tagName).toBe('SECTION');
+    expect([...(info?.children ?? [])].map(child => child.className)).toEqual([
+      'cgroup',
+      'cgroup',
+      'cgroup',
+      'cmaps',
+    ]);
+    expect(info?.lastElementChild?.tagName).toBe('SECTION');
 
     expect(container.querySelectorAll('section.cmaps')).toHaveLength(1);
     expect(container.querySelector('.contact-split ~ section.cmaps')).toBeNull();

@@ -13,12 +13,27 @@
  * careers line. Their columns stay in the database (decision iii in AGENTS.md); the cover
  * and gallery can come back by restoring this markup and the dashboard fields.
  *
- * The list, in this order, a group with no data left out:
+ * ~~The list, in this order, a group with no data left out:~~
  *
- *   Instagram   a link to the social's `url` (new in prompt 23), new tab, text `@handle`
- *   Addresses   one line each, "<label>: <text>" — the owner's two studios
- *   Phones      one `tel:` link each
- *   Email       a `mailto:` link
+ * ~~  Instagram   a link to the social's `url` (new in prompt 23), new tab, text `@handle`~~
+ * ~~  Addresses   one line each, "<label>: <text>" — the owner's two studios~~
+ * ~~  Phones      one `tel:` link each~~
+ * ~~  Email       a `mailto:` link~~
+ *
+ * ─── PROMPT 38: THREE LABELLED GROUPS ─────────────────────────────────────────────
+ * The owner asked for the details in three groups, each with a small heading, in this order,
+ * a group with no lines left out heading and all:
+ *
+ *   Address           `contact.address` — one line each, "<label>: <text>", the map link
+ *   Phone             `contact.telephone` — one `tel:` link each, THEN the `mailto:` link
+ *   Social networks   `contact.socials` — Instagram, LinkedIn and any other social
+ *
+ * The EMAIL is the last line of the Phone group: the owner's list did not name it, and it is
+ * a direct contact like a number. A fourth "Email" group is the alternative, not taken without
+ * the owner. Each group is a `<div>` (not a `<section>`: three more landmarks would only be
+ * noise) with an `h2` (the form column's heading is an `h2`
+ * too) in the about page's small group-label look (`.side__h`), and its list is
+ * `aria-labelledby` that heading. The lines themselves are unchanged.
  *
  * ─── ~~THE SOCIALS ARE TEXT, NOT LINKS~~ REVERSED IN PROMPT 23 ─────────────────────
  * Prompt 5 refused to invent `https://instagram.com/<handle>` because the record carried no
@@ -64,7 +79,13 @@
 import type { ReactNode } from 'react';
 import { Lat } from '@/common/components/layout';
 import type { Dictionary } from '@/common/i18n';
-import { InstagramIcon, MailIcon, MapPinIcon, PhoneIcon } from '@/common/icons/outline';
+import {
+  InstagramIcon,
+  LinkedInIcon,
+  MailIcon,
+  MapPinIcon,
+  PhoneIcon,
+} from '@/common/icons/outline';
 import { mapEmbedSrc, type Contact, type Social } from '@/common/schemas/contact';
 import { ContactForm } from './ContactForm';
 
@@ -76,9 +97,31 @@ export interface ContactScreenProps {
 /** `@m.moslehifard`, whether or not the stored handle carries its `@`. */
 const atHandle = (handle: string) => (handle.startsWith('@') ? handle : `@${handle}`);
 
-/** By its link or its name, in either language. The only platform with an icon. */
+/** By its link or its name, in either language. */
 const isInstagram = (social: Social) =>
   /instagram\.com/i.test(social.url) || /instagram|اینستاگرام/i.test(social.name);
+
+/** The same test for LinkedIn (prompt 38). */
+const isLinkedIn = (social: Social) =>
+  /linkedin\.com/i.test(social.url) || /linkedin|لینکدین/i.test(social.name);
+
+/** The platform's icon, or none: a platform with no icon keeps its name visible. */
+const socialIcon = (social: Social): ReactNode =>
+  isInstagram(social) ? <InstagramIcon /> : isLinkedIn(social) ? <LinkedInIcon /> : null;
+
+/** One labelled group: a small heading, then its lines, the list named by the heading. */
+function Group({ id, heading, children }: { id: string; heading: string; children: ReactNode }) {
+  return (
+    <div className="cgroup">
+      <h2 className="side__h" id={id}>
+        {heading}
+      </h2>
+      <ul className="clist" aria-labelledby={id}>
+        {children}
+      </ul>
+    </div>
+  );
+}
 
 /** One line of the list: the icon (hidden from assistive technology) and the content. */
 function Line({ icon, children }: { icon: ReactNode; children: ReactNode }) {
@@ -105,7 +148,7 @@ export function ContactScreen({ contact, dictionary }: ContactScreenProps) {
   const socialContent = (social: Social) => {
     const text = (
       <>
-        <span className={isInstagram(social) ? 'u-sr' : 'clist__k'}>{`${social.name} `}</span>
+        <span className={socialIcon(social) ? 'u-sr' : 'clist__k'}>{`${social.name} `}</span>
         <Lat>{atHandle(social.handle)}</Lat>
       </>
     );
@@ -124,53 +167,60 @@ export function ContactScreen({ contact, dictionary }: ContactScreenProps) {
         <div className="sheet">
           <section className="contact-split">
             <div className="contact-split__info">
-              <ul className="clist">
-                {socials.map(social => (
-                  <Line
-                    key={`${social.name}-${social.handle}`}
-                    icon={isInstagram(social) ? <InstagramIcon /> : null}
-                  >
-                    {socialContent(social)}
-                  </Line>
-                ))}
+              {contact.addresses.length > 0 && (
+                <Group id="contact-address" heading={t('contact.address')}>
+                  {contact.addresses.map((address, index) => (
+                    <Line key={`address-${index}`} icon={<MapPinIcon />}>
+                      {address.label && <span className="clist__k">{`${address.label}: `}</span>}
+                      {address.mapUrl ? (
+                        <a
+                          className="magnet"
+                          href={address.mapUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {address.text}
+                          <span className="u-sr">{` ${t('contact.openMap')}`}</span>
+                        </a>
+                      ) : (
+                        address.text
+                      )}
+                    </Line>
+                  ))}
+                </Group>
+              )}
 
-                {contact.addresses.map((address, index) => (
-                  <Line key={`address-${index}`} icon={<MapPinIcon />}>
-                    {address.label && <span className="clist__k">{`${address.label}: `}</span>}
-                    {address.mapUrl ? (
-                      <a
-                        className="magnet"
-                        href={address.mapUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        {address.text}
-                        <span className="u-sr">{` ${t('contact.openMap')}`}</span>
+              {(contact.phones.length > 0 || contact.email) && (
+                <Group id="contact-phone" heading={t('contact.telephone')}>
+                  {contact.phones.map(phone => (
+                    <Line key={phone.href} icon={<PhoneIcon />}>
+                      <a className="magnet" href={`tel:${phone.href}`}>
+                        <span className="u-sr">{`${t('contact.telephone')} `}</span>
+                        <bdi dir="ltr">{num(phone.display)}</bdi>
                       </a>
-                    ) : (
-                      address.text
-                    )}
-                  </Line>
-                ))}
+                    </Line>
+                  ))}
 
-                {contact.phones.map(phone => (
-                  <Line key={phone.href} icon={<PhoneIcon />}>
-                    <a className="magnet" href={`tel:${phone.href}`}>
-                      <span className="u-sr">{`${t('contact.telephone')} `}</span>
-                      <bdi dir="ltr">{num(phone.display)}</bdi>
-                    </a>
-                  </Line>
-                ))}
+                  {contact.email && (
+                    <Line icon={<MailIcon />}>
+                      <a className="magnet" href={`mailto:${contact.email}`}>
+                        <span className="u-sr">{`${t('contact.email')} `}</span>
+                        <Lat>{contact.email}</Lat>
+                      </a>
+                    </Line>
+                  )}
+                </Group>
+              )}
 
-                {contact.email && (
-                  <Line icon={<MailIcon />}>
-                    <a className="magnet" href={`mailto:${contact.email}`}>
-                      <span className="u-sr">{`${t('contact.email')} `}</span>
-                      <Lat>{contact.email}</Lat>
-                    </a>
-                  </Line>
-                )}
-              </ul>
+              {socials.length > 0 && (
+                <Group id="contact-socials" heading={t('contact.socials')}>
+                  {socials.map(social => (
+                    <Line key={`${social.name}-${social.handle}`} icon={socialIcon(social)}>
+                      {socialContent(social)}
+                    </Line>
+                  ))}
+                </Group>
+              )}
 
               {maps.length > 0 && (
                 <section className="cmaps" aria-labelledby="contact-maps">

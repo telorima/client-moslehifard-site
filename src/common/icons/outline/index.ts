@@ -11,6 +11,7 @@ export { Grid as GridIcon } from './Grid';
 export { Sun as SunIcon } from './Sun';
 export { Moon as MoonIcon } from './Moon';
 export { Instagram as InstagramIcon } from './Instagram';
+export { LinkedIn as LinkedInIcon } from './LinkedIn';
 export { MapPin as MapPinIcon } from './MapPin';
 export { Phone as PhoneIcon } from './Phone';
 export { Mail as MailIcon } from './Mail';
