@@ -29,9 +29,9 @@ export const mastheadSwitchVariants = cva(
   {
     variants: {
       /**
-       * `chip` is the masthead's: a hairline square on `bg-s-3` (prompt 36: in the light theme
-       * `--s-3` IS the business card's sage, so the two chips are the sage surface on every
-       * page; in the dark theme a raised green-black), the accent on hover.
+       * `chip` is the masthead's: a hairline square on `bg-s-3`, the accent on hover. ~~(prompt
+       * 36: in the light theme `--s-3` IS the business card's sage …)~~ Since prompt 38 `--s-3`
+       * is a neutral grey in both themes, so the chip is a raised grey square.
        *
        * `plain` (prompt 37) is the viewer rail's copy: no border, no background, no radius —
        * exactly the rail's Details and All photographs icons (`.lbx-rail__btn`), `--t-lo` at

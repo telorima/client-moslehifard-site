@@ -69,7 +69,7 @@ export interface ThemeSwitchProps {
   /** Where the caller places it — the masthead pushes it to the end of its row. */
   className?: string;
   /**
-   * `chip` (the default) is the masthead's sage square; `plain` (prompt 37) is the viewer
+   * `chip` (the default) is the masthead's raised square; `plain` (prompt 37) is the viewer
    * rail's copy, bare like the rail's icons. See `variants/masthead-switch.ts`.
    */
   surface?: MastheadSwitchSurface;

@@ -2,8 +2,9 @@
 /**
  * The colour tokens in `globals.css` (prompt 36): every text and control token meets its
  * contrast target on the page ground AND on the darkest surface it can sit on (`--s-4`, the
- * input well), in both themes; `@theme` and `:root` agree; and the business card's sage is
- * where AGENTS.md says it is — a surface (`--s-3`) in the light theme, the accent in the dark.
+ * input well), in both themes; and `@theme` and `:root` agree. ~~The business card's sage is
+ * a surface in the light theme and the accent in the dark.~~ Since prompt 38 the surfaces,
+ * accents and rules are zero-chroma in both themes, and `--sage` is kept for the dark logo.
  *
  * It reads the stylesheet as TEXT, so a token changed without its ratio being re-checked
  * fails here rather than in a reader's eyes. WCAG 2 relative luminance; no dependency.
@@ -103,22 +104,45 @@ describe.each([
   });
 });
 
-describe('the sage', () => {
-  it('is the business card colour and is not redefined by the light theme', () => {
+describe('black and white (prompt 38)', () => {
+  const chroma = (value: string) => {
+    const [r, g, b] = parse(value).rgb;
+    return Math.max(r, g, b) - Math.min(r, g, b);
+  };
+  const NEUTRAL = [
+    '--s-0',
+    '--s-1',
+    '--s-2',
+    '--s-3',
+    '--s-4',
+    '--a-1',
+    '--a-2',
+    '--a-glow',
+    '--rule',
+    '--rule-md',
+    '--rule-hi',
+  ];
+
+  it.each(NEUTRAL)('%s has zero chroma in both themes', name => {
+    expect(chroma(dark.get(name)!)).toBe(0);
+    expect(chroma(light.get(name)!)).toBe(0);
+  });
+
+  // The dark `--row-hover` is `panel.css:440`'s own literal, which paints there whatever the
+  // token says; the token is only read by the light theme's restatement (`route.css`).
+  it('--row-hover has zero chroma in the light theme', () => {
+    expect(chroma(light.get('--row-hover')!)).toBe(0);
+  });
+
+  it('keeps the card sage as a token, the same in both themes, for the dark logo alone', () => {
     expect(dark.get('--sage')).toBe('#d0d3c0');
     expect(theme.get('--color-sage')).toBe('#d0d3c0');
     expect(block("html[data-theme='light']").has('--sage')).toBe(false);
-  });
-
-  it('is the light theme’s --s-3 and the dark theme’s --a-1', () => {
-    expect(light.get('--s-3')).toBe('#d0d3c0');
-    expect(dark.get('--a-1')).toBe('#d0d3c0');
-  });
-
-  it('tints the light ground: the page is green-grey, not neutral', () => {
-    const [r, g, b] = parse(light.get('--s-0')!).rgb;
-    expect(g).toBeGreaterThan(b);
-    expect(r).toBeGreaterThan(b);
+    // Nothing else in the palette is the sage any more.
+    for (const [name, value] of [...dark, ...block("html[data-theme='light']")]) {
+      if (name === '--sage') continue;
+      expect(value.toLowerCase(), name).not.toBe('#d0d3c0');
+    }
   });
 });
 

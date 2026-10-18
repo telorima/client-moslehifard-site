@@ -526,7 +526,7 @@ details > .fgroup__body { grid-template-rows: 1fr; }
 .stage:not(.is-open) .mark { opacity: 0; }
 
 /* A front-page column under the pointer or the focus is RAISED (prompt 36): `--s-2`, the
-   "raised / hovered" step, a sage tint in the light theme and a green-black in the dark. No
+   "raised / hovered" step (~~a sage tint … a green-black~~ neutral grey since prompt 38). No
    transition — only transform, opacity and clip-path animate on this site — and nothing on an
    OPEN stage, whose expanding column must stay on the page ground during the FLIP. */
 .stage:not(.is-open) .col.is-hover,
@@ -1092,14 +1092,16 @@ a.detail__back { text-decoration: none; }
 }
 
 /* ─── The brand logo in the masthead ──────────────────────────────────────────
-   `public/assets/Moslehi LOGO-3.png`, shown as the file is (the dark theme's; the
-   light theme's `-2` is cropped in its own block below). The file is 457 × 468
-   and its black tile is the 313 × 313 square at (39, 65); the rest is transparent
-   margin. The box is that square, and the image is scaled and shifted so the tile
-   fills it exactly (the box is square, so every percentage is over 313px of
-   file). `left` is physical on purpose: the crop is of the file, not the text. No
-   rotation when a column opens and no RTL mirror — those `.wordmark__glyph`
-   rules belong to a drawn symbol, and a logo keeps its shape. */
+   ~~`public/assets/Moslehi LOGO-3.png`, shown as the file is (the dark theme's; the
+   light theme's `-2` is cropped in its own block below). The file is 457 × 468 and its
+   black tile is the 313 × 313 square at (39, 65).~~ SINCE PROMPT 38 BOTH INKS ARE DRAWN
+   FROM `public/assets/Moslehi LOGO-2.png`: the black tile with the "M" knocked out to
+   transparent. The file is 454 × 495 and its tile is the 313 × 313 square at (72, 80); the
+   rest is transparent margin. The box is that square, and the image (and, in the dark
+   theme, the sage fill below) is scaled and shifted so the tile fills it exactly (the box
+   is square, so every percentage is over 313px of file). `left` is physical on purpose:
+   the crop is of the file, not the text. No rotation when a column opens and no RTL mirror
+   — those `.wordmark__glyph` rules belong to a drawn symbol, and a logo keeps its shape. */
 .wordmark__logo {
   position: relative;
   display: block;
@@ -1108,11 +1110,12 @@ a.detail__back { text-decoration: none; }
   height: 2rem;
   overflow: hidden;
 }
-.wordmark__logo > img {
+.wordmark__logo > img,
+.wordmark__logo--on-dark::after {
   position: absolute;
-  left: calc(-39 / 313 * 100%);
-  top: calc(-65 / 313 * 100%);
-  width: calc(457 / 313 * 100%);
+  left: calc(-72 / 313 * 100%);
+  top: calc(-80 / 313 * 100%);
+  width: calc(454 / 313 * 100%);
   max-width: none;
   height: auto;
 }
@@ -1365,17 +1368,12 @@ a.detail__back { text-decoration: none; }
    wrong logo, which a JavaScript swap could not promise.
 
    `-2` is the same mark and the same 313px tile as `-3`, in dark ink: a black tile
-   with the "M" knocked out to transparent. Its transparent margin is NOT the same:
-   the file is 454 × 495 and the tile sits at (72, 80), where `-3`'s sits at (39, 65)
-   in 457 × 468. So it gets its own crop, by the same arithmetic as the block above. */
+   with the "M" knocked out to transparent. ~~Its transparent margin is NOT the same, so it
+   gets its own crop.~~ Since prompt 38 the dark span draws from `-2` too (a sage fill
+   through it as a mask, above), so the one crop above serves both. */
 .wordmark__logo--on-light { display: none; }
 html[data-theme='light'] .wordmark__logo--on-dark { display: none; }
 html[data-theme='light'] .wordmark__logo--on-light { display: block; }
-.wordmark__logo--on-light > img {
-  left: calc(-72 / 313 * 100%);
-  top: calc(-80 / 313 * 100%);
-  width: calc(454 / 313 * 100%);
-}
 
 /* THE ROW HOVER. `panel.css:440` washes a hovered `.row` with a light literal,
    `rgba(244, 239, 231, 0.022)`, which is invisible on paper. `panel.css` is a

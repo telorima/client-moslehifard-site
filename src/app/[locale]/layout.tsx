@@ -78,8 +78,8 @@ export const viewport: Viewport = {
   // stands for: `--s-0` in `:root` (dark) and in `html[data-theme="light"]` (light). Change
   // one, change the other. The meta follows the OS, not an explicit choice on the switch.
   themeColor: [
-    { media: '(prefers-color-scheme: dark)', color: '#0d0e08' },
-    { media: '(prefers-color-scheme: light)', color: '#e7e9df' },
+    { media: '(prefers-color-scheme: dark)', color: '#0a0a0a' },
+    { media: '(prefers-color-scheme: light)', color: '#f7f7f7' },
   ],
   viewportFit: 'cover',
 };
