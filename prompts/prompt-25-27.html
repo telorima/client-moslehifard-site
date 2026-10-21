@@ -1,0 +1,897 @@
+<title>Tiles, videos and a PDF viewer</title>
+<meta name="color-scheme" content="light dark" />
+
+<style>
+  :root {
+    --bg: #f3f7f6;
+    --surface: #ffffff;
+    --surface-muted: #eaf1ef;
+    --border: #d8e3e0;
+    --text: #1e2926;
+    --text-muted: #5e706b;
+    --accent: #058475;
+    --accent-strong: #046b5f;
+    --accent-contrast: #ffffff;
+    --accent-soft: #def2ee;
+    --warn: #b4581a;
+    --shadow: 0 1px 2px rgba(20, 40, 35, 0.06), 0 8px 24px -12px rgba(20, 40, 35, 0.18);
+
+    --font-head: -apple-system, "Segoe UI Semibold", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-body: "Segoe UI", -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0e1614;
+      --surface: #15201d;
+      --surface-muted: #1c2925;
+      --border: #2b3a35;
+      --text: #e9f2ef;
+      --text-muted: #93a6a0;
+      --accent: #2fbfa8;
+      --accent-strong: #57d2bc;
+      --accent-contrast: #04211c;
+      --accent-soft: rgba(47, 191, 168, 0.16);
+      --warn: #f7a35c;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -12px rgba(0, 0, 0, 0.5);
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --bg: #0e1614;
+    --surface: #15201d;
+    --surface-muted: #1c2925;
+    --border: #2b3a35;
+    --text: #e9f2ef;
+    --text-muted: #93a6a0;
+    --accent: #2fbfa8;
+    --accent-strong: #57d2bc;
+    --accent-contrast: #04211c;
+    --accent-soft: rgba(47, 191, 168, 0.16);
+    --warn: #f7a35c;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -12px rgba(0, 0, 0, 0.5);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    margin: 0;
+    padding: 3rem 1.5rem 5rem;
+    line-height: 1.55;
+  }
+
+  .page {
+    max-width: 760px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2.25rem;
+  }
+
+  header.intro { display: flex; flex-direction: column; gap: 0.6rem; }
+
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--accent-strong);
+    font-weight: 600;
+  }
+
+  h1 {
+    font-family: var(--font-head);
+    font-size: clamp(1.5rem, 1.1rem + 1.5vw, 1.9rem);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    margin: 0;
+    text-wrap: balance;
+  }
+
+  .lede { color: var(--text-muted); font-size: 0.95rem; max-width: 60ch; margin: 0; }
+
+  .progress { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.4rem; }
+  .progress-track { display: flex; gap: 4px; flex: 1; max-width: 220px; }
+
+  .progress-seg {
+    height: 6px;
+    flex: 1;
+    border-radius: 999px;
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+    transition: background 0.2s ease, border-color 0.2s ease;
+  }
+
+  .progress-seg.done { background: var(--accent); border-color: var(--accent); }
+
+  .progress-label {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    padding: 1.4rem 1.4rem 1.2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    border-inline-start: 3px solid var(--border);
+    transition: border-inline-start-color 0.2s ease;
+  }
+
+  .card.sent { border-inline-start-color: var(--accent); }
+
+  .card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .card-title-row { display: flex; align-items: center; gap: 0.7rem; }
+
+  .step-chip {
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: 50%;
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    font-weight: 600;
+    flex-shrink: 0;
+    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  }
+
+  .card.sent .step-chip {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-contrast);
+  }
+
+  h2 {
+    font-family: var(--font-head);
+    font-size: 1.05rem;
+    font-weight: 700;
+    margin: 0;
+    letter-spacing: -0.005em;
+  }
+
+  .badge {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.3rem 0.6rem;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+    white-space: nowrap;
+  }
+
+  .meta-row { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+
+  .branch-tag {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: var(--text-muted);
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+    padding: 0.2rem 0.5rem;
+    border-radius: 6px;
+  }
+
+  .summary { font-size: 0.88rem; color: var(--text-muted); margin: 0; }
+
+  pre.prompt-text {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    line-height: 1.6;
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.9rem 1rem;
+    max-height: 320px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+    margin: 0;
+    color: var(--text);
+  }
+
+  .card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-top: 0.75rem;
+  }
+
+  .sent-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .sent-toggle input { width: 1.05rem; height: 1.05rem; accent-color: var(--accent); cursor: pointer; }
+
+  button.copy-btn {
+    font-family: var(--font-body);
+    font-size: 0.85rem;
+    font-weight: 600;
+    background: var(--accent);
+    color: var(--accent-contrast);
+    border: none;
+    border-radius: 8px;
+    padding: 0.5rem 0.95rem;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.1s ease;
+  }
+
+  button.copy-btn:hover { background: var(--accent-strong); }
+  button.copy-btn:active { transform: translateY(1px); }
+  button.copy-btn.copied { background: var(--accent-strong); }
+
+  button.copy-btn:focus-visible,
+  .sent-toggle input:focus-visible {
+    outline: 2px solid var(--accent-strong);
+    outline-offset: 2px;
+  }
+
+  footer.note {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    border-top: 1px solid var(--border);
+    padding-top: 1.2rem;
+    display: flex;
+    gap: 0.4rem;
+    align-items: baseline;
+  }
+
+  footer.note .warn-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--warn);
+    display: inline-block;
+    flex-shrink: 0;
+    margin-inline-end: 0.3rem;
+    transform: translateY(-1px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+
+
+<div class="page">
+  <header class="intro">
+    <span class="eyebrow">Prompts 25–27 — /design and /media tiles → media videos → design PDFs</span>
+    <h1>Tiles, videos and a PDF viewer</h1>
+    <p class="lede">Three changes the owner asked for, in order. Design and media cards become image-and-title tiles like pargar.studio. Media entries gain uploaded videos, stored on the VPS and played through the browser with media-chrome. Design works gain one uploaded PDF, rendered in place with react-pdf. Each prompt branches from the one before it.</p>
+    <div class="progress">
+      <div class="progress-track"><span class="progress-seg" data-seg="25"></span><span class="progress-seg" data-seg="26"></span><span class="progress-seg" data-seg="27"></span></div>
+      <span class="progress-label" id="progress-label">0 of 3 sent</span>
+    </div>
+  </header>
+
+  <section class="card" data-card="25">
+    <div class="card-head">
+      <div class="card-title-row">
+        <span class="step-chip" data-chip="25">25</span>
+        <h2>Pargar tiles on /design and /media</h2>
+      </div>
+      <span class="badge">Sonnet 5 · high</span>
+    </div>
+    <div class="meta-row">
+      <span class="branch-tag">branch: prompt-25-tile-cards</span>
+    </div>
+    <p class="summary">Design and media cards become square picture + centred title tiles, three a row like pargar.studio/design and /media, with no facts or blurb. Projects keep their split card.</p>
+    <div>
+      <pre class="prompt-text" data-prompt="25">0. BRANCH
+
+Work on a new branch: prompt-25-tile-cards. Create and switch to it before making any changes. Branch it from prompt-24-dynamic-filters-fact-rows, which should be the checked-out branch. It is committed but not merged into main, and each prompt in this chain branches from the one before it. If a different branch is checked out, stop and say so.
+
+The repository belongs to the user amirhossein. If your session runs as root, run every git and npm command through su - amirhossein -c 'cd /home/amirhossein/Telorima/Projects/client-moslehifard-site &amp;&amp; ...', and chown amirhossein:amirhossein any file you write. The untracked uploads-docker-20260923-130019.zip in the repo root is not yours. Do not stage, move or delete it.
+
+1. READ FIRST
+
+AGENTS.md is about 410 KB. Do not read it whole: run grep -n '^#\{1,3\} ' AGENTS.md, then sed -n only the sections you need. Read these:
+- "Architecture", "Verification" and "Bans" (near the end).
+- "18.2 — two cards a row, split text | picture" (around line 4027). It is the card this prompt replaces for design and media.
+- "20.1 — the index cards show a title and a picture, nothing else" (around line 4474). That is the FRONT PAGE's columns, a different component, and it is out of scope. Read it so you don't confuse the two.
+- "20.5 — a portrait card cover crops, everywhere else it still doesn't" (around line 4615).
+Then read .claude/skills/nextjs-app-architecture/references/README.md and 02-design-system.md.
+
+Then read these files:
+- src/modules/design/components/DesignCard.tsx (50 lines) and src/modules/media/components/MediaCard.tsx (65 lines). Both are a Link.card with a .card__body (title, CardFacts, .card__note blurb) followed by CardPlate.
+- src/modules/design/components/DesignScreen.tsx and src/modules/media/components/MediaScreen.tsx. Each renders div.grid#design-grid / #media-grid and then CardReveal.
+- src/common/components/collection/CardPlate.tsx: CARD_IMAGE_SIZES at :111, derived band by band for the SPLIT card, and the three frame branches (natural, crop, size-unknown).
+- src/common/components/collection/GridSkeleton.tsx. Its only callers are src/app/[locale]/(site)/design/loading.tsx and media/loading.tsx. It draws the split card.
+- src/common/components/collection/__tests__/plates.test.tsx (CardPlate is tested at :83).
+- src/common/styles/route.css :582-608 (card__frame image rules, --natural, --crop), :850-939 (.grid, .card, .card__body, .card__title, .card__list, .card__note), :955 (the scripting:none unclip).
+- src/common/styles/panel.css :134-227 (.grid, .card and .card__frame, whose aspect-ratio of 4 / 3 is at :155, plus the reveal clip-path) and :650 (.card__note).
+- src/app/globals.css :285-300 (--grid-gap-x, --grid-gap-y, --card-split, --card-title-gap) and :246-252 (the --fs-* ramp).
+- src/modules/projects/components/ProjectCard.tsx. It is the third user of .card, and it must NOT change.
+
+2. GOAL
+
+On /en/design, /fa/design, /en/media and /fa/media, each card is a picture with its title under it, and nothing else. There are no facts (category, status, year, kind), no blurb and no text column beside the picture. This matches pargar.studio/design and pargar.studio/media, whose markup is .each-design.col-4 &gt; a &gt; img + h3 and whose CSS (assets/css/style.css) is:
+- ≥992px: three cards a row (col-4). Gutter 0.3vw on each side (0.6vw between cards), 0.6vw under each card.
+- Below that (the mobile grid): two a row from 576px (col-sm-6), one a row below 576px, 1rem under each card.
+- The thumbnail is a SQUARE crop (pargar's thumbs2 files are all 350x350) at 100% of the card's width.
+- The title is centred under the picture, white, 0.9rem, with 0.5rem above it on mobile.
+
+The projects grid (/projects, ProjectCard) keeps its split text | picture card exactly as it is. The filter rail, filtering, CardReveal's wipe and the detail pages are unchanged.
+
+"Done properly" here means: the change lives in the design and media modules plus one shared extension in common/components/collection. Every size and gap is a semantic token in globals.css. Logical properties only. Server Components throughout, with no new client JavaScript.
+
+3. SCOPE
+
+In scope: DesignCard.tsx, MediaCard.tsx, DesignScreen.tsx, MediaScreen.tsx, CardPlate.tsx (a variant, see 4.3), GridSkeleton.tsx, the two loading.tsx files only if the skeleton's props change, route.css, globals.css (new tokens), plates.test.tsx, and new card tests.
+
+Out of scope: ProjectCard and the projects grid; CardFacts (still used by ProjectCard, so keep it); panel.css and shell.css (byte-identical ports, never edited; restate or override in route.css instead); the detail pages; the front page's index columns (ColumnShell); the dashboard. Do not refactor these in this pass. If one blocks the work, stop and say so.
+
+4. SPECIFICS
+
+4.1 DesignCard.tsx and MediaCard.tsx. Render the Link with a modifier class (for example "card card--tile magnet"). The picture (CardPlate, tile variant) comes FIRST in source order, then the title in a span.card__title. Delete the .card__body wrapper, the CardFacts call, the .card__note blurb and the unused dictionary reads (term, num, the first() helper). Keep the `dictionary` prop only if something still needs locale; localeHref needs dictionary.locale, so it stays. Rewrite each file's header comment. The "PARGAR'S CARD (prompt 18)" paragraphs become history: state that prompt 25 replaced the split card with pargar's /design and /media tile at the owner's request, and that the facts and blurb stay on the detail page. Keep the other headers' history paragraphs (the prompt 14 and 15 notes, "NO OUTLET ON THE CARD SINCE PROMPT 24") and mark them superseded where they describe card text that no longer renders.
+
+4.2 DesignScreen.tsx and MediaScreen.tsx. Give the grid a modifier: div.grid.grid--tiles. Keep the ids design-grid and media-grid, because CardReveal finds the cards by them.
+
+4.3 CardPlate.tsx. Add a `variant?: 'split' | 'tile'` prop. It defaults to 'split', so ProjectCard is untouched. The 'tile' variant always renders a fixed SQUARE frame (a new modifier, .card__frame--square, aspect-ratio: 1) with next/image `fill` + object-fit: cover, whatever the photograph's measured shape, and the placeholder is also cropped to square. That is pargar's square thumbnail. Keep the same span.card__frame element, so the hairline border, the --s-1 ground, the clip-path reveal and the hover scale all still apply. Add a TILE_IMAGE_SIZES string, derived band by band in the header comment the same way CARD_IMAGE_SIZES is. Starting numbers to verify, not trust: content column 60vw − 2rem at ≥1143px (rail beside it), 84vw − 17rem at 901–991px, 84vw at ≤900px. That gives three a row ≈ 20vw at ≥992px, two a row ≈ 42vw from 576 to 991px, and one a row ≈ 84vw below 576px. Round up. Alt text rules are unchanged: a real photograph keeps image.alt, the placeholder keeps alt="".
+
+4.4 route.css. Add a clearly headed block, "PARGAR'S /design AND /media TILES (prompt 25)", after the prompt-18 card block:
+- .grid--tiles: repeat(3, minmax(0, 1fr)) at ≥992px, repeat(2, …) from 576 to 991.98px, one column below 576px. Gap var(--tile-gap-y) var(--tile-gap-x). align-items: start. It must beat both the prompt-18 .grid rule (route.css:868, including its ≤767.98px one-column rule) and panel.css:517's ≤860px auto-fill rule. Check the order and specificity rather than assuming it.
+- .card--tile: display block (undoes .card's two-column grid at route.css:891) and text-align: center. Re-measure contain-intrinsic-size at 1440px and 390px and write the numbers in a comment, the way the prompt-18 block does.
+- .card--tile .card__title: centred; margin-block-start var(--tile-title-gap); font-size var(--fs-md) (0.781–0.875rem, the closest step to pargar's 0.9rem); colour --t-hi. Keep panel.css's uppercase and tracking so the design and media titles match the projects grid (see D2). Keep hyphens: auto / overflow-wrap: anywhere.
+- .card__frame--square: aspect-ratio: 1; with &gt; img object-fit: cover.
+- Update the comment at route.css:860 that says ".grid has exactly five users" so it is true after this change.
+
+4.5 globals.css. Add --tile-gap-x (0.6vw), --tile-gap-y (0.6vw with a floor, so one card a row on a phone doesn't read as one block; state the floor you pick and why) and --tile-title-gap (0.5rem), each with a comment citing pargar's number. Put them beside --grid-gap-x at :293.
+
+4.6 GridSkeleton.tsx. It serves only design and media, so redraw it as the tile: a square Skeleton over a short centred title bar, inside div.grid.grid--tiles. Update its header comment. Keep the literal counts in the two loading.tsx files (9 and 14) and their comments.
+
+4.7 Tests. Extend plates.test.tsx: the 'tile' variant renders .card__frame--square with `fill` for a landscape, a portrait and an unmeasured photograph, and for the placeholder. Add __tests__ for DesignCard and MediaCard: the card renders the picture and the title, and no .card__list, no .card__note and no year or category text. Link to /en/design/&lt;slug&gt; and /fa/media/&lt;slug&gt; correctly.
+
+5. DECISIONS
+
+Assumptions made when this prompt was written. If one is wrong, stop and say so before building.
+- A1. Only design and media change. The projects grid keeps pargar's /projects split card from prompt 18.
+- A2. The square crop is intended. Pargar's own thumbnails are 350x350 crops. This reverses prompt 18's "the frame follows the photograph" and prompt 20's "a portrait crops to 4:3" FOR THE DESIGN AND MEDIA GRIDS ONLY.
+- A3. The blurb comes off the card. This reverses DesignCard's recorded "the owner asked that no explanation be removed from a card" (prompt 18). The owner has now asked for image + title only. The blurb still renders on the detail pages.
+- A4. The site's own hover stays: the frame's scale(1.04) → 1 and its exposure filter. Pargar's 0.3 → 0.7 opacity hover is not ported; prompt 18 decision ii already chose this.
+
+Open decisions. Do not resolve these silently, and record whichever you choose in AGENTS.md.
+- D1. Three a row at ≥992px, with the filter rail beside the grid. Pargar's /design has no rail beside its grid. Recommended: three a row anyway. At 1440px a tile is about 270px, which is readable. If at 992–1142px (the rail at its 15rem floor) a tile falls under ~160px, drop to two a row in that band and say so.
+- D2. Title case. Recommended: keep the site's uppercase + tracking from panel.css (pargar's titles are mixed case), so all three grids read as one site. The alternative is text-transform: none on .card--tile .card__title.
+
+6. ARCHITECTURE NON-NEGOTIABLES
+
+- Layering app → modules → common, enforced by eslint.config.mjs. No cross-module imports. Modules are consumed only through their index.ts barrel. Shared behaviour goes in common/components/collection, never copied sideways.
+- Server Components. This change adds no 'use client'.
+- No colour, radius, duration, z-index or spacing literal in a component or in new CSS. Use tokens from src/app/globals.css, adding them there when missing.
+- panel.css and shell.css are ported files and are never edited. Override in route.css.
+- RTL: logical properties only (inline/block, start/end). A centred title needs no [dir] rule. Check /fa anyway.
+- next/image with an accurate sizes string. A real photograph is never undescribed. The placeholder is alt="".
+- No any. No ignoreBuildErrors / ignoreDuringBuilds / --no-verify. No blanket eslint-disable. No .skip on a broken test. No new dependency.
+- Reuse what exists; extend a primitive rather than forking it. Every link resolves to a real page.
+
+7. VERIFICATION
+
+npm run typecheck &amp;&amp; npm run lint &amp;&amp; npm run build &amp;&amp; npm run test
+
+All four pass, or the change is not done.
+
+Then start the dev server (npm run dev; the dev database is kavan.db in the repo root, named by .env.local) and check in a browser at 1440, 1024, 800, 600 and 390px, in /en and /fa:
+- /en/design and /en/media: three square tiles a row at 1440 and 1024, two at 800 and 600, one at 390. Each tile is picture then centred title. No facts, no blurb. The rail and its counts still filter (/en/design?category=&lt;a value&gt;). The wipe reveal plays as tiles scroll in. Hover scales the picture.
+- /fa/design and /fa/media: the same layout mirrored by the grid, with no stray left alignment.
+- /en/projects is pixel-identical to before: the split card, the facts list, the 4:3 portrait crop.
+- A slow-network reload of /en/media shows the new tile skeleton, and nothing jumps when the content arrives.
+- With JavaScript disabled, the tiles' pictures are visible (the scripting:none rule).
+Report anything you could not verify, and why.
+
+8. THEN
+
+1. Update AGENTS.md with a section "Pargar's tiles on /design and /media (prompt 25)", in the house style of the prompt 18 and 20 sections. Cover the files, the tokens, the tile variant of CardPlate and its sizes derivation, the skeleton, A1–A4 and D1–D2 as resolved, and what was verified. Mark the superseded statements "REVERSED IN PROMPT 25 for design and media" where they appear: 18.2's Design and Media bullets, the "blurb stays" line, and 20.5's portrait crop as it applies to these two grids.
+2. Switch to Sonnet at medium effort and commit the work following the git-flow skill: one logical change per commit, type(scope) subjects, why-first bodies. The branch is already prompt-25-tile-cards from step 0: commit onto it, and do not let git-flow create or rename a branch. Never commit to main. Do not commit the uploads-docker zip or any kavan.db* file.
+
+Work on a new branch: prompt-25-tile-cards. Create and switch to it before making any changes.</pre>
+      <div class="card-foot">
+        <label class="sent-toggle">
+          <input type="checkbox" data-sent="25" />
+          Sent
+        </label>
+        <button class="copy-btn" data-copy="25" type="button">Copy prompt</button>
+      </div>
+    </div>
+  </section>
+  <section class="card" data-card="26">
+    <div class="card-head">
+      <div class="card-title-row">
+        <span class="step-chip" data-chip="26">26</span>
+        <h2>Video uploads and a player on media entries</h2>
+      </div>
+      <span class="badge">Opus 5 · high</span>
+    </div>
+    <div class="meta-row">
+      <span class="branch-tag">branch: prompt-26-media-videos</span>
+    </div>
+    <p class="summary">Videos stored on the VPS disk and streamed to disk on upload; /api/media gains HTTP Range (206) so the browser loads and seeks natively; media-chrome player; a Videos list in the media editor; migration 0009.</p>
+    <div>
+      <pre class="prompt-text" data-prompt="26">0. BRANCH
+
+Work on a new branch: prompt-26-media-videos. Create and switch to it before making any changes. Branch it from prompt-25-tile-cards. Prompt 25 (branch prompt-25-tile-cards) turned the design and media cards into square picture + title tiles. Confirm that branch exists and is checked out before starting (git branch --show-current). If it is not, prompt 25 has not run and this prompt is not ready.
+
+The repository belongs to the user amirhossein. If your session runs as root, run every git and npm command through su - amirhossein -c 'cd /home/amirhossein/Telorima/Projects/client-moslehifard-site &amp;&amp; ...', and chown amirhossein:amirhossein any file you write, including new files under uploads/. The untracked uploads-docker-20260923-130019.zip in the repo root is not yours. Do not stage, move or delete it.
+
+1. READ FIRST
+
+AGENTS.md is about 410 KB. Do not read it whole: run grep -n '^#\{1,3\} ' AGENTS.md, then sed -n only the sections you need. Read these:
+- "Architecture", "Verification" and "Bans" (near the end). The Bans section's "No new dependency…" paragraph says every new dependency needs its argument recorded in the same detail as prompts 11 and 16. Also read its "Never add a key to a stored JSON object…" and "The same applies to a whole COLUMN…" paragraphs.
+- "Image uploads (prompt 10)" and all its subsections (around line 1785 to 2170): local disk under UPLOAD_DIR, the self-authenticating /api/uploads, the path-traversal defence, the uploader as a form-tier field, and the volume.
+- "Galleries and required fields (prompt 14)" (around line 2836), for how media got its gallery columns and how the tolerance was pinned per table.
+- "Detail order and the viewer's sidebar (prompt 19)" (around line 4207), for the media detail order.
+- "The lightbox … (prompt 16)" (around line 3447), for how a dependency is fenced into one folder of common/components.
+Then read .claude/skills/nextjs-app-architecture/references/README.md, 03-server-data-layer.md, 04-actions-and-mutations.md, 05-contracts-and-schemas.md and 07-forms.md (§6 is file uploads). Next here is 16.3 with Cache Components on, so read node_modules/next/dist/docs/ for any route-handler or streaming API you are unsure of.
+
+Then read these files:
+- src/app/api/uploads/route.ts (195 lines). Session first (:74), the Content-Length pre-check (:87), collectBounded (:164), which BUFFERS the whole body in memory, the sniff (:102), and the ActionResult envelope with field key `image`.
+- src/app/api/media/[...path]/route.ts (69 lines). It always answers 200 with the whole file. It has no Range support and no Accept-Ranges header.
+- src/common/services/upload-store.ts: generateStoredPath :78, storeImage :93 (temp .part + atomic rename), resolveStoredPath :150 (the extension allowlist at :155-156 is ACCEPTED_IMAGE_EXTENSIONS), openStoredImage :205, CONTENT_TYPE_BY_EXTENSION :310. Also its test, src/common/services/__tests__/upload-store.test.ts.
+- src/common/constants/uploads.ts: ACCEPTED_IMAGE_TYPES :31, MAX_UPLOAD_BYTES :66 (8 MB), mediaUrl :91, STORED_IMAGE_PATH_PATTERN :159.
+- src/common/lib/images/sniff.ts and its test.
+- src/common/schemas/image.ts (imagePath :47, embeddedImagePath :72, galleryColumn :84, imagePathWrite :195), src/common/schemas/helpers.ts (jsonArray :131) and src/common/schemas/__tests__/image.test.ts.
+- src/common/services/schema.ts: the media table at :262 (gallery_en/_fa :336-337, credits :339, filters :341). drizzle/ holds 0000-0008. The next migration is 0009.
+- src/common/schemas/media.ts: mediaRowSchema :45, toLocaleMedia :93, the Media type :116, mediaCreateSchema :120.
+- src/common/services/media-service.ts: getMediaEntry :43 and its tags.
+- src/modules/dashboard/components/ImageUploadField.tsx (386 lines): the XHR upload with real progress (:133-219), clear (:221), formatBytes (:380). Also GalleryField.tsx (262 lines: useFieldArray :87, SortableList with the form commit :108), SortableList.tsx, ResultRegion.tsx and MediaForm.tsx (the Photographs section :250-284).
+- src/modules/dashboard/schemas/media-form.ts (mediaFormSchema :57, MEDIA_FORM_FIELDS :93, EMPTY_MEDIA_FORM :113, toMediaFormValues :133, mediaSubmissionSchema :162, toMediaColumns :193) and src/modules/dashboard/schemas/image.ts (galleryFormItemSchema :84, requireAltWithImage :189, toGalleryColumns :242).
+- src/modules/dashboard/actions/media-actions.ts and src/modules/dashboard/__tests__/media-actions.test.ts.
+- src/modules/media/components/MediaDetail.tsx (182 lines). Order: eyebrow, title, quote, note (:102), DetailPlates (:107), facts, related project, GalleryBand, LightboxAside. Also its test, src/modules/media/components/__tests__/MediaDetail.test.tsx.
+- src/common/components/lightbox/ (index.ts and LightboxGroup.tsx :79-80, which import the dependency's CSS). It is the one-folder pattern the player follows.
+- src/common/i18n/messages/en.json and fa.json ("media" at :177), and src/modules/dashboard/i18n/fa.ts. Every dashboard tr() literal needs an entry there, and src/modules/dashboard/__tests__/fa-coverage.test.ts enforces it.
+- src/proxy.ts :158. The matcher excludes `api`, so no proxy body limit applies to /api/uploads.
+- compose.yaml and Dockerfile :103/:142. Uploads live on the named `uploads` volume at /data/uploads.
+
+2. GOAL
+
+A media entry can carry an ordered list of videos, and its public page has a Videos section that plays them.
+
+- The video FILES live on the VPS's own disk, under UPLOAD_DIR, beside the photographs. There is no object storage, no transcoding, no HLS/DASH, no streaming server and no third-party host.
+- The public page renders a plain &lt;video src="/api/media/…"&gt; wrapped in media-chrome's controls. The BROWSER does the loading, buffering and seeking through ordinary HTTP Range requests. The one server-side requirement is that /api/media answers Range requests with 206 Partial Content, because without it Safari will not play the file at all and no browser can seek before the file has downloaded.
+- In the dashboard, /dashboard/media/new and /dashboard/media/&lt;slug&gt; gain a Videos section. The owner can upload a video file with a real progress bar, give it an optional poster image and an optional caption in each language, reorder the rows by drag or keyboard, remove rows, and save with the record.
+
+"Done properly" means: the player dependency is reached from exactly one folder (common/components/video/). The upload streams to disk and never buffers a video in memory. Every write goes through the existing action + schema path. The new column tolerates NULL on every existing row. Tokens only, logical properties, and client JavaScript only in the player leaf and the dashboard fields.
+
+3. SCOPE
+
+In scope: a video upload route, streaming storage and Range serving in upload-store.ts and /api/media, the upload constants, a video byte sniff, the media.videos column with its migration 0009, the media read/write schemas, the media form schema and MediaForm, a VideoUploadField and a VideoListField, a shared upload hook extracted from ImageUploadField, common/components/video/ (the player), the Videos section on MediaDetail, catalog strings, tests, and the AGENTS.md record.
+
+Out of scope: transcoding or compressing video (ffmpeg or anything else); thumbnails generated from the video; videos on projects, design works, studio or contact; the bulk importer (scripts/bulk-import); deleting orphaned files when a video is replaced or a record is deleted (images have the same gap today, so record it as owed); the PDF work, which is prompt 27; the cards from prompt 25. Do not refactor these in this pass. If one blocks the work, stop and say so.
+
+4. SPECIFICS
+
+4.1 Install the player: npm install media-chrome (4.x; 4.19.2 was current when this was written). Its React wrappers are imported from 'media-chrome/react' (MediaController, MediaControlBar, MediaPlayButton, MediaTimeRange, MediaTimeDisplay, MediaMuteButton, MediaVolumeRange, MediaFullscreenButton, MediaLoadingIndicator). What was checked, to record under Bans:
+- Nothing in common/ or the design system plays video.
+- A bare &lt;video controls&gt; works with no dependency, but its controls are drawn by each browser, differ between Chrome, Safari and Firefox, and cannot take the site's tokens.
+- media-chrome wraps the native element rather than replacing it, so the browser still does all the loading. That is the requirement.
+- The owner chose it over Vidstack (1.x is only on npm's `next` tag), Plyr (plyr-react last published 2025) and native controls.
+
+4.2 src/common/constants/uploads.ts. Add ACCEPTED_VIDEO_TYPES: 'video/mp4' → mp4 and 'video/webm' → webm. Add VIDEO_ACCEPT_ATTRIBUTE and MAX_VIDEO_UPLOAD_BYTES (assumption A2: 500 MB). Keep the image constants unchanged. Add a STORED_VIDEO_PATH_PATTERN (YYYY/MM/&lt;32 hex&gt;.(mp4|webm)). Add a SERVABLE_EXTENSIONS list (images + videos) for /api/media's allowlist. Do not widen STORED_IMAGE_PATH_PATTERN: an image column must never accept a video path.
+
+4.3 A video byte sniff in a new src/common/lib/files/sniff.ts (with an index.ts barrel and a test). Prompt 27 adds sniffPdf there, which is why it is not in lib/images. Rules:
+- MP4: bytes 4-7 are 'ftyp'. Read the major brand at 8-11. Refuse 'qt  ' (a QuickTime .mov, which Chrome and Firefox often cannot play) with its own message: "That is a QuickTime (.mov) file. Export it as MP4 (H.264) and upload that."
+- WebM: the EBML magic 1A 45 DF A3, with the DocType 'webm' found in the first bytes.
+- Anything else: refused as not MP4 or WebM.
+The sniff proves the container, not the codec. Say so in the header, and put "MP4 with H.264 video and AAC audio plays everywhere" in the uploader's help text.
+
+4.4 upload-store.ts. Add a streaming store, for example storeStream(body, { extension, limit, sniff }):
+- Write chunks to the temp .part file as they arrive, through fs.createWriteStream or a FileHandle, with a running byte total.
+- Sniff the first bytes once enough have arrived (keep a small head buffer).
+- On a sniff refusal or on passing the limit: cancel the reader, close and unlink the .part, and answer the refusal. On success: atomic rename, exactly as storeImage :93 does.
+It must never hold the whole body in memory. Add a test that streams a body larger than a tiny limit and asserts that no file and no .part file remains. storeImage and the image route stay as they are.
+Generalise resolveStoredPath :155 to allow SERVABLE_EXTENSIONS, add mp4/webm to CONTENT_TYPE_BY_EXTENSION :310, and add a byte-range open, for example openStoredFile(segments, range), that uses createReadStream({ start, end }). Keep openStoredImage's callers working, or migrate them in the same commit.
+
+4.5 New route src/app/api/uploads/video/route.ts (POST). It sits beside the existing src/app/api/uploads/route.ts. Use the same validation order and the same header style:
+- readSession() first, and 401 before reading a byte.
+- The Content-Length pre-check against MAX_VIDEO_UPLOAD_BYTES (413).
+- storeStream with the sniff.
+- Answer the ActionResult envelope, with field key `video` in every 422/413 body.
+- Answer data { path, bytes }, typed as UploadedVideo in src/common/schemas/video.ts, the way UploadedImage lives in schemas/image.ts :174.
+Add a route test (src/app/api/uploads/video/__tests__/) for: 401 without a session; 413 by Content-Length; 413 mid-stream; 422 for a .mov; 422 for a text file; 200 for a tiny valid MP4 header fixture.
+
+4.6 src/app/api/media/[...path]/route.ts. Parse `Range: bytes=start-end` (also the open-ended start- and the suffix -N forms):
+- A satisfiable range answers 206 with Content-Range: bytes start-end/size, the right Content-Length and Accept-Ranges: bytes.
+- An unsatisfiable range answers 416 with Content-Range: bytes */size.
+- A multi-range request is answered as a full 200. Say so in a comment.
+- Every 200 also carries Accept-Ranges: bytes.
+Keep Cache-Control immutable and nosniff. Keep the one 404 for every refusal. Put the Range parsing in a pure helper with its own unit tests (valid, open-ended, suffix, beyond size, malformed, multi-range).
+
+4.7 The column. In schema.ts, add media.videos: text('videos'), NULLABLE with no default, commented like gallery_en. It holds a JSON array of { path, poster, captionEn, captionFa }: poster is a stored IMAGE path or null, and the captions are optional strings. Run npm run db:generate, read the generated drizzle/0009_*.sql (it must be a single ALTER TABLE ADD COLUMN, not a table rebuild), and run npm run db:migrate on the dev database (kavan.db in the repo root, per .env.local).
+
+4.8 src/common/schemas/video.ts. Read side: a videoItemSchema built with embedded-style preprocessing, so a missing key reads as null or '' (the Bans rule, as embeddedImagePath does), plus videosColumn = jsonArray(videoItemSchema). Write side: videoItemWriteSchema, a strictObject with path matching STORED_VIDEO_PATH_PATTERN, poster matching STORED_IMAGE_PATH_PATTERN or null, and captionEn/captionFa as strings. Also a toLocaleVideos(locale, items) mapper returning { src: mediaUrl(path), poster: mediaUrl(poster) | null, caption } per locale.
+Wire it through mediaRowSchema :45 (videos: videosColumn), toLocaleMedia :93 (videos), MediaSummary/Media, and mediaCreateSchema :120 (videos: z.array(videoItemWriteSchema)).
+Pin the NULL / junk-JSON / missing-key tolerance for media.videos by name in a test, as image.test.ts does for the galleries.
+
+4.9 Extract the XHR upload from ImageUploadField (:133-219) into a hook in the dashboard module, for example components/useUploadRequest.ts: (endpoint, maxBytes, fieldKey) → { phase, begin(file), abort() }. The hook keeps the abort-on-replace, the real onprogress percentage, the 401 copy and mapError. Move formatBytes (:380) beside it. ImageUploadField then uses the hook with NO behaviour change; the existing dashboard tests must pass untouched.
+
+4.10 VideoUploadField.tsx, a form-tier field shaped like ImageUploadField:
+- The same sr-only input with a styled label as the keyboard path, the same drop zone, and the same progress bar.
+- accept=VIDEO_ACCEPT_ATTRIBUTE.
+- The preview is a small &lt;video preload="metadata" muted controls&gt; of the STORED URL once the upload lands (the stored-URL-not-blob rule from ImageUploadField's header), and only the file name and percentage while uploading. Do not play a blob.
+- Help text: "Drop a video here, or use the button. MP4 or WebM, up to {limit}. MP4 with H.264 video and AAC audio plays in every browser."
+
+4.11 VideoListField.tsx, modelled on GalleryField. One ordered list through SortableList with the form commit, so reordering posts nothing and is saved with the record. Each row has:
+- a VideoUploadField for path (required: a row with no video is invalid, the same rule as an empty gallery row);
+- an ImageUploadField for poster (optional, itemLabel "poster");
+- a LocaleFieldPair for the caption (optional in both languages).
+Add it to MediaForm as a new section, "Videos", between Facts and Photographs, with a one-line help: "Optional. Shown in a Videos section on the entry's page, in this order. The file is stored on this server and played by the visitor's browser." Wire videos through media-form.ts: the form schema, MEDIA_FORM_FIELDS, EMPTY_MEDIA_FORM (videos: []), toMediaFormValues, the submission schema and toMediaColumns. Every new tr() literal gets its Persian entry in src/modules/dashboard/i18n/fa.ts.
+
+4.12 src/common/components/video/: VideoPlayer.tsx ('use client') and index.ts. VideoPlayer takes { src, poster, label } and renders:
+- MediaController with &lt;video slot="media" src preload="metadata" playsInline poster&gt;;
+- a MediaLoadingIndicator;
+- a MediaControlBar with play, time range, time display (showDuration), mute, volume and fullscreen.
+The control bar is dir="ltr" in both locales: a timeline runs left to right in RTL interfaces too. Re-skin it through media-chrome's CSS custom properties (--media-primary-color, --media-secondary-color, --media-control-background, --media-range-track-background, and so on) mapped to the site's tokens in a .vplayer block in route.css. There are no literals. Keep reduced-motion in mind for any transition you add.
+Client leaves take no catalogs (prompt 8), so every visible or aria string arrives as a prop. Check whether media-chrome 4.x ships a Persian translation of its own control labels. If it does not, the built-in English aria labels stay; record that.
+
+4.13 src/modules/media/components/MediaVideos.tsx, a Server Component. When entry.videos is non-empty it renders a section with an h2.sheet__h "Videos" / "ویدیوها" (new catalog key media.videos in en.json and fa.json). Each video gets a VideoPlayer and a caption under it when there is one. It renders nothing when the list is empty.
+Mount it in MediaDetail.tsx after the note (:102-105) and before DetailPlates (:107). Update that file's header order line. The LightboxAside sidebar does not include videos.
+
+4.14 Tests. Add the upload route, Range, sniff, store, column-tolerance and schema tests named above. Extend media-actions.test.ts: a video item with a bad path gets 422; a valid list round-trips. Extend MediaDetail.test.tsx: no section without videos, and one player per video in order with captions. vi.mock '@/common/components/video' there, because media-chrome registers custom elements that jsdom does not need to run.
+
+5. DECISIONS
+
+Assumptions made when this prompt was written. If one is wrong, stop and say so before building.
+- A1. The owner chose media-chrome, and chose several videos per media entry.
+- A2. MAX_VIDEO_UPLOAD_BYTES = 500 MB, a product limit in constants/uploads.ts. It is not an environment variable. Changing it is a one-line change with a test.
+- A3. MP4 and WebM only, with .mov refused and a clear message. No server-side conversion.
+- A4. The app is published directly on port 5624 with no reverse proxy in front (the compose.yaml deploy, commit fc47c55). If a proxy such as nginx is ever put in front, its client_max_body_size must be at least the video cap, and proxy_request_buffering off is advisable. Record this in AGENTS.md; do not add a proxy.
+
+Open decisions. Do not resolve these silently, and record whichever you choose in AGENTS.md.
+- D1. Where the Videos section sits. Recommended: after the note, before the head photographs. A video is primary content for a lecture or an exhibition. The alternative is after the facts.
+- D2. A long upload and Node's HTTP server timeouts. Node's default requestTimeout is 300 s. Test a large file (over 200 MB, or throttle the browser's network) against `npm run build &amp;&amp; npm start`. If the upload is cut off, find where Next's server sets or allows setting the timeout and document the fix. Do not guess at a config key.
+- D3. A poster is optional. Without one, Safari on iOS shows the player's dark ground until play. Recommended: accept this; the owner can add a poster. Do not add a #t=0.001 fragment trick unless you have verified it on iOS.
+
+6. ARCHITECTURE NON-NEGOTIABLES
+
+- Layering app → modules → common, enforced by eslint.config.mjs. No cross-module imports. Modules are consumed only through their index.ts barrel. media-chrome is imported ONLY under src/common/components/video/.
+- Every write goes through a Server Action: requireSession first, then the zod strictObject submission schema, then the service, then updateTag for every affected tag (media and the entry's tag). The upload route authenticates itself, because the proxy matcher excludes api.
+- Forms go through RecordForm and the form-tier fields. The file is uploaded immediately; form values hold only the stored path string, never a File.
+- Public reads stay 'use cache' + cacheLife('max') + cacheTag. The new column needs no new tag.
+- A new column on a table with rows tolerates NULL on read, pinned per table in a test.
+- No colour, radius, duration or z-index literal in a component. Use tokens from src/app/globals.css.
+- RTL: logical properties. Persian inputs are dir="rtl" lang="fa". Persian strings quoted here are copied verbatim and are authored, not source copy, so add them to AGENTS.md's list of Persian still owed a native reader.
+- No any. No ignoreBuildErrors / ignoreDuringBuilds / --no-verify. No blanket eslint-disable. No .skip on a broken test. media-chrome is the only new dependency.
+- Reuse what exists; extend a primitive rather than forking it. Every link resolves to a real page.
+
+7. VERIFICATION
+
+npm run typecheck &amp;&amp; npm run lint &amp;&amp; npm run build &amp;&amp; npm run test
+
+All four pass, or the change is not done.
+
+Then, with the dev database migrated to 0009, start the dev server and check in a browser at 1440 and 390px, in /en and /fa:
+- /dashboard/media/&lt;an entry&gt;: add two videos (one MP4 of about 50 MB, one WebM) and see real progress. Add a poster to one and captions to one, reorder them with the keyboard, and save. Try a .mov: refused, with the QuickTime message under the field. Try a .txt renamed .mp4: refused. Reload: the rows and their order persist.
+- /en/media/&lt;that entry&gt; and /fa/media/&lt;that entry&gt;: the Videos section sits after the note, with the players in order. The first frame or poster shows; play, pause, seek ahead of the buffered range, mute and fullscreen all work. In the Network panel, the video request is 206 with a Content-Range, and seeking issues new ranged requests. The control bar is left-to-right on /fa. The captions show in each language.
+- curl -I -H 'Range: bytes=0-99' http://localhost:3000/api/media/&lt;stored video path&gt; answers 206, Content-Range: bytes 0-99/&lt;size&gt;, Content-Length: 100. A range beyond the size answers 416. An image path still answers 200 with Accept-Ranges.
+- Test in Safari (or WebKit through Playwright) if you can. Report plainly if you could not.
+- Watch the node process's memory while uploading a 200 MB+ file. It must stay flat, because the upload streams to disk.
+- An entry with no videos renders exactly as before.
+Report anything you could not verify, and why.
+
+8. THEN
+
+1. Update AGENTS.md with a section "Videos on media entries (prompt 26)", in the house style of the prompt 10 and 14 sections. Cover:
+- the files, the video route and the Range support;
+- the streaming store and why it differs from storeImage;
+- media.videos and migration 0009 (with the owner's command to migrate production);
+- the sniff and its limits;
+- the extracted upload hook;
+- the player folder and its re-skin;
+- A1–A4 and D1–D3 as resolved;
+- the proxy note;
+- orphaned video files as owed;
+- what was verified and what was not.
+Add media-chrome to the Bans section's dependency paragraph as the third deliberate exception, with what was checked (4.1).
+2. Switch to Sonnet at medium effort and commit the work following the git-flow skill: one logical change per commit, type(scope) subjects, why-first bodies. Suggested split: Range serving; the streaming store + video route + sniff; the column + schemas + migration; the upload hook extraction; the dashboard fields + form; the player + Videos section; the AGENTS.md record. The branch is already prompt-26-media-videos from step 0: commit onto it, and do not let git-flow create or rename a branch. Never commit to main. Do not commit the uploads-docker zip, anything under uploads/, or any kavan.db* file.
+
+Work on a new branch: prompt-26-media-videos. Create and switch to it before making any changes.</pre>
+      <div class="card-foot">
+        <label class="sent-toggle">
+          <input type="checkbox" data-sent="26" />
+          Sent
+        </label>
+        <button class="copy-btn" data-copy="26" type="button">Copy prompt</button>
+      </div>
+    </div>
+  </section>
+  <section class="card" data-card="27">
+    <div class="card-head">
+      <div class="card-title-row">
+        <span class="step-chip" data-chip="27">27</span>
+        <h2>A PDF on design works, rendered with react-pdf</h2>
+      </div>
+      <span class="badge">Opus 5 · high</span>
+    </div>
+    <div class="meta-row">
+      <span class="branch-tag">branch: prompt-27-design-pdf</span>
+    </div>
+    <p class="summary">One PDF per design work, uploaded and served like the videos; a self-hosted react-pdf viewer (paged, fitted, download link) on the design page; a PDF field in the design editor; migration 0010.</p>
+    <div>
+      <pre class="prompt-text" data-prompt="27">0. BRANCH
+
+Work on a new branch: prompt-27-design-pdf. Create and switch to it before making any changes. Branch it from prompt-26-media-videos.
+
+Prompt 26 (branch prompt-26-media-videos) added what this prompt builds on:
+- a streaming, never-buffering store in src/common/services/upload-store.ts (storeStream or similar);
+- HTTP Range support (206 / 416 / Accept-Ranges) in src/app/api/media/[...path]/route.ts;
+- SERVABLE_EXTENSIONS and a per-kind upload contract in src/common/constants/uploads.ts;
+- src/common/lib/files/sniff.ts, with sniffVideo;
+- a shared XHR upload hook extracted from ImageUploadField in src/modules/dashboard/components/;
+- migration drizzle/0009.
+Confirm all of these exist and that prompt-26-media-videos is checked out before starting. If any is missing, prompt 26 has not run and this prompt is not ready. Read the "Videos on media entries (prompt 26)" section of AGENTS.md for the names it actually chose, and use those names rather than the ones above.
+
+The repository belongs to the user amirhossein. If your session runs as root, run every git and npm command through su - amirhossein -c 'cd /home/amirhossein/Telorima/Projects/client-moslehifard-site &amp;&amp; ...', and chown amirhossein:amirhossein any file you write. The untracked uploads-docker-20260923-130019.zip in the repo root is not yours. Do not stage, move or delete it.
+
+1. READ FIRST
+
+AGENTS.md is about 410 KB. Do not read it whole: run grep -n '^#\{1,3\} ' AGENTS.md, then sed -n only the sections you need. Read these:
+- "Architecture", "Verification" and "Bans". The dependency paragraph needs a fourth entry from you, argued in the same detail.
+- "Videos on media entries (prompt 26)", all of it.
+- "Image uploads (prompt 10)" (around line 1785), for the validation order and the path-traversal defence.
+- "Detail order and the viewer's sidebar (prompt 19)", for the design detail order.
+- "next-intl, the Persian webfont and the masthead (prompt 8)", the subsection "Client leaves stopped importing the catalogs".
+Then read .claude/skills/nextjs-app-architecture/references/README.md, 05-contracts-and-schemas.md, 07-forms.md and 10-routing-and-app-shell.md. Read node_modules/next/dist/docs/ on lazy loading: next/dynamic with ssr: false may only be called from a Client Component.
+
+Then read these files:
+- The files prompt 26 created or changed: the video upload route, upload-store.ts, /api/media's route and its Range helper, constants/uploads.ts, lib/files/sniff.ts, the upload hook, VideoUploadField.tsx, common/components/video/ and schemas/video.ts. The PDF work mirrors each of them.
+- src/common/services/schema.ts: design_works at :197 (cover/gallery :243-247, credits :249, filters :251).
+- src/common/schemas/design-work.ts: designWorkRowSchema (:37), toLocaleDesignWork (:73), the DesignWork type (:94), designWorkCreateSchema (:98).
+- src/common/services/design-work-service.ts: getDesignWork :52 and its tags (:55).
+- src/modules/dashboard/components/DesignWorkForm.tsx (260 lines; the Photographs section is :222-258) and src/modules/dashboard/schemas/design-work-form.ts (designWorkFormSchema :47, DESIGN_WORK_FORM_FIELDS :79, EMPTY_DESIGN_WORK_FORM :96, toDesignWorkFormValues :113, designWorkSubmissionSchema :140, toDesignWorkColumns :167).
+- src/modules/dashboard/actions/design-work-actions.ts and src/modules/dashboard/__tests__/design-work-actions.test.ts.
+- src/modules/design/components/DesignDetail.tsx (88 lines). Order: BackLink, title, blurb, prose (:63), DetailPlates (:65), facts (:67), GalleryBand (:69), LightboxAside. Also its test, src/modules/design/components/__tests__/DesignDetail.test.tsx.
+- src/common/i18n/messages/en.json and fa.json ("design" at :182), src/common/i18n/digits.ts (faDigits :28 is a pure function a client leaf may use), and src/modules/dashboard/i18n/fa.ts.
+- package.json scripts, and Dockerfile :51 (npm ci), :113 (npm run build) and :144 (public/ is copied into the runner).
+
+2. GOAL
+
+A design work can carry one PDF, and its public page renders that PDF in place, in the site's own viewer.
+
+- The PDF FILE lives on the VPS's disk under UPLOAD_DIR, uploaded and served exactly like prompt 26's videos. There is no third-party viewer, no CDN and no Google Docs embed.
+- The public viewer is react-pdf (pdf.js). It renders one page at a time, fitted to the column width, with previous/next controls, a page counter and a download link. pdf.js's worker, cMaps and standard fonts are served from this app's own origin.
+- In the dashboard, /dashboard/design/new and /dashboard/design/&lt;slug&gt; gain a "PDF" field. The owner uploads with real progress, can open or replace the file, and can remove it. It is saved with the record.
+
+"Done properly" means: react-pdf is imported only under src/common/components/pdf/. It is loaded client-side only, through next/dynamic with ssr: false inside a Client Component. The worker is configured in the SAME module that renders &lt;Document&gt;, as react-pdf's README requires. The new column tolerates NULL. Every write goes through the action + schema path. Tokens only, and logical properties.
+
+3. SCOPE
+
+In scope: a PDF upload route; the PDF sniff; the PDF constants; application/pdf serving; the design_works.pdf_file column with migration 0010; the design read/write schemas; the design form schema and DesignWorkForm; a PdfUploadField; src/common/components/pdf/ (the viewer); a DesignPdf section on DesignDetail; the pdf.js static assets; catalog strings; tests; and the AGENTS.md record.
+
+Out of scope: PDFs on projects or media; several PDFs per work (the owner chose one); server-side thumbnails or rasterising; text search inside the PDF; annotations or form filling; the bulk importer; deleting orphaned files; prompt 25's cards and prompt 26's videos (do not change their behaviour; only share their primitives). Do not refactor these in this pass. If one blocks the work, stop and say so.
+
+4. SPECIFICS
+
+4.1 Install the viewer: npm install react-pdf (11.x; 11.0.0 was current when this was written, with React 19 as its peer and pdfjs-dist 6.3.289 as its dependency). Its README asks for Node ≥ 22.13; the Dockerfile uses node:24-alpine and the dev machine has Node 24. What was checked, to record under Bans:
+- Nothing in common/ or the design system renders a PDF.
+- The platform's built-in viewer (&lt;iframe&gt;/&lt;object&gt;) is inconsistent: iOS Safari shows the first page only, Android usually offers a download, and it cannot take the site's tokens.
+- The owner chose react-pdf over the built-in viewer and EmbedPDF (PDFium compiled to WebAssembly, much heavier).
+
+4.2 constants/uploads.ts:
+- ACCEPTED_PDF_TYPES { 'application/pdf': { extension: 'pdf' } }.
+- PDF_ACCEPT_ATTRIBUTE ('application/pdf,.pdf').
+- MAX_PDF_UPLOAD_BYTES (assumption A2: 50 MB).
+- STORED_PDF_PATH_PATTERN (YYYY/MM/&lt;32 hex&gt;.pdf).
+- Add pdf to SERVABLE_EXTENSIONS.
+The image and video patterns stay unwidened.
+
+4.3 lib/files/sniff.ts: add sniffPdf. It accepts the file when '%PDF-' appears within the first 1024 bytes, which the PDF spec allows to be preceded by junk. It refuses everything else with "That file is not a PDF." Tests: a real header, a header at offset 100, a text file, and an empty buffer.
+
+4.4 New route src/app/api/uploads/pdf/route.ts (POST). It is a copy of prompt 26's video route in shape, with the same order: session and 401 first, the Content-Length pre-check (413), the streaming store with sniffPdf, and the ActionResult envelope with field key `pdf`. It answers { path, bytes } (UploadedPdf, in a new src/common/schemas/pdf.ts). If the video route's body can be shared through a small helper without making either route harder to read, do it; otherwise keep two short routes and say why. Route tests: 401, 413 by header, 413 mid-stream, 422 for a non-PDF, and 200 for a minimal PDF fixture.
+
+4.5 upload-store.ts / /api/media: add pdf → application/pdf to the content-type map. Range support already exists from prompt 26, which is what lets pdf.js fetch a large linearised PDF in ranges. Add a test that a stored .pdf is served with Accept-Ranges and answers a Range request with 206.
+
+4.6 The column. Add design_works.pdf_file: text('pdf_file'), NULLABLE with no default, holding a stored PDF path. Run npm run db:generate and read drizzle/0010_*.sql: it must be a single ALTER TABLE ADD COLUMN. Then run npm run db:migrate on the dev database (kavan.db in the repo root, per .env.local).
+Read side: pdfFile: z.string().regex(STORED_PDF_PATH_PATTERN).nullable().catch(null), the imagePath pattern. Write side: .nullable() with no catch, the imagePathWrite pattern.
+toLocaleDesignWork gains pdf: row.pdfFile ? { src: mediaUrl(row.pdfFile) } : null. The file is the same in both locales.
+Pin the NULL / junk tolerance for design_works.pdf_file by name in a test.
+
+4.7 Static assets for pdf.js, self-hosted. Add a small Node script, scripts/copy-pdfjs-assets.mjs. It copies node_modules/pdfjs-dist/{cmaps,standard_fonts,wasm} into public/pdfjs/ and is idempotent. Run it from "predev" and "prebuild" in package.json, so both npm run dev and the Dockerfile's npm run build (:113) get the files and :144 ships them. Add /public/pdfjs/ to .gitignore; do not commit the copies.
+The viewer passes options (defined OUTSIDE the component, per the README):
+- cMapUrl: '/pdfjs/cmaps/'
+- standardFontDataUrl: '/pdfjs/standard_fonts/'
+- wasmUrl: '/pdfjs/wasm/' (check that pdfjs-dist 6 names the option this way)
+- isEvalSupported: false (check that pdfjs-dist 6 still accepts it; if not, say so)
+The worker: pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString(), in the same file as &lt;Document&gt;. Verify that Turbopack (Next 16's default bundler) emits the worker as a same-origin asset. If it does not, fall back to copying the worker into public/pdfjs/ with the same script and pointing workerSrc there, and record which one was used.
+
+4.8 src/common/components/pdf/: index.ts, PdfViewer.tsx ('use client') and PdfDocument.tsx ('use client').
+- PdfViewer is the only export. It calls next/dynamic(() =&gt; import('./PdfDocument'), { ssr: false, loading }), with the loading fallback being a frame at A4 portrait ratio (1 / 1.414) on the --s-1 ground with the loading label, so nothing jumps when the first page arrives.
+- PdfDocument sets the worker, imports 'react-pdf/dist/Page/TextLayer.css' and 'react-pdf/dist/Page/AnnotationLayer.css' (text stays selectable and links in the PDF work), and renders &lt;Document file={src} options={OPTIONS} suspense={false} loading error&gt; with one &lt;Page pageNumber width&gt;. The width comes from a ResizeObserver on the wrapper, and devicePixelRatio is left to react-pdf's default.
+- Controls: previous and next buttons (ds Button; disabled at the ends), a page counter with an aria-live="polite" region, left/right arrow keys while the viewer has focus, and a download link (&lt;a href={src} download&gt;).
+- Props: { src, labels: { loading, error, previous, next, page (a "{page} / {total}" template), download }, locale }. Client leaves take no catalogs; digits go through faDigits when locale is 'fa'.
+- Buttons and the counter use logical properties. In /fa, "previous" sits at inline-start (the right). The page itself is never mirrored.
+- Style it in a .pdfv block in route.css, with tokens only. The error state shows the error label and keeps the download link, so a PDF pdf.js cannot draw is still reachable.
+
+4.9 src/modules/design/components/DesignPdf.tsx, a Server Component. When work.pdf is not null it renders a section: h2.sheet__h "PDF" (catalog key design.pdf, en "PDF", fa "PDF"), then PdfViewer with labels from the dictionary. It renders nothing when there is no PDF. Mount it in DesignDetail.tsx after the prose (:63) and before DetailPlates (:65) (D1). Update the file's header order line. LightboxAside does not include it.
+New catalog keys in en.json / fa.json, with the Persian authored here and owed a native reader:
+- "Loading PDF…" / "در حال بارگذاری PDF…"
+- "The PDF could not be shown." / "نمایش PDF ممکن نشد."
+- "Previous page" / "صفحهٔ قبل"
+- "Next page" / "صفحهٔ بعد"
+- "{page} / {total}" (the same in both)
+- "Download PDF" / "دانلود PDF"
+
+4.10 Dashboard.
+- PdfUploadField.tsx, built on prompt 26's upload hook, with ImageUploadField's keyboard path, drop zone and progress. accept=PDF_ACCEPT_ATTRIBUTE. Once stored, the preview is a PDF badge, the size, and an "Open PDF" link to mediaUrl(path) in a new tab (rel="noopener"). Do not render the PDF in the dashboard. Replace and Remove behave as ImageUploadField's do. Help: "Drop a PDF here, or use the button. Up to {limit}. Shown on the work's page in a viewer, with a download link."
+- DesignWorkForm: a new section, "PDF", between Facts and Photographs, holding the field. Wire pdfFile through design-work-form.ts: the form schema (a string, '' for none, matching STORED_PDF_PATH_PATTERN when set), DESIGN_WORK_FORM_FIELDS, EMPTY_DESIGN_WORK_FORM, toDesignWorkFormValues (?? ''), the submission schema, and toDesignWorkColumns (a toNullablePath-style helper).
+- Every new tr() literal gets its Persian entry in src/modules/dashboard/i18n/fa.ts.
+
+4.11 Tests.
+- design-work-actions.test.ts: a bad pdf path gets 422, a valid one round-trips, and '' clears it.
+- DesignDetail.test.tsx: no section without a PDF, and one PdfViewer with the right src with one. vi.mock '@/common/components/pdf', because pdf.js needs a worker and a canvas that jsdom does not provide.
+- The sniff, route, tolerance and serving tests named above.
+
+5. DECISIONS
+
+Assumptions made when this prompt was written. If one is wrong, stop and say so before building.
+- A1. The owner chose react-pdf, and one PDF per design work, the same file for both languages.
+- A2. MAX_PDF_UPLOAD_BYTES = 50 MB, a product limit in constants/uploads.ts.
+- A3. Only the signed-in owner uploads PDFs. pdf.js draws them to a canvas and does not run a PDF's embedded JavaScript. isEvalSupported: false removes its one eval path. That is the whole of the PDF-content defence. Record it beside the SVG note in constants/uploads.ts.
+
+Open decisions. Do not resolve these silently, and record whichever you choose in AGENTS.md.
+- D1. Where the PDF sits. Recommended: after the description, before the head photographs, matching prompt 26's placement of videos (after the note, before the plates). The alternative is after the facts.
+- D2. Paged or scrolled. Recommended: one page at a time, which keeps memory flat on a 60-page presentation and matches a portfolio's "leaf through" reading. The alternative is every page stacked with lazy rendering; say why if you choose it.
+- D3. The download link. Recommended: `download`, so it saves the file. The alternative is target="_blank", which opens the browser's own viewer; mention it if the owner might prefer that.
+
+6. ARCHITECTURE NON-NEGOTIABLES
+
+- Layering app → modules → common, enforced by eslint.config.mjs. No cross-module imports. Modules are consumed only through their index.ts barrel. react-pdf and pdfjs-dist are imported ONLY under src/common/components/pdf/.
+- next/dynamic with ssr: false is called only inside a Client Component. The server never imports pdf.js.
+- Every write goes through a Server Action: requireSession, then the zod strictObject submission schema, then the service, then updateTag for designWorks and the work's tag. The upload route authenticates itself.
+- Forms go through RecordForm and the form-tier fields. Form values hold only the stored path string, never a File.
+- A new column on a table with rows tolerates NULL on read, pinned per table in a test.
+- No colour, radius, duration or z-index literal in a component. Use tokens from src/app/globals.css.
+- RTL: logical properties. Persian strings above are copied verbatim.
+- No any. No ignoreBuildErrors / ignoreDuringBuilds / --no-verify. No blanket eslint-disable. No .skip on a broken test. react-pdf is the only new dependency (pdfjs-dist comes with it).
+- Reuse what exists; extend a primitive rather than forking it. Every link resolves to a real page.
+
+7. VERIFICATION
+
+npm run typecheck &amp;&amp; npm run lint &amp;&amp; npm run build &amp;&amp; npm run test
+
+All four pass, or the change is not done. Also run npm run build from a clean public/pdfjs/ (delete it first) to prove prebuild restores it.
+
+Then, with the dev database migrated to 0010, start the dev server and check in a browser at 1440 and 390px, in /en and /fa:
+- /dashboard/design/&lt;a work&gt;: upload a multi-page PDF of 5–20 MB and watch real progress. "Open PDF" opens it. Save and reload: the file persists. Upload a .jpg renamed .pdf: refused with "That file is not a PDF." under the field. Remove and save: the section disappears from the public page.
+- /en/design/&lt;that work&gt;: the PDF section sits after the description. The loading frame, then page 1 fitted to the column. Next and previous work, and so do the arrow keys when focused. The counter reads "2 / 12" (in Persian digits on /fa). Text is selectable, links inside the PDF work, and the download link saves the file. Resizing the window re-fits the page.
+- In the Network panel: the worker, cMaps and fonts all load from this origin (/pdfjs/… or the bundled worker URL), nothing is fetched from unpkg or any CDN, and a large PDF is fetched with 206 range requests.
+- /fa/design/&lt;that work&gt;: previous sits at the right, and the page itself is not mirrored.
+- A PDF that uses a non-embedded standard font or CJK text renders without the cMap / standardFontDataUrl warnings in the console. Try one if you have it; report if you do not.
+- A work with no PDF renders exactly as before, and /design (prompt 25's tiles) and /media videos (prompt 26) are unchanged.
+Report anything you could not verify, and why.
+
+8. THEN
+
+1. Update AGENTS.md with a section "A PDF on design works (prompt 27)", in the house style of the prompt 26 section. Cover:
+- the files, the route and the sniff;
+- design_works.pdf_file and migration 0010 (with the owner's command to migrate production);
+- the static-asset script and why the worker is set where it is;
+- the viewer and its labels;
+- A1–A3 and D1–D3 as resolved;
+- the new Persian strings owed a native reader;
+- what was verified and what was not.
+Add react-pdf to the Bans section's dependency paragraph as the fourth deliberate exception, with what was checked (4.1).
+2. Switch to Sonnet at medium effort and commit the work following the git-flow skill: one logical change per commit, type(scope) subjects, why-first bodies. Suggested split: the PDF contract + sniff + route + serving; the column + schemas + migration; the pdf.js assets script; the viewer + DesignPdf; the dashboard field + form; the AGENTS.md record. The branch is already prompt-27-design-pdf from step 0: commit onto it, and do not let git-flow create or rename a branch. Never commit to main. Do not commit the uploads-docker zip, anything under uploads/ or public/pdfjs/, or any kavan.db* file.
+
+Work on a new branch: prompt-27-design-pdf. Create and switch to it before making any changes.</pre>
+      <div class="card-foot">
+        <label class="sent-toggle">
+          <input type="checkbox" data-sent="27" />
+          Sent
+        </label>
+        <button class="copy-btn" data-copy="27" type="button">Copy prompt</button>
+      </div>
+    </div>
+  </section>
+
+  <footer class="note">
+    <span class="warn-dot"></span>
+    <span>Send in order. 25 needs prompt-24-dynamic-filters-fact-rows checked out; 26 needs 25’s branch; 27 needs 26’s streaming store, Range serving and upload hook.</span>
+  </footer>
+</div>
+
+<script>
+  (function () {
+    var STORAGE_PREFIX = "prompt-";
+    var NUMBERS = [25, 26, 27];
+    var TOTAL = NUMBERS.length;
+
+    function setCopied(btn) {
+      var original = btn.textContent;
+      btn.textContent = "Copied";
+      btn.classList.add("copied");
+      setTimeout(function () {
+        btn.textContent = original;
+        btn.classList.remove("copied");
+      }, 1400);
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(text);
+      }
+      return new Promise(function (resolve, reject) {
+        try {
+          var ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+          resolve();
+        } catch (err) {
+          reject(err);
+        }
+      });
+    }
+
+    document.querySelectorAll("[data-copy]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var id = btn.getAttribute("data-copy");
+        var pre = document.querySelector('[data-prompt="' + id + '"]');
+        copyText(pre.textContent.trim()).then(function () {
+          setCopied(btn);
+        });
+      });
+    });
+
+    function updateProgress() {
+      var done = 0;
+      NUMBERS.forEach(function (n) {
+        var checked = localStorage.getItem(STORAGE_PREFIX + n) === "1";
+        var seg = document.querySelector('[data-seg="' + n + '"]');
+        if (seg) seg.classList.toggle("done", checked);
+        if (checked) done++;
+      });
+      var label = document.getElementById("progress-label");
+      if (label) label.textContent = done + " of " + TOTAL + " sent";
+    }
+
+    document.querySelectorAll("[data-sent]").forEach(function (input) {
+      var id = input.getAttribute("data-sent");
+      var card = document.querySelector('[data-card="' + id + '"]');
+      var stored = localStorage.getItem(STORAGE_PREFIX + id) === "1";
+      input.checked = stored;
+      if (card) card.classList.toggle("sent", stored);
+
+      input.addEventListener("change", function () {
+        localStorage.setItem(STORAGE_PREFIX + id, input.checked ? "1" : "0");
+        if (card) card.classList.toggle("sent", input.checked);
+        updateProgress();
+      });
+    });
+
+    updateProgress();
+  })();
+</script>

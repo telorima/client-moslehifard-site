@@ -1,0 +1,581 @@
+<title>Detail layouts, PDF buttons, production deploy</title>
+<meta name="color-scheme" content="light dark" />
+
+<style>
+  :root {
+    --bg: #f3f7f6;
+    --surface: #ffffff;
+    --surface-muted: #eaf1ef;
+    --border: #d8e3e0;
+    --text: #1e2926;
+    --text-muted: #5e706b;
+    --accent: #058475;
+    --accent-strong: #046b5f;
+    --accent-contrast: #ffffff;
+    --accent-soft: #def2ee;
+    --warn: #b4581a;
+    --shadow: 0 1px 2px rgba(20, 40, 35, 0.06), 0 8px 24px -12px rgba(20, 40, 35, 0.18);
+
+    --font-head: -apple-system, "Segoe UI Semibold", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-body: "Segoe UI", -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0e1614;
+      --surface: #15201d;
+      --surface-muted: #1c2925;
+      --border: #2b3a35;
+      --text: #e9f2ef;
+      --text-muted: #93a6a0;
+      --accent: #2fbfa8;
+      --accent-strong: #57d2bc;
+      --accent-contrast: #04211c;
+      --accent-soft: rgba(47, 191, 168, 0.16);
+      --warn: #f7a35c;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -12px rgba(0, 0, 0, 0.5);
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --bg: #0e1614;
+    --surface: #15201d;
+    --surface-muted: #1c2925;
+    --border: #2b3a35;
+    --text: #e9f2ef;
+    --text-muted: #93a6a0;
+    --accent: #2fbfa8;
+    --accent-strong: #57d2bc;
+    --accent-contrast: #04211c;
+    --accent-soft: rgba(47, 191, 168, 0.16);
+    --warn: #f7a35c;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -12px rgba(0, 0, 0, 0.5);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    margin: 0;
+    padding: 3rem 1.5rem 5rem;
+    line-height: 1.55;
+  }
+
+  .page {
+    max-width: 760px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2.25rem;
+  }
+
+  header.intro { display: flex; flex-direction: column; gap: 0.6rem; }
+
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--accent-strong);
+    font-weight: 600;
+  }
+
+  h1 {
+    font-family: var(--font-head);
+    font-size: clamp(1.5rem, 1.1rem + 1.5vw, 1.9rem);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    margin: 0;
+    text-wrap: balance;
+  }
+
+  .lede { color: var(--text-muted); font-size: 0.95rem; max-width: 60ch; margin: 0; }
+
+  .progress { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.4rem; }
+  .progress-track { display: flex; gap: 4px; flex: 1; max-width: 220px; }
+
+  .progress-seg {
+    height: 6px;
+    flex: 1;
+    border-radius: 999px;
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+    transition: background 0.2s ease, border-color 0.2s ease;
+  }
+
+  .progress-seg.done { background: var(--accent); border-color: var(--accent); }
+
+  .progress-label {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    padding: 1.4rem 1.4rem 1.2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    border-inline-start: 3px solid var(--border);
+    transition: border-inline-start-color 0.2s ease;
+  }
+
+  .card.sent { border-inline-start-color: var(--accent); }
+
+  .card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .card-title-row { display: flex; align-items: center; gap: 0.7rem; }
+
+  .step-chip {
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: 50%;
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    font-weight: 600;
+    flex-shrink: 0;
+    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  }
+
+  .card.sent .step-chip {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-contrast);
+  }
+
+  h2 {
+    font-family: var(--font-head);
+    font-size: 1.05rem;
+    font-weight: 700;
+    margin: 0;
+    letter-spacing: -0.005em;
+  }
+
+  .badge {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.3rem 0.6rem;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+    white-space: nowrap;
+  }
+
+  .meta-row { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+
+  .branch-tag {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: var(--text-muted);
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+    padding: 0.2rem 0.5rem;
+    border-radius: 6px;
+  }
+
+  .summary { font-size: 0.88rem; color: var(--text-muted); margin: 0; }
+
+  pre.prompt-text {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    line-height: 1.6;
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.9rem 1rem;
+    max-height: 320px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+    margin: 0;
+    color: var(--text);
+  }
+
+  .card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-top: 0.75rem;
+  }
+
+  .sent-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .sent-toggle input { width: 1.05rem; height: 1.05rem; accent-color: var(--accent); cursor: pointer; }
+
+  button.copy-btn {
+    font-family: var(--font-body);
+    font-size: 0.85rem;
+    font-weight: 600;
+    background: var(--accent);
+    color: var(--accent-contrast);
+    border: none;
+    border-radius: 8px;
+    padding: 0.5rem 0.95rem;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.1s ease;
+  }
+
+  button.copy-btn:hover { background: var(--accent-strong); }
+  button.copy-btn:active { transform: translateY(1px); }
+  button.copy-btn.copied { background: var(--accent-strong); }
+
+  button.copy-btn:focus-visible,
+  .sent-toggle input:focus-visible {
+    outline: 2px solid var(--accent-strong);
+    outline-offset: 2px;
+  }
+
+  footer.note {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    border-top: 1px solid var(--border);
+    padding-top: 1.2rem;
+    display: flex;
+    gap: 0.4rem;
+    align-items: baseline;
+  }
+
+  footer.note .warn-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--warn);
+    display: inline-block;
+    flex-shrink: 0;
+    margin-inline-end: 0.3rem;
+    transform: translateY(-1px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+
+
+
+<div class="page">
+  <header class="intro">
+    <span class="eyebrow">Prompts 28-30 — /design + /media layouts → production</span>
+    <h1>Detail layouts, PDF buttons, production deploy</h1>
+    <p class="lede">Design works and media entries get an owner-chosen layout (vertical with reorderable sections, or split two-column), a full-width facts table and bounded video/PDF frames; the PDF page buttons lose their letter spacing; then the stack is deployed to production and the Docker files committed.</p>
+    <div class="progress">
+      <div class="progress-track"><span class="progress-seg" data-seg="28"></span><span class="progress-seg" data-seg="29"></span><span class="progress-seg" data-seg="30"></span></div>
+      <span class="progress-label" id="progress-label">0 of 3 sent</span>
+    </div>
+  </header>
+
+  <!-- ===== repeat once per prompt ===== -->
+  <section class="card" data-card="28">
+    <div class="card-head">
+      <div class="card-title-row">
+        <span class="step-chip" data-chip="28">28</span>
+        <h2>Design &amp; media detail layouts — vertical (orderable) and split</h2>
+      </div>
+      <span class="badge">Opus 5 · high</span>
+    </div>
+    <div class="meta-row">
+      <span class="branch-tag">branch: prompt-28-detail-layouts</span>
+    </div>
+    <p class="summary">Owner-picked layout per design work / media entry: vertical with reorderable sections (order list only when vertical), full-width facts table, video/PDF bounded to 9/12 width and viewport height; split = header, then two 50% columns (cover+facts+description | sticky video/PDF). Migration 0011.</p>
+    <div>
+      <pre class="prompt-text" data-prompt="28">Work on a new branch: prompt-28-detail-layouts. Create it from prompt-27-design-pdf and switch to it before making any changes.
+
+0. How to run commands. Project: /home/amirhossein/Telorima/Projects/client-moslehifard-site. If this session runs as root, every git, npm, node and build command runs as the owner: su - amirhossein -c 'cd /home/amirhossein/Telorima/Projects/client-moslehifard-site &amp;&amp; &lt;command&gt;'. After editing files as root, chown -R amirhossein:amirhossein the paths you touched, and before finishing `find /home/amirhossein/Telorima/Projects/client-moslehifard-site ! -user amirhossein -not -path '*/data/*'` must print nothing (data/ is owned by uid 1001 on purpose). The working tree already holds uncommitted Docker changes (Dockerfile, compose.yaml, .dockerignore), an untracked prompts/prompt-25-27.html and an untracked uploads-docker-*.zip. Do NOT stage, commit, revert or edit any of them — prompt 30 commits the Docker files.
+
+1. Read first. AGENTS.md is very large: grep -n '^## ' AGENTS.md, then read only "Pargar's tiles on /design and /media (prompt 25)", "Videos on media entries (prompt 26)", "A PDF on design works (prompt 27)", "Deviations from the architecture playbook" and "Bans" with sed -n. Read .claude/skills/nextjs-app-architecture/references/README.md and the guides it points to for schemas, forms and actions. Then read:
+   - src/modules/design/components/DesignDetail.tsx (order today: BackLink, title, blurb, .prose description, DesignPdf, DetailPlates, DesignFacts, GalleryBand, LightboxAside)
+   - src/modules/media/components/MediaDetail.tsx (order today: BackLink, eyebrow, title, quote, .detail__note, MediaVideos, DetailPlates, MediaFacts, related project, GalleryBand, LightboxAside)
+   - src/modules/design/components/DesignPdf.tsx, src/modules/media/components/MediaVideos.tsx
+   - src/common/components/pdf/PdfDocument.tsx and PdfViewer.tsx, src/common/components/video/VideoPlayer.tsx
+   - src/common/styles/route.css: "THE DETAIL ORDER'S MEASURE (prompt 19)" around line 1272 (`.detail &gt; .spec` gets max-inline-size: 68ch at ~line 1290), the videos block (~1579, `.vplayer` is aspect-ratio 16/9, inline-size 100%), the PDF block (~1641, `.pdfv__frame` A4 1:1.414, `.pdfv__stage` fits the page to the column width)
+   - src/common/styles/panel.css:306 (`.spec`, `.spec__row`)
+   - src/common/schemas/design-work.ts and src/common/schemas/media.ts (tables + locale mappers + write schemas; pdfFile and videos were added in prompts 27/26 — follow exactly how they were added)
+   - drizzle/0009_media_videos.sql and drizzle/0010_design_pdf.sql (latest migration is 0010)
+   - src/modules/dashboard/components/DesignWorkForm.tsx and MediaForm.tsx, and the ds primitives in src/common/components/ds/ (TabSwitch, Select, Button, Field)
+
+2. Goal. Every design work and every media entry has a LAYOUT the owner picks in the dashboard: "vertical" (one column, sections in an owner-chosen order) or "split" (title block full width, then two equal columns). On both layouts the facts table spans the full content width, and the video/PDF never dominates the screen: good proportions on phones, tablets, desktops and large screens. Expressed properly: three-layer architecture (app → modules → common), modules through their index.ts barrels, semantic tokens only (no colour literal), Server Components by default with 'use client' only on leaves that need it, logical properties (RTL is the default; /en is LTR), no inline &lt;style&gt;, no !important.
+
+3. Scope.
+   In scope: design-work and media tables, schemas, repositories/services, one new migration, the two dashboard forms, DesignDetail, MediaDetail, DesignPdf/MediaVideos, the pdf viewer's sizing, route.css, i18n catalogs (fa + en) for new labels, tests of the touched components.
+   Out of scope: project detail pages (ProjectDetail), the /design and /media list pages and cards, LightboxAside's content, the video upload / PDF upload pipelines, Docker files. Do not refactor them; if one blocks the work, stop and say so.
+
+4. Specifics.
+   4.1 Data. Add two columns to BOTH design_works and media: `layout` text NOT NULL DEFAULT 'vertical' (enum 'vertical' | 'split') and `section_order` text NULL (a JSON array of section keys; NULL means the default order). Add them in the drizzle table definitions in design-work.ts / media.ts, expose them through the locale mappers (`layout`, `sectionOrder`) and the write schemas (Zod: layout enum; sectionOrder = array of that entity's section keys, unique, validated as a permutation — a missing key is appended at the end on read, an unknown key is dropped, so old rows and future sections never break). Generate migration 0011 with `npm run db:generate` (name it 0011_detail_layouts) and check the SQL is two ALTER TABLE … ADD per table and nothing else. Back up the dev DB (cp kavan.db kavan.db.bak-before-prompt-28) then `npm run db:migrate`.
+   4.2 Section keys. Design: description, pdf, photos (DetailPlates — the cover and the first plates), facts, gallery (GalleryBand). Default order = today's order: description, pdf, photos, facts, gallery. Media: note, videos, photos, facts, related, gallery. Default = today's order. The header block is NOT orderable and always comes first: design = BackLink, title, blurb; media = BackLink, eyebrow, title, quote. Put the key lists and defaults in one typed readonly constant per module (e.g. src/common/schemas/detail-layout.ts shared helper for parsing/normalising + per-entity key arrays), used by the schema, the form and the page.
+   4.3 Dashboard. In DesignWorkForm and MediaForm add a "Layout" field (TabSwitch or Select from ds/, whichever the forms already use for a two-way choice) with two options. ONLY when "vertical" is selected, show a "Section order" list: one row per section with its label and move-up / move-down buttons (ds Button, aria-labels naming the section and direction, disabled at the ends, keyboard reachable, focus stays on the moved row's button). No drag-and-drop library — do not add a dependency. When "split" is selected the order list is not rendered (the stored order is kept, not cleared). Wire it through react-hook-form like the other fields and through the existing Server Actions; no hand-rolled onSubmit. Labels go in the fa and en catalogs (no `{` `}` in catalog strings — catalog.test.ts forbids them). Persian labels: «چیدمان», «عمودی», «دو ستونه», «ترتیب بخش‌ها», «توضیحات», «PDF», «ویدیوها», «تصاویر», «مشخصات», «پروژهٔ مرتبط», «گالری», «یادداشت», «بالا», «پایین».
+   4.4 Vertical layout (both pages). Render the sections in `sectionOrder`. Sections with no content still render nothing (DesignPdf/MediaVideos already return null). Full-width facts: on these two pages the facts table is NOT capped at 68ch — remove `.detail &gt; .spec` from the 68ch rule for design and media only (e.g. a `.detail--design` / `.detail--media` modifier on the &lt;article&gt;, or a dedicated selector), so the table spans the whole content column with the key at the inline start and the value at the inline end, as it does now inside each row. ProjectDetail keeps its 68ch table. Prose/note keep 68ch.
+   4.5 Video and PDF proportions (both layouts). Replace "100% of the column, however tall" with a bounded frame:
+       - Desktop and up (min-width 1024px) in the vertical layout, the video/PDF block is 9/12 (75%) of the content width, centred with margin-inline: auto. Below 1024px it is full width.
+       - Video: keep 16/9 but also cap the height: max-block-size: 75svh with inline-size adjusting (e.g. inline-size: min(100%, calc(75svh * 16 / 9))) so a wide screen never gets a 900px-tall player. Portrait videos stay contain-fitted (--media-object-fit: contain already).
+       - PDF: fit the page INSIDE a box (contain), not just to width: page width = min(stage width, available height × page aspect), where available height is about 80svh on desktop and 70svh on phones. Implement it in PdfDocument's width calculation (it already measures the stage; add a height budget and read the page's own aspect from pdf.js viewport so landscape decks and A4 portrait both fit). The placeholder `.pdfv__frame` uses the same budget so nothing jumps when the page draws. The bar (prev · count · next · download) stays under the page, aligned to the page width.
+   4.6 Split layout. Header block full width (design: title + blurb; media: eyebrow + title + quote). Under it a container `.detail__split` with two children of equal width (grid 1fr 1fr, gap from the spacing tokens) from 1024px up:
+       - the inline-START column (the right side on /fa, as the owner asked; the left on /en) holds: photos (the cover / DetailPlates), then the facts table (full width of its column), then the description (design) or the note (media);
+       - the inline-END column (left on /fa) holds the PDF (design) or the videos (media), `position: sticky` with an inset-block-start from the header offset token so it stays in view while the other column scrolls, and sized to fit its column AND the viewport height (same contain rule as 4.5, using the column width instead of 9/12).
+       - Below 1024px the columns stack: header, then the media column (video/PDF), then photos, facts, description — so a phone sees the main content first. Sticky is off when stacked.
+       - Media's related project and both GalleryBands come after the split container, full width, in their default relative order.
+       - If the record has no PDF (design) or no videos (media), a split record renders exactly like the vertical layout with the default order — never an empty half.
+   4.7 Tests. Update DesignDetail.test.tsx and MediaDetail.test.tsx: vertical renders sections in a custom order; split renders the two columns with the right children; split without PDF/videos falls back. Schema tests for normalising sectionOrder (missing/unknown/duplicate keys). A form test that the order list shows only for "vertical".
+
+5. Decisions.
+   Assumptions: "the table" in the request is the facts table (`.spec` from DesignFacts/MediaFacts). "Cover" means the head plates (DetailPlates: cover first). "Right/left" in the request is for the Persian site; on /en the columns mirror through logical properties. If any is wrong, stop and say so.
+   Open decisions — record your choice in AGENTS.md: the exact height budgets (recommended 75svh video, 80svh PDF desktop / 70svh phone); whether media's quote belongs to the header (recommended yes — it plays the blurb's role).
+   Per AGENTS.md's content-fidelity policy, record every new label in AGENTS.md.
+
+6. Architecture non-negotiables.
+   - No colour literal outside src/app/globals.css; spacing/size from existing tokens.
+   - Reuse ds/ primitives (Button, TabSwitch/Select, Field); no new dependency (no dnd library).
+   - Every write goes through the existing Server Actions with Zod; forms through react-hook-form + zodResolver.
+   - Detail pages stay Server Components; only the dashboard order list and the pdf viewer are client leaves.
+   - No any. No ignoreBuildErrors / --no-verify. Logical properties only.
+
+7. Verification.
+   npm run typecheck &amp;&amp; npm run lint &amp;&amp; npm run build &amp;&amp; npm run test
+   All four pass, or the change is not done.
+   Then run the dev server on a copy of the DB (TURSO_DATABASE_URL=file:&lt;scratch copy of kavan.db&gt;, UPLOAD_DIR=&lt;scratch copy or the project uploads/ read-only use&gt;) so the owner's data stays clean. In the dashboard create or edit one design work with a PDF and one media entry with a video; switch each between vertical (reorder: put the PDF/video first, then the facts first) and split. Check /fa and /en detail pages at 390px, 768px, 1280px and 1920px: facts table full width; video/PDF at 75% width on desktop vertical and never taller than the viewport; split columns equal, media column sticky, stacking below 1024px with media first. The order list must be hidden when split is selected. Use playwright-core with the chromium under /root/.cache/ms-playwright if available and take screenshots. Report anything you could not verify, and why.
+
+8. Then.
+   1. Update AGENTS.md with a "## Detail layouts on design and media (prompt 28)" section: columns, migration 0011, section keys and defaults, the height budgets, every decision above.
+   2. Switch to Sonnet at medium effort and commit the work following the git-flow skill in .claude/skills/git-flow (commitlint here allows only feat|fix|docs|style|refactor|perf|test|chore, scope required, body lines &lt;= 100 chars) — one logical change per commit, type(scope) subjects, why-first bodies. The branch already exists: commit onto prompt-28-detail-layouts and do not let git-flow create or rename a branch. Do not push, do not merge, never commit to main. Leave the Docker files, prompts/prompt-25-27.html and the zip uncommitted.
+
+Work on a new branch: prompt-28-detail-layouts. Create and switch to it before making any changes.</pre>
+      <div class="card-foot">
+        <label class="sent-toggle">
+          <input type="checkbox" data-sent="28" />
+          Sent
+        </label>
+        <button class="copy-btn" data-copy="28" type="button">Copy prompt</button>
+      </div>
+    </div>
+  </section>
+  <!-- ===== end repeat ===== -->
+  <!-- ===== repeat once per prompt ===== -->
+  <section class="card" data-card="29">
+    <div class="card-head">
+      <div class="card-title-row">
+        <span class="step-chip" data-chip="29">29</span>
+        <h2>No letter spacing on the PDF previous/next buttons</h2>
+      </div>
+      <span class="badge">Sonnet 5 · medium</span>
+    </div>
+    <div class="meta-row">
+      <span class="branch-tag">branch: prompt-29-pdf-button-tracking</span>
+    </div>
+    <p class="summary">Drops tracking-mid-kavan from the two PDF page buttons only, so Persian letters join; every other button keeps its tracking.</p>
+    <div>
+      <pre class="prompt-text" data-prompt="29">Work on a new branch: prompt-29-pdf-button-tracking. Create it from prompt-28-detail-layouts and switch to it before making any changes.
+
+0. How to run commands. Project: /home/amirhossein/Telorima/Projects/client-moslehifard-site. If this session runs as root, every git/npm/node command runs as the owner: su - amirhossein -c 'cd /home/amirhossein/Telorima/Projects/client-moslehifard-site &amp;&amp; &lt;command&gt;'. chown -R amirhossein:amirhossein any path you edit as root. Do not stage, commit or revert the uncommitted Docker files (Dockerfile, compose.yaml, .dockerignore), prompts/prompt-25-27.html or the uploads-docker-*.zip — prompt 30 handles the Docker files.
+   Prompt 28 (branch prompt-28-detail-layouts) added the `layout` / `section_order` columns (drizzle/0011_*) and the split layout. Confirm the branch and the migration exist before starting; if not, prompt 28 has not run and this prompt is not ready.
+
+1. Read first: AGENTS.md section "A PDF on design works (prompt 27)" only (grep -n '^## ' AGENTS.md, then sed -n), then:
+   - src/common/components/pdf/PdfDocument.tsx (~line 151–175): the previous/next buttons are the ds Button with variant="outline" size="sm" className="pdfv__btn".
+   - src/common/components/variants/button.ts:10–13: buttonVariants' base carries 'text-fs-xs tracking-mid-kavan whitespace-nowrap uppercase' — that `tracking-mid-kavan` is where the letter spacing comes from.
+   - src/common/styles/route.css, the "A PDF ON A DESIGN WORK (prompt 27)" block (~line 1641): there is no `.pdfv__btn` rule today.
+
+2. Goal. On the design detail page the PDF viewer's «صفحهٔ قبل» / «صفحهٔ بعد» (Previous page / Next page) buttons have NO letter spacing (computed letter-spacing: normal) in both /fa and /en. Every other Button on the site keeps its tracking.
+
+3. Scope. In scope: the two PDF navigation buttons only (PdfDocument.tsx and/or the `.pdfv` block of route.css). Out of scope: buttonVariants' base (changing it would change every button on the site), the download link `.pdfv__dl`, the counter, any other button.
+
+4. Specifics.
+   4.1 Remove the tracking on the two buttons only. Preferred: pass a tracking override in their className (e.g. `pdfv__btn tracking-normal`) — BUT first check that `cn` (tailwind-merge) actually drops `tracking-mid-kavan` when `tracking-normal` follows it; a custom token utility may not be in tailwind-merge's tracking group, in which case both classes survive and the result depends on CSS order. If it does not merge, add `.pdfv__btn { letter-spacing: normal; }` in the prompt-27 block of route.css with a one-line comment why (a class selector declared after the utility layer wins without !important — verify in the browser, do not assume).
+   4.2 Also check the Persian rendering: letter spacing on Persian script breaks the joining of letters, which is the visible bug here; confirm «صفحهٔ قبل» renders with joined letters.
+   4.3 Add/adjust a unit test if PdfDocument has one asserting the class list; otherwise no new test file.
+
+5. Decisions. Assumption: "next and previous button in design page" are the PDF viewer's page buttons — there are no other prev/next controls in src/modules/design (checked: DesignDetail.tsx renders none). If you find another prev/next control on /design pages, stop and say so rather than guessing.
+
+6. Architecture: no colour literal, no !important, no inline style, reuse the ds Button unchanged.
+
+7. Verification.
+   npm run typecheck &amp;&amp; npm run lint &amp;&amp; npm run build &amp;&amp; npm run test
+   All four pass, or the change is not done.
+   Then on the dev server (DB copy, as in AGENTS.md's browser-test notes) open a design work with a PDF on /fa and /en and read getComputedStyle(button).letterSpacing for both buttons — must be "normal"; check another Button (e.g. the dashboard's) still has its tracking. Report what you could not verify.
+
+8. Then.
+   1. Update AGENTS.md: one short paragraph under the prompt 28 section or a new "## PDF buttons without tracking (prompt 29)" section.
+   2. Switch to Sonnet at medium effort and commit following the git-flow skill in .claude/skills/git-flow (types feat|fix|docs|style|refactor|perf|test|chore, scope required) — one logical change per commit. The branch already exists: commit onto prompt-29-pdf-button-tracking and do not let git-flow create or rename a branch. Do not push, do not merge, never commit to main.
+
+Work on a new branch: prompt-29-pdf-button-tracking. Create and switch to it before making any changes.</pre>
+      <div class="card-foot">
+        <label class="sent-toggle">
+          <input type="checkbox" data-sent="29" />
+          Sent
+        </label>
+        <button class="copy-btn" data-copy="29" type="button">Copy prompt</button>
+      </div>
+    </div>
+  </section>
+  <!-- ===== end repeat ===== -->
+  <!-- ===== repeat once per prompt ===== -->
+  <section class="card" data-card="30">
+    <div class="card-head">
+      <div class="card-title-row">
+        <span class="step-chip" data-chip="30">30</span>
+        <h2>Production deploy via edge + commit Docker files</h2>
+      </div>
+      <span class="badge">Sonnet 5 · high</span>
+    </div>
+    <div class="meta-row">
+      <span class="branch-tag">branch: prompt-30-production-deploy</span>
+    </div>
+    <p class="summary">Backs up and migrates data/kavan.db, builds and starts kavan_studio through the edge CLI, checks moslehifard.telorima.ir, commits the Docker changes. No merge, no push.</p>
+    <div>
+      <pre class="prompt-text" data-prompt="30">Work on a new branch: prompt-30-production-deploy. Create it from prompt-29-pdf-button-tracking and switch to it before making any changes.
+
+0. How to run commands. Project: /home/amirhossein/Telorima/Projects/client-moslehifard-site. Git and npm run as the owner: su - amirhossein -c 'cd /home/amirhossein/Telorima/Projects/client-moslehifard-site &amp;&amp; &lt;command&gt;'. Docker and the edge CLI run as root (the edge stack at /root/srv/nginx is root-only). chown -R amirhossein:amirhossein anything you edit in the project as root, except data/ which is owned by uid 1001 on purpose.
+   Prompts 28 (prompt-28-detail-layouts: layout/section_order, migration 0011) and 29 (prompt-29-pdf-button-tracking) must be committed. Confirm both branches exist and `git log` on this branch contains their commits; if not, stop — this prompt is not ready.
+
+1. Read first:
+   - compose.yaml (services `web` image kavan-studio:latest, container kavan_studio, expose 3000, volumes ./data:/data/db and the `uploads` named volume; `migrate` runs the same image first with `node migrate.cjs`). Read its header box: NEVER remove either mount and never `docker compose down -v` — they hold the studio's data.
+   - Dockerfile: the builder copies data/kavan.db (if present) to /tmp/build.db and runs `npm run db:migrate` before `next build` (~line 97–125), so the prerender sees migration 0011.
+   - `git diff -- Dockerfile compose.yaml .dockerignore`: these are uncommitted Docker changes from 2026-09-27 (one slim ~316 MB image, migrate service reusing it, .dockerignore dropping uploads/, *.zip, *.db.*, prompts/). They are the "new file changes" to commit in this prompt.
+   - /root/srv/nginx/README.md, section on `edge app` (~line 245): the site is live at https://moslehifard.telorima.ir through the nginx-edge stack; the app joins the external `edge` network ONLY via /root/srv/nginx/apps/client-moslehifard-site/edge.override.yaml. A plain `docker compose up` in the project drops that override and the site answers 502. Always use the edge CLI: /root/srv/nginx/edge app build client-moslehifard-site and /root/srv/nginx/edge app up client-moslehifard-site.
+
+2. Goal. The production container kavan_studio runs an image built from this branch (with prompts 28 and 29), the production database data/kavan.db is migrated to 0011 without losing a row, and https://moslehifard.telorima.ir serves the new design/media layouts. The Docker file changes are committed on this branch. Nothing is merged into main and nothing is pushed.
+
+3. Scope. In scope: building and starting the production stack, backing up and migrating data/kavan.db, committing the Docker files, fixing a Docker/compose problem only if it blocks the deploy. Out of scope: application code, nginx/edge config (do not edit /root/srv/nginx), merging, pushing, the untracked uploads-docker-*.zip and prompts/prompt-25-27.html (leave them untracked — do not delete them).
+
+4. Specifics.
+   4.1 Back up the production DB first: cp -p data/kavan.db data/kavan.db.bak-before-prompt-30 (as root; keep uid 1001 ownership). Record the row counts (sqlite3 or a node one-liner: design_works, media, projects) before and after.
+   4.2 Build: /root/srv/nginx/edge app build client-moslehifard-site. The build migrates a COPY of data/kavan.db for the prerender; it must pass. If it fails, read the log, fix the cause (a Docker file problem is in scope; an app bug means stop and report), rebuild.
+   4.3 Start: /root/srv/nginx/edge app up client-moslehifard-site. `migrate` must exit 0 (it applies 0011 to data/kavan.db), then `web` starts. Check: docker ps shows kavan_studio healthy/up; docker logs kavan_studio_migrate shows 0011 applied; docker inspect kavan_studio shows it on the `edge` network; curl -sS -o /dev/null -w '%{http_code}' https://moslehifard.telorima.ir/fa returns 200 (and /fa/design, /fa/media). Row counts after == before.
+   4.4 If the site answers 502, the container is off the edge network: re-run through the edge CLI, never a plain compose command.
+   4.5 Commit the Docker changes (Dockerfile, compose.yaml, .dockerignore) — and any fix you made in 4.2 — on this branch.
+
+5. Decisions. Assumption: production = the nginx-edge route moslehifard.telorima.ir → kavan_studio:3000 (edge.override.yaml). If the edge CLI or that app entry is missing, stop and report rather than inventing a new route. Do not delete the backup.
+
+6. Non-negotiables: never `docker compose down -v`, never remove the ./data bind mount or the uploads volume, never `docker volume rm`, never edit /root/srv/nginx, never --no-verify, never commit to main, never push.
+
+7. Verification.
+   su - amirhossein -c 'cd /home/amirhossein/Telorima/Projects/client-moslehifard-site &amp;&amp; npm run typecheck &amp;&amp; npm run lint &amp;&amp; npm run build &amp;&amp; npm run test'
+   All four pass, or the change is not done (the local build must not touch data/; it uses the dev kavan.db).
+   Then the production checks in 4.3, plus: open https://moslehifard.telorima.ir/fa/design/&lt;a slug&gt; and /fa/media/&lt;a slug&gt; with playwright-core (chromium under /root/.cache/ms-playwright) at 390px and 1440px and screenshot them to a scratch folder. Report the image size, the container status, the HTTP codes and anything you could not verify.
+
+8. Then.
+   1. Update AGENTS.md: a short "## Production deploy (prompt 30)" section — the edge CLI commands, the backup name, migration 0011 applied in production.
+   2. Switch to Sonnet at medium effort and commit following the git-flow skill in .claude/skills/git-flow (types feat|fix|docs|style|refactor|perf|test|chore — use chore(docker) for the Docker files; scope required; body lines &lt;= 100 chars) — one logical change per commit. The branch already exists: commit onto prompt-30-production-deploy and do not let git-flow create or rename a branch. Do NOT merge into main and do NOT push, even if git-flow's config says autoPush or merge — override it.
+
+Work on a new branch: prompt-30-production-deploy. Create and switch to it before making any changes.</pre>
+      <div class="card-foot">
+        <label class="sent-toggle">
+          <input type="checkbox" data-sent="30" />
+          Sent
+        </label>
+        <button class="copy-btn" data-copy="30" type="button">Copy prompt</button>
+      </div>
+    </div>
+  </section>
+  <!-- ===== end repeat ===== -->
+
+  <footer class="note">
+    <span class="warn-dot"></span>
+    <span>Run in order 28 → 29 → 30 from prompt-27-design-pdf; none of the branches is merged into main.</span>
+  </footer>
+</div>
+
+<script>
+  (function () {
+    var STORAGE_PREFIX = "prompt-";
+    var NUMBERS = [28, 29, 30];
+    var TOTAL = NUMBERS.length;
+
+    function setCopied(btn) {
+      var original = btn.textContent;
+      btn.textContent = "Copied";
+      btn.classList.add("copied");
+      setTimeout(function () {
+        btn.textContent = original;
+        btn.classList.remove("copied");
+      }, 1400);
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(text);
+      }
+      return new Promise(function (resolve, reject) {
+        try {
+          var ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+          resolve();
+        } catch (err) {
+          reject(err);
+        }
+      });
+    }
+
+    document.querySelectorAll("[data-copy]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var id = btn.getAttribute("data-copy");
+        var pre = document.querySelector('[data-prompt="' + id + '"]');
+        copyText(pre.textContent.trim()).then(function () {
+          setCopied(btn);
+        });
+      });
+    });
+
+    function updateProgress() {
+      var done = 0;
+      NUMBERS.forEach(function (n) {
+        var checked = localStorage.getItem(STORAGE_PREFIX + n) === "1";
+        var seg = document.querySelector('[data-seg="' + n + '"]');
+        if (seg) seg.classList.toggle("done", checked);
+        if (checked) done++;
+      });
+      var label = document.getElementById("progress-label");
+      if (label) label.textContent = done + " of " + TOTAL + " sent";
+    }
+
+    document.querySelectorAll("[data-sent]").forEach(function (input) {
+      var id = input.getAttribute("data-sent");
+      var card = document.querySelector('[data-card="' + id + '"]');
+      var stored = localStorage.getItem(STORAGE_PREFIX + id) === "1";
+      input.checked = stored;
+      if (card) card.classList.toggle("sent", stored);
+
+      input.addEventListener("change", function () {
+        localStorage.setItem(STORAGE_PREFIX + id, input.checked ? "1" : "0");
+        if (card) card.classList.toggle("sent", input.checked);
+        updateProgress();
+      });
+    });
+
+    updateProgress();
+  })();
+</script>
