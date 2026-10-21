@@ -262,8 +262,9 @@ export function createShell(options: ShellOptions): ShellApi {
   /* ======================================================================
      marks — at rest they sit on the six column rules; while a panel is open
      ~~they compress into a centred stepper showing which section you are in~~
-     the inner four stay put and the lead becomes a bar over the open column
-     (prompt 39). The geometry and the opacities are `markTargets`'.
+     the inner four stay put ~~and~~ — hidden since prompt 40, only the bar shows —
+     and the lead becomes a bar over the open column (prompt 39). The geometry and the
+     opacities are `markTargets`'.
      ====================================================================== */
   const markHost = document.querySelector<HTMLElement>('.marks');
 

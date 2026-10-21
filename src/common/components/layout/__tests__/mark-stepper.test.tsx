@@ -64,24 +64,24 @@ describe('MarkStepper', () => {
     for (const mark of marks(container)) expect(mark.style.opacity).toBe('0');
   });
 
-  it('spreads the dots on a section route: inner four shown, 100% hidden, lead a bar', () => {
+  it('shows only the lead bar on a section route: inner four and 100% hidden (prompt 40)', () => {
     for (const path of ['/en/projects', '/en/about', '/fa/contact']) {
       pathname = path;
       const { container, unmount } = render(<MarkStepper isRTL={path.startsWith('/fa')} />);
       const all = marks(container);
       expect(all[0].style.opacity).toBe('1');
-      for (const k of [1, 2, 3, 4]) expect(all[k].style.opacity).toBe('');
+      for (const k of [1, 2, 3, 4]) expect(all[k].style.opacity).toBe('0');
       expect(all[NAV.length].style.opacity).toBe('0');
       unmount();
     }
   });
 
-  it('shows the inner dots with no bar on a section route NAV does not list', () => {
+  it('shows no dot and no bar on a section route NAV does not list', () => {
     pathname = '/en/no-such-section';
     const { container } = render(<MarkStepper isRTL={false} />);
     const all = marks(container);
     expect(all[0].style.opacity).toBe('0');
-    for (const k of [1, 2, 3, 4]) expect(all[k].style.opacity).toBe('');
+    for (const k of [1, 2, 3, 4]) expect(all[k].style.opacity).toBe('0');
     expect(all[NAV.length].style.opacity).toBe('0');
   });
 });

@@ -14,11 +14,20 @@ describe('markTargets', () => {
     expect(targets.every(t => t.x === 0 && t.s === 1 && t.opacity === '0')).toBe(true);
   });
 
-  it('leaves the four inner marks on the inner column rules, at CSS strength', () => {
-    for (const active of [0, 2, 4]) {
-      const targets = markTargets(active, WIDTH, false, COUNT);
-      for (const k of [1, 2, 3, 4]) expect(targets[k]).toEqual({ x: 0, s: 1, opacity: '' });
+  it('keeps the four inner marks on the inner column rules, HIDDEN (prompt 40)', () => {
+    for (const isRTL of [false, true]) {
+      for (const active of [0, 2, 4]) {
+        const targets = markTargets(active, WIDTH, isRTL, COUNT);
+        // Same resting x and s as prompt 39 — only the opacity changed, so bringing the
+        // dots back is one value.
+        for (const k of [1, 2, 3, 4]) expect(targets[k]).toEqual({ x: 0, s: 1, opacity: '0' });
+      }
     }
+  });
+
+  it('shows exactly one mark on a section route, and it is the lead bar', () => {
+    const shown = markTargets(1, WIDTH, false, COUNT).map(t => t.opacity);
+    expect(shown).toEqual(['1', '0', '0', '0', '0', '0']);
   });
 
   it('hides the 100% mark, which sits on the masthead switches', () => {
@@ -51,10 +60,9 @@ describe('markTargets', () => {
     expect(markTargets(3, WIDTH, false, COUNT)[0].s).toBe(MARK_ACTIVE_SCALE);
   });
 
-  it('shows the inner dots and no bar on a section route with no current column', () => {
+  it('shows no dot and no bar on a section route with no current column', () => {
     const targets = markTargets(null, WIDTH, false, COUNT, true);
     expect(targets[0]).toEqual({ x: 0, s: 1, opacity: '0' });
-    expect(targets.slice(1, -1).every(t => t.opacity === '')).toBe(true);
-    expect(targets[COUNT - 1].opacity).toBe('0');
+    expect(targets.every(t => t.opacity === '0')).toBe(true);
   });
 });

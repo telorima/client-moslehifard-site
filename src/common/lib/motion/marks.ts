@@ -5,12 +5,14 @@
  * At rest the marks land exactly on the six column rules (0%, 20% … 100%, placed by
  * `--x` in `shell.css`). ~~While a section is open they compress into a centred stepper and
  * the dot for the current section grows, so the masthead stops being decoration and starts
- * being a position indicator.~~ While a section is open (prompt 39) the four inner dots STAY on
- * the inner column rules (20/40/60/80%), the 100% mark is hidden, and the lead mark (mark 0)
- * leaves the 0% edge for the CENTRE of the current section's column, drawn there as a bar at
- * full strength. The masthead reads as the index's column grid with "you are here" between
- * two of its rules. The outer two positions stay empty (prompt 20): 0% sits on the logo and
- * 100% on the theme and language switches.
+ * being a position indicator.~~ While a section is open (prompt 39) ~~the four inner dots STAY
+ * on the inner column rules (20/40/60/80%),~~ the four inner marks keep their places on the
+ * inner column rules (20/40/60/80%) but are HIDDEN (prompt 40: only the bar shows), the 100%
+ * mark is hidden, and the lead mark (mark 0) leaves the 0% edge for the CENTRE of the current
+ * section's column, drawn there as a bar at full strength. ~~The masthead reads as the index's
+ * column grid with "you are here" between two of its rules.~~ The masthead reads as one bar
+ * over the column you are in. The outer two positions stay empty (prompt 20): 0% sits on the
+ * logo and 100% on the theme and language switches.
  *
  * VISIBILITY IS PART OF THE GEOMETRY (prompt 39). Each target carries the inline opacity its
  * driver writes, so the two drivers cannot disagree about which dot shows either.
@@ -67,7 +69,8 @@ export interface MarkTarget {
  * @param count       number of marks, including the lead bar at index 0
  * @param open        whether a section route is showing. Defaults to "a column is active".
  *                    `false` is the index: every mark hidden. `true` with no active column
- *                    (a section route NAV does not list) shows the inner dots and no bar.
+ *                    (a section route NAV does not list) shows ~~the inner dots and~~ no bar
+ *                    and, since prompt 40, no dots either: nothing.
  */
 export function markTargets(
   activeIndex: number | null,
@@ -93,7 +96,10 @@ export function markTargets(
     }
     // The 100% edge sits on the masthead's switches (prompt 20): hidden.
     if (k === count - 1) return { x: 0, s: 1, opacity: '0' };
-    // The inner column rules: on their own resting position, at CSS's strength.
-    return { x: 0, s: 1, opacity: '' };
+    // The inner column rules: on their own resting position, ~~at CSS's strength~~ HIDDEN
+    // (prompt 40: the owner asked for no dots, only the bar). `x` and `s` are still the
+    // resting ones, so bringing the dots back is this one `opacity` — `''` hands them back
+    // to CSS, and `route.css`'s prompt-40 rule would need the same one-word change.
+    return { x: 0, s: 1, opacity: '0' };
   });
 }

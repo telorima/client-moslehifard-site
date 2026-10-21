@@ -23,8 +23,9 @@
  * asked for the square dot there gone. The four marks between columns (1–4) are
  * untouched.~~ AT REST, EVERY MARK IS HIDDEN (prompt 38): the owner asked for no dots on the
  * index page at all. ~~Every mark once a section is open is untouched: five sections need
- * five steps plus the lead bar, so the stepper still shows all six.~~ On a section route the
- * inner four show, the 100% mark stays hidden and the lead is the bar (prompt 39). Which mark
+ * five steps plus the lead bar, so the stepper still shows all six.~~ On a section route ~~the
+ * inner four show,~~ the inner four are hidden (prompt 40: hidden; only the bar shows), the
+ * 100% mark stays hidden and the lead is the bar (prompt 39). Which mark
  * shows is decided by `markTargets`, not here: each target carries its opacity, and the shell
  * transition writes the same one. `place()` below is the one place it is applied for a
  * settled route. `route.css` backs it with
@@ -51,8 +52,9 @@ export function MarkStepper({ isRTL }: MarkStepperProps) {
   const section = sectionSegment(usePathname());
   const index = NAV.findIndex(item => item.id === section);
   const activeIndex = index < 0 ? null : index;
-  // A section route NAV does not list (an unknown segment's 404) still shows the dots, with
-  // no bar — the stage is `is-open` there too (`Stage`).
+  // A section route NAV does not list (an unknown segment's 404) ~~still shows the dots,
+  // with no bar~~ shows no bar and, since prompt 40, no dots — the stage is `is-open` there
+  // too (`Stage`).
   const open = section !== null;
 
   useEffect(() => {

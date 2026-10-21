@@ -534,7 +534,15 @@ details > .fgroup__body { grid-template-rows: 1fr; }
   transition: opacity var(--d-sm) var(--e-out);
 }
 .stage:not(.is-open) .mark { opacity: 0; }
-.stage.is-open .mark:last-child,
+/* ~~`.stage.is-open .mark:last-child`~~ PROMPT 40: EVERY MARK BUT THE LEAD IS HIDDEN ON A
+   SECTION ROUTE TOO — the four inner dots as well as the 100% mark. The owner asked for no
+   dots anywhere; only the bar over the current column shows (`markTargets`, which writes the
+   same `0` inline once a driver has placed them). This rule covers the moments no driver has
+   written yet: the server's HTML, and `motion/shell.ts`'s `destroy()` clearing the inline
+   value. The lead keeps its prompt-39 rule for the server's HTML (it rests on the logo's edge
+   until `MarkStepper` moves it), and the drivers' inline `1` outranks both. AGENTS.md,
+   prompt 40, 40.1. */
+.stage.is-open .mark:not(.mark--lead),
 .stage.is-open .mark--lead { opacity: 0; }
 
 /* A front-page column under the pointer or the focus is RAISED (prompt 36): `--s-2`, the
