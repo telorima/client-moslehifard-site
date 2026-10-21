@@ -1,8 +1,10 @@
 // src/common/styles/fonts.ts
 /**
- * THE TWO WEBFONTS — both self-hosted from `public/fonts/`, both licensed files the owner
- * supplied. next/font copies them into `_next/static/media` with hashed names; the copies
- * in `public/fonts/` are the source, not what the page loads.
+ * ~~THE TWO WEBFONTS~~ THE THREE WEBFONTS (prompt 39) — all self-hosted from `public/fonts/`.
+ * Futura and Morabba are licensed files the owner supplied; Vazirmatn is OFL-1.1, from its
+ * official release, with the licence beside it (`Vazirmatn-OFL.txt`). next/font copies them
+ * into `_next/static/media` with hashed names; the copies in `public/fonts/` are the source,
+ * not what the page loads.
  *
  * One module, imported by BOTH root layouts, so the two surfaces cannot drift onto
  * different files. Both faces are exposed as a `variable`, not a `className`: each family
@@ -14,12 +16,16 @@
  * ─── FUTURA BK BT — the English face, and it IS preloaded ─────────────────────────
  * The face pargar.studio sets on `html` and `body`. `preload: true` is right for it and
  * would be wrong for Persian: it is the primary face of every English page AND the Latin
- * face inside Persian ones (names, `M²`, anything Morabba has no glyph left for once its
- * own Latin letters are fenced off — see below), so the preload the shared layout emits is
- * never a wasted request on either locale.
+ * face inside Persian ones (names, `M²`, anything ~~Morabba has~~ the Persian faces have no
+ * glyph left for once their own Latin letters are fenced off — see below), so the preload the
+ * shared layout emits is never a wasted request on either locale.
  * One file, Book (400): nothing on the site sets another weight.
  *
- * ─── MORABBA — the Persian face, and it is NOT preloaded (prompt 20) ──────────────
+ * ─── MORABBA — ~~the Persian face~~ the Persian TITLE face (prompt 39), NOT preloaded ─
+ * ~~The Persian face.~~ Since prompt 39 Morabba sets only the titles of works on the Persian
+ * site — card titles, the detail page's title, the viewer sidebar's title (`--f-title` in
+ * `i18n.css`); Vazirmatn, below, sets everything else. It stays `preload: false`: it is now a
+ * display face for a few lines per page, and every reason below still holds.
  * The fourth Persian face since the port (AGENTS.md has the full history of what preceded
  * it and why; Morabba itself was here once before, and is again at the owner's request). It
  * keeps every rule the earlier faces were loaded under, because the reasons were about the
@@ -54,6 +60,25 @@
  *
  * The Persian size nudge (`i18n.css`, `globals.css`) is untouched: it was tuned for Morabba
  * the first time around and left alone through every face since.
+ *
+ * ─── VAZIRMATN — the Persian BODY face (prompt 39), and it is NOT preloaded ────────
+ * One variable file, `Vazirmatn-Variable.woff2` (weights 100–900 on one `wght` axis), from
+ * release v33.003 of github.com/rastikerdar/vazirmatn — `fonts/webfonts/Vazirmatn[wght].woff2`
+ * in that release, renamed, not converted. Not `next/font/google`: every face here is local,
+ * and the Docker build must not need Google at build time.
+ *
+ * It is loaded under MORABBA'S RULES, for Morabba's reasons:
+ *  - `adjustFontFallback: false` and the SAME `unicode-range` fence. Vazirmatn carries a full
+ *    Latin alphabet too (read with `fonttools`), so without the fence a Latin run on a Persian
+ *    page would be set in Vazirmatn's Latin and never reach Futura.
+ *  - `preload: false` — NOT the `true` prompt 39 asked for. A preload is emitted by the
+ *    layout both locales share, so `preload: true` downloads this file on EVERY ENGLISH PAGE
+ *    as well (measured on a production build: `/en` answered with a `Link: rel=preload`
+ *    header naming `Vazirmatn_Variable…woff2` beside Futura's), and the goal is that an
+ *    English page fetches no Persian file. The cost is the one Morabba already pays: on
+ *    `/fa` the request starts when the stylesheet resolves a Persian glyph to the family
+ *    rather than at HTML parse, a slightly later swap. Every Persian page needs it, so in
+ *    practice it is requested on the first paint of `/fa` anyway.
  */
 import localFont from 'next/font/local';
 
@@ -86,4 +111,19 @@ export const morabba = localFont({
     { prop: 'unicode-range', value: 'U+0600-06FF, U+200C-200D, U+FB50-FDFF, U+FE70-FEFF' },
   ],
   variable: '--f-morabba',
+});
+
+/** Same fence as Morabba's: the Arabic block, ZWNJ/ZWJ and the Arabic presentation forms. */
+export const vazirmatn = localFont({
+  src: [
+    { path: '../../../public/fonts/Vazirmatn-Variable.woff2', weight: '100 900', style: 'normal' },
+  ],
+  display: 'swap',
+  // NOT `true`: the shared layout would preload it on every English page — see the header.
+  preload: false,
+  adjustFontFallback: false,
+  declarations: [
+    { prop: 'unicode-range', value: 'U+0600-06FF, U+200C-200D, U+FB50-FDFF, U+FE70-FEFF' },
+  ],
+  variable: '--f-vazirmatn',
 });

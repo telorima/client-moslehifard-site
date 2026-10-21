@@ -24,7 +24,8 @@ export default function NotFound() {
     <div className="route route--solo" id="main">
       <div className="route__main">
         <div className="detail">
-          <h1 className="detail__title">{t('error.notFound')}</h1>
+          {/* `--plain`: not a work title, so not Morabba on `/fa` (prompt 39, `i18n.css`). */}
+          <h1 className="detail__title detail__title--plain">{t('error.notFound')}</h1>
           <Link className="detail__back magnet" href={localeHref(DEFAULT_LOCALE)}>
             <svg viewBox="0 0 14 8" aria-hidden="true">
               <path d="M13 4H1M1 4l3.5-3M1 4l3.5 3" />

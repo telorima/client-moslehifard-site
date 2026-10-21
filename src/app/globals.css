@@ -266,8 +266,9 @@
      until then, with next/font's metric-adjusted fallback keeping the swap from
      shifting the layout. The system geometric stack behind it (Futura/Avenir
      ship with macOS, Century Gothic with Windows) is the fallback. `i18n.css`
-     REDEFINES `--f-sans` inside `html.is-fa` onto the Morabba stack, which is
-     loaded for the Persian document alone. */
+     REDEFINES `--f-sans` inside `html.is-fa` onto the ~~Morabba~~ Vazirmatn stack
+     (prompt 39; Morabba is kept for the titles of works, `--f-title`), loaded for the
+     Persian document alone. */
   --f-sans:
     var(--f-futura, 'Futura Bk BT'), 'Futura', 'Avenir Next', 'Avenir', 'Century Gothic',
     'URW Gothic', 'Questrial', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -277,7 +278,8 @@
      the brief is that every English text renders in Futura Bk BT, so this token
      leads with it as well; the serif stack behind it is only a fallback. The
      name is kept because `panel.css` reads it by name and is a port. Persian
-     already does the same thing: `i18n.css` points both tokens at one face. */
+     already does the same thing: `i18n.css` points both tokens at one face
+     (Vazirmatn since prompt 39). */
   --f-serif:
     var(--f-futura, 'Futura Bk BT'), 'Iowan Old Style', 'Palatino Linotype', Palatino,
     'Book Antiqua', Georgia, ui-serif, serif;
