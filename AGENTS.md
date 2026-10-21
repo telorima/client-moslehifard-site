@@ -4558,6 +4558,9 @@ var(--e-out) }` — `shell.css`'s own rule sets a bare `opacity: 0.85` with no t
 
 ### 20.2 — Persian is Morabba again
 
+> **Since prompt 39 Morabba sets only the titles of works; Vazirmatn sets every other Persian
+> text.** See "Section dots, frameless photographs and Vazirmatn (prompt 39)".
+
 `fonts.ts`'s `morabba` replaces `bNazanin`: the same nine files and nine weights (200–900
 plus Heavy at 950) prompt 17 deleted, restored from `git show de35a4d`, with `display:
 'swap'`, `preload: false` and `adjustFontFallback: false` kept for the same reason as
@@ -8273,6 +8276,10 @@ lines is left out, heading and all.
 
 ### 38.3 — no dots on the index
 
+> **Prompt 39 changed the section-route half:** the dots are spread on the inner column rules
+> and the lead is a bar over the current column. See "Section dots, frameless photographs and
+> Vazirmatn (prompt 39)".
+
 - `MarkStepper` hides EVERY mark when no section is open (was: the two outer ones, prompt 20).
 - `route.css`: `.stage:not(.is-open) .mark { opacity: 0 }`. `Stage` settles `is-open` on the
   server from the pathname, so the server HTML has no dot before hydration. When the shell
@@ -8445,6 +8452,184 @@ W − --stage-x] × [--head-h, H − --foot-h]`, and so do the toolbar, header a
 - **Not verified:** Safari (mask support is unprefixed in Safari 15.4+, not seen), Firefox, a
   real phone, a screen reader; the FLIP opening filmed frame by frame (only end states were
   sampled); the live site. Nothing was deployed.
+
+## Section dots, frameless photographs and Vazirmatn (prompt 39)
+
+Three owner-reported changes. Every page but the index shows the masthead dots again, spread
+on the column rules, with the current section marked as a bar. No photograph on the site has a
+hairline or a ground around it. The Persian site's text is Vazirmatn; only the titles of works
+stay Morabba. No migration, no new npm dependency.
+
+| File                                                          | What changed                                                               |
+| ------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `src/common/lib/motion/marks.ts`                              | the spread geometry; `MarkTarget.opacity`; `open`; `MARK_GAP` removed      |
+| `src/common/components/layout/MarkStepper.tsx`                | applies the target's opacity; no snap on observe; hidden marks place still |
+| `src/common/lib/motion/shell.ts`                              | same opacity; first observation ignored; `destroy()` commits, then cancels |
+| `src/common/styles/route.css`                                 | lead and 100% mark hidden in the server HTML; FRAMELESS PHOTOGRAPHS        |
+| `src/common/styles/fonts.ts`                                  | `vazirmatn`, `preload: false`, the Morabba fence                           |
+| `public/fonts/Vazirmatn-Variable.woff2`, `Vazirmatn-OFL.txt`  | the face and its licence                                                   |
+| `src/common/styles/i18n.css`                                  | `--f-sans` / `--f-serif` Vazirmatn; `--f-title` Morabba on work titles     |
+| `src/app/[locale]/layout.tsx`, `(site)/not-found.tsx`         | the Persian `<html>` carries both variables; `detail__title--plain`        |
+| `src/app/__tests__/persian-fonts.test.ts`, the two mark tests | new / rewritten                                                            |
+
+### 39.1 — the dots, spread on every page but the index
+
+**Before** (the live site, 1440 × 900): every mark at 0 on `/en`; on a section route all six at
+0.85 bunched into the centred stepper (start `(width − 18 × 4) / 2`, 18px apart, the active one
+scaled 2.6), and the lead mark held at x 0, the `.marks` box's inline start, which is the logo's
+edge — the dot just before the "M" on `/en/about`.
+
+**Now**, decided in ONE place, `markTargets`, which both drivers read:
+
+- **Index** (`open` false): every mark at rest, opacity `'0'`. Unchanged from prompt 38.
+- **Section route:** marks 1–4 stay on the inner rules (20/40/60/80% of `.marks`) at CSS's
+  0.85 (`opacity: ''`); mark 5, the 100% edge on the switches, is `'0'`; the lead (mark 0) moves
+  to the centre of the current column, `(active + 0.5) / 5 × width`, mirrored in RTL as before
+  (`isRTL ? 4 − activeIndex : activeIndex`), and is a bar at `'1'`.
+- **A section route NAV does not list** (an unknown segment's 404): the inner dots and no bar.
+  That is `markTargets`' new fifth argument, `open`, which `MarkStepper` passes from the
+  pathname (`section !== null`); it defaults to `activeIndex != null`, so the shell's call is
+  unchanged.
+- `MarkTarget` gained `opacity: '0' | '1' | ''` (`MarkOpacity`), and both `MarkStepper.place()`
+  and the shell's `moveMarks` write it — neither guesses any more.
+- **`MARK_GAP` is removed** (nothing compresses; only the barrel re-exported it).
+  `MARK_ACTIVE_SCALE` is kept and is now the lead bar's scale.
+
+**Open decision, the lead bar:** on the column's CENTRE (as recommended — the dots already
+mark the rules), scale **8**, so a 24px bar beside 3px dots: the "4px to 28px" the legacy
+reference grew it by (`shell.css`'s `.mark--lead` comment). Was 2.6 on a dot, 7.8px, which read
+as a slightly wider dot.
+
+**What the change exposed, and the three fixes for it** (traced per animation frame in
+Chromium, index → About → index):
+
+1. **A one-frame flash of the bar on the logo at route commit.** The shell's `destroy()`, since
+   prompt 13, cancels its `fill: 'forwards'` mark animations, which drops every mark to rest for a
+   frame before `MarkStepper` re-places it. Harmless while the lead never moved; a full-strength
+   bar on the logo now. `destroy()` calls `commitStyles()` on each before cancelling (in
+   try/catch: it throws when `.marks` is not rendered, below 860px), and `MarkStepper` reads that
+   inline transform as its from-keyframe and clears it. Measured after: the lead holds 70% (About,
+   `/en`) through the commit, and no inline transform is left on any mark after a round trip.
+2. **The bar snapping to the logo on the way back.** Both drivers' `ResizeObserver`s fire once on
+   `observe()`, and both re-placed instantly then, cutting off the 900ms glide `MarkStepper` had
+   just started. The shell ignores its first observation (`markW === 0`); `MarkStepper` ignores an
+   observation at the width it just placed at. Measured after: the bar glides 70% → 0% while it
+   fades, gone by ~430ms.
+3. **Server HTML of a section route showed the 100% mark and the lead dot on the logo at 0.85**
+   until hydration (deep link, ~300ms). `route.css` now hides `.stage.is-open .mark:last-child`
+   and `.stage.is-open .mark--lead`; the drivers' inline `'1'` outranks it. And a mark that is
+   HIDDEN when `place()` runs is placed instantly rather than animated, so the lead does not fly
+   out of the logo on a deep link. Measured after: the 100% mark is 0 in every sample from load,
+   and the lead appears at its column. The intro (`preload.ts`) still skips marks resting at 0.
+
+**Measured after** (production build on scratch copies of the data, Chromium 1243), `/en` and
+`/fa`, light and dark, 1440 × 900 and 1920 × 1080: the index at 0 for every mark, sampled every
+250ms for 3s; on `/about`, `/projects`, `/contact`, `/design`, `/media` and
+`/projects/partovision-clinic-kelardasht` the inner four at 0.85 on exactly 20/40/60/80% of
+`.marks` (137–1303 at 1440, 182–1738 at 1920), the 100% mark at 0, and the 24px lead at the
+column centre — `/en`: Projects 10%, Design 30%, Media 50%, About 70%, Contact 90%; `/fa` the
+mirror (Projects 90%, About 30%). Two wordmark round trips per locale leave every mark at inline
+`'0'`, no inline transform, and `#stage` without `is-open`. At 390 `.marks` is `display: none`
+on every page (unchanged, `shell.css`). If the owner meant all six dots, the 0% and 100% opacity
+lines in `markTargets` are the change.
+
+### 39.2 — photographs have no frame
+
+**Before** (live, 390 × 844, `/en/projects/partovision-clinic-kelardasht`): `figure.detail__plate`
+327.6 × 184.3 with a 1px `rgba(10,10,10,0.09)` border on `rgb(240,240,240)`, and the image inside
+it 325.6 × 182.3. The same pair on every card frame, gallery figure, team and co-founder plate.
+
+**Now** the ported frames lose both in a `route.css` block ("FRAMELESS PHOTOGRAPHS"), because
+`panel.css` is a port: `.card__frame`, `.detail__plate`, `.person__plate`, `.folk__plate`,
+`.band` (`background: none; border: 0`) and `.relate` (`border: 0`, its hairline framed the
+related-project thumbnail on three sides). `route.css`'s own frames lost them in place:
+`.gband__f`, `.team__plate` (and so the co-founder's `--portrait`), `.lbx-grid__cell` (ground
+only; it had no border). With no border there is no 1px inset, so the photograph's box is the
+frame's box.
+
+- **Kept, out of scope:** `.cmap` / `.cmaps__frame` (an iframe), `.pdfv__frame`, the "See more
+  photos" button, the viewer's backdrop, and the dashboard.
+- **Hover and focus feedback** never used the ground: the card's `filter` (0.88 → 1.02
+  brightness) and the image's `scale(1.04 → 1)` still run (measured on `/en/projects` and
+  `/en/design`); the viewer grid cell still lifts 0.55 → 1 and the current one keeps its 1px
+  accent outline; Tab still lands on a lightbox trigger with its 1px outline. `.relate`'s hover
+  was a border colour; its photograph's `filter` is now the only feedback.
+- **UNMEASURED FRAMES** — the ones that can still pillarbox, now onto the page ground, never
+  cropped: `.card__frame` (the size-unknown branch: 4:3, `fill`, `contain`), `.detail__plate`
+  with no `--ar` (4:3 in a row, 3:2 alone, `contain`), and `.gband__f` without `--natural` (4:3,
+  `contain`). The cropping frames (`.card__frame--crop`, `--square`, `.team__plate`,
+  `.person__plate`, `.relate__f`, `.lbx-grid__cell`) crop on purpose and are unchanged.
+
+**Measured after,** at 390 × 844 (mobile, DPR 2) and 1440 × 900, on both partovision pages,
+`adib-apartment`, `/en/projects`, `/en/design`, `/en/design/test-test`, `/en/media/aaa` and
+`/en/about` with both accordions open: no ancestor within three levels of any content `<img>`
+has a border or a non-transparent background; every photograph's layout box equals its frame's
+(the cards' bounding rects are 4% larger only because of the resting `scale(1.04)`, clipped by
+the frame). partovision's first plate is 327.6 × 184.3 and so is its image.
+
+### 39.3 — Vazirmatn for Persian text, Morabba for the titles of works
+
+- **The file:** `public/fonts/Vazirmatn-Variable.woff2`, the release's
+  `fonts/webfonts/Vazirmatn[wght].woff2` renamed, from **v33.003** of
+  github.com/rastikerdar/vazirmatn (the latest release on 2026-10-21), 111,152 bytes, sha256
+  `4e3fa217d38fdafc1fea4414ceb58ca5e662cf0ab5fa735a8c8c20e8b42cad92`. One `wght` axis, 100–900.
+  OFL-1.1, its licence beside it as `Vazirmatn-OFL.txt`. `next/font/local`, not
+  `next/font/google`: the Docker build needs no network.
+- **`fonts.ts` `vazirmatn`:** `display: 'swap'`, `adjustFontFallback: false` and the SAME
+  `unicode-range` fence as Morabba — read with `fonttools`, Vazirmatn has a full Latin alphabet,
+  so without the fence a Latin run on `/fa` would never reach Futura.
+- **`preload: false`, NOT the `true` the prompt asked for.** Built with `true` first and
+  measured: `/en` answered with a `Link: rel=preload` header naming `Vazirmatn_Variable…woff2`
+  beside Futura's, because the preload is emitted by the root layout both locales share — the
+  same finding prompt 8 recorded for Vazirmatn through `next/font/google`. The goal (and its
+  verification) is that an English page fetches no Persian file, so the goal won. Cost: on `/fa`
+  the request starts when the stylesheet resolves a glyph to the family, a slightly later swap.
+- **`[locale]/layout.tsx`:** the Persian `<html>` carries `futura.variable`, `is-fa`,
+  `vazirmatn.variable` and `morabba.variable`; English carries `futura.variable` only.
+- **`i18n.css`:** `html.is-fa` `--f-sans` / `--f-serif` are `var(--f-vazirmatn, "Vazirmatn")`,
+  `"Vazirmatn"`, `var(--f-futura, …)`, then the old system fallbacks. New `--f-title` holds the
+  former Morabba stack, applied by `html.is-fa .card__title`,
+  `.detail__title:not(.detail__title--plain)` and `.lbx-aside__title` — the titles of works on
+  their cards, their detail pages and in the viewer's sidebar. The index column titles, page
+  titles, the wordmark and all text are Vazirmatn.
+- **Open decision, the 404 title:** a modifier class, `detail__title--plain`, on
+  `not-found.tsx`'s `<h1>`, excluded by name — findable from either file, and the next borrowed
+  `.detail__title` that is not a work title can take it too.
+- **Open decision, the size nudge:** none. The Persian type scale and line heights are
+  untouched; nothing clipped or overflowed in the screenshots at 390 and 1024. Weights used on
+  the site are 400 and 700 (`.spec__k`), inside 100–900, and the fact labels now render a REAL
+  Vazirmatn bold.
+- **The dashboard is untouched** (its Persian block and its layout still load Morabba).
+
+**Measured after** (production build, Chromium, `CSS.getPlatformFontsForNode`): `/fa` loads
+`futura` and `vazirmatn` (no Morabba: no work title on the index); `/fa/projects`,
+`/fa/design` and the project page load all three. A card title and the detail `<h1>` compute
+`morabba` first and render in Morabba (+ Futura for a Latin character); fact keys and values,
+the back link, the about lead, the accordion summary and the contact group headings compute
+`vazirmatn` and render in Vazirmatn; the viewer sidebar's title (1440, `/fa/projects/adib-apartment`)
+is `morabba`; the `/fa` 404 title is `vazirmatn`. A Latin email on `/fa/contact` renders 23
+glyphs in Futura. In FRESH contexts `/en`, `/en/projects`, the partovision page, `/en/about`,
+`/en/contact` and `/en/design`, at 1024 and 1440, request exactly one font file, Futura
+(`/en/contact` also shows Roboto requests from inside the Google Maps iframes — not ours). The
+live data holds no Persian description paragraphs on projects (prompt 24 moved them into fact
+rows), so `.prose` was checked on `/fa/design/test-test` and `/fa/media/aaa`: Vazirmatn.
+
+### Verified, and what could not be
+
+- `npm run typecheck && npm run lint && npm run build && npm run test`: all pass (106 files,
+  1272 tests; 1263 after prompt 38). New or rewritten: `marks.test.ts` (index all hidden, inner
+  four at rest, 100% hidden, the lead at the column centre with LTR and RTL for the first and last
+  section, one mark grown, a section with no column), `mark-stepper.test.tsx` (section routes:
+  lead `'1'`, 1–4 `''`, 5 `'0'`; an unlisted section; the index still all `'0'`), and
+  `persian-fonts.test.ts`, which reads the sources as text because the root layout cannot be
+  rendered in Vitest (it returns `<html>` and imports `next/font`).
+- **In a browser:** everything above was measured with `next start` against a scratch copy of
+  `data/kavan.db` and a `docker cp` of the container's uploads (`data/kavan.db`, `kavan.db` and
+  `uploads/` were not touched), not `next dev`; the "before" numbers and screenshot are from the
+  live site.
+- **Not verified:** Safari, Firefox, a real phone, a screen reader; the deep-link intro filmed
+  frame by frame (sampled every 100ms); `prefers-reduced-motion` (the transitions still use
+  `animate` and `--d-sm`, unchanged); the live site after deploy — nothing was deployed.
 
 ## Deviations from the architecture playbook
 
