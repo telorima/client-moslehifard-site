@@ -630,8 +630,8 @@ a.detail__back { text-decoration: none; }
       browser reserves the box from the attributes, so nothing shifts on load.
     - A photograph whose size is NOT known (no upload volume: a dev copy of the database,
       CI's fixture) keeps its old fixed frame, `fill`, with `object-fit: contain` on the
-      frame's `--s-1` ground instead of `cover` — so a portrait is still a portrait,
-      pillarboxed, never cropped.
+      frame's ~~`--s-1` ground~~ (the page ground since prompt 39) instead of `cover` — so a
+      portrait is still a portrait, pillarboxed, never cropped.
 
    The card's `scale(1.04)` -> `scale(1)` on hover is the same exposure gesture
    `.card__frame > svg` gets, and it stays: this site's hover, not pargar's 0.3 -> 0.7
@@ -766,8 +766,9 @@ a.detail__back { text-decoration: none; }
    Below 700px it is one column, as before.
 
    `.gband__f` mirrors `.detail__plate` (`panel.css:281`) rather than restating its
-   colours: positioned, clipped, on the same `--s-1` ground with the same hairline. It keeps
-   its 4:3 for a photograph whose size is unknown; `--natural` releases it. */
+   colours: positioned, clipped, ~~on the same `--s-1` ground with the same hairline~~ and,
+   like it since prompt 39, with neither. It keeps its 4:3 for a photograph whose size is
+   unknown; `--natural` releases it. */
 .gband__wrap { margin-top: var(--sp-6); }
 
 .gband {
@@ -781,8 +782,9 @@ a.detail__back { text-decoration: none; }
   overflow: hidden;
   margin-bottom: var(--sp-4);
   break-inside: avoid;
-  background: var(--s-1);
-  border: 1px solid var(--rule);
+  /* ~~`background: var(--s-1); border: 1px solid var(--rule);`~~ No ground and no hairline
+     (prompt 39): the photograph's own edge is the figure's edge. See "FRAMELESS
+     PHOTOGRAPHS" below. */
 }
 
 .gband__photo { object-fit: contain; }
@@ -865,6 +867,43 @@ a.detail__back { text-decoration: none; }
    on `.relate:hover` is on the FRAME, so it applies to a photograph untouched. */
 .relate__f { position: relative; }
 .relate__photo { object-fit: cover; }
+
+/* --------------------------------------------------------------------------
+   FRAMELESS PHOTOGRAPHS (prompt 39)
+   --------------------------------------------------------------------------
+   Every frame that holds a photograph drew `background: var(--s-1)` and a 1px `--rule`
+   hairline, with the photograph contained 1px inside it. Measured on the live site at
+   390 × 844, `/en/projects/partovision-clinic-kelardasht`: a 327.6 × 184.3 plate around a
+   325.6 × 182.3 image — the hairline, and a pale strip of ground along the photograph's
+   edges. The owner: "any images shouldn't have an extra space that shows background". So
+   the photograph's own pixels are the edge now, at every width.
+
+   The ported frames (`panel.css` is a port and is not edited) lose both here, at equal
+   specificity on source order; `route.css`'s own frames (`.gband__f`, `.team__plate`,
+   `.lbx-grid__cell`) lost them in place. With no border there is no 1px inset either, so the
+   photograph's box IS the frame's box.
+
+   What a frame with no photograph shows now: the shipped placeholder (it is an image), a
+   generated drawing in its own colours, or — while a photograph is still loading — the page.
+   A frame whose photograph's size is UNKNOWN keeps its fixed 4:3 (3:2 alone) and `contain`,
+   so its pillarbox bars are the page ground rather than a grey box. `contain` is NOT switched
+   to `cover` there: that would crop a photograph the owner uploaded whole.
+
+   Hover feedback is unaffected: the card, person and related-project hovers are a `filter`
+   on the frame plus the image's scale, never the ground. `.relate`'s hover was a border
+   colour; with its hairline gone, its photograph's `filter` (`panel.css`) is the feedback.
+
+   NOT HERE, on purpose: the contact map frames (`.cmap`, `.cmaps__frame` — an iframe), the
+   PDF frame, the "See more photos" button. They keep their hairlines. */
+.card__frame,
+.detail__plate,
+.person__plate,
+.folk__plate,
+.band {
+  background: none;
+  border: 0;
+}
+.relate { border: 0; }
 
 /* The editorial bands on `/studio` and `/contact`, and the site-plan slot beside the
    contact address. All three held drawings seeded from CONSTANTS until prompt 14 and hold
@@ -1216,8 +1255,7 @@ a.detail__back { text-decoration: none; }
   display: block;
   aspect-ratio: 1 / 1;
   overflow: hidden;
-  background: var(--s-1);
-  border: 1px solid var(--rule);
+  /* ~~`background: var(--s-1); border: 1px solid var(--rule);`~~ Frameless (prompt 39). */
 }
 .team__plate img { object-fit: cover; } /* descendant: a photograph sits in the trigger */
 /* A co-founder's frame (prompt 38): pargar's natural-ratio photograph is a 2:3 portrait
@@ -1890,7 +1928,9 @@ html[data-theme='light'] .theme-switch__icon--to-dark { display: block; }
   display: block;
   aspect-ratio: 4 / 3;
   overflow: hidden;
-  background: var(--s-1);
+  /* ~~`background: var(--s-1);`~~ No ground (prompt 39): a thumbnail still loading shows the
+     sidebar, not a grey box. The opacity below is the hover feedback, and the accent outline
+     the current cell — both on the cell, neither needed the ground. */
   opacity: 0.55;
   transition: opacity var(--d-xs) var(--e-out);
 }
