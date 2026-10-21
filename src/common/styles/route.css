@@ -519,11 +519,23 @@ details > .fgroup__body { grid-template-rows: 1fr; }
    the pathname (`Stage`): so the server's HTML has no dot before hydration, and when the shell
    hands a mark back to CSS (it clears the inline value, `motion/shell.ts`) on the index, CSS
    hides it. The shell adds `is-open` in the FLIP's layout mutation, so the stepper still
-   fades in as a column opens; a section route is `is-open` and is untouched. */
+   fades in as a column opens; a section route is `is-open` and is untouched.
+
+   PROMPT 39: ON A SECTION ROUTE THE DOTS ARE SPREAD, NOT A STEPPER. The four inner marks stay
+   on the inner column rules at `shell.css`'s `0.85`, the 100% mark is hidden
+   inline, and the lead is a bar at full strength over the current column (`markTargets`).
+   The rule below still hides all six on the index, and still gives the travelling lead's
+   fade from `0` to `1` its transition. Two rules are new, for the server's HTML of a section
+   route, which is painted before `MarkStepper` has placed anything: the 100% mark is hidden
+   (it is hidden inline once placed, and it sits on the switches), and so is the LEAD, which
+   would otherwise sit on its resting 0% — on the logo's edge — at `0.85` until the bar is
+   moved over its column. The inline `1` the drivers write when it gets there outranks both. */
 .mark {
   transition: opacity var(--d-sm) var(--e-out);
 }
 .stage:not(.is-open) .mark { opacity: 0; }
+.stage.is-open .mark:last-child,
+.stage.is-open .mark--lead { opacity: 0; }
 
 /* A front-page column under the pointer or the focus is RAISED (prompt 36): `--s-2`, the
    "raised / hovered" step (~~a sage tint … a green-black~~ neutral grey since prompt 38). No

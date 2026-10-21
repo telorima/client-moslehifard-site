@@ -261,7 +261,9 @@ export function createShell(options: ShellOptions): ShellApi {
 
   /* ======================================================================
      marks — at rest they sit on the six column rules; while a panel is open
-     they compress into a centred stepper showing which section you are in.
+     ~~they compress into a centred stepper showing which section you are in~~
+     the inner four stay put and the lead becomes a bar over the open column
+     (prompt 39). The geometry and the opacities are `markTargets`'.
      ====================================================================== */
   const markHost = document.querySelector<HTMLElement>('.marks');
 
@@ -285,8 +287,13 @@ export function createShell(options: ShellOptions): ShellApi {
   const markRO = new ResizeObserver(([entry]) => {
     const w = entry.contentRect.width;
     if (w < 1 || Math.abs(w - markW) < 0.5) return;
+    // The FIRST observation is the box's size at creation, not a resize (prompt 39). The
+    // marks already sit where `MarkStepper` put them, and an instant re-place here would snap
+    // the lead bar to the logo the moment the index is shown again, under the stepper's
+    // animation that is gliding it there.
+    const first = markW === 0;
     markW = w;
-    void moveMarks(markState, 1); // re-place instantly
+    if (!first) void moveMarks(markState, 1); // re-place instantly
   });
   if (markHost) markRO.observe(markHost);
 
@@ -308,7 +315,10 @@ export function createShell(options: ShellOptions): ShellApi {
           fill: 'forwards',
         });
         if (a) markAnimations.push(a);
-        m.style.opacity = activeIndex != null && k === activeIndex + 1 ? '1' : '';
+        // The same opacity `MarkStepper` writes for this state (prompt 39), so the settled
+        // route re-asserts what the transition animated to. On the way to the index every
+        // mark is `'0'` and the stage losing `is-open` changes nothing visible.
+        m.style.opacity = tg.opacity;
         return a ? a.done : Promise.resolve();
       }),
     );
@@ -643,9 +653,23 @@ export function createShell(options: ShellOptions): ShellApi {
     // The marks live in the MASTHEAD and outlive every shell. `MarkStepper` owns their
     // resting position and re-asserts it on each pathname change, so what has to go is
     // only what this shell wrote on top: its own `fill: 'forwards'` animations and the
-    // inline opacity it set on the active dot. Cleared, not zeroed: on the index CSS hides
-    // every mark (`.stage:not(.is-open) .mark`, prompt 38), and on a section route CSS shows it.
-    for (const animation of markAnimations) animation.cancel();
+    // inline opacity it set on ~~the active dot~~ every mark (prompt 39). Cleared, not zeroed:
+    // on the index CSS hides every mark (`.stage:not(.is-open) .mark`, prompt 38), and on a
+    // section route `MarkStepper`'s effect, re-run by the pathname change, writes them again.
+    // Each mark's CURRENT position is committed inline before its animation is cancelled
+    // (prompt 39): cancelling alone drops the lead bar back to its resting 0% for a frame
+    // before `MarkStepper` re-asserts it over the open column — a flash of a full-strength bar
+    // on the logo. `MarkStepper` reads that inline value as its from-keyframe and clears it,
+    // so no inline transform outlives the hand-off. `commitStyles` throws on an element that
+    // is not rendered (`.marks` is `display: none` below 860px), where there is nothing to see.
+    for (const animation of markAnimations) {
+      try {
+        animation.commitStyles();
+      } catch {
+        /* not rendered: nothing to hand off */
+      }
+      animation.cancel();
+    }
     markAnimations.length = 0;
     for (const mark of marks) mark.style.opacity = '';
     openId = null;

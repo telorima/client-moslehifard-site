@@ -1,7 +1,8 @@
 /**
  * The masthead marks (prompt 38): on the index — no section open — EVERY mark is hidden, not
- * only the outer two prompt 20 dropped; on a section route none is hidden and the active
- * step is full strength.
+ * only the outer two prompt 20 dropped. ~~On a section route none is hidden and the active
+ * step is full strength.~~ On a section route (prompt 39) the four inner dots show at CSS
+ * strength, the 100% mark is hidden and the lead mark is the bar, at full strength.
  *
  * jsdom has no WAAPI and lays nothing out, so `animate` is stubbed and the marks' box is
  * given a width (`place()` returns early on a box narrower than a pixel).
@@ -63,13 +64,24 @@ describe('MarkStepper', () => {
     for (const mark of marks(container)) expect(mark.style.opacity).toBe('0');
   });
 
-  it('shows the stepper on a section route, the active step at full strength', () => {
-    pathname = '/en/projects';
-    const active = NAV.findIndex(item => item.id === 'projects') + 1;
+  it('spreads the dots on a section route: inner four shown, 100% hidden, lead a bar', () => {
+    for (const path of ['/en/projects', '/en/about', '/fa/contact']) {
+      pathname = path;
+      const { container, unmount } = render(<MarkStepper isRTL={path.startsWith('/fa')} />);
+      const all = marks(container);
+      expect(all[0].style.opacity).toBe('1');
+      for (const k of [1, 2, 3, 4]) expect(all[k].style.opacity).toBe('');
+      expect(all[NAV.length].style.opacity).toBe('0');
+      unmount();
+    }
+  });
+
+  it('shows the inner dots with no bar on a section route NAV does not list', () => {
+    pathname = '/en/no-such-section';
     const { container } = render(<MarkStepper isRTL={false} />);
-    marks(container).forEach((mark, k) => {
-      expect(mark.style.opacity).not.toBe('0');
-      expect(mark.style.opacity).toBe(k === active ? '1' : '');
-    });
+    const all = marks(container);
+    expect(all[0].style.opacity).toBe('0');
+    for (const k of [1, 2, 3, 4]) expect(all[k].style.opacity).toBe('');
+    expect(all[NAV.length].style.opacity).toBe('0');
   });
 });
