@@ -25,7 +25,8 @@
  * index page at all. ~~Every mark once a section is open is untouched: five sections need
  * five steps plus the lead bar, so the stepper still shows all six.~~ On a section route ~~the
  * inner four show,~~ the inner four are hidden (prompt 40: hidden; only the bar shows), the
- * 100% mark stays hidden and the lead is the bar (prompt 39). Which mark
+ * 100% mark stays hidden and ~~the lead is the bar (prompt 39)~~ the lead bar is hidden too
+ * (2026-10-21: the owner asked for no mark on any page). Which mark
  * shows is decided by `markTargets`, not here: each target carries its opacity, and the shell
  * transition writes the same one. `place()` below is the one place it is applied for a
  * settled route. `route.css` backs it with
@@ -99,8 +100,9 @@ export function MarkStepper({ isRTL }: MarkStepperProps) {
         mark.style.transform = '';
         // At rest (no section open) every mark is hidden (prompt 38; ~~only the outer two~~,
         // prompt 20). ~~With a section open all marks show, the active one full strength.~~
-        // With a section open the inner four show and the lead bar is at full strength
-        // (prompt 39). The target says which; see `markTargets`.
+        // ~~With a section open the inner four show and the lead bar is at full strength
+        // (prompt 39).~~ With a section open every mark is hidden too (2026-10-21). The target
+        // says which; see `markTargets`.
         mark.style.opacity = target.opacity;
       });
     };

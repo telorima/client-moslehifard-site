@@ -9,9 +9,10 @@
  * on the inner column rules (20/40/60/80%),~~ the four inner marks keep their places on the
  * inner column rules (20/40/60/80%) but are HIDDEN (prompt 40: only the bar shows), the 100%
  * mark is hidden, and the lead mark (mark 0) leaves the 0% edge for the CENTRE of the current
- * section's column, drawn there as a bar at full strength. ~~The masthead reads as the index's
- * column grid with "you are here" between two of its rules.~~ The masthead reads as one bar
- * over the column you are in. The outer two positions stay empty (prompt 20): 0% sits on the
+ * section's column, ~~drawn there as a bar at full strength~~ hidden as well (2026-10-21: the
+ * owner asked for the bar gone too). ~~The masthead reads as the index's column grid with "you
+ * are here" between two of its rules.~~ ~~The masthead reads as one bar over the column you are
+ * in.~~ The masthead shows no mark on any page. The outer two positions stay empty (prompt 20): 0% sits on the
  * logo and 100% on the theme and language switches.
  *
  * VISIBILITY IS PART OF THE GEOMETRY (prompt 39). Each target carries the inline opacity its
@@ -91,8 +92,10 @@ export function markTargets(
     if (k === 0) {
       // The lead rests at 0% (the logo's edge). With a column current it travels to that
       // column's centre, between its two rules; with none it stays hidden at its rest.
+      // ~~drawn there as a bar at full strength~~ HIDDEN TOO since 2026-10-21: the owner asked
+      // for no mark at all, the bar included. `x` and `s` still say where it would be.
       if (active == null) return { x: 0, s: 1, opacity: '0' };
-      return { x: ((active + 0.5) / sections) * width, s: MARK_ACTIVE_SCALE, opacity: '1' };
+      return { x: ((active + 0.5) / sections) * width, s: MARK_ACTIVE_SCALE, opacity: '0' };
     }
     // The 100% edge sits on the masthead's switches (prompt 20): hidden.
     if (k === count - 1) return { x: 0, s: 1, opacity: '0' };

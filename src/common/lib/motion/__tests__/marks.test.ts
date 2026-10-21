@@ -25,9 +25,9 @@ describe('markTargets', () => {
     }
   });
 
-  it('shows exactly one mark on a section route, and it is the lead bar', () => {
+  it('shows no mark on a section route, the lead bar included (2026-10-21)', () => {
     const shown = markTargets(1, WIDTH, false, COUNT).map(t => t.opacity);
-    expect(shown).toEqual(['1', '0', '0', '0', '0', '0']);
+    expect(shown).toEqual(['0', '0', '0', '0', '0', '0']);
   });
 
   it('hides the 100% mark, which sits on the masthead switches', () => {
@@ -35,9 +35,9 @@ describe('markTargets', () => {
     expect(markTargets(4, WIDTH, true, COUNT)[COUNT - 1].opacity).toBe('0');
   });
 
-  it('moves the lead to the centre of the active column as a full-strength bar', () => {
+  it('keeps the lead geometry at the centre of the active column, hidden', () => {
     const first = markTargets(0, WIDTH, false, COUNT)[0];
-    expect(first).toEqual({ x: 100, s: MARK_ACTIVE_SCALE, opacity: '1' });
+    expect(first).toEqual({ x: 100, s: MARK_ACTIVE_SCALE, opacity: '0' });
     const last = markTargets(4, WIDTH, false, COUNT)[0];
     expect(last.x).toBe(900);
     // Centre of a column = halfway between the two rules either side of it.

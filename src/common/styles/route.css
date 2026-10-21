@@ -542,8 +542,11 @@ details > .fgroup__body { grid-template-rows: 1fr; }
    value. The lead keeps its prompt-39 rule for the server's HTML (it rests on the logo's edge
    until `MarkStepper` moves it), and the drivers' inline `1` outranks both. AGENTS.md,
    prompt 40, 40.1. */
-.stage.is-open .mark:not(.mark--lead),
-.stage.is-open .mark--lead { opacity: 0; }
+/* 2026-10-21: THE LEAD BAR IS HIDDEN TOO. The owner still saw it gliding between columns on
+   every section change and asked for it gone; `markTargets` writes `0` inline for it as well,
+   so this one rule now covers every mark on every page. The marks stay in the DOM, absolutely
+   positioned, so the masthead's layout does not move. */
+.stage.is-open .mark { opacity: 0; }
 
 /* A front-page column under the pointer or the focus is RAISED (prompt 36): `--s-2`, the
    "raised / hovered" step (~~a sage tint … a green-black~~ neutral grey since prompt 38). No

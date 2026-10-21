@@ -64,12 +64,12 @@ describe('MarkStepper', () => {
     for (const mark of marks(container)) expect(mark.style.opacity).toBe('0');
   });
 
-  it('shows only the lead bar on a section route: inner four and 100% hidden (prompt 40)', () => {
+  it('shows no mark on a section route, the lead bar included (2026-10-21)', () => {
     for (const path of ['/en/projects', '/en/about', '/fa/contact']) {
       pathname = path;
       const { container, unmount } = render(<MarkStepper isRTL={path.startsWith('/fa')} />);
       const all = marks(container);
-      expect(all[0].style.opacity).toBe('1');
+      expect(all[0].style.opacity).toBe('0');
       for (const k of [1, 2, 3, 4]) expect(all[k].style.opacity).toBe('0');
       expect(all[NAV.length].style.opacity).toBe('0');
       unmount();

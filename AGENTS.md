@@ -8686,6 +8686,13 @@ column. Four commits (dots, cache life, unknown-size rendering, phone rules) and
   The masthead layout does not move. Screenshots against prompt 39 differ in exactly the four
   3 × 3 dots (36 px) on every section page.
 
+> **2026-10-21 (branch `fix-no-masthead-bar`): the lead bar is hidden too.** The owner still saw
+> the bar gliding between columns on every section change and asked for it gone. `markTargets`
+> writes `'0'` for the lead as well (its `x` and `s` are kept), and `route.css` hides every
+> `.stage.is-open .mark`. The marks stay in the DOM, absolutely positioned, so nothing moves.
+> Measured on a production build: `/en` and `/fa`, dark and light, index → projects → about →
+> contact by clicks plus a deep link, every mark sampled every 80 ms — the maximum opacity is 0.
+
 ### 40.2 — an unknown size is no longer cached for good
 
 **The cause.** The Docker build stage prerenders with `UPLOAD_DIR=/data/uploads`, which holds no
