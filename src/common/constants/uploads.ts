@@ -145,6 +145,20 @@ export const PLACEHOLDER_IMAGE_PATH = '/placeholder.webp';
 export const PLACEHOLDER_IMAGE_SIZE = { width: 1080, height: 675 } as const;
 
 /**
+ * The NOMINAL size a photograph whose real size is unknown is rendered with (prompt 40) — a
+ * dev copy of the database without its upload volume, CI's fixture, or the first minute
+ * after a deploy (`common/services/image-sizes.ts`). Until prompt 40 such a photograph was
+ * `fill` + `contain` in a fixed 4:3 box, pillarboxed. Now it is a plain `next/image` with
+ * these as its `width` / `height` and `width: 100%; height: auto` in CSS: the browser maps
+ * the attributes to `aspect-ratio: auto 1600 / 1200`, which is the box's ratio ONLY until the
+ * file loads, and the image's own ratio after. So the box reserves a 4:3 (the old fallback's
+ * shape) and the photograph then takes its own shape with no client JavaScript. 1600 is a
+ * width the optimizer already serves; the number itself only ever sizes `srcset` and the
+ * pre-load box. AGENTS.md, prompt 40, 40.3.
+ */
+export const UNKNOWN_IMAGE_SIZE = { width: 1600, height: 1200 } as const;
+
+/**
  * The shape a stored path may take, and the ONLY shape `/api/uploads` generates:
  * `YYYY/MM/<32 hex characters>.<extension>`.
  *

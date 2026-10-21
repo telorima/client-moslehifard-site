@@ -24,7 +24,7 @@ import {
 } from '@/common/schemas/team-member';
 import { planReorder } from '@/common/utils/reorder';
 import * as teamMemberRepo from './team-member-repository';
-import { withImageSizes } from './image-sizes';
+import { UNSIZED_CACHE_LIFE, allSized, withImageSizes } from './image-sizes';
 import { CACHE_TAGS } from './cache-tags';
 
 /**
@@ -37,11 +37,10 @@ import { CACHE_TAGS } from './cache-tags';
  */
 export async function getTeamMembers(locale: Locale): Promise<TeamMember[]> {
   'use cache';
-  cacheLife('max');
   cacheTag(CACHE_TAGS.team);
 
   const rows = await teamMemberRepo.list();
-  return Promise.all(
+  const members = await Promise.all(
     rows
       .filter(row => row.visible)
       .map(async row => {
@@ -53,6 +52,10 @@ export async function getTeamMembers(locale: Locale): Promise<TeamMember[]> {
         return { ...member, image: sized.cover };
       }),
   );
+  // ~~`cacheLife('max')`~~ chosen AFTER sizing (prompt 40) — see `allSized`.
+  if (allSized(members.map(member => member.image))) cacheLife('max');
+  else cacheLife(UNSIZED_CACHE_LIFE);
+  return members;
 }
 
 /* ═════════════════════════════════════════════════════════════════════════════════ *

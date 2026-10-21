@@ -60,7 +60,11 @@ import userEvent from '@testing-library/user-event';
 import { CardPlate } from '../CardPlate';
 import { DetailPlates, HEAD_PLATE_COUNT } from '../DetailPlates';
 import { GALLERY_INITIAL_COUNT, GalleryBand } from '../GalleryBand';
-import { PLACEHOLDER_IMAGE_PATH, PLACEHOLDER_IMAGE_SIZE } from '@/common/constants/uploads';
+import {
+  PLACEHOLDER_IMAGE_PATH,
+  PLACEHOLDER_IMAGE_SIZE,
+  UNKNOWN_IMAGE_SIZE,
+} from '@/common/constants/uploads';
 import type { LocaleImage } from '@/common/schemas/image';
 
 /**
@@ -282,17 +286,24 @@ describe('true aspect ratios (prompt 18)', () => {
       // is cropped to it (`route.css`'s `object-fit: cover`), not shown tall.
       expect(frame?.classList.contains('card__frame--natural')).toBe(false);
       expect(frame?.classList.contains('card__frame--crop')).toBe(true);
-      expect(isFill(img)).toBe(true);
+      // ~~`fill`~~ Sized since prompt 40: `route.css` draws the crop from 768px and releases
+      // it below, which an inline `fill` style would forbid.
+      expect(isFill(img)).toBe(false);
+      expect(img?.getAttribute('height')).toBe('3000');
     });
 
-    it('keeps the fixed frame and `fill` for a photograph whose size is unknown', () => {
-      // A database copy with no upload volume, CI's fixture. `route.css` CONTAINS it, so a
-      // portrait is pillarboxed rather than cropped — the one thing this file cannot see.
+    it('renders an UNMEASURED photograph at the nominal size, in a frame that follows it', () => {
+      // A database copy with no upload volume, CI's fixture, the first minute after a deploy.
+      // ~~The fixed 4:3 frame and `fill`~~ (prompt 40): the box is the nominal 4:3 until the
+      // file loads, then the photograph's own shape — the one thing this file cannot see.
       const { container } = render(<CardPlate image={image(1)} />);
       const frame = container.querySelector('.card__frame');
+      const img = frame?.querySelector('img');
 
-      expect(frame?.classList.contains('card__frame--natural')).toBe(false);
-      expect(isFill(frame?.querySelector('img'))).toBe(true);
+      expect(frame?.classList.contains('card__frame--natural')).toBe(true);
+      expect(isFill(img)).toBe(false);
+      expect(img?.getAttribute('width')).toBe(String(UNKNOWN_IMAGE_SIZE.width));
+      expect(img?.getAttribute('height')).toBe(String(UNKNOWN_IMAGE_SIZE.height));
     });
 
     it('renders the placeholder at its own 1080 × 675, not with `fill`', () => {
@@ -306,7 +317,9 @@ describe('true aspect ratios (prompt 18)', () => {
   });
 
   describe('the `tile` variant (prompt 25)', () => {
-    it('crops a LANDSCAPE cover to the fixed square, with `fill`', () => {
+    // ~~with `fill`~~ Every tile image is SIZED since prompt 40: `route.css` draws the square
+    // crop from 768px and releases it below, where the photograph is its own shape.
+    it('crops a LANDSCAPE cover to the fixed square, as a sized image', () => {
       const { container } = render(<CardPlate image={sized(1, 3000, 2000)} variant="tile" />);
       const frame = container.querySelector('.card__frame');
       const img = frame?.querySelector('img');
@@ -314,27 +327,31 @@ describe('true aspect ratios (prompt 18)', () => {
       expect(frame?.classList.contains('card__frame--square')).toBe(true);
       expect(frame?.classList.contains('card__frame--natural')).toBe(false);
       expect(frame?.classList.contains('card__frame--crop')).toBe(false);
-      expect(isFill(img)).toBe(true);
+      expect(isFill(img)).toBe(false);
+      expect(img?.getAttribute('width')).toBe('3000');
       expect(img?.getAttribute('alt')).toBe('Photograph 1');
     });
 
-    it('crops a PORTRAIT cover to the same fixed square, with `fill`', () => {
+    it('crops a PORTRAIT cover to the same fixed square, as a sized image', () => {
       const { container } = render(<CardPlate image={sized(1, 2000, 3000)} variant="tile" />);
       const frame = container.querySelector('.card__frame');
 
       expect(frame?.classList.contains('card__frame--square')).toBe(true);
-      expect(isFill(frame?.querySelector('img'))).toBe(true);
+      expect(isFill(frame?.querySelector('img'))).toBe(false);
+      expect(frame?.querySelector('img')?.getAttribute('height')).toBe('3000');
     });
 
-    it('crops an UNMEASURED photograph to the same fixed square too', () => {
+    it('crops an UNMEASURED photograph to the same fixed square too, at the nominal size', () => {
       const { container } = render(<CardPlate image={image(1)} variant="tile" />);
       const frame = container.querySelector('.card__frame');
+      const img = frame?.querySelector('img');
 
       expect(frame?.classList.contains('card__frame--square')).toBe(true);
-      expect(isFill(frame?.querySelector('img'))).toBe(true);
+      expect(isFill(img)).toBe(false);
+      expect(img?.getAttribute('width')).toBe(String(UNKNOWN_IMAGE_SIZE.width));
     });
 
-    it('crops the PLACEHOLDER to the square too, decorative, with `fill`', () => {
+    it('crops the PLACEHOLDER to the square too, decorative, at its own size', () => {
       const { container } = render(<CardPlate image={null} variant="tile" />);
       const frame = container.querySelector('.card__frame');
       const img = frame?.querySelector('img');
@@ -342,7 +359,8 @@ describe('true aspect ratios (prompt 18)', () => {
       expect(frame?.classList.contains('card__frame--square')).toBe(true);
       expect(img?.getAttribute('src')).toContain(encodeURIComponent(PLACEHOLDER_IMAGE_PATH));
       expect(img?.getAttribute('alt')).toBe('');
-      expect(isFill(img)).toBe(true);
+      expect(isFill(img)).toBe(false);
+      expect(img?.getAttribute('width')).toBe(String(PLACEHOLDER_IMAGE_SIZE.width));
     });
 
     it('defaults to `split` when no variant is given — `ProjectCard` is unaffected', () => {
@@ -366,14 +384,20 @@ describe('true aspect ratios (prompt 18)', () => {
 
       expect(ar(plates[0])).toBe('3000 / 2000');
       expect(ar(plates[1])).toBe('2000 / 3000');
-      // Unmeasured: no `--ar`, so `route.css` falls back to the old 4:3 frame.
+      // Unmeasured: no `--ar` and ~~the old 4:3 frame~~ `--natural` (prompt 40): the image at
+      // the nominal size sets the plate's height, then its own shape once loaded.
       expect(ar(plates[2])).toBe('');
+      expect(plates[2]?.classList.contains('detail__plate--natural')).toBe(true);
+      expect(plates[0]?.classList.contains('detail__plate--natural')).toBe(false);
       // And nothing else inline: `--ar` is the only style this component writes.
       expect((plates[0] as HTMLElement).getAttribute('style')).toBe('--ar: 3000 / 2000;');
 
       expect(isFill(plates[0]?.querySelector('img'))).toBe(false);
       expect(plates[0]?.querySelector('img')?.getAttribute('width')).toBe('3000');
-      expect(isFill(plates[2]?.querySelector('img'))).toBe(true);
+      expect(isFill(plates[2]?.querySelector('img'))).toBe(false);
+      expect(plates[2]?.querySelector('img')?.getAttribute('width')).toBe(
+        String(UNKNOWN_IMAGE_SIZE.width),
+      );
     });
 
     it('hints each plate at its share of the row, which the ratios decide', () => {
@@ -418,6 +442,14 @@ describe('true aspect ratios (prompt 18)', () => {
       );
     });
 
+    it('lifts the one-plate 80vh cap below 768px: the hint is the whole column there', () => {
+      // Prompt 40: a portrait plate is the full column width on a phone (`route.css`).
+      const { container } = render(<DetailPlates images={[sized(1, 2000, 3000)]} />);
+      expect(container.querySelector('.detail__plate img')?.getAttribute('sizes')).toMatch(
+        /^\(max-width: 767px\) 84vw, /,
+      );
+    });
+
     it('gives the placeholder plate its own ratio', () => {
       const { container } = render(<DetailPlates images={[]} />);
       const { width, height } = PLACEHOLDER_IMAGE_SIZE;
@@ -428,7 +460,9 @@ describe('true aspect ratios (prompt 18)', () => {
   });
 
   describe('GalleryBand', () => {
-    it('releases a measured figure’s frame and keeps an unmeasured one’s', () => {
+    // ~~keeps an unmeasured one's~~ Since prompt 40 BOTH are released: the unmeasured figure
+    // renders at the nominal size and becomes its own shape as it loads.
+    it('releases every figure’s frame, a measured one and an unmeasured one', () => {
       const { container } = render(
         <GalleryBand
           images={[sized(4, 2000, 3000), image(5)]}
@@ -442,8 +476,11 @@ describe('true aspect ratios (prompt 18)', () => {
       expect(figures[0]?.querySelector('img')?.getAttribute('height')).toBe('3000');
       expect(isFill(figures[0]?.querySelector('img'))).toBe(false);
 
-      expect(figures[1]?.classList.contains('gband__f--natural')).toBe(false);
-      expect(isFill(figures[1]?.querySelector('img'))).toBe(true);
+      expect(figures[1]?.classList.contains('gband__f--natural')).toBe(true);
+      expect(isFill(figures[1]?.querySelector('img'))).toBe(false);
+      expect(figures[1]?.querySelector('img')?.getAttribute('height')).toBe(
+        String(UNKNOWN_IMAGE_SIZE.height),
+      );
     });
   });
 });

@@ -512,13 +512,44 @@ details > .fgroup__body { grid-template-rows: 1fr; }
    parallel state. This rule only gives that change something to transition ON: `shell.css`
    sets a bare `opacity: 0.85` with no `transition`, so the inline `0` / `''` MarkStepper
    now writes at rest would otherwise snap instead of fade. `--d-sm`, an existing token, so
-   `prefers-reduced-motion` still collapses it like every other move on the page. */
+   `prefers-reduced-motion` still collapses it like every other move on the page.
+
+   PROMPT 38: NO MARK AT REST AT ALL. `MarkStepper` now hides all six on the index, and this
+   rule says the same thing from the stage's own state, which is settled on the server from
+   the pathname (`Stage`): so the server's HTML has no dot before hydration, and when the shell
+   hands a mark back to CSS (it clears the inline value, `motion/shell.ts`) on the index, CSS
+   hides it. The shell adds `is-open` in the FLIP's layout mutation, so the stepper still
+   fades in as a column opens; a section route is `is-open` and is untouched.
+
+   PROMPT 39: ON A SECTION ROUTE THE DOTS ARE SPREAD, NOT A STEPPER. The four inner marks stay
+   on the inner column rules at `shell.css`'s `0.85`, the 100% mark is hidden
+   inline, and the lead is a bar at full strength over the current column (`markTargets`).
+   The rule below still hides all six on the index, and still gives the travelling lead's
+   fade from `0` to `1` its transition. Two rules are new, for the server's HTML of a section
+   route, which is painted before `MarkStepper` has placed anything: the 100% mark is hidden
+   (it is hidden inline once placed, and it sits on the switches), and so is the LEAD, which
+   would otherwise sit on its resting 0% — on the logo's edge — at `0.85` until the bar is
+   moved over its column. The inline `1` the drivers write when it gets there outranks both. */
 .mark {
   transition: opacity var(--d-sm) var(--e-out);
 }
+.stage:not(.is-open) .mark { opacity: 0; }
+/* ~~`.stage.is-open .mark:last-child`~~ PROMPT 40: EVERY MARK BUT THE LEAD IS HIDDEN ON A
+   SECTION ROUTE TOO — the four inner dots as well as the 100% mark. The owner asked for no
+   dots anywhere; only the bar over the current column shows (`markTargets`, which writes the
+   same `0` inline once a driver has placed them). This rule covers the moments no driver has
+   written yet: the server's HTML, and `motion/shell.ts`'s `destroy()` clearing the inline
+   value. The lead keeps its prompt-39 rule for the server's HTML (it rests on the logo's edge
+   until `MarkStepper` moves it), and the drivers' inline `1` outranks both. AGENTS.md,
+   prompt 40, 40.1. */
+/* 2026-10-21: THE LEAD BAR IS HIDDEN TOO. The owner still saw it gliding between columns on
+   every section change and asked for it gone; `markTargets` writes `0` inline for it as well,
+   so this one rule now covers every mark on every page. The marks stay in the DOM, absolutely
+   positioned, so the masthead's layout does not move. */
+.stage.is-open .mark { opacity: 0; }
 
 /* A front-page column under the pointer or the focus is RAISED (prompt 36): `--s-2`, the
-   "raised / hovered" step, a sage tint in the light theme and a green-black in the dark. No
+   "raised / hovered" step (~~a sage tint … a green-black~~ neutral grey since prompt 38). No
    transition — only transform, opacity and clip-path animate on this site — and nothing on an
    OPEN stage, whose expanding column must stay on the page ground during the FLIP. */
 .stage:not(.is-open) .col.is-hover,
@@ -610,8 +641,8 @@ a.detail__back { text-decoration: none; }
       browser reserves the box from the attributes, so nothing shifts on load.
     - A photograph whose size is NOT known (no upload volume: a dev copy of the database,
       CI's fixture) keeps its old fixed frame, `fill`, with `object-fit: contain` on the
-      frame's `--s-1` ground instead of `cover` — so a portrait is still a portrait,
-      pillarboxed, never cropped.
+      frame's ~~`--s-1` ground~~ (the page ground since prompt 39) instead of `cover` — so a
+      portrait is still a portrait, pillarboxed, never cropped.
 
    The card's `scale(1.04)` -> `scale(1)` on hover is the same exposure gesture
    `.card__frame > svg` gets, and it stays: this site's hover, not pargar's 0.3 -> 0.7
@@ -646,7 +677,29 @@ a.detail__back { text-decoration: none; }
    size-unknown branch, but `cover` instead of that branch's `contain` — the owner asked for
    a portrait to fill the landscape frame, cropped, not pillarboxed inside it. */
 .card__frame--crop > img {
+  /* ~~`fill`~~ The image has its own `width` / `height` since prompt 40 (`CardPlate`), so
+     the crop `fill` used to draw is drawn here: over the whole frame, `cover`. */
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
+}
+
+/* PROMPT 40 — PHONES: EVERY PHOTOGRAPH FULL WIDTH, AT ITS OWN SHAPE (AGENTS.md, 40.4). Below
+   768px the card stacks (below) and its frame is the card's width; the portrait crop above is
+   released and the photograph shows whole, the image back in flow at `height: auto` setting
+   the frame's height. The resting `scale(1.04)` goes too: it is the "before" half of a hover
+   a touch screen never performs, so on a phone it would crop 2% off every edge for good. */
+@media (max-width: 767.98px) {
+  .card__frame--crop { aspect-ratio: auto; }
+  .card__frame--crop > img {
+    position: static;
+    display: block;
+    height: auto;
+  }
+  .card__frame > img,
+  .card:hover .card__frame > img { transform: none; }
 }
 
 /* A DESCENDANT, not a child, since prompt 16: a real photograph sits inside the
@@ -711,8 +764,19 @@ a.detail__back { text-decoration: none; }
   aspect-ratio: var(--ar, 3 / 2);
 }
 
+/* AN UNMEASURED PLATE (prompt 40) — ~~the fallback frame, `4 / 3` in a row or `3 / 2` alone,
+   the photograph contained~~ — is `--natural`: its image is a plain `next/image` at the
+   nominal `UNKNOWN_IMAGE_SIZE` (not `fill`), so the box is a 4:3 until the file loads and the
+   photograph's own shape after. The plate keeps the fallback's share of a row's width
+   (`flex` reads `var(--ar, 4 / 3)`) but not its height. The lightbox trigger goes back in
+   flow, as in `.gband__f--natural`. `[data-count]` matches the one-plate rule's specificity. */
+.detail__plates[data-count] .detail__plate--natural { aspect-ratio: auto; }
+.detail__plate--natural > button { position: relative; }
+.detail__plate--natural img { height: auto; }
+
 /* Below 900px the plates stack, each the full content width at its own ratio. The one-plate
-   cap above is more specific and still applies, so a portrait stays within 80vh here too. */
+   cap above is more specific and still applies, so a portrait stays within 80vh here too
+   — ~~at every width below 900px~~ down to 768px; see the next rule. */
 @media (max-width: 900px) {
   .detail__plates {
     flex-direction: column;
@@ -721,6 +785,15 @@ a.detail__back { text-decoration: none; }
     flex: none;
     inline-size: 100%;
   }
+}
+
+/* PROMPT 40 — PHONES (AGENTS.md, 40.4): below 768px the one-plate cap of 80vh is lifted, so a
+   portrait plate is the full column width at its own shape like every other photograph on a
+   phone. Measured before: a 2:3 plate at 767 × 1024 was 546px in a 644px column. The page
+   scrolls past a tall portrait; that is what the owner asked for. `DetailPlates`' `soloSizes`
+   says 84vw below 768px to match. */
+@media (max-width: 767.98px) {
+  .detail__plates[data-count="1"] .detail__plate { inline-size: 100%; }
 }
 
 /* --------------------------------------------------------------------------
@@ -743,11 +816,12 @@ a.detail__back { text-decoration: none; }
    so "next" from the foot of the first column is the head of the second. Accepted, and
    stated in `GalleryBand`.
 
-   Below 700px it is one column, as before.
+   Below ~~700px~~ 768px (prompt 40) it is one column.
 
    `.gband__f` mirrors `.detail__plate` (`panel.css:281`) rather than restating its
-   colours: positioned, clipped, on the same `--s-1` ground with the same hairline. It keeps
-   its 4:3 for a photograph whose size is unknown; `--natural` releases it. */
+   colours: positioned, clipped, ~~on the same `--s-1` ground with the same hairline~~ and,
+   like it since prompt 39, with neither. It keeps its 4:3 for a photograph whose size is
+   unknown; `--natural` releases it. */
 .gband__wrap { margin-top: var(--sp-6); }
 
 .gband {
@@ -761,8 +835,9 @@ a.detail__back { text-decoration: none; }
   overflow: hidden;
   margin-bottom: var(--sp-4);
   break-inside: avoid;
-  background: var(--s-1);
-  border: 1px solid var(--rule);
+  /* ~~`background: var(--s-1); border: 1px solid var(--rule);`~~ No ground and no hairline
+     (prompt 39): the photograph's own edge is the figure's edge. See "FRAMELESS
+     PHOTOGRAPHS" below. */
 }
 
 .gband__photo { object-fit: contain; }
@@ -780,7 +855,10 @@ a.detail__back { text-decoration: none; }
   height: auto;
 }
 
-@media (max-width: 700px) {
+/* ~~Below 700px~~ Below 768px since prompt 40 (AGENTS.md, 40.4): from 705px `columns: 2 18rem`
+   fitted two columns, so between 705 and 767px a phone-width photograph was half the
+   column. `GalleryBand`'s `sizes` moved its 84vw band to 767px with it. */
+@media (max-width: 767.98px) {
   .gband { columns: 1; }
 }
 
@@ -845,6 +923,43 @@ a.detail__back { text-decoration: none; }
    on `.relate:hover` is on the FRAME, so it applies to a photograph untouched. */
 .relate__f { position: relative; }
 .relate__photo { object-fit: cover; }
+
+/* --------------------------------------------------------------------------
+   FRAMELESS PHOTOGRAPHS (prompt 39)
+   --------------------------------------------------------------------------
+   Every frame that holds a photograph drew `background: var(--s-1)` and a 1px `--rule`
+   hairline, with the photograph contained 1px inside it. Measured on the live site at
+   390 × 844, `/en/projects/partovision-clinic-kelardasht`: a 327.6 × 184.3 plate around a
+   325.6 × 182.3 image — the hairline, and a pale strip of ground along the photograph's
+   edges. The owner: "any images shouldn't have an extra space that shows background". So
+   the photograph's own pixels are the edge now, at every width.
+
+   The ported frames (`panel.css` is a port and is not edited) lose both here, at equal
+   specificity on source order; `route.css`'s own frames (`.gband__f`, `.team__plate`,
+   `.lbx-grid__cell`) lost them in place. With no border there is no 1px inset either, so the
+   photograph's box IS the frame's box.
+
+   What a frame with no photograph shows now: the shipped placeholder (it is an image), a
+   generated drawing in its own colours, or — while a photograph is still loading — the page.
+   A frame whose photograph's size is UNKNOWN keeps its fixed 4:3 (3:2 alone) and `contain`,
+   so its pillarbox bars are the page ground rather than a grey box. `contain` is NOT switched
+   to `cover` there: that would crop a photograph the owner uploaded whole.
+
+   Hover feedback is unaffected: the card, person and related-project hovers are a `filter`
+   on the frame plus the image's scale, never the ground. `.relate`'s hover was a border
+   colour; with its hairline gone, its photograph's `filter` (`panel.css`) is the feedback.
+
+   NOT HERE, on purpose: the contact map frames (`.cmap`, `.cmaps__frame` — an iframe), the
+   PDF frame, the "See more photos" button. They keep their hairlines. */
+.card__frame,
+.detail__plate,
+.person__plate,
+.folk__plate,
+.band {
+  background: none;
+  border: 0;
+}
+.relate { border: 0; }
 
 /* The editorial bands on `/studio` and `/contact`, and the site-plan slot beside the
    contact address. All three held drawings seeded from CONSTANTS until prompt 14 and hold
@@ -941,6 +1056,22 @@ a.detail__back { text-decoration: none; }
   contain-intrinsic-size: auto 9rem;
 }
 
+/* PROMPT 40 — PHONES (AGENTS.md, 40.4): below 768px the card is ONE column, the picture
+   above its text the way pargar's stacked cards read, so the photograph is the card's full
+   width. `order`, not a source-order change: the body stays first in the markup, as it is
+   in the reading order. `--sp-3` between them, the tile's picture-to-title distance at this
+   size. `contain-intrinsic-size` re-measured for the stacked card at 390px: a 328px frame
+   (246px for the 4:3 placeholder-ish common case) plus ~120px of text, about 23rem. The
+   tiles undo this grid (`.card--tile` is `display: block`, later in this file). */
+@media (max-width: 767.98px) {
+  .card {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--sp-3);
+    contain-intrinsic-size: auto 23rem;
+  }
+  .card > .card__frame { order: -1; }
+}
+
 /* `panel.css` lays the body out as a flex row for "title … year"; the year left the card
    and the body is a column now. */
 .card__body {
@@ -1019,7 +1150,10 @@ a.detail__back { text-decoration: none; }
 @media (max-width: 991.98px) {
   .grid--tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (max-width: 575.98px) {
+/* ~~`max-width: 575.98px`~~ Below 768px since prompt 40 (AGENTS.md, 40.4): one tile a row,
+   so each photograph is the column's full width. Pargar's two-up `.col-sm-6` band is kept
+   from 768 to 991px only. */
+@media (max-width: 767.98px) {
   .grid--tiles { grid-template-columns: minmax(0, 1fr); }
 }
 
@@ -1061,7 +1195,24 @@ a.detail__back { text-decoration: none; }
   aspect-ratio: 1;
 }
 .card__frame--square > img {
+  /* ~~`fill`~~ A sized image since prompt 40 (`CardPlate`): the crop `fill` drew, drawn here. */
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
+}
+
+/* PROMPT 40 — PHONES (AGENTS.md, 40.4): below 768px the square is released and the
+   photograph shows whole, full width, at its own shape — in flow at `height: auto`, setting
+   the frame's height. The title stays under it. */
+@media (max-width: 767.98px) {
+  .card__frame--square { aspect-ratio: auto; }
+  .card__frame--square > img {
+    position: static;
+    display: block;
+    height: auto;
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -1084,14 +1235,16 @@ a.detail__back { text-decoration: none; }
 }
 
 /* ─── The brand logo in the masthead ──────────────────────────────────────────
-   `public/assets/Moslehi LOGO-3.png`, shown as the file is (the dark theme's; the
-   light theme's `-2` is cropped in its own block below). The file is 457 × 468
-   and its black tile is the 313 × 313 square at (39, 65); the rest is transparent
-   margin. The box is that square, and the image is scaled and shifted so the tile
-   fills it exactly (the box is square, so every percentage is over 313px of
-   file). `left` is physical on purpose: the crop is of the file, not the text. No
-   rotation when a column opens and no RTL mirror — those `.wordmark__glyph`
-   rules belong to a drawn symbol, and a logo keeps its shape. */
+   ~~`public/assets/Moslehi LOGO-3.png`, shown as the file is (the dark theme's; the
+   light theme's `-2` is cropped in its own block below). The file is 457 × 468 and its
+   black tile is the 313 × 313 square at (39, 65).~~ SINCE PROMPT 38 BOTH INKS ARE DRAWN
+   FROM `public/assets/Moslehi LOGO-2.png`: the black tile with the "M" knocked out to
+   transparent. The file is 454 × 495 and its tile is the 313 × 313 square at (72, 80); the
+   rest is transparent margin. The box is that square, and the image (and, in the dark
+   theme, the sage fill below) is scaled and shifted so the tile fills it exactly (the box
+   is square, so every percentage is over 313px of file). `left` is physical on purpose:
+   the crop is of the file, not the text. No rotation when a column opens and no RTL mirror
+   — those `.wordmark__glyph` rules belong to a drawn symbol, and a logo keeps its shape. */
 .wordmark__logo {
   position: relative;
   display: block;
@@ -1100,36 +1253,38 @@ a.detail__back { text-decoration: none; }
   height: 2rem;
   overflow: hidden;
 }
-.wordmark__logo > img {
+.wordmark__logo > img,
+.wordmark__logo--on-dark::after {
   position: absolute;
-  left: calc(-39 / 313 * 100%);
-  top: calc(-65 / 313 * 100%);
-  width: calc(457 / 313 * 100%);
+  left: calc(-72 / 313 * 100%);
+  top: calc(-80 / 313 * 100%);
+  width: calc(454 / 313 * 100%);
   max-width: none;
   height: auto;
 }
 
-/* ─── About: the portrait beside the profile ──────────────────────────────────
-   `.person` / `.person__plate` from `panel.css`, laid out as two columns. The
-   plate takes the photograph's own 2:3 portrait ratio instead of the founders'
-   5:4, so the portrait is not cropped to a landscape strip. */
-.about-profile {
-  display: grid;
-  grid-template-columns: minmax(12rem, 22rem) 1fr;
-  gap: var(--sp-6);
-  align-items: start;
-}
-.about-profile .person__plate {
-  aspect-ratio: 2 / 3;
-  margin-bottom: 0;
-}
-.about-profile .person__bio { max-width: 60ch; }
-@media (max-width: 900px) {
-  .about-profile { grid-template-columns: 1fr; }
-  .about-profile .person__plate { max-width: 26rem; }
+/* THE DARK THEME'S TILE IS SAGE (prompt 38). The palette went back to black and white, and
+   the business card's sage (`--sage`) survives in exactly one place: here. The tile is a
+   `--sage` fill drawn through the same file as a MASK — the tile is opaque, so the sage
+   shows; the "M" is transparent, so the black page shows through it. A sage tile with a
+   black "M", at the same crop as the light theme's black tile. The span's own `<img>` (the
+   same file, so one download serves both) stays in the box for its size and is hidden; the
+   fill is an `::after` of exactly the image's box. The light theme hides this span and shows
+   the `-2` image as it is (below), so the light logo is black. */
+.wordmark__logo--on-dark > img { visibility: hidden; }
+.wordmark__logo--on-dark::after {
+  content: '';
+  height: calc(495 / 313 * 100%);
+  background: var(--sage);
+  mask: url('/assets/Moslehi%20LOGO-2.png') 0 0 / 100% 100% no-repeat;
 }
 
-/* ─── About: the Team accordion under the portrait (prompt 23) ────────────────
+/* ─── ~~About: the portrait beside the profile~~ REMOVED IN PROMPT 38 ─────────────
+   `.about-profile` laid the founder's portrait (2:3, at most 22rem) beside her name, role
+   and biography. The founder is the first row of the Co-founders block now (below), so the
+   block and its rules are gone. */
+
+/* ─── About: the Team accordion under the Co-founders (prompt 23) ─────────────
    A native `<details>`, closed by default, with `FacetRail`'s summary and caret
    restated under its own names: `.fgroup` carries the filter rail's margins and its
    `panel.css` grid-collapse, neither of which belongs here. The focus ring on the
@@ -1139,7 +1294,15 @@ a.detail__back { text-decoration: none; }
    390px on 2026-09-25: Bootstrap's `col-6 col-sm-4 col-md-3` with 6px of padding each
    side, so two columns below 576px, three to 767px, four from 768px, and a 12px
    gutter both ways (`--sp-3`). Pargar's frames are 2:3 portraits; these are SQUARE,
-   as prompt 23 specified — one `aspect-ratio` to change if the owner wants pargar's. */
+   as prompt 23 specified — one `aspect-ratio` to change if the owner wants pargar's.
+
+   THE HEAD IS PARGAR'S SINCE PROMPT 38, for BOTH accordions (they share one style, as
+   pargar's "Co-Founders" and "Members" do). Measured on pargar.studio/aboutus at 1440 on
+   2026-10-18: `a.each-team`, 16px sentence case, white, a 1px hairline ABOVE it and 8px of
+   padding. So: ~~`--fs-xs`, uppercase, `--tr-mid`, `--t-lo`, a hairline under~~ `--fs-lg`
+   (the nearest step above the 14px body, 18px at 1440), no case change, no tracking (the
+   Persian rule too, prompt 29), `--t-hi`, the hairline on the block-start edge. The caret
+   stays: it is this site's affordance for a control pargar draws without one. */
 .team { margin-top: var(--sp-7); }
 .team__head {
   display: flex;
@@ -1147,18 +1310,16 @@ a.detail__back { text-decoration: none; }
   justify-content: space-between;
   gap: var(--sp-3);
   padding: var(--sp-2) 0;
-  border-bottom: 1px solid var(--rule);
-  font-size: var(--fs-xs);
-  letter-spacing: var(--tr-mid);
-  text-transform: uppercase;
-  color: var(--t-lo);
+  border-block-start: 1px solid var(--rule);
+  font-size: var(--fs-lg);
+  letter-spacing: normal;
+  color: var(--t-hi);
   cursor: pointer;
   list-style: none;
   transition: color var(--d-sm) var(--e-out);
 }
 .team__head::-webkit-details-marker { display: none; }
 .team__head:hover { color: var(--a-1); } /* the accent marks a hover (prompt 36) */
-.team[open] > .team__head { color: var(--t-hi); }
 .team__caret {
   width: 8px;
   height: 8px;
@@ -1170,12 +1331,11 @@ a.detail__back { text-decoration: none; }
 
 .team__grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* ~~`repeat(2, …)`, three from 576px~~ ONE column below 768px since prompt 40 (AGENTS.md,
+     40.4): every phone photograph is the column's full width. Four from 768px, unchanged. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-3);
   padding-top: var(--sp-5);
-}
-@media (min-width: 576px) {
-  .team__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (min-width: 768px) {
   .team__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -1186,10 +1346,37 @@ a.detail__back { text-decoration: none; }
   display: block;
   aspect-ratio: 1 / 1;
   overflow: hidden;
-  background: var(--s-1);
-  border: 1px solid var(--rule);
+  /* ~~`background: var(--s-1); border: 1px solid var(--rule);`~~ Frameless (prompt 39). */
 }
-.team__plate img { object-fit: cover; } /* descendant: a photograph sits in the trigger */
+.team__plate img {
+  /* descendant: a photograph sits in the trigger. ~~`fill`~~ A sized image since prompt 40
+     (`AboutScreen`'s `Photo`), so the crop `fill` drew is drawn here: over the frame, `cover`.
+     The trigger is already `absolute inset-0`, so it is the image's containing block. */
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* A co-founder's frame (prompt 38): pargar's natural-ratio photograph is a 2:3 portrait
+   (139 × 208 at 1440), so this one is 2:3, `cover`. The team grid stays square. */
+.team__plate--portrait { aspect-ratio: 2 / 3; }
+
+/* PROMPT 40 — PHONES (AGENTS.md, 40.4): below 768px neither the team's square nor a
+   co-founder's 2:3 crops. The frame is released, the trigger and the image go back in flow,
+   and the photograph is the column's width at its own shape — the image's `height: auto`
+   sets the frame's height. A member with no photograph shows the placeholder at its own
+   8:5 the same way. The film-still bars on the "Test" member are inside that PNG. */
+@media (max-width: 767.98px) {
+  .team__plate,
+  .team__plate--portrait { aspect-ratio: auto; }
+  .team__plate > button { position: relative; }
+  .team__plate img {
+    position: static;
+    display: block;
+    height: auto;
+  }
+}
 .team__name {
   display: block;
   margin-top: var(--sp-2);
@@ -1215,20 +1402,40 @@ a.detail__back { text-decoration: none; }
    gap steps with the responsive contract's ladder (`--cofounder-gap`, globals.css), and the
    team accordion under it follows at `--sp-3`, as pargar's stacked items do. The
    grid follows the document's direction, so `/fa` puts the photograph on the right with
-   no rule of its own. */
+   no rule of its own.
+
+   PROMPT 38, matched to pargar's open block (measured at 1440): the photograph opens under
+   the head with pargar's small gap (`--sp-3`, ~~`--sp-5`~~); the frame is 2:3
+   (`.team__plate--portrait`, above); the NAME is pargar's 14.4px white, the body size
+   (`--fs-md`, `--t-hi`; the team's own name stays `--fs-sm`); the ROLE pargar's 12.8px grey
+   (`--fs-sm`, `--t-lo`); the BIOGRAPHY pargar's 14.4px on a 21.6px line in its dim grey
+   (`--fs-md`, line height 1.5, `--t-md`), where the page's `.person__bio` is `--fs-sm` at
+   1.7. The measure stays 68ch: the owner's screenshot runs about 71 characters a line, and
+   68ch of Futura at `--fs-md` sets about 74; the 9 columns of this wider sheet would set
+   ~120. The `font-size` is on the column so `ch` resolves at the text's own size. */
 .team--cofounders + .team { margin-top: var(--sp-3); }
 .cofounders {
   display: flex;
   flex-direction: column;
   gap: var(--sp-7);
-  padding-top: var(--sp-5);
+  padding-top: var(--sp-3);
 }
 .cofounder {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-5);
 }
-.cofounder__bio { max-inline-size: 68ch; }
+.cofounder .team__name { font-size: var(--fs-md); }
+.cofounder .team__role { font-size: var(--fs-sm); }
+.cofounder__bio {
+  max-inline-size: 68ch;
+  font-size: var(--fs-md);
+}
+.cofounder__bio > .person__bio {
+  font-size: inherit;
+  line-height: 1.5;
+  color: var(--t-md);
+}
 .cofounder__bio > .person__bio:first-child { margin-top: 0; }
 @media (min-width: 768px) {
   .cofounder {
@@ -1259,6 +1466,13 @@ a.detail__back { text-decoration: none; }
 /* The form's heading opens its column; `.sheet__h`'s top margin is for a heading
    BETWEEN sections, and here it would drop the form below the list's first line. */
 .contact-split .sheet__h { margin-top: 0; }
+
+/* THE THREE GROUPS (prompt 38): Address, Phone, Social networks, each a small heading in the
+   about page's group-label look (`.side__h`, a port: small, tracked, uppercase, dim) and then
+   its list. Groups stand `--sp-6` apart — the distance the maps already keep under the last
+   one (`.cmaps`), so the column reads as one rhythm. The heading's own `--sp-2` under it is
+   `.side__h`'s; its top margin is zero as each heading is its group's first child. */
+.cgroup + .cgroup { margin-block-start: var(--sp-6); }
 
 .clist {
   display: flex;
@@ -1350,17 +1564,12 @@ a.detail__back { text-decoration: none; }
    wrong logo, which a JavaScript swap could not promise.
 
    `-2` is the same mark and the same 313px tile as `-3`, in dark ink: a black tile
-   with the "M" knocked out to transparent. Its transparent margin is NOT the same:
-   the file is 454 × 495 and the tile sits at (72, 80), where `-3`'s sits at (39, 65)
-   in 457 × 468. So it gets its own crop, by the same arithmetic as the block above. */
+   with the "M" knocked out to transparent. ~~Its transparent margin is NOT the same, so it
+   gets its own crop.~~ Since prompt 38 the dark span draws from `-2` too (a sage fill
+   through it as a mask, above), so the one crop above serves both. */
 .wordmark__logo--on-light { display: none; }
 html[data-theme='light'] .wordmark__logo--on-dark { display: none; }
 html[data-theme='light'] .wordmark__logo--on-light { display: block; }
-.wordmark__logo--on-light > img {
-  left: calc(-72 / 313 * 100%);
-  top: calc(-80 / 313 * 100%);
-  width: calc(454 / 313 * 100%);
-}
 
 /* THE ROW HOVER. `panel.css:440` washes a hovered `.row` with a light literal,
    `rgba(244, 239, 231, 0.022)`, which is invisible on paper. `panel.css` is a
@@ -1447,6 +1656,63 @@ html[data-theme='light'] .theme-switch__icon--to-dark { display: block; }
 }
 
 /* --------------------------------------------------------------------------
+   THE VIEWER SITS IN THE PAGE'S FRAME (prompt 38)
+   --------------------------------------------------------------------------
+   The owner wants the viewer's gaps and sizes to be the page's. Every page is framed by the
+   stage (prompt 18): `--stage-x` of gutter on each side (137px at 1440, 8vw below 992px), a
+   `--head-h` band on top holding the logo, a `--foot-h` band at the bottom. Measured on the
+   live site before this, the viewer ran to every edge: its sidebar at x 0, its counter in a
+   64px band at y 0–64, its photograph from x 373 to 1424. Now the same rectangle frames it.
+
+   ONLY THE SITE'S VIEWER. This file is loaded by the site's layout and not by the dashboard's
+   (which loads `globals.css` alone), so every rule here is site-only by construction, and
+   they key on the library's own root class `.yarl__root` — present on EVERY viewer, with or
+   without a sidebar (`.lbx--aside` is only set while a detail page registers one). The
+   dashboard's viewer stays edge to edge with its 64px band.
+
+   - THE TOP BAND is `--head-h`. `--lbx-head` is inline on the root (`variants/lightbox.ts`)
+     and reads `--lbx-head-site` first; setting that here, on the same element, is what makes
+     the band the page's head without fighting an inline value.
+   - THE PHOTOGRAPH'S BOX is the container's CONTENT box, which the library measures and
+     contains every slide in (re-measured on resize): `--stage-x` of inline padding, the band
+     above (inline, from the slot), `--lbx-foot` below.
+   - `--lbx-foot` is the bottom band, or 0 where the thumbnail strip takes it: the strip is
+     a sibling of the container in the plugin's column, so it sits under the photograph, and
+     it is the STRIP that ends at the frame's bottom (its own padding, below). The nav
+     buttons' slot reads the same property, so they stay on the photograph's middle.
+   - EVERYTHING ELSE THE LIBRARY POSITIONS FROM THE PADDING BOX moves into the frame by
+     hand, as prompt 19 already did for the sidebar: the toolbar to `--stage-x` from the
+     inline end, the header row between the frame's start and the toolbar, the two nav
+     buttons to the frame's edges (three classes: the library's `[dir=rtl]` flips have two).
+   The backdrop still covers the whole viewport: the container is the viewport, and its
+   background is the backdrop's colour. */
+.yarl__root {
+  --lbx-head-site: var(--head-h);
+  --lbx-foot: var(--foot-h);
+}
+.yarl__root .yarl__container {
+  padding-inline: var(--stage-x);
+  padding-block-end: var(--lbx-foot);
+}
+.yarl__root .yarl__thumbnails_wrapper { --lbx-foot: 0px; }
+/* The strip is inset by MARGIN, not padding: it clips its scrolling track at its own padding
+   box, so an inline padding left the thumbnails running into the gutters (seen at 390). The
+   plugin's column behind it takes the backdrop's colour, so the gutters beside the strip are
+   the backdrop and not the page under the viewer. */
+.yarl__root .yarl__thumbnails { background: var(--s-0); }
+.yarl__root .yarl__thumbnails_container {
+  margin-inline: var(--stage-x);
+  padding: var(--sp-4) 0 var(--foot-h);
+}
+.yarl__root .yarl__container .yarl__toolbar { inset-inline-end: var(--stage-x); }
+.yarl__root .lbx-head {
+  inset-inline-start: var(--stage-x);
+  inset-inline-end: calc(var(--stage-x) + var(--lbx-tools));
+}
+.yarl__root .yarl__container .yarl__navigation_prev { inset-inline-start: var(--stage-x); }
+.yarl__root .yarl__container .yarl__navigation_next { inset-inline-end: var(--stage-x); }
+
+/* --------------------------------------------------------------------------
    THE VIEWER'S SIDEBAR AT ≥1280px (prompt 19) — pargar's detail layout
    --------------------------------------------------------------------------
    Pargar splits a detail page into a narrow sidebar (title, facts, description) and a wide
@@ -1466,8 +1732,8 @@ html[data-theme='light'] .theme-switch__icon--to-dark { display: block; }
    before) and the previous button. The toolbar and the next button are at the inline end.
 
    A CSS media query, not `matchMedia`: no hydration mismatch, no flash on open. Below
-   80rem the sidebar is `display: none` and the container has no padding, so the viewer is
-   exactly what it was. The library's classes are fixed, which is why these are class
+   80rem the sidebar is `display: none` and the container has ~~no padding~~ only the page's
+   frame (prompt 38, the block above), so the viewer is exactly what it was. The library's classes are fixed, which is why these are class
    rules; every colour is still a token.
 
    The sidebar sits inside the portal, so it needs no z-index of its own. */
@@ -1481,17 +1747,23 @@ html[data-theme='light'] .theme-switch__icon--to-dark { display: block; }
     --lbx-side: calc(var(--lbx-rail) + var(--lbx-aside));
   }
 
-  .lbx--aside .yarl__container { padding-inline-start: var(--lbx-side); }
+  /* PROMPT 38: every offset below is past the frame's gutter too (~~`var(--lbx-side)` from
+     the viewport's edge~~), since the sidebar now sits inside the page's frame. */
+  .lbx--aside .yarl__container {
+    padding-inline-start: calc(var(--stage-x) + var(--lbx-side));
+  }
+  /* The strip is hidden here (further down), so the photograph takes the bottom band back. */
+  .lbx--aside .yarl__thumbnails_wrapper { --lbx-foot: var(--foot-h); }
 
   /* The header row (prompt 22; its structure is in `variants/lightbox.ts`, because the
      dashboard's viewer has it too) starts after the sidebar, and the sidebar keeps the
      full height. Unlayered, so it beats the header's `start-0` utility. */
-  .lbx--aside .lbx-head { inset-inline-start: var(--lbx-side); }
+  .lbx--aside .lbx-head { inset-inline-start: calc(var(--stage-x) + var(--lbx-side)); }
 
   /* Three classes, because the library's own `[dir=rtl] .yarl__navigation_prev` has two
      and the order of the two stylesheets is not ours to rely on. */
   .lbx--aside .yarl__container .yarl__navigation_prev {
-    inset-inline-start: var(--lbx-side);
+    inset-inline-start: calc(var(--stage-x) + var(--lbx-side));
   }
 
   /* NO X WHERE THE SIDEBAR IS SHOWN (prompt 33, decision): the sidebar's back link, Escape
@@ -1503,10 +1775,14 @@ html[data-theme='light'] .theme-switch__icon--to-dark { display: block; }
   .lbx--aside { --lbx-tool-count: 1; }
   .lbx--aside .lbx-close { display: none; }
 
+  /* PROMPT 38: IN THE FRAME. ~~`inset-block: 0; inset-inline-start: 0`~~ — it starts at the
+     frame's gutter, and runs from the top of the band to the frame's bottom, stopping at the
+     bottom band (open decision, as recommended): its hairline then ends where the index
+     page's column rules end, at `--foot-h`. */
   .lbx-side {
     position: absolute;
-    inset-block: 0;
-    inset-inline-start: 0;
+    inset-block: 0 var(--foot-h);
+    inset-inline-start: var(--stage-x);
     display: flex;
     inline-size: var(--lbx-side);
     /* The rail's column. */
@@ -1517,6 +1793,19 @@ html[data-theme='light'] .theme-switch__icon--to-dark { display: block; }
        column on /fa (measured at 1440: x 1424–1440), and every swipe slid under the
        text. The sidebar is later in the container than the carousel, so it paints over
        it with no z-index. */
+    background: var(--s-0);
+  }
+  /* PROMPT 38: AND THE GUTTER BEYOND IT. With the sidebar inside the frame, the slide laid
+     out on the sidebar's side (the carousel's 30% spacing puts its edge ~250px from the
+     photograph at 1440) reached past the sidebar into the gutter. This box, in the
+     backdrop's colour, covers that gutter from the sidebar's outer edge to the viewport's,
+     so nothing but the backdrop shows there. Painted with the sidebar, over the carousel. */
+  .lbx-side::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 100%;
+    inline-size: var(--stage-x);
     background: var(--s-0);
   }
 }
@@ -1546,12 +1835,17 @@ html[data-theme='light'] .theme-switch__icon--to-dark { display: block; }
   flex-direction: column;
   border-inline-end: 1px solid var(--rule);
 }
+/* PROMPT 38: THE LOGO IS WHERE THE MASTHEAD'S IS. The band is `--head-h` now (the root's
+   `--lbx-head-site`), so the logo's vertical centre is `#home`'s; and the row reaches back
+   over the rail's column to the sidebar's own start — the frame's gutter — with no inline
+   padding (~~0.9vw~~), so its x is `#home`'s too. The rail starts under the band (below), so
+   it does not sit over the logo. */
 .lbx-brand {
   flex: none;
   display: flex;
   align-items: center;
   block-size: var(--lbx-head);
-  padding-inline: 0.9vw;
+  margin-inline-start: calc(-1 * var(--lbx-rail));
 }
 /* The masthead's `.wordmark` values, through the same tokens; not that class, which the
    motion code finds by name (`Wordmark`). The 2rem tile is `.wordmark__logo`'s own, and its
@@ -1575,7 +1869,9 @@ html[data-theme='light'] .theme-switch__icon--to-dark { display: block; }
   min-inline-size: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--sp-6) 0.9vw var(--foot-h);
+  /* PROMPT 38: the back link starts just under the band (~~`--sp-6` above it~~), and the
+     column now ends at the frame's bottom, so it keeps only a step of air (~~`--foot-h`~~). */
+  padding: 0 0.9vw var(--sp-6);
   text-align: start;
   user-select: text;
 }
@@ -1683,7 +1979,9 @@ html[data-theme='light'] .theme-switch__icon--to-dark { display: block; }
    does not want one. Class rules, because the buttons meet `base.css`'s unlayered reset. */
 .lbx-rail {
   position: absolute;
-  inset-block: 0;
+  /* Under the band since prompt 38 (~~`inset-block: 0`~~): the logo row reaches over this
+     column, and the icons stay centred in what is left. */
+  inset-block: var(--lbx-head) 0;
   inset-inline-start: 0;
   inline-size: var(--lbx-rail);
   display: flex;
@@ -1746,7 +2044,9 @@ html[data-theme='light'] .theme-switch__icon--to-dark { display: block; }
   display: block;
   aspect-ratio: 4 / 3;
   overflow: hidden;
-  background: var(--s-1);
+  /* ~~`background: var(--s-1);`~~ No ground (prompt 39): a thumbnail still loading shows the
+     sidebar, not a grey box. The opacity below is the hover feedback, and the accent outline
+     the current cell — both on the cell, neither needed the ground. */
   opacity: 0.55;
   transition: opacity var(--d-xs) var(--e-out);
 }

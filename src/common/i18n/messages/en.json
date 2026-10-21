@@ -4,7 +4,7 @@
     "design": "Design",
     "media": "Media",
     "studio": "Studio",
-    "about": "About",
+    "about": "About us",
     "contact": "Contact"
   },
   "cap": {
@@ -158,7 +158,8 @@
     "press": "Press",
     "findUs": "Find us",
     "map": "Map",
-    "openMap": "(opens Google Maps)"
+    "openMap": "(opens Google Maps)",
+    "socials": "Social networks"
   },
   "form": {
     "write": "Write to us",

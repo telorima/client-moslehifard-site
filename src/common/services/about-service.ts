@@ -14,7 +14,7 @@ import { toLocaleAbout, type About, type AboutRow, type AboutWrite } from '@/com
 import type { LocaleImage } from '@/common/schemas/image';
 import type { Locale } from '@/common/schemas/locale';
 import * as aboutRepo from './about-repository';
-import { withImageSizes } from './image-sizes';
+import { UNSIZED_CACHE_LIFE, allSized, withImageSizes } from './image-sizes';
 import { CACHE_TAGS } from './cache-tags';
 
 /**
@@ -26,11 +26,13 @@ import { CACHE_TAGS } from './cache-tags';
  */
 export async function getAbout(locale: Locale): Promise<About | null> {
   'use cache';
-  cacheLife('max');
   cacheTag(CACHE_TAGS.about);
 
   const row = await aboutRepo.get();
-  if (!row) return null;
+  if (!row) {
+    cacheLife('max');
+    return null;
+  }
 
   const record = toLocaleAbout(row, locale);
   const size = async (image: LocaleImage | null) =>
@@ -44,6 +46,9 @@ export async function getAbout(locale: Locale): Promise<About | null> {
       })),
     ),
   ]);
+  // ~~`cacheLife('max')`~~ chosen AFTER sizing (prompt 40) — see `allSized`.
+  if (allSized([portrait, ...cofounders.map(cofounder => cofounder.image)])) cacheLife('max');
+  else cacheLife(UNSIZED_CACHE_LIFE);
   return { ...record, portrait, cofounders };
 }
 

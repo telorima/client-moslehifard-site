@@ -29,7 +29,19 @@
  * And the CO-FOUNDERS (prompt 35): a second `<details>`, the team accordion's markup and
  * caret, directly above it — pargar's "Co-Founders" block (pargar.studio/aboutus): one row
  * per person, the photograph at 3/12 with the name and role under it, the biography at 9/12
- * beside it. Left out when the record has none.
+ * beside it. ~~Left out when the record has none.~~
+ *
+ * ─── PROMPT 38: THE FOUNDER IS THE FIRST CO-FOUNDER ───────────────────────────────
+ * ~~The founder block under the hero: the `profileHeading` heading, the large portrait beside
+ * the name, role and biography (`.about-profile`).~~ Gone. Mansoureh Moslehi Fard is now the
+ * FIRST row of the Co-founders block, built from the same field-by-field fallback the block
+ * used (name, role, biography, portrait), followed by the stored co-founders in order. It is
+ * done in the RENDERING, not in the data: the dashboard's founder fields still edit her, and
+ * `profileHeading` is no longer shown (its column and field stay). Since she always exists,
+ * the block always renders; the empty branch remains only for a list that is somehow empty.
+ * Her photograph is a viewer trigger, as the portrait was. The block stays CLOSED by default,
+ * as pargar's is. The page's heading outline is now the hero's two `h2`s (Disciplines, Based
+ * in); the accordions' summaries are not headings.
  *
  * ~~the contact details, from the same card~~ REMOVED IN PROMPT 23: the owner moved them to
  * `/contact`, which lists the Instagram, both addresses, both phones and the email.
@@ -38,26 +50,33 @@
  */
 import Image from 'next/image';
 import { LightboxTrigger } from '@/common/components/lightbox';
-import { PLACEHOLDER_IMAGE_PATH, mediaUrl } from '@/common/constants/uploads';
+import {
+  PLACEHOLDER_IMAGE_PATH,
+  PLACEHOLDER_IMAGE_SIZE,
+  UNKNOWN_IMAGE_SIZE,
+  mediaUrl,
+} from '@/common/constants/uploads';
 import type { Dictionary } from '@/common/i18n';
 import type { About, LocaleCofounder } from '@/common/schemas/about';
+import type { LocaleImage } from '@/common/schemas/image';
 import type { TeamMember } from '@/common/schemas/team-member';
 
 const PORTRAIT_PATH = '/about/mansoureh-moslehi.jpg';
-
-/** `.about-profile` gives the portrait at most 22rem, and the whole column below 900px. */
-const PORTRAIT_SIZES = '(max-width: 900px) 92vw, 22rem';
+/** The shipped portrait's pixel size — a file in the repository. Change the file, change this. */
+const PORTRAIT_SIZE = { width: 1537, height: 1023 } as const;
 
 /**
- * `.team__grid` (route.css) is pargar's Members grid, measured: four columns from 768px, three
- * from 576px, two below, in a sheet of at most 80rem.
+ * `.team__grid` (route.css) is pargar's Members grid, measured: four columns from 768px, ~~three
+ * from 576px, two below~~ ONE below 768px since prompt 40 (every phone photograph is the
+ * column's width, at its own shape), in a sheet of at most 80rem. The one-column band is the
+ * whole sheet, as `COFOUNDER_SIZES` says below.
  */
-const TEAM_SIZES =
-  '(max-width: 575px) 46vw, (max-width: 767px) 30vw, (max-width: 1440px) 22vw, 20rem';
+const TEAM_SIZES = '(max-width: 767px) 92vw, (max-width: 1440px) 22vw, 20rem';
 
 /**
  * `.cofounder` (route.css) is the whole sheet below 768px and 3 of 12 columns from it, in a
  * sheet of at most 80rem: ⌈92 / 1⌉ on a phone, ⌈92 × 3/12⌉ = 23vw above, capped at 20rem.
+ * Prompt 38 made the frame a 2:3 portrait; its width, and so this hint, did not change.
  */
 const COFOUNDER_SIZES = '(max-width: 767px) 92vw, (max-width: 1440px) 23vw, 20rem';
 
@@ -76,13 +95,55 @@ export interface AboutScreenProps {
   team: readonly TeamMember[];
 }
 
+/** One row of the Co-founders block, its photograph already resolved to a URL. */
+interface CofounderView {
+  name: string;
+  role: string;
+  bio: string[];
+  photo: Photo | null;
+}
+
+/**
+ * A photograph with the size `next/image` is given (prompt 40). ~~`fill`~~ Never `fill` here
+ * any more: `fill` writes `position: absolute; height: 100%` inline, and below 768px the plate
+ * takes the photograph's own shape, which only an image in flow can give it. From 768px
+ * `route.css` positions the image over the fixed square (2:3 for a co-founder) and crops it
+ * with `cover`, which is what `fill` did. An unmeasured stored photograph renders at the
+ * nominal `UNKNOWN_IMAGE_SIZE` and takes its real shape as it loads.
+ */
+interface Photo {
+  src: string;
+  alt: string;
+  width: number;
+  height: number;
+}
+
+const toPhoto = (image: LocaleImage): Photo => ({
+  src: mediaUrl(image.path),
+  alt: image.alt,
+  width: image.width ?? UNKNOWN_IMAGE_SIZE.width,
+  height: image.height ?? UNKNOWN_IMAGE_SIZE.height,
+});
+
+const toView = (cofounder: LocaleCofounder): CofounderView => ({
+  name: cofounder.name,
+  role: cofounder.role,
+  bio: cofounder.bio,
+  photo: cofounder.image ? toPhoto(cofounder.image) : null,
+});
+
 export function AboutScreen({ dictionary, about, team }: AboutScreenProps) {
   const { t } = dictionary;
-  const portrait = about?.portrait
-    ? { src: mediaUrl(about.portrait.path), alt: about.portrait.alt }
-    : { src: PORTRAIT_PATH, alt: t('about.photoAlt') };
-  const bio = about?.bio.length ? about.bio : [t('about.bio1'), t('about.bio2')];
-  const cofounders = about?.cofounders ?? [];
+  // THE FOUNDER (prompt 38), from the same field-by-field fallback the founder block used.
+  const founder: CofounderView = {
+    name: storedOr(about?.name, t('about.name')),
+    role: storedOr(about?.role, t('about.role')),
+    bio: about?.bio.length ? about.bio : [t('about.bio1'), t('about.bio2')],
+    photo: about?.portrait
+      ? toPhoto(about.portrait)
+      : { src: PORTRAIT_PATH, alt: t('about.photoAlt'), ...PORTRAIT_SIZE },
+  };
+  const cofounders = [founder, ...(about?.cofounders ?? []).map(toView)];
 
   return (
     <div className="route route--solo" id="main">
@@ -98,36 +159,11 @@ export function AboutScreen({ dictionary, about, team }: AboutScreenProps) {
             </aside>
           </div>
 
-          <h2 className="sheet__h">{storedOr(about?.profileHeading, t('about.profile'))}</h2>
-          <div className="about-profile person">
-            <span className="person__plate">
-              <LightboxTrigger src={portrait.src} alt={portrait.alt}>
-                <Image
-                  src={portrait.src}
-                  alt={portrait.alt}
-                  fill
-                  sizes={PORTRAIT_SIZES}
-                  className="person__photo"
-                  priority
-                />
-              </LightboxTrigger>
-            </span>
-            <div>
-              <p className="person__name">{storedOr(about?.name, t('about.name'))}</p>
-              <p className="person__role">{storedOr(about?.role, t('about.role'))}</p>
-              {bio.map((paragraph, index) => (
-                <p key={index} className="person__bio">
-                  {paragraph}
-                </p>
-              ))}
-            </div>
-          </div>
-
           {/*
             THE CO-FOUNDERS (prompt 35), directly above the team and in the same markup: a
             native `<details>`, CLOSED by default as pargar's is, with the team's caret. One
             row per person — the photograph and the name under it, the biography beside it.
-            Left out entirely with no co-founder, like the team.
+            Since prompt 38 the founder is its first row, so it always renders.
           */}
           {cofounders.length > 0 && (
             <details className="team team--cofounders">
@@ -147,7 +183,7 @@ export function AboutScreen({ dictionary, about, team }: AboutScreenProps) {
           )}
 
           {/*
-            THE TEAM (prompt 23), directly under the portrait's block. A native `<details>`,
+            THE TEAM (prompt 23), directly under the Co-founders block. A native `<details>`,
             CLOSED by default, following `FacetRail`'s markup and caret: it opens and closes
             with no JavaScript, and `<summary>` is its keyboard control (Enter or Space). With
             no visible member the whole accordion is left out — a heading that opens onto
@@ -167,25 +203,11 @@ export function AboutScreen({ dictionary, about, team }: AboutScreenProps) {
                   <figure key={member.id} className="team__member">
                     <span className="team__plate">
                       {member.image ? (
-                        <LightboxTrigger src={mediaUrl(member.image.path)} alt={member.image.alt}>
-                          <Image
-                            src={mediaUrl(member.image.path)}
-                            alt={member.image.alt}
-                            fill
-                            sizes={TEAM_SIZES}
-                            className="team__photo"
-                          />
-                        </LightboxTrigger>
+                        <PhotoTrigger photo={toPhoto(member.image)} sizes={TEAM_SIZES} />
                       ) : (
                         /* Not a viewer trigger, and decorative: a bigger "not uploaded yet" is
                            not a photograph (AGENTS.md 16.2). The caption names the person. */
-                        <Image
-                          src={PLACEHOLDER_IMAGE_PATH}
-                          alt=""
-                          fill
-                          sizes={TEAM_SIZES}
-                          className="team__photo"
-                        />
+                        <Placeholder sizes={TEAM_SIZES} />
                       )}
                     </span>
                     <figcaption>
@@ -203,32 +225,21 @@ export function AboutScreen({ dictionary, about, team }: AboutScreenProps) {
   );
 }
 
-/** One co-founder: the photograph with the name and role under it, the biography beside. */
-function CofounderRow({ cofounder }: { cofounder: LocaleCofounder }) {
-  const { image } = cofounder;
+/**
+ * One co-founder: the photograph with the name and role under it, the biography beside. The
+ * frame is the team's `.team__plate` with the portrait modifier (prompt 38): 2:3, as pargar's.
+ */
+function CofounderRow({ cofounder }: { cofounder: CofounderView }) {
+  const { photo } = cofounder;
   return (
     <div className="cofounder">
       <figure className="team__member cofounder__figure">
-        <span className="team__plate">
-          {image ? (
-            <LightboxTrigger src={mediaUrl(image.path)} alt={image.alt}>
-              <Image
-                src={mediaUrl(image.path)}
-                alt={image.alt}
-                fill
-                sizes={COFOUNDER_SIZES}
-                className="team__photo"
-              />
-            </LightboxTrigger>
+        <span className="team__plate team__plate--portrait">
+          {photo ? (
+            <PhotoTrigger photo={photo} sizes={COFOUNDER_SIZES} />
           ) : (
             /* Decorative and not a trigger, as a team member's placeholder (AGENTS.md 16.2). */
-            <Image
-              src={PLACEHOLDER_IMAGE_PATH}
-              alt=""
-              fill
-              sizes={COFOUNDER_SIZES}
-              className="team__photo"
-            />
+            <Placeholder sizes={COFOUNDER_SIZES} />
           )}
         </span>
         <figcaption>
@@ -246,5 +257,35 @@ function CofounderRow({ cofounder }: { cofounder: LocaleCofounder }) {
         </div>
       )}
     </div>
+  );
+}
+
+/** A photograph that opens in the viewer, at its own size — see `Photo`. */
+function PhotoTrigger({ photo, sizes }: { photo: Photo; sizes: string }) {
+  return (
+    <LightboxTrigger src={photo.src} alt={photo.alt}>
+      <Image
+        src={photo.src}
+        alt={photo.alt}
+        width={photo.width}
+        height={photo.height}
+        sizes={sizes}
+        className="team__photo"
+      />
+    </LightboxTrigger>
+  );
+}
+
+/** The shipped placeholder, decorative, at its own 8:5 — cropped by the frame from 768px. */
+function Placeholder({ sizes }: { sizes: string }) {
+  return (
+    <Image
+      src={PLACEHOLDER_IMAGE_PATH}
+      alt=""
+      width={PLACEHOLDER_IMAGE_SIZE.width}
+      height={PLACEHOLDER_IMAGE_SIZE.height}
+      sizes={sizes}
+      className="team__photo"
+    />
   );
 }

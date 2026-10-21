@@ -1,7 +1,7 @@
 /**
  * The masthead after prompt 37: its logo link is the shared `Wordmark`, and its markup is
  * what it was — exactly one `#home` and one `.wordmark` in the document (the motion code finds
- * both by name) — and its two switches keep their sage chip, whatever the viewer's rail does
+ * both by name) — and its two switches keep their chip, whatever the viewer's rail does
  * with its own copies (`surface="plain"`).
  *
  * `@/common/i18n/navigation` is mocked for the reason `language-switch.test.tsx` gives: the
@@ -50,7 +50,7 @@ describe('Masthead', () => {
     expect(home).toHaveTextContent(/^Moslehi Fard$/);
   });
 
-  it('keeps the sage chip on both switches', () => {
+  it('keeps the chip on both switches', () => {
     const { container } = render(<Masthead locale="fa" />);
     const boxes = [...container.querySelectorAll('header > span')];
     expect(boxes).toHaveLength(2);

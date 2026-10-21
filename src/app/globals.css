@@ -37,16 +37,17 @@
    complete set.
    ────────────────────────────────────────────────────────────────────────── */
 @theme {
-  /* the brand's own colour (prompt 36) — the business card's sage, the same in both themes;
-     see `--sage` in `:root` */
+  /* the business card's sage (prompt 36). ~~the brand's own colour, the same in both themes~~
+     SINCE PROMPT 38 its one use is the dark theme's logo tile; see `--sage` in `:root` */
   --color-sage: #d0d3c0;
 
-  /* surface ramp (green-black -> raised) — sage-tinted since prompt 36; see `:root` */
-  --color-s-0: #0d0e08;
-  --color-s-1: #14150e;
-  --color-s-2: #1b1c15;
-  --color-s-3: #22241c;
-  --color-s-4: #2c2d26;
+  /* surface ramp (black -> raised) — ~~sage-tinted since prompt 36~~ neutral again since
+     prompt 38; see `:root` */
+  --color-s-0: #0a0a0a;
+  --color-s-1: #0f0f0f;
+  --color-s-2: #151515;
+  --color-s-3: #1b1b1b;
+  --color-s-4: #232323;
 
   /* text ramp — the two dim steps were lifted on 2026-09-19; see `:root` below */
   --color-t-hi: #f5f5f5;
@@ -54,20 +55,22 @@
   --color-t-lo: #959595;
   --color-t-xlo: #7a7a7a;
 
-  /* accent — #d0d3c0, the studio's business card grey exactly (prompt 20); see `:root` */
-  --color-a-1: #d0d3c0;
-  --color-a-2: #969b8f;
-  --color-a-glow: rgba(208, 211, 192, 0.14);
+  /* accent — ~~#d0d3c0, the studio's business card grey exactly (prompt 20)~~ a neutral grey
+     at the card grey's lightness since prompt 38; see `:root` */
+  --color-a-1: #d1d1d1;
+  --color-a-2: #999999;
+  --color-a-glow: rgba(209, 209, 209, 0.14);
 
-  /* hairlines — usable as `border-rule`, `bg-rule-hi`. Sage since prompt 36; see `:root` */
-  --color-rule: rgba(208, 211, 192, 0.09);
-  --color-rule-md: rgba(208, 211, 192, 0.16);
-  --color-rule-hi: rgba(208, 211, 192, 0.44);
+  /* hairlines — usable as `border-rule`, `bg-rule-hi`. ~~Sage since prompt 36~~ white again
+     since prompt 38; see `:root` */
+  --color-rule: rgba(245, 245, 245, 0.09);
+  --color-rule-md: rgba(245, 245, 245, 0.16);
+  --color-rule-hi: rgba(245, 245, 245, 0.36);
   /* the `.row` hover wash; see `:root` */
   --color-row-hover: rgba(244, 239, 231, 0.022);
   /* text over a darkened photograph — the same in both themes; see `:root` */
   --color-t-on-image: #f5f5f5;
-  --color-a-on-image: #d0d3c0;
+  --color-a-on-image: #d1d1d1;
 
   /* Type families. These DO deliberately shadow Tailwind's defaults — replacing
      `--font-sans` is how a v4 app sets its own font, and `font-sans` should mean
@@ -142,7 +145,8 @@
      and invalid fields, and both need one. Chosen as a clay red inside the
      existing warm family rather than a pure signal red, which would be the only
      cold, saturated thing on the page. Lifted to #df7e5e in prompt 36 so it still
-     passes AA on the sage-tinted input well: 6.7:1 on `--s-0`, 4.8:1 on `--s-4`. */
+     passed AA on the then sage-tinted input well. Kept in prompt 38 (out of its scope) on
+     the neutral ramp: 6.9:1 on `--s-0`, 5.5:1 on `--s-4`. */
   --color-danger: #df7e5e;
   --color-danger-quiet: #3a1f16;
 
@@ -168,24 +172,23 @@
    ────────────────────────────────────────────────────────────────────────── */
 :root {
   /* ---- the brand colour (prompt 36) ----------------------------------- */
-  /* THE BUSINESS CARD'S SAGE, #d0d3c0 (`public/assets/mansoure FINAL-0*.png`). It is the
-     colour the whole palette is tinted from, and it is NOT redefined per theme: the light
-     block below uses it as its `--s-3`, the dark block as its `--a-1` and its rules (each
-     spelled as the same hex, as the rest of this file spells its values). Change a theme's
-     ramp, never this. */
+  /* THE BUSINESS CARD'S SAGE, #d0d3c0 (`public/assets/mansoure FINAL-0*.png`). ~~It is the
+     colour the whole palette is tinted from … the light block below uses it as its `--s-3`,
+     the dark block as its `--a-1` and its rules.~~ SINCE PROMPT 38 the palette is black and
+     white again in both themes, and this token has ONE use: the dark theme's logo tile,
+     drawn as a `--sage` fill through the light logo's mask (`route.css`, "THE LOGO"). It is
+     not redefined per theme and nothing else may read it. */
   --sage: #d0d3c0;
 
-  /* ---- surface ramp (green-black -> raised) ---------------------------- */
-  /* SAGE-TINTED SINCE PROMPT 36. Each step was #0a0a0a … #232323, neutral. Now each takes a
-     touch of `--sage` (2–6%, mixed in oklab) and half of its hue, so the near-blacks read as
-     one deep green-black rather than as grey. Was → is, beside each. Mixing in oklab alone
-     (`color-mix(in oklab, var(--sage) 6%, #0a0a0a)` = #131313) only lifted the black and
-     rounded to a neutral grey; the hue had to be carried on its own. */
-  --s-0: #0d0e08; /* page canvas                 was #0a0a0a             */
-  --s-1: #14150e; /* column rest state           was #0f0f0f             */
-  --s-2: #1b1c15; /* raised / hovered            was #151515             */
-  --s-3: #22241c; /* cards, wells                was #1b1b1b             */
-  --s-4: #2c2d26; /* input, active well          was #232323             */
+  /* ---- surface ramp (black -> raised) ---------------------------------- */
+  /* ~~SAGE-TINTED SINCE PROMPT 36: #0d0e08 #14150e #1b1c15 #22241c #2c2d26, each a touch of
+     `--sage` and half of its hue.~~ NEUTRAL AGAIN SINCE PROMPT 38, at the owner's request
+     ("revert to black and white"): the pre-36 values, zero chroma. */
+  --s-0: #0a0a0a; /* page canvas                 36: #0d0e08             */
+  --s-1: #0f0f0f; /* column rest state           36: #14150e             */
+  --s-2: #151515; /* raised / hovered            36: #1b1c15             */
+  --s-3: #1b1b1b; /* cards, wells                36: #22241c             */
+  --s-4: #232323; /* input, active well          36: #2c2d26             */
 
   /* ---- text ramp ------------------------------------------------------ */
   /* THE TWO DIM STEPS WERE LIFTED (2026-09-19), at the owner's request: the card
@@ -198,37 +201,41 @@
      each step stays clearly below `--t-md`, so a title and its metadata are never the
      same grey, and nothing dim came near `--t-hi`. They are NEUTRAL greys, so they
      stay distinct from the platinum accent sitting at a similar lightness (`--a-2`,
-     ~6.2:1) — that one carries a sage cast and means "active", not "secondary". */
+     ~6.2:1) — that one means "active", not "secondary". */
   /* Ratios on --s-0 / on --s-4 (the input well, the darkest surface text sits on). `--t-lo`
-     was #8a8a8a until prompt 36, where it fell to 4.0:1 on the lighter, tinted `--s-4`. */
-  --t-hi: #f5f5f5; /* titles at full attention        17.8 / 12.8:1      */
-  --t-md: #a3a3a3; /* resting titles, body            7.7 / 5.5:1        */
-  --t-lo: #959595; /* metadata, captions              6.5 / 4.6:1        */
-  --t-xlo: #7a7a7a; /* spec keys, decorative           4.5 / 3.2:1        */
+     was #8a8a8a until prompt 36, where it fell to 4.0:1 on the lighter, tinted `--s-4`; it
+     stays #959595 on the neutral ramp of prompt 38 (the text ramp was out of its scope). */
+  --t-hi: #f5f5f5; /* titles at full attention        18.2 / 14.4:1      */
+  --t-md: #a3a3a3; /* resting titles, body            7.9 / 6.2:1        */
+  --t-lo: #959595; /* metadata, captions              6.6 / 5.3:1        */
+  --t-xlo: #7a7a7a; /* spec keys, decorative           4.6 / 3.7:1        */
 
   /* ---- accent --------------------------------------------------------- */
   /* Black, white and one luxury grey. The champagne and burnt amber that were
-     here before 2026-09-19 are gone. The grey is platinum with a faint sage
+     here before 2026-09-19 are gone. ~~The grey is platinum with a faint sage
      cast, taken from the studio's own business card
      (`public/assets/mansoure FINAL-0*.png`, #d0d3c0 and #969b8f). Since
-     prompt 20 `--a-1` IS that card's grey exactly, #d0d3c0 — the earlier
-     #c4c6bc was a nearby platinum, not the card's own value. It is lighter
+     prompt 20 `--a-1` IS that card's grey exactly, #d0d3c0.~~ Since prompt 38
+     it is a NEUTRAL grey at that card grey's lightness (below). It is lighter
      than `--t-md`, so an active state still reads by lightness without a
      hue. */
-  /* Prompt 36: `--a-1` IS `--sage` (written as hex, as every value here is). `--a-2` is the card's second grey, #969b8f (was
-     #8e9288), which keeps 4.5:1 on the tinted `--s-4`. Ratios on --s-0 / --s-4. */
-  --a-1: #d0d3c0; /* = --sage — marks, active, focus, hover     12.7 / 9.1:1 */
-  --a-2: #969b8f; /* the card's pewter — secondary, hover        6.8 / 4.9:1  */
-  --a-glow: rgba(208, 211, 192, 0.14);
+  /* ~~Prompt 36: `--a-1` IS `--sage`; `--a-2` is the card's second grey, #969b8f.~~ NEUTRAL
+     SINCE PROMPT 38: each is the zero-chroma grey at the card grey's own CIELAB lightness
+     (#d0d3c0 L* 83.86 → #d1d1d1 L* 83.84; #969b8f L* 63.27 → #999999 L* 63.22), so every
+     active state still reads by lightness alone, exactly as bright as before, with no hue.
+     The green the yellow-ish masthead dots carried is gone with it. Ratios on --s-0 / --s-4. */
+  --a-1: #d1d1d1; /* marks, active, focus, hover   36: #d0d3c0    13.0 / 10.3:1 */
+  --a-2: #999999; /* secondary, hover              36: #969b8f    7.0 / 5.5:1   */
+  --a-glow: rgba(209, 209, 209, 0.14);
 
   /* ---- hairlines ------------------------------------------------------ */
-  /* SAGE, NOT WHITE, SINCE PROMPT 36 (were rgba(245, 245, 245, …)). `--rule` and `--rule-md`
-     are decorative dividers (1.2 and 1.4:1 composited on --s-0). `--rule-hi` is the one that
-     marks a control's edge on hover, so it was raised from 0.34 to 0.44: 3.3:1 on --s-0,
-     3.0:1 on --s-4. */
-  --rule: rgba(208, 211, 192, 0.09);
-  --rule-md: rgba(208, 211, 192, 0.16);
-  --rule-hi: rgba(208, 211, 192, 0.44);
+  /* ~~SAGE, NOT WHITE, SINCE PROMPT 36 (rgba(208, 211, 192, …), `--rule-hi` at 0.44).~~ WHITE
+     AGAIN SINCE PROMPT 38. `--rule` and `--rule-md` are decorative dividers (1.2 and 1.5:1
+     composited on --s-0). `--rule-hi` marks a control's edge on hover, so it is held to 3:1:
+     the pre-36 0.34 gives 2.9:1, so it is 0.36 — 3.1:1 on --s-0, 3.1:1 on --s-4. */
+  --rule: rgba(245, 245, 245, 0.09);
+  --rule-md: rgba(245, 245, 245, 0.16);
+  --rule-hi: rgba(245, 245, 245, 0.36);
 
   /* The `.row` hover wash — `panel.css:440`'s own literal, made a token in prompt 17
      so the light theme can restate it (`route.css`). Too faint for any step of the
@@ -241,7 +248,7 @@
      below deliberately does NOT redefine them. `route.css` points the band caption
      at them under the light theme, where `--t-hi` would be ink on a dark scrim. */
   --t-on-image: #f5f5f5;
-  --a-on-image: #d0d3c0;
+  --a-on-image: #d1d1d1; /* = the dark `--a-1`; was #d0d3c0 until prompt 38 */
   /* The video player (prompt 26), for the same reason: its controls sit over a video's
      frames, which do not change with the theme. The ground is the dark theme's `--s-0`
      (the letterbox around a video of another shape), the scrim that ground at 72% under
@@ -259,8 +266,9 @@
      until then, with next/font's metric-adjusted fallback keeping the swap from
      shifting the layout. The system geometric stack behind it (Futura/Avenir
      ship with macOS, Century Gothic with Windows) is the fallback. `i18n.css`
-     REDEFINES `--f-sans` inside `html.is-fa` onto the Morabba stack, which is
-     loaded for the Persian document alone. */
+     REDEFINES `--f-sans` inside `html.is-fa` onto the ~~Morabba~~ Vazirmatn stack
+     (prompt 39; Morabba is kept for the titles of works, `--f-title`), loaded for the
+     Persian document alone. */
   --f-sans:
     var(--f-futura, 'Futura Bk BT'), 'Futura', 'Avenir Next', 'Avenir', 'Century Gothic',
     'URW Gothic', 'Questrial', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -270,7 +278,8 @@
      the brief is that every English text renders in Futura Bk BT, so this token
      leads with it as well; the serif stack behind it is only a fallback. The
      name is kept because `panel.css` reads it by name and is a port. Persian
-     already does the same thing: `i18n.css` points both tokens at one face. */
+     already does the same thing: `i18n.css` points both tokens at one face
+     (Vazirmatn since prompt 39). */
   --f-serif:
     var(--f-futura, 'Futura Bk BT'), 'Iowan Old Style', 'Palatino Linotype', Palatino,
     'Book Antiqua', Georgia, ui-serif, serif;
@@ -513,41 +522,42 @@
    (4.5:1) on `--s-0` AND on `--s-4`, and each step sits visibly below the one
    above it. Ratios are given on --s-0 / --s-4.
 
-   SAGE SINCE PROMPT 36. The paper (#f7f7f5 … #d6d6d0) was neutral grey. Now the
-   ground is a light tint of `--sage` and the ramp steps toward it and past it, with
-   `--sage` ITSELF as `--s-3` — the cards-and-wells step — so the business card's
-   colour is a surface, not only a mark.
+   ~~SAGE SINCE PROMPT 36. The ground is a light tint of `--sage` and the ramp steps
+   toward it and past it, with `--sage` ITSELF as `--s-3`.~~ BLACK AND WHITE SINCE
+   PROMPT 38: the paper is zero-chroma grey at the pre-36 lightness (#f7f7f5 … #d6d6d0
+   still carried a faint warm cast; the owner asked for black and white), and the inks
+   are the zero-chroma greys at the old sage inks' lightness.
    ────────────────────────────────────────────────────────────────────────── */
 html[data-theme='light'] {
   /* Form controls and scrollbars follow the theme. */
   color-scheme: light;
 
   /* surface ramp (paper -> pressed). `--s-0` is ALSO spelled in the viewport's
-     `themeColor` in `app/[locale]/layout.tsx`; change both together. Each is mixed in oklab
-     from `--sage` and #fbfbf8 (45%, 62%, 80%), `--s-3` is `--sage`, and `--s-4` is `--sage`
-     taken 14% toward `--a-2`'s old pewter #8e9288. Was → is, beside each. */
-  --s-0: #e7e9df; /* page canvas                 was #f7f7f5             */
-  --s-1: #e0e2d5; /* column rest state           was #f0f0ed             */
-  --s-2: #d8dbcb; /* raised / hovered            was #e8e8e4             */
-  --s-3: #d0d3c0; /* = --sage — cards, wells     was #e0e0db             */
-  --s-4: #c6cab8; /* input, active well          was #d6d6d0             */
-  --color-s-0: #e7e9df;
-  --color-s-1: #e0e2d5;
-  --color-s-2: #d8dbcb;
-  --color-s-3: #d0d3c0;
-  --color-s-4: #c6cab8;
+     `themeColor` in `app/[locale]/layout.tsx`; change both together. Neutral since prompt
+     38; prompt 36's sage tints and prompt 17's warm-cast originals beside each. */
+  --s-0: #f7f7f7; /* page canvas           36: #e7e9df   17: #f7f7f5 */
+  --s-1: #f0f0f0; /* column rest state     36: #e0e2d5   17: #f0f0ed */
+  --s-2: #e8e8e8; /* raised / hovered      36: #d8dbcb   17: #e8e8e4 */
+  --s-3: #e0e0e0; /* cards, wells          36: #d0d3c0   17: #e0e0db */
+  --s-4: #d6d6d6; /* input, active well    36: #c6cab8   17: #d6d6d0 */
+  --color-s-0: #f7f7f7;
+  --color-s-1: #f0f0f0;
+  --color-s-2: #e8e8e8;
+  --color-s-3: #e0e0e0;
+  --color-s-4: #d6d6d6;
 
-  /* text ramp. `--t-lo` was #555555 until prompt 36 (4.45:1 on the new `--s-4`). */
-  --t-hi: #111111; /* titles at full attention        15.4 / 11.3:1      */
-  --t-md: #3d3d3d; /* resting titles, body            8.9 / 6.5:1        */
-  --t-lo: #4f4f4f; /* metadata, captions              6.7 / 4.9:1        */
-  --t-xlo: #666666; /* spec keys, decorative           4.7 / 3.4:1        */
+  /* text ramp. `--t-lo` was #555555 until prompt 36 (4.45:1 on its `--s-4`); kept #4f4f4f. */
+  --t-hi: #111111; /* titles at full attention        17.6 / 13.0:1      */
+  --t-md: #3d3d3d; /* resting titles, body            10.1 / 7.5:1       */
+  --t-lo: #4f4f4f; /* metadata, captions              7.7 / 5.6:1        */
+  --t-xlo: #666666; /* spec keys, decorative           5.4 / 4.0:1        */
   --color-t-hi: #111111;
   --color-t-md: #3d3d3d;
   --color-t-lo: #4f4f4f;
   --color-t-xlo: #666666;
 
-  /* accent — still grey, still the business card's sage cast, now DARK INK.
+  /* accent — still grey, now DARK INK. ~~still the business card's sage cast~~ neutral
+     since prompt 38.
      The starting value this prompt proposed (#4f5249, ~7.4:1) failed the rule the
      dark ramp states: an active state reads by lightness, beyond `--t-md`. At
      7.4:1 against `--t-md`'s 10.1:1 the active filter option (`.fopt`, `--a-1`)
@@ -560,29 +570,32 @@ html[data-theme='light'] {
      business card's grey; see `:root` above). Measured: #d0d3c0 on this canvas
      (#f7f7f5) is 1.4:1 — the marks, the active states and the focus ring would be
      almost invisible on paper. #262922 stays the dark-ink mirror it always was.
-     PROMPT 36: `--sage` is a SURFACE here (`--s-3`) instead, so the ink stays the ink. */
-  --a-1: #262922; /* sage ink — marks, active, focus   12.0 / 8.8:1      */
-  --a-2: #4a4e44; /* pewter ink — secondary, hover     7.0 / 5.1:1       */
-  --a-glow: rgba(38, 41, 34, 0.14);
-  --color-a-1: #262922;
-  --color-a-2: #4a4e44;
-  --color-a-glow: rgba(38, 41, 34, 0.14);
+     ~~PROMPT 36: `--sage` is a SURFACE here (`--s-3`) instead, so the ink stays the ink.~~
+     PROMPT 38: the inks are the zero-chroma greys at the sage inks' CIELAB lightness
+     (#262922 L* 16.07 → #282828 L* 16.11; #4a4e44 L* 32.53 → #4c4c4c L* 32.32). */
+  --a-1: #282828; /* ink — marks, active, focus     36: #262922   13.8 / 10.1:1 */
+  --a-2: #4c4c4c; /* ink — secondary, hover         36: #4a4e44   8.0 / 5.9:1   */
+  --a-glow: rgba(40, 40, 40, 0.14);
+  --color-a-1: #282828;
+  --color-a-2: #4c4c4c;
+  --color-a-glow: rgba(40, 40, 40, 0.14);
 
-  /* hairlines — the sage INK on the sage paper since prompt 36 (were rgba(10, 10, 10, …)).
-     `--rule-hi` raised from 0.34 to 0.6: 3.8:1 on --s-0, 3.0:1 on --s-4, as in the dark theme. */
-  --rule: rgba(38, 41, 34, 0.09);
-  --rule-md: rgba(38, 41, 34, 0.16);
-  --rule-hi: rgba(38, 41, 34, 0.6);
-  --color-rule: rgba(38, 41, 34, 0.09);
-  --color-rule-md: rgba(38, 41, 34, 0.16);
-  --color-rule-hi: rgba(38, 41, 34, 0.6);
-  --row-hover: rgba(38, 41, 34, 0.04);
-  --color-row-hover: rgba(38, 41, 34, 0.04);
+  /* hairlines — ~~the sage INK on the sage paper since prompt 36 (rgba(38, 41, 34, …), `--rule-hi`
+     at 0.6)~~ ink again since prompt 38, rgba(10, 10, 10, …). `--rule-hi` is held to 3:1: the
+     pre-36 0.34 gives 2.3:1, so it is 0.46 — 3.2:1 on --s-0, 3.0:1 on --s-4. */
+  --rule: rgba(10, 10, 10, 0.09);
+  --rule-md: rgba(10, 10, 10, 0.16);
+  --rule-hi: rgba(10, 10, 10, 0.46);
+  --color-rule: rgba(10, 10, 10, 0.09);
+  --color-rule-md: rgba(10, 10, 10, 0.16);
+  --color-rule-hi: rgba(10, 10, 10, 0.46);
+  --row-hover: rgba(10, 10, 10, 0.03);
+  --color-row-hover: rgba(10, 10, 10, 0.03);
 
   /* destructive — the dark value is 2.9:1 on this canvas and fails AA, so the
-     same clay is taken darker. Prompt 36 took it darker again (was #9a4225, 3.9:1 on the
-     new `--s-4`): 6.3:1 on `--s-0`, 4.6:1 on `--s-4`. The quiet fill becomes a pale clay
-     under it. */
+     same clay is taken darker. Prompt 36 took it darker again (was #9a4225, 3.9:1 on its
+     sage `--s-4`); kept in prompt 38: 7.2:1 on `--s-0`, 5.3:1 on `--s-4`. The quiet fill
+     becomes a pale clay under it. */
   --danger: #8c3a1f;
   --danger-quiet: #f6e4dc;
   --color-danger: #8c3a1f;

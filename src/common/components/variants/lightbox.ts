@@ -42,7 +42,12 @@ const viewerVars: Record<`--lbx-${string}`, string> = {
   // `route.css` reserves it as the container's block-start padding, so the library contains
   // every slide below it. Its height fits the toolbar: 8px of toolbar padding either side of
   // a 48px button (a 32px icon in 8px of padding), 64px.
-  '--lbx-head': 'var(--sp-8)',
+  //
+  // PROMPT 38: ON THE SITE THE BAND IS THE PAGE'S HEAD (`--head-h`). This value is INLINE on
+  // the root, which no class rule can override — so it reads `--lbx-head-site` first, a
+  // property no inline style sets, which `route.css` (loaded by the site's layout and not by
+  // the dashboard's) gives the site's viewer. The dashboard leaves it unset and keeps 64px.
+  '--lbx-head': 'var(--lbx-head-site, var(--sp-8))',
   // The toolbar's width, which the header's text stops short of: `--lbx-tool-count` buttons
   // and the toolbar's own padding, from the library's own sizes. ~~Four (zoom in, zoom out,
   // fullscreen, close).~~ TWO SINCE PROMPT 33: fullscreen and close, the zoom buttons being
@@ -108,9 +113,12 @@ export const lightboxStyles: SlotStyles = {
   toolbar: { blockSize: 'var(--lbx-head)', alignItems: 'center', paddingBlock: 0 },
 
   // Previous and next are at `top: 50%` of the container's padding box, the whole viewer.
-  // The photograph's area is that box less the row, so its middle is half a row lower.
-  navigationPrev: { insetBlockStart: 'calc(50% + var(--lbx-head) / 2)' },
-  navigationNext: { insetBlockStart: 'calc(50% + var(--lbx-head) / 2)' },
+  // The photograph's area is that box less the row, so its middle is half a row lower —
+  // and, since prompt 38, half the bottom band (`--lbx-foot`, the container's block-end
+  // padding) higher. The site's viewer sets `--lbx-foot` (`route.css`); the dashboard's has
+  // none, so it falls back to 0 and the buttons sit exactly where they did.
+  navigationPrev: { insetBlockStart: 'calc(50% + var(--lbx-head) / 2 - var(--lbx-foot, 0px) / 2)' },
+  navigationNext: { insetBlockStart: 'calc(50% + var(--lbx-head) / 2 - var(--lbx-foot, 0px) / 2)' },
 };
 
 /**

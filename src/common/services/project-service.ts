@@ -16,6 +16,12 @@
  * the case that matters, because a five-minute-stale project page after a save is a bug
  * regardless of the profile. See AGENTS.md.
  *
+ * ONE EXCEPTION (prompt 40): a read that measures photographs (`withImageSizes`) takes the
+ * short `UNSIZED_CACHE_LIFE` instead while any file it asked about could not be read — the
+ * Docker build prerenders against an empty upload directory, and `'max'` kept that
+ * "size unknown" until the next save. Once every file measures, the entry is `'max'` again.
+ * `./image-sizes` has the reasoning.
+ *
  * The tags come from `./cache-tags`, never as literals — a purge under a string that was
  * never set is a no-op, and a no-op purge is invisible.
  *
@@ -49,7 +55,7 @@ import * as axisRepo from './filter-axis-repository';
 import { getPublicTerms } from './taxonomy-service';
 import { catalogFallback, getPublicAxes } from './filter-axis-service';
 import { getPublicFactLabels } from './fact-label-service';
-import { withCoverSizes, withImageSizes } from './image-sizes';
+import { UNSIZED_CACHE_LIFE, allSized, withCoverSizes, withImageSizes } from './image-sizes';
 import { CACHE_TAGS, projectTag } from './cache-tags';
 
 /**
@@ -73,12 +79,18 @@ async function listOrdered(): Promise<ProjectRow[]> {
  */
 export async function listProjects(locale: Locale): Promise<ProjectSummary[]> {
   'use cache';
-  cacheLife('max');
   cacheTag(CACHE_TAGS.projects);
 
   const rows = await listOrdered();
   // The grid shows covers only, so only covers are measured — see `./image-sizes`.
-  return withCoverSizes(rows.map(row => withoutCredits(toLocaleProject(row, locale))));
+  const projects = await withCoverSizes(
+    rows.map(row => withoutCredits(toLocaleProject(row, locale))),
+  );
+  // ~~`cacheLife('max')`~~ chosen AFTER sizing: a cover whose file could not be read must not
+  // be cached forever (prompt 40) — see `allSized`.
+  if (allSized(projects.map(project => project.cover))) cacheLife('max');
+  else cacheLife(UNSIZED_CACHE_LIFE);
+  return projects;
 }
 
 /**
@@ -101,11 +113,13 @@ export async function listProjects(locale: Locale): Promise<ProjectSummary[]> {
  */
 export async function getProject(slug: string, locale: Locale): Promise<Project | null> {
   'use cache';
-  cacheLife('max');
   cacheTag(CACHE_TAGS.projects, projectTag(slug), CACHE_TAGS.factLabels, CACHE_TAGS.taxonomy);
 
   const row = await projectRepo.bySlug(slug);
-  if (!row) return null;
+  if (!row) {
+    cacheLife('max');
+    return null;
+  }
 
   const project = toLocaleProject(row, locale);
   const [labels, axes, terms] = await Promise.all([
@@ -113,7 +127,7 @@ export async function getProject(slug: string, locale: Locale): Promise<Project 
     getPublicAxes('project'),
     getPublicTerms('project'),
   ]);
-  return withImageSizes({
+  const sized = await withImageSizes({
     ...project,
     credits: resolveCredits(project.credits, labels, locale),
     filterFacts: resolveFilterFacts(
@@ -124,6 +138,10 @@ export async function getProject(slug: string, locale: Locale): Promise<Project 
       catalogFallback('project', locale),
     ),
   });
+  // ~~`cacheLife('max')`~~ chosen AFTER sizing (prompt 40) — see `allSized`.
+  if (allSized([sized.cover, ...sized.gallery])) cacheLife('max');
+  else cacheLife(UNSIZED_CACHE_LIFE);
+  return sized;
 }
 
 /**

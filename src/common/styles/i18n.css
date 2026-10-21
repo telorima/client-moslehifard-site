@@ -40,25 +40,34 @@
       size to sit comfortably next to the same layout.
    -------------------------------------------------------------------------- */
 
-/* `--f-morabba` is set by `next/font/local` on the <html> element of the
-   PERSIAN document only (`src/app/[locale]/layout.tsx`, font defined in
-   `common/styles/fonts.ts`). Morabba is the fourth Persian face since the port
-   (AGENTS.md has the history); the variable is the self-hosted copy.
+/* ~~`--f-morabba` is set by `next/font/local` on the <html> element of the
+   PERSIAN document only~~ — PROMPT 39: `--f-vazirmatn` AND `--f-morabba` are both
+   set by `next/font/local` on the <html> element of the PERSIAN document only
+   (`src/app/[locale]/layout.tsx`, fonts defined in `common/styles/fonts.ts`).
+   ~~Morabba is the fourth Persian face since the port (AGENTS.md has the history);
+   the variable is the self-hosted copy.~~ VAZIRMATN sets every piece of Persian
+   text (`--f-sans`, `--f-serif`); MORABBA sets only the titles of works
+   (`--f-title`, the rule below). AGENTS.md has the history of the faces before.
 
-   `var(--f-futura, …)` comes SECOND: Morabba's own Latin letters are fenced off
-   by a `unicode-range` (`fonts.ts`), so a Latin run on a Persian page (a name,
-   `M²`) falls through to the English face instead of Morabba's Latin glyphs.
-   The rest of the stack stays BEHIND both on purpose: if the font file fails to
-   arrive, Persian must land on IRANSansX or Tahoma, never on a browser serif
-   default. `var(--f-morabba, "Morabba")` and the bare `"Morabba"` also keep
-   a locally-installed copy working if the request is blocked outright. */
+   `var(--f-futura, …)` comes SECOND: ~~Morabba's~~ both Persian faces' own Latin
+   letters are fenced off by a `unicode-range` (`fonts.ts`), so a Latin run on a
+   Persian page (a name, `M²`) falls through to the English face instead of their
+   Latin glyphs. The rest of the stack stays BEHIND both on purpose: if the font
+   file fails to arrive, Persian must land on IRANSansX or Tahoma, never on a
+   browser serif default. `var(--f-vazirmatn, "Vazirmatn")` and the bare
+   `"Vazirmatn"` (and Morabba's two in `--f-title`) also keep a locally-installed
+   copy working if the request is blocked outright. */
 html.is-fa {
-  --f-sans: var(--f-morabba, "Morabba"), "Morabba", var(--f-futura, "Futura Bk BT"),
+  --f-sans: var(--f-vazirmatn, "Vazirmatn"), "Vazirmatn", var(--f-futura, "Futura Bk BT"),
             "IRANSansX", "IRANSans", "Shabnam", "Geeza Pro",
             "Nadeem", "Al Bayan", "Noto Naskh Arabic", Tahoma, sans-serif;
-  --f-serif: var(--f-morabba, "Morabba"), "Morabba", var(--f-futura, "Futura Bk BT"),
+  --f-serif: var(--f-vazirmatn, "Vazirmatn"), "Vazirmatn", var(--f-futura, "Futura Bk BT"),
              "IRANSansX", "Geeza Pro", "Al Bayan",
              "Noto Naskh Arabic", Tahoma, serif;
+  /* The Persian display face (prompt 39): what `--f-sans` was until then. */
+  --f-title: var(--f-morabba, "Morabba"), "Morabba", var(--f-futura, "Futura Bk BT"),
+             "IRANSansX", "IRANSans", "Shabnam", "Geeza Pro",
+             "Nadeem", "Al Bayan", "Noto Naskh Arabic", Tahoma, sans-serif;
 
   --tr-wide: 0;
   --tr-mid: 0;
@@ -80,6 +89,16 @@ html.is-fa .col__title,
 html.is-fa .wordmark,
 html.is-fa .detail__title,
 html.is-fa .card__title { text-transform: none; }
+
+/* THE TITLES OF WORKS ARE MORABBA (prompt 39): a project's, a design work's and a media
+   entry's title on its list card, on its detail page, and in the viewer's sidebar. Nothing
+   else — the index column titles, page titles, the wordmark and every line of text are
+   Vazirmatn through `--f-sans`. The 404 page borrows `.detail__title` for "page not
+   found", which is not a work title, so it carries `detail__title--plain` and is excluded
+   by name. */
+html.is-fa .card__title,
+html.is-fa .detail__title:not(.detail__title--plain),
+html.is-fa .lbx-aside__title { font-family: var(--f-title); }
 
 /* A single glyph box, because Persian titles fly whole. */
 html.is-fa .ch { padding-right: 0; }

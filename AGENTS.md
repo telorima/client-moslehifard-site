@@ -3665,8 +3665,10 @@ Four changes requested together by the site's owner.
   uncommented. The front page has five columns: Projects, Design, Media, About, Contact.
   **Studio stays hidden** (its `/dashboard/studio` stub and its commented `NAV` entry), because
   About replaced it.
-- **~~Black, white and one grey.~~ SAGE SINCE PROMPT 36** — see "Sage surfaces, the footer's
-  copyright and the contact maps (prompt 36)". ~~Only the tokens in `globals.css` changed. The
+- **~~Black, white and one grey.~~ ~~SAGE SINCE PROMPT 36~~ BLACK AND WHITE AGAIN SINCE PROMPT
+  38**, with the sage kept only on the dark theme's logo tile — see "The viewer's frame, contact
+  groups, no index dots, About us, black and white, the founder as co-founder (prompt 38)" and,
+  for the sage, "Sage surfaces, the footer's copyright and the contact maps (prompt 36)". ~~Only the tokens in `globals.css` changed. The
   surface ramp and the text ramp are neutral now, not warm. `--a-1` is `#c4c6bc` (platinum) and
   `--a-2` is `#8e9288` (pewter), from the grey on the studio's business card
   (`public/assets/mansoure FINAL-0*.png`). Every step's contrast is equal to or better than
@@ -4532,8 +4534,9 @@ the outer edges of the first and last column at rest).
   so it is removed from `ShellOptions` entirely rather than kept unused — `ShellTransition.tsx`
   no longer passes it.
 - **The marks.** `MarkStepper.tsx`'s `place()` already set each mark's inline opacity for the
-  active dot; it now also sets `'0'` on marks 0 and `count - 1` when `activeIndex` is `null`
-  (the resting front page), leaving every other mark's opacity to CSS. A section route is
+  active dot; it now also sets `'0'` on ~~marks 0 and `count - 1`~~ EVERY mark (prompt 38) when
+  `activeIndex` is `null` (the resting front page)~~, leaving every other mark's opacity to
+  CSS~~. A section route is
   unchanged: all six marks show, because five sections need five steps plus the lead bar
   (the assumption recorded below). `route.css` adds `.mark { transition: opacity var(--d-sm)
 var(--e-out) }` — `shell.css`'s own rule sets a bare `opacity: 0.85` with no transition —
@@ -4554,6 +4557,9 @@ var(--e-out) }` — `shell.css`'s own rule sets a bare `opacity: 0.85` with no t
   no schema change.
 
 ### 20.2 — Persian is Morabba again
+
+> **Since prompt 39 Morabba sets only the titles of works; Vazirmatn sets every other Persian
+> text.** See "Section dots, frameless photographs and Vazirmatn (prompt 39)".
 
 `fonts.ts`'s `morabba` replaces `bNazanin`: the same nine files and nine weights (200–900
 plus Heavy at 950) prompt 17 deleted, restored from `git show de35a4d`, with `display:
@@ -4645,6 +4651,10 @@ justify-center`), inherits the span's colour through the very `color: inherit` r
 
 ### 20.5 — a portrait card cover crops, everywhere else it still doesn't
 
+> **Prompt 40: below 768px this crop is released** — the projects card stacks and shows the
+> photograph whole. See "No section dots, measured sizes after a build, and full-width
+> photographs on phones (prompt 40)", 40.4.
+
 REVERSED IN PROMPT 25 for the design and media GRIDS: `CardPlate`'s `tile` variant crops
 EVERY cover to a fixed square — landscape, portrait, unmeasured and the placeholder alike —
 so the narrower rule below, which crops only a MEASURED PORTRAIT to 4:3, now governs the
@@ -4690,8 +4700,9 @@ weight: auto` scoped to `.spec__k`. Add a real Futura Bold file to the `futura` 
   `#d0d3c0`.** Measured: `#d0d3c0` on the light canvas `#f7f7f5` is **~1.4:1** — the marks,
   the active states and the focus ring would be almost invisible on paper. `#262922` stays
   the dark-ink mirror prompt 17 chose, at ~13.8:1.
-- **The two outer marks are hidden AT REST ONLY**, as recommended — a section route keeps
-  all six, because five sections need five steps plus the lead bar.
+- **~~The two outer marks~~ (every mark since prompt 38) are hidden AT REST ONLY**, as
+  recommended — a section route keeps all six, because five sections need five steps plus the
+  lead bar.
 - **"The description" is the caption line, "the colour gradient" is the `.col__art::after`
   vignette, and "the square dot of the first and last index cards" is the pair of outermost
   masthead marks** — there is no other 3px square in the CSS.
@@ -5593,6 +5604,9 @@ The build reads the database, so migrate BEFORE building against it.
   The dev overlay's "1 Issue" is the pre-existing "runtime data outside `<Suspense>`" notice.
 
 ## Pargar's tiles on /design and /media (prompt 25)
+
+> **Prompt 40: below 768px the tiles are one a row and the square is released** — each
+> photograph full width at its own shape; 768px and up is unchanged. See prompt 40, 40.4.
 
 At the owner's request, `/design` and `/media` drop the prompt-18 split text | picture card
 for pargar's own `/design` and `/media` markup instead: `.each-design.col-4 > a > img + h3`,
@@ -7567,13 +7581,16 @@ Pargar's own markup, checked with `curl` on 2026-10-04: an accordion item "Co-Fo
 
 - `<details className="team team--cofounders">`, **closed by default**, with the Team
   accordion's `<summary className="team__head">` and caret, titled `about.cofounders`; directly
-  after `.about-profile` and directly before the Team `<details>` (which follows at `--sp-3`, as
-  pargar's stacked items do). Left out entirely with no co-founder in the page's language.
+  after ~~`.about-profile`~~ the hero (prompt 38 deleted the founder block) and directly before
+  the Team `<details>` (which follows at `--sp-3`, as pargar's stacked items do). ~~Left out
+  entirely with no co-founder in the page's language.~~ Since prompt 38 its first row is the
+  founder, so it always renders.
 - One `.cofounder` row per person: `figure.team__member.cofounder__figure` holding the team's
-  square `.team__plate` (`object-fit: cover`) with a `LightboxTrigger` + `next/image`, or the
-  decorative placeholder (not a trigger) with no photograph; the name and role under it in the
-  team's `.team__name` / `.team__role`; and `.cofounder__bio`, one `.person__bio` per paragraph
-  (the page's body text), held to a 68ch measure.
+  ~~square~~ `.team__plate` (2:3 since prompt 38, `.team__plate--portrait`; `object-fit: cover`)
+  with a `LightboxTrigger` + `next/image`, or the decorative placeholder (not a trigger) with no
+  photograph; the name and role under it in the team's `.team__name` / `.team__role`; and
+  `.cofounder__bio`, one `.person__bio` per paragraph (~~the page's body text~~ `--fs-md` at 1.5
+  in `--t-md` since prompt 38), held to a 68ch measure.
 - **Geometry (`route.css`):** below 768px one column, figure first; from 768px a 12-column grid,
   the figure spanning 3 and the biography 9, `align-items: start`. Column gap
   `--cofounder-gap` (new in `globals.css`): 24px from 768px, 32px from 1024px, 40px from 1280px —
@@ -7683,9 +7700,11 @@ colour and is NOT redefined per theme. Every value is still written as hex in bo
 `:root`, so the light theme's `--s-3` and the dark theme's `--a-1` are the same hex as `--sage`,
 not a `var()`. `palette.test.ts` checks that they match.
 
-**Which surface is exactly `#d0d3c0`:** in the LIGHT theme it is `--s-3`, the cards-and-wells
-step (open decision, taken as recommended). In the DARK theme it is `--a-1`, the accent, as it has
-been since prompt 20, and the dark rules are drawn in it.
+**REVERSED IN PROMPT 38: every surface, accent and rule below is zero-chroma again, in both
+themes, and `--sage` is used only by the dark theme's logo tile.** See that prompt's section for
+the new values. ~~**Which surface is exactly `#d0d3c0`:** in the LIGHT theme it is `--s-3`, the
+cards-and-wells step (open decision, taken as recommended). In the DARK theme it is `--a-1`, the
+accent, as it has been since prompt 20, and the dark rules are drawn in it.~~
 
 | token         | dark: was → is                           | light: was → is                        |
 | ------------- | ---------------------------------------- | -------------------------------------- |
@@ -8032,8 +8051,9 @@ migration, no new dependency.
   passes none, and then no logo renders.
 - **Structure.** `.lbx-side` holds the rail, then `.lbx-side__col`. The column is a flex column
   holding:
-  - `.lbx-brand` (`flex: none`, `--lbx-head` tall, inline padding 0.9vw), holding the
-    `Wordmark` with class `lbx-brand__link`;
+  - `.lbx-brand` (`flex: none`, `--lbx-head` tall, ~~inline padding 0.9vw~~ since prompt 38 no
+    inline padding and reaching back over the rail's column, so the logo sits at `#home`'s x),
+    holding the `Wordmark` with class `lbx-brand__link`;
   - then the keyed `<section class="lbx-aside">` (`flex: 1`, `overflow-y: auto`).
 
   The logo is outside the keyed panel, so switching Details ↔ All photographs remounts the
@@ -8043,9 +8063,10 @@ migration, no new dependency.
 - `.lbx-brand__link` copies `.wordmark`'s values through the same tokens: `--fs-sm`, `--tr-mid`,
   uppercase, the 0.75em gap, `--t-md`, `--t-hi` on hover. It has no colour transition, like the
   rail. The 2rem tile and its theme ink come from the existing `.wordmark__logo` rules.
-- `.lbx-aside`'s top padding is `--sp-6`, the contract's card-interior step at ≥1024
+- ~~`.lbx-aside`'s top padding is `--sp-6`, the contract's card-interior step at ≥1024
   (`lg:p-8`). It was `var(--head-h)`. Its bottom (`--foot-h`) and inline (0.9vw) padding are
-  unchanged.
+  unchanged.~~ Prompt 38: top padding 0 (the back link starts just under the `--head-h` band),
+  bottom `--sp-6` (the column now stops at the frame's bottom band); inline 0.9vw unchanged.
 - **`followHome`** (in `LightboxGroup`, passed in the side context). It closes the viewer and
   lets the link navigate. Modified and non-primary clicks are left alone, as `followBack` leaves
   them. **Unlike `followBack`, it drops the viewer's `onClose` first.** A project page's desktop
@@ -8165,6 +8186,652 @@ migration, no new dependency.
   - Safari, Firefox, a real phone, a screen reader.
   - The dashboard in Persian.
   - The live site: nothing was deployed.
+
+## The viewer's frame, contact groups, no index dots, About us, black and white, the founder as co-founder (prompt 38)
+
+Six owner-reported changes, made together. The site's image viewer sits in the page's frame.
+`/contact` lists its details in three labelled groups. The index shows no masthead dots. About
+is "About us". Both themes are black and white again, with the business card's sage kept only
+on the dark logo tile. The founder renders as the first co-founder on `/about`. No migration,
+no data write, no new dependency.
+
+```
+  src/common/components/variants/lightbox.ts        --lbx-head reads --lbx-head-site; nav slots read --lbx-foot
+  src/common/styles/route.css                       the frame, the sidebar in it, the logo mask, .cgroup,
+                                                    .stage:not(.is-open) .mark, the accordion head, the co-founders
+  src/app/globals.css                               every colour token neutral; --sage for the logo only
+  src/app/[locale]/layout.tsx, (dashboard)/layout.tsx   themeColor
+  src/common/components/layout/Wordmark.tsx         both spans draw from LOGO-2; the dark one is masked
+  src/common/components/layout/MarkStepper.tsx      every mark hidden at rest
+  src/common/lib/motion/preload.ts, shell.ts        the intro skips a hidden mark; a comment
+  src/modules/contact/components/ContactScreen.tsx  three groups; LinkedIn
+  src/common/icons/outline/LinkedIn.tsx             new
+  src/modules/studio/components/AboutScreen.tsx     no founder block; the founder is row one
+  src/modules/dashboard/components/AboutForm.tsx    the founder section's heading and a help line
+  src/common/i18n/messages/{en,fa}.json             nav.about; contact.socials (new)
+```
+
+### 38.1 — the viewer sits in the page's frame
+
+Measured on the live site before the change, the viewer ran to every edge at 1440 × 900: the
+sidebar at x 0–357, the counter in a 64px band at y 0–64, the photograph from x 373 to 1424.
+Every page has `--stage-x` gutters (137px at 1440, 182px at 1920, 8vw below 992px), a
+`--head-h` band holding the logo (135px at 1440), and a `--foot-h` band (63px). The viewer now
+sits in that same rectangle.
+
+- **Site only, by construction.** Every rule is in `route.css`, which the site layout loads and
+  the dashboard does not. The rules key on the library's root class `.yarl__root`, which every
+  viewer has, with or without a sidebar. `.lbx--aside` is only set while a detail page registers
+  a sidebar, so a viewer opened from `/about` or `/contact` would have no class of its own. That
+  is why the root class was chosen over a new class through the `className` prop.
+- **The top band is `--head-h`, through `--lbx-head-site`.** `--lbx-head` is set INLINE on the
+  root by `lightboxStyles`, and a class rule cannot override an inline value. So it is now
+  `var(--lbx-head-site, var(--sp-8))`, and `route.css` sets `--lbx-head-site: var(--head-h)` on
+  `.yarl__root`. A custom property set by a class rule on the same element is read when the
+  inline value is computed. The dashboard sets nothing and keeps `--sp-8`, 64px; a test pins it.
+- **The photograph's box** is the container's content box, which the library measures and fits
+  every slide into. Its padding is `--stage-x` inline, the band above (inline, from the slot),
+  and `--lbx-foot` below. At ≥80rem with a sidebar, the inline start is `--stage-x + --lbx-side`.
+- **`--lbx-foot`** is `--foot-h`, or 0 inside `.yarl__thumbnails_wrapper` where the strip takes
+  the bottom band. At ≥80rem with a sidebar the strip is hidden, so the band comes back. The nav
+  buttons' slot (`variants/lightbox.ts`) reads the same property, `calc(50% + head/2 − foot/2)`,
+  so the buttons stay on the photograph's middle. With no `--lbx-foot` (the dashboard) the
+  formula is unchanged.
+- **The strip is inset by margin, not padding.** Seen at 390: it clips its scrolling track at
+  its own padding box, so inline padding let the thumbnails run into the gutters. The plugin's
+  column (`.yarl__thumbnails`) takes the backdrop colour, so the gutters beside the strip show
+  the backdrop. The strip's block-end padding is `--foot-h`, so its thumbnails end at the
+  frame's bottom (measured: 792 = 844 − 52 at 390).
+- **Moved into the frame by hand**, because the library positions these from the padding box:
+  - the toolbar, `inset-inline-end: --stage-x`, the full band tall;
+  - `.lbx-head`, from the frame's start (or past the sidebar) to `--stage-x + --lbx-tools`;
+  - the two nav buttons, three-class selectors as in prompt 19.
+- **The sidebar at ≥80rem** starts at `--stage-x`. It runs from the top of the band to the
+  bottom band (`inset-block: 0 var(--foot-h)`), so its hairline ends where the index's column
+  rules end (open decision, as recommended).
+  - The rail starts under the band.
+  - The brand row reaches back over the rail's column with no inline padding, so the logo sits
+    exactly on `#home`.
+  - The back link starts just under the band (`.lbx-aside` top padding 0, bottom `--sp-6`).
+- **`.lbx-side::before`.** The carousel's 30% spacing leaves the neighbouring slide about 250px
+  from the photograph at 1440, so it reached past the sidebar into the gutter. This box, in the
+  backdrop colour, covers the gutter beyond the sidebar.
+- The slide sizing, zoom, keys, rail, fold, followBack and followHome are untouched. The
+  dashboard's viewer is unchanged.
+
+### 38.2 — `/contact` in three labelled groups
+
+`ContactScreen` renders three groups in the details column, above the maps. A group with no
+lines is left out, heading and all.
+
+| Group           | Heading key                               | Lines                                  |
+| --------------- | ----------------------------------------- | -------------------------------------- |
+| Address         | `contact.address` (Address / نشانی)       | each address, label, text and map link |
+| Phone           | `contact.telephone` (Telephone / تلفن)    | each `tel:` number, THEN the email     |
+| Social networks | `contact.socials` (NEW, شبکه‌های اجتماعی) | Instagram, LinkedIn, any other social  |
+
+- **The email is the last line of the Phone group.** The owner's list did not name it, and it
+  is a direct contact like a number. A fourth "Email" group is the alternative, not taken
+  without the owner.
+- Each group is a `div.cgroup` (not a `<section>`: three more landmarks would be noise) holding
+  an `h2.side__h` (the about aside's small label look, a port) and its `ul.clist`, which is
+  `aria-labelledby` the heading. Groups are `--sp-6` apart, the same distance `.cmaps` keeps.
+- Lines, icons, `.u-sr` words, `Lat`, `bdi` and `num()` are unchanged.
+- **LinkedIn**: `LinkedInIcon` (24-unit, 1.5 stroke, like Instagram), recognised by
+  `linkedin.com` in the URL or "linkedin" / "لینکدین" in the name. No LinkedIn social was added
+  to any data; the owner adds it in the dashboard.
+
+### 38.3 — no dots on the index
+
+> **Prompt 39 changed the section-route half:** the dots are spread on the inner column rules
+> and the lead is a bar over the current column. See "Section dots, frameless photographs and
+> Vazirmatn (prompt 39)".
+
+- `MarkStepper` hides EVERY mark when no section is open (was: the two outer ones, prompt 20).
+- `route.css`: `.stage:not(.is-open) .mark { opacity: 0 }`. `Stage` settles `is-open` on the
+  server from the pathname, so the server HTML has no dot before hydration. When the shell
+  hands a mark back to CSS (it clears the inline value), the index hides it. The shell adds
+  `is-open` in the FLIP's layout mutation, so the stepper still fades in as a column opens.
+- `preload.ts`'s intro skips marks whose computed opacity is 0. A WAAPI keyframe overrides
+  both the inline value and the CSS, and would otherwise pop all six in for half a second.
+- Measured: no mark above 0, sampled every 250ms for 3s from load, on `/en` and `/fa` at 1440
+  and 390 in both themes. Projects shows the stepper (active 1, others 0.85). Back to the index:
+  all 0.
+- Below ~860px `.marks` is `display: none` (`shell.css`), so phones show no stepper at all.
+  That is unchanged.
+
+### 38.4 — "About us"
+
+`nav.about`: "About" → "About us", «درباره» → «درباره ما». The page title reads "About us —
+Moslehi Fard" / «درباره ما — مصلحی فرد». `cap.about`, `design.about` and the dashboard's
+`tr('About')` are unchanged.
+
+**THE PROMPT'S ASSUMPTION WAS WRONG FOR THE FRONT-PAGE COLUMN.** Production's `index_cards`
+row for `about` stores its own title ("About" / «درباره»), saved after prompt 34 prefilled the
+editor. A stored title wins over the catalog, so the column keeps reading "About" until that
+card changes. Asked; the owner's choice: **no code or data change. After deploying, the owner
+edits `/dashboard/index-cards/about` once to "About us" / «درباره ما».**
+
+### 38.5 — black and white, with a green logo in the dark theme
+
+Every surface, accent and rule is zero-chroma in both themes. `--a-1` / `--a-2` are the neutral
+greys at the old sage values' CIELAB lightness, so an active state reads by lightness exactly as
+before. Ratios are on `--s-0` / `--s-4`, from `palette.test.ts`'s WCAG computation.
+
+| token          | dark: 36 → 38                                                   | light: 36 → 38                                                  |
+| -------------- | --------------------------------------------------------------- | --------------------------------------------------------------- |
+| `--s-0…4`      | `#0d0e08 … #2c2d26` → `#0a0a0a #0f0f0f #151515 #1b1b1b #232323` | `#e7e9df … #c6cab8` → `#f7f7f7 #f0f0f0 #e8e8e8 #e0e0e0 #d6d6d6` |
+| `--a-1`        | `#d0d3c0` → `#d1d1d1` (L* 83.86 → 83.84), 13.0 / 10.3           | `#262922` → `#282828` (L* 16.07 → 16.11), 13.8 / 10.1           |
+| `--a-2`        | `#969b8f` → `#999999` (L* 63.27 → 63.22), 7.0 / 5.5             | `#4a4e44` → `#4c4c4c` (L* 32.53 → 32.32), 8.0 / 5.9             |
+| `--a-glow`     | sage `.14` → `rgba(209,209,209,.14)`                            | ink `.14` → `rgba(40,40,40,.14)`                                |
+| `--rule`       | sage `.09` → `rgba(245,245,245,.09)`, 1.2:1                     | ink `.09` → `rgba(10,10,10,.09)`, 1.2:1                         |
+| `--rule-md`    | sage `.16` → `rgba(245,245,245,.16)`, 1.5:1                     | ink `.16` → `rgba(10,10,10,.16)`, 1.4:1                         |
+| `--rule-hi`    | sage `.44` → `rgba(245,245,245,.36)`, 3.1 / 3.1                 | ink `.6` → `rgba(10,10,10,.46)`, 3.2 / 3.0                      |
+| `--row-hover`  | unchanged (panel.css's literal)                                 | ink `.04` → `rgba(10,10,10,.03)`                                |
+| `--a-on-image` | `#d0d3c0` → `#d1d1d1`                                           | (not redefined)                                                 |
+| `themeColor`   | `#0d0e08` → `#0a0a0a` (site and dashboard)                      | `#e7e9df` → `#f7f7f7`                                           |
+
+- **The light surfaces are pure neutral, not the pre-36 `#f7f7f5 … #d6d6d0`**: those carried a
+  faint warm cast, and the owner asked for black and white.
+- `--rule-hi` is held to 3:1. The pre-36 0.34 gives 2.9:1 (dark) and 2.3:1 (light), so the
+  alphas are 0.36 and 0.46.
+- The text ramps and `--danger` were out of scope and are unchanged. Their ratios on the neutral
+  ramp were recomputed and rewritten beside each token. Every target still passes.
+- `palette.test.ts` now pins zero chroma for the surfaces, accents and rules in both themes, and
+  that nothing but `--sage` is `#d0d3c0`. The dark `--row-hover` is excluded: it is panel.css's
+  own warm literal, which paints whatever the token says.
+- The masthead chips (`bg-s-3`), the hovered column (`--s-2`) and every `--a-1` use simply follow
+  the tokens. The ported files were not edited.
+
+**THE LOGO.** `--sage` stays, with one use. In the dark theme the masthead's and the sidebar's
+tile is a `--sage` fill drawn through `Moslehi LOGO-2.png` as a CSS mask: the tile is opaque, so
+the sage shows; the "M" is transparent, so the black page shows through. It is a sage tile with
+a black "M" (open decision, as recommended).
+
+- The mask is an `::after` of the dark span, at the `-2` crop geometry (the same percentages as
+  the image, `0 0 / 100% 100%`).
+- The dark span's own `<img>` is now `-2` too (so one download serves the image and the mask),
+  `visibility: hidden`, and only holds the box. `-3` is no longer drawn.
+- In the light theme the `-2` image shows as it is: a black tile.
+- `Wordmark.tsx`'s "no recolouring, no mask" line is struck through and says why.
+- The built CSS keeps `mask:url(/assets/Moslehi%20LOGO-2.png)` (Turbopack leaves a
+  root-relative URL alone).
+- If the owner meant "no green anywhere", the mask rule in `route.css` is the one thing to drop.
+
+### 38.6 — the founder is the first co-founder
+
+- **The hero** (lead, Disciplines / Based in) is unchanged.
+- **Deleted:** the founder block (`h2.sheet__h` profileHeading, `.about-profile` portrait, name,
+  role, biography), its CSS and `PORTRAIT_SIZES`.
+- **Rendered, not stored.** The Co-founders list is `[founder, ...about.cofounders]`. The founder
+  uses the same field-by-field fallback as before: name `about.name`, role `about.role`,
+  biography `[about.bio1, about.bio2]`, portrait the stored one or `/about/mansoureh-moslehi.jpg`
+  with `about.photoAlt`. Her photo is a viewer trigger.
+- Because the founder always exists, the block always renders. The empty branch remains for a
+  list that is somehow empty. It is still closed by default, as pargar's is.
+- **Heading outline:** with the founder `h2` gone, the page's `h2`s are the hero's two
+  (Disciplines, Based in). The summaries are not headings, and none was invented.
+- **Dashboard:** the Profile section is headed "Founder — shown first under Co-founders", and
+  "Profile heading" says "Not shown on the page since the founder moved into Co-founders."
+  (fa in `i18n/fa.ts`, authored). The column and field stay. Owed: the portrait's help still
+  says "Shown beside the profile"; out of this prompt's list.
+
+**Matched to pargar**, measured at 1440 on pargar.studio/aboutus (2026-10-18):
+
+| pargar                                                                | here                                                                                                                |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `a.each-team` 16px, sentence case, white, 1px rule ABOVE, 8px padding | `.team__head` for BOTH accordions: `--fs-lg`, no case change, no tracking, `--t-hi`, `border-block-start`, `--sp-2` |
+| image natural ratio, 139 × 208 (2:3)                                  | `.team__plate--portrait` 2:3 `cover` (co-founders only; the team stays square)                                      |
+| `h3.team-title` 14.4px white, 10px under image                        | `.cofounder .team__name` `--fs-md` `--t-hi`, `--sp-2`                                                               |
+| `h5.team-rank` 12.8px grey                                            | `.cofounder .team__role` `--fs-sm` `--t-lo`                                                                         |
+| `.team-desc` 14.4px / 21.6px, grey                                    | `--fs-md`, line height 1.5, `--t-md`                                                                                |
+| content right under the head                                          | `.cofounders` padding-top `--sp-3` (was `--sp-5`)                                                                   |
+
+- **`.team__head` was restyled for BOTH accordions**, so they stay alike as pargar's do. The
+  caret stays: it is this site's affordance.
+- **The measure stays 68ch**, with `font-size` on the column so `ch` resolves at the text size.
+  The owner's screenshot runs about 71 characters a line. 68ch here sets 76 at 1440 (562px),
+  where the nine columns would set about 120. Persian keeps `i18n.css`'s taller leading.
+
+### The decisions
+
+- **Assumptions held:** the frame is the stage's (`--stage-x`, `--head-h`, `--foot-h`) at every
+  width; the dots were the masthead marks; "black and white" covers surfaces, rules and accents,
+  with the dark logo sage and the light logo black; the email stays in the Phone group; the
+  founder moves in the rendering only; Co-founders stays closed.
+- **One assumption was wrong:** `nav.about` does not feed the front-page column in production
+  (38.4). Resolved by the owner: re-save the index card.
+- **Open decisions, all as recommended:**
+  - the sidebar stops at the bottom band;
+  - the phone viewer keeps the 8vw gutter: the picture is 296px wide at 390 and 270px at 360;
+  - the dark tile is sage with a black "M".
+- **Also decided here:**
+  - the root class `.yarl__root` rather than a new class;
+  - `--lbx-foot` as one property for the padding and the nav buttons;
+  - the strip inset by margin;
+  - the gutter cover `.lbx-side::before`;
+  - one logo file for both inks;
+  - groups as `div`s, not sections;
+  - `--rule-hi` alphas 0.36 / 0.46;
+  - the light `--row-hover` back to 0.03.
+
+### Verified, and what could not be
+
+- `npm run typecheck && npm run lint && npm run build && npm run test`: all pass (105 files,
+  1263 tests; 1241 after prompt 37). New or changed tests:
+  - `mark-stepper.test.tsx` (all hidden on `/en` and `/fa`; on a section none hidden, the active
+    one "1");
+  - `ContactScreen` (the three headings in order, en and fa; each list `aria-labelledby` its
+    heading; the email last in Phone; empty groups left out with their headings; LinkedIn's icon
+    and hidden name; a platform with no icon keeps its name; the maps after the groups);
+  - `AboutScreen` (no `.about-profile` and no `h2.sheet__h`; the founder is row one with catalog
+    fallbacks and the shipped portrait in a 2:3 plate; record fields replace them; the stored
+    co-founders follow; the team plate stays square);
+  - `palette.test.ts` (zero chroma; the sage only in `--sage`);
+  - `lightbox.test.tsx` (`--lbx-head` resolves to `--sp-8` with no override and to `--head-h`
+    with `route.css`'s).
+- **In a browser** (headless Chromium 1243, `next dev`), against a COPY of `data/kavan.db` and a
+  scratch copy of the container's uploads. `data/kavan.db`, `kavan.db`, the volume and
+  `uploads/` were not written.
+  - **Viewer:** `/en` and `/fa` `projects/adib-apartment`, both themes, at 1440, 1920, 1280, 1024,
+    390 and 360. After next-slide and a resize, the photograph stays within `[--stage-x,
+W − --stage-x] × [--head-h, H − --foot-h]`, and so do the toolbar, header and nav buttons.
+    - The sidebar logo tile equals `#home`'s tile: (137, 52) at 1440, (182, 65) at 1920,
+      (122, 44) at 1280, mirrored on `/fa`.
+    - At 1440 `/en`: the sidebar is x 137–494 × y 0–837, the toolbar 1239–1303 × 0–135, the
+      photograph 510–1288 × 243–729.
+    - Phones: the strip within the gutters, ending at the bottom band.
+  - **Dashboard viewer** (`/dashboard/projects/adib-apartment` preview): 64px top padding and no
+    other, the header 0–1328, the toolbar 1328–1440, prev at x 0, the nav centre on the old
+    formula. Unchanged by construction; NOT compared with a branch-point build.
+  - **Contact** at 360, 900 and 1440 in both locales, with a LinkedIn social added to the copy,
+    then with no phones and no email: the groups appear in order, the Phone group drops out, and
+    there is no sideways scroll.
+  - **Marks, "About us" and the palette** as above. The logo swaps in place with the theme switch.
+  - **`/about`** at 390, 768 and 1440 in both locales: no founder block; Co-founders closed;
+    opened, the founder first and TEST after. At 1440 the plate is 262 × 392 and the biography
+    562px wide.
+- **Differences from the owner's screenshot (1.png) not closed:**
+  - our caret at the head's end;
+  - a wider column, so a larger photograph (262px against pargar's 139);
+  - the hairline above uses `--rule`, not pargar's warm brown;
+  - the TEST row's placeholder is a light picture on the dark page.
+- **Not verified:** Safari (mask support is unprefixed in Safari 15.4+, not seen), Firefox, a
+  real phone, a screen reader; the FLIP opening filmed frame by frame (only end states were
+  sampled); the live site. Nothing was deployed.
+
+## Section dots, frameless photographs and Vazirmatn (prompt 39)
+
+Three owner-reported changes. Every page but the index shows the masthead dots again, spread
+on the column rules, with the current section marked as a bar. No photograph on the site has a
+hairline or a ground around it. The Persian site's text is Vazirmatn; only the titles of works
+stay Morabba. No migration, no new npm dependency.
+
+| File                                                          | What changed                                                               |
+| ------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `src/common/lib/motion/marks.ts`                              | the spread geometry; `MarkTarget.opacity`; `open`; `MARK_GAP` removed      |
+| `src/common/components/layout/MarkStepper.tsx`                | applies the target's opacity; no snap on observe; hidden marks place still |
+| `src/common/lib/motion/shell.ts`                              | same opacity; first observation ignored; `destroy()` commits, then cancels |
+| `src/common/styles/route.css`                                 | lead and 100% mark hidden in the server HTML; FRAMELESS PHOTOGRAPHS        |
+| `src/common/styles/fonts.ts`                                  | `vazirmatn`, `preload: false`, the Morabba fence                           |
+| `public/fonts/Vazirmatn-Variable.woff2`, `Vazirmatn-OFL.txt`  | the face and its licence                                                   |
+| `src/common/styles/i18n.css`                                  | `--f-sans` / `--f-serif` Vazirmatn; `--f-title` Morabba on work titles     |
+| `src/app/[locale]/layout.tsx`, `(site)/not-found.tsx`         | the Persian `<html>` carries both variables; `detail__title--plain`        |
+| `src/app/__tests__/persian-fonts.test.ts`, the two mark tests | new / rewritten                                                            |
+
+### 39.1 — the dots, spread on every page but the index
+
+> **Prompt 40 hid the four inner dots**: a section route shows the lead bar alone. See prompt
+> 40, 40.1.
+
+**Before** (the live site, 1440 × 900): every mark at 0 on `/en`; on a section route all six at
+0.85 bunched into the centred stepper (start `(width − 18 × 4) / 2`, 18px apart, the active one
+scaled 2.6), and the lead mark held at x 0, the `.marks` box's inline start, which is the logo's
+edge — the dot just before the "M" on `/en/about`.
+
+**Now**, decided in ONE place, `markTargets`, which both drivers read:
+
+- **Index** (`open` false): every mark at rest, opacity `'0'`. Unchanged from prompt 38.
+- **Section route:** marks 1–4 stay on the inner rules (20/40/60/80% of `.marks`) at CSS's
+  0.85 (`opacity: ''`); mark 5, the 100% edge on the switches, is `'0'`; the lead (mark 0) moves
+  to the centre of the current column, `(active + 0.5) / 5 × width`, mirrored in RTL as before
+  (`isRTL ? 4 − activeIndex : activeIndex`), and is a bar at `'1'`.
+- **A section route NAV does not list** (an unknown segment's 404): the inner dots and no bar.
+  That is `markTargets`' new fifth argument, `open`, which `MarkStepper` passes from the
+  pathname (`section !== null`); it defaults to `activeIndex != null`, so the shell's call is
+  unchanged.
+- `MarkTarget` gained `opacity: '0' | '1' | ''` (`MarkOpacity`), and both `MarkStepper.place()`
+  and the shell's `moveMarks` write it — neither guesses any more.
+- **`MARK_GAP` is removed** (nothing compresses; only the barrel re-exported it).
+  `MARK_ACTIVE_SCALE` is kept and is now the lead bar's scale.
+
+**Open decision, the lead bar:** on the column's CENTRE (as recommended — the dots already
+mark the rules), scale **8**, so a 24px bar beside 3px dots: the "4px to 28px" the legacy
+reference grew it by (`shell.css`'s `.mark--lead` comment). Was 2.6 on a dot, 7.8px, which read
+as a slightly wider dot.
+
+**What the change exposed, and the three fixes for it** (traced per animation frame in
+Chromium, index → About → index):
+
+1. **A one-frame flash of the bar on the logo at route commit.** The shell's `destroy()`, since
+   prompt 13, cancels its `fill: 'forwards'` mark animations, which drops every mark to rest for a
+   frame before `MarkStepper` re-places it. Harmless while the lead never moved; a full-strength
+   bar on the logo now. `destroy()` calls `commitStyles()` on each before cancelling (in
+   try/catch: it throws when `.marks` is not rendered, below 860px), and `MarkStepper` reads that
+   inline transform as its from-keyframe and clears it. Measured after: the lead holds 70% (About,
+   `/en`) through the commit, and no inline transform is left on any mark after a round trip.
+2. **The bar snapping to the logo on the way back.** Both drivers' `ResizeObserver`s fire once on
+   `observe()`, and both re-placed instantly then, cutting off the 900ms glide `MarkStepper` had
+   just started. The shell ignores its first observation (`markW === 0`); `MarkStepper` ignores an
+   observation at the width it just placed at. Measured after: the bar glides 70% → 0% while it
+   fades, gone by ~430ms.
+3. **Server HTML of a section route showed the 100% mark and the lead dot on the logo at 0.85**
+   until hydration (deep link, ~300ms). `route.css` now hides `.stage.is-open .mark:last-child`
+   and `.stage.is-open .mark--lead`; the drivers' inline `'1'` outranks it. And a mark that is
+   HIDDEN when `place()` runs is placed instantly rather than animated, so the lead does not fly
+   out of the logo on a deep link. Measured after: the 100% mark is 0 in every sample from load,
+   and the lead appears at its column. The intro (`preload.ts`) still skips marks resting at 0.
+
+**Measured after** (production build on scratch copies of the data, Chromium 1243), `/en` and
+`/fa`, light and dark, 1440 × 900 and 1920 × 1080: the index at 0 for every mark, sampled every
+250ms for 3s; on `/about`, `/projects`, `/contact`, `/design`, `/media` and
+`/projects/partovision-clinic-kelardasht` the inner four at 0.85 on exactly 20/40/60/80% of
+`.marks` (137–1303 at 1440, 182–1738 at 1920), the 100% mark at 0, and the 24px lead at the
+column centre — `/en`: Projects 10%, Design 30%, Media 50%, About 70%, Contact 90%; `/fa` the
+mirror (Projects 90%, About 30%). Two wordmark round trips per locale leave every mark at inline
+`'0'`, no inline transform, and `#stage` without `is-open`. At 390 `.marks` is `display: none`
+on every page (unchanged, `shell.css`). If the owner meant all six dots, the 0% and 100% opacity
+lines in `markTargets` are the change.
+
+### 39.2 — photographs have no frame
+
+**Before** (live, 390 × 844, `/en/projects/partovision-clinic-kelardasht`): `figure.detail__plate`
+327.6 × 184.3 with a 1px `rgba(10,10,10,0.09)` border on `rgb(240,240,240)`, and the image inside
+it 325.6 × 182.3. The same pair on every card frame, gallery figure, team and co-founder plate.
+
+**Now** the ported frames lose both in a `route.css` block ("FRAMELESS PHOTOGRAPHS"), because
+`panel.css` is a port: `.card__frame`, `.detail__plate`, `.person__plate`, `.folk__plate`,
+`.band` (`background: none; border: 0`) and `.relate` (`border: 0`, its hairline framed the
+related-project thumbnail on three sides). `route.css`'s own frames lost them in place:
+`.gband__f`, `.team__plate` (and so the co-founder's `--portrait`), `.lbx-grid__cell` (ground
+only; it had no border). With no border there is no 1px inset, so the photograph's box is the
+frame's box.
+
+- **Kept, out of scope:** `.cmap` / `.cmaps__frame` (an iframe), `.pdfv__frame`, the "See more
+  photos" button, the viewer's backdrop, and the dashboard.
+- **Hover and focus feedback** never used the ground: the card's `filter` (0.88 → 1.02
+  brightness) and the image's `scale(1.04 → 1)` still run (measured on `/en/projects` and
+  `/en/design`); the viewer grid cell still lifts 0.55 → 1 and the current one keeps its 1px
+  accent outline; Tab still lands on a lightbox trigger with its 1px outline. `.relate`'s hover
+  was a border colour; its photograph's `filter` is now the only feedback.
+- **UNMEASURED FRAMES** — the ones that can still pillarbox, now onto the page ground, never
+  cropped: `.card__frame` (the size-unknown branch: 4:3, `fill`, `contain`), `.detail__plate`
+  with no `--ar` (4:3 in a row, 3:2 alone, `contain`), and `.gband__f` without `--natural` (4:3,
+  `contain`). The cropping frames (`.card__frame--crop`, `--square`, `.team__plate`,
+  `.person__plate`, `.relate__f`, `.lbx-grid__cell`) crop on purpose and are unchanged.
+  **Prompt 40 removed the first three**: an unmeasured photograph is a `--natural` frame at a
+  nominal size and takes its own shape as it loads (40.3), and production stops caching the
+  "unknown" a Docker build produces (40.2).
+
+**Measured after,** at 390 × 844 (mobile, DPR 2) and 1440 × 900, on both partovision pages,
+`adib-apartment`, `/en/projects`, `/en/design`, `/en/design/test-test`, `/en/media/aaa` and
+`/en/about` with both accordions open: no ancestor within three levels of any content `<img>`
+has a border or a non-transparent background; every photograph's layout box equals its frame's
+(the cards' bounding rects are 4% larger only because of the resting `scale(1.04)`, clipped by
+the frame). partovision's first plate is 327.6 × 184.3 and so is its image.
+
+### 39.3 — Vazirmatn for Persian text, Morabba for the titles of works
+
+- **The file:** `public/fonts/Vazirmatn-Variable.woff2`, the release's
+  `fonts/webfonts/Vazirmatn[wght].woff2` renamed, from **v33.003** of
+  github.com/rastikerdar/vazirmatn (the latest release on 2026-10-21), 111,152 bytes, sha256
+  `4e3fa217d38fdafc1fea4414ceb58ca5e662cf0ab5fa735a8c8c20e8b42cad92`. One `wght` axis, 100–900.
+  OFL-1.1, its licence beside it as `Vazirmatn-OFL.txt`. `next/font/local`, not
+  `next/font/google`: the Docker build needs no network.
+- **`fonts.ts` `vazirmatn`:** `display: 'swap'`, `adjustFontFallback: false` and the SAME
+  `unicode-range` fence as Morabba — read with `fonttools`, Vazirmatn has a full Latin alphabet,
+  so without the fence a Latin run on `/fa` would never reach Futura.
+- **`preload: false`, NOT the `true` the prompt asked for.** Built with `true` first and
+  measured: `/en` answered with a `Link: rel=preload` header naming `Vazirmatn_Variable…woff2`
+  beside Futura's, because the preload is emitted by the root layout both locales share — the
+  same finding prompt 8 recorded for Vazirmatn through `next/font/google`. The goal (and its
+  verification) is that an English page fetches no Persian file, so the goal won. Cost: on `/fa`
+  the request starts when the stylesheet resolves a glyph to the family, a slightly later swap.
+- **`[locale]/layout.tsx`:** the Persian `<html>` carries `futura.variable`, `is-fa`,
+  `vazirmatn.variable` and `morabba.variable`; English carries `futura.variable` only.
+- **`i18n.css`:** `html.is-fa` `--f-sans` / `--f-serif` are `var(--f-vazirmatn, "Vazirmatn")`,
+  `"Vazirmatn"`, `var(--f-futura, …)`, then the old system fallbacks. New `--f-title` holds the
+  former Morabba stack, applied by `html.is-fa .card__title`,
+  `.detail__title:not(.detail__title--plain)` and `.lbx-aside__title` — the titles of works on
+  their cards, their detail pages and in the viewer's sidebar. The index column titles, page
+  titles, the wordmark and all text are Vazirmatn.
+- **Open decision, the 404 title:** a modifier class, `detail__title--plain`, on
+  `not-found.tsx`'s `<h1>`, excluded by name — findable from either file, and the next borrowed
+  `.detail__title` that is not a work title can take it too.
+- **Open decision, the size nudge:** none. The Persian type scale and line heights are
+  untouched; nothing clipped or overflowed in the screenshots at 390 and 1024. Weights used on
+  the site are 400 and 700 (`.spec__k`), inside 100–900, and the fact labels now render a REAL
+  Vazirmatn bold.
+- **The dashboard is untouched** (its Persian block and its layout still load Morabba).
+
+**Measured after** (production build, Chromium, `CSS.getPlatformFontsForNode`): `/fa` loads
+`futura` and `vazirmatn` (no Morabba: no work title on the index); `/fa/projects`,
+`/fa/design` and the project page load all three. A card title and the detail `<h1>` compute
+`morabba` first and render in Morabba (+ Futura for a Latin character); fact keys and values,
+the back link, the about lead, the accordion summary and the contact group headings compute
+`vazirmatn` and render in Vazirmatn; the viewer sidebar's title (1440, `/fa/projects/adib-apartment`)
+is `morabba`; the `/fa` 404 title is `vazirmatn`. A Latin email on `/fa/contact` renders 23
+glyphs in Futura. In FRESH contexts `/en`, `/en/projects`, the partovision page, `/en/about`,
+`/en/contact` and `/en/design`, at 1024 and 1440, request exactly one font file, Futura
+(`/en/contact` also shows Roboto requests from inside the Google Maps iframes — not ours). The
+live data holds no Persian description paragraphs on projects (prompt 24 moved them into fact
+rows), so `.prose` was checked on `/fa/design/test-test` and `/fa/media/aaa`: Vazirmatn.
+
+### Verified, and what could not be
+
+- `npm run typecheck && npm run lint && npm run build && npm run test`: all pass (106 files,
+  1272 tests; 1263 after prompt 38). New or rewritten: `marks.test.ts` (index all hidden, inner
+  four at rest, 100% hidden, the lead at the column centre with LTR and RTL for the first and last
+  section, one mark grown, a section with no column), `mark-stepper.test.tsx` (section routes:
+  lead `'1'`, 1–4 `''`, 5 `'0'`; an unlisted section; the index still all `'0'`), and
+  `persian-fonts.test.ts`, which reads the sources as text because the root layout cannot be
+  rendered in Vitest (it returns `<html>` and imports `next/font`).
+- **In a browser:** everything above was measured with `next start` against a scratch copy of
+  `data/kavan.db` and a `docker cp` of the container's uploads (`data/kavan.db`, `kavan.db` and
+  `uploads/` were not touched), not `next dev`; the "before" numbers and screenshot are from the
+  live site.
+- **Not verified:** Safari, Firefox, a real phone, a screen reader; the deep-link intro filmed
+  frame by frame (sampled every 100ms); `prefers-reduced-motion` (the transitions still use
+  `animate` and `--d-sm`, unchanged); the live site after deploy — nothing was deployed.
+
+## No section dots, measured sizes after a build, and full-width photographs on phones (prompt 40)
+
+Three owner-reported problems on the live site (prompt 39, deployed 2026-10-21): the four inner
+masthead dots still showed on every section page; every detail photograph sat in the
+fixed-box fallback; and on a phone the photographs were cropped, two-up or narrower than the
+column. Four commits (dots, cache life, unknown-size rendering, phone rules) and this record.
+
+| File                                                                           | What changed                                                        |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
+| `src/common/lib/motion/marks.ts`                                               | marks 1 to count − 2 get opacity `'0'` on a section route           |
+| `src/common/styles/route.css`                                                  | `.stage.is-open .mark:not(.mark--lead)`; the crops; the phone rules |
+| `src/common/services/image-sizes.ts`                                           | `allSized`, `UNSIZED_CACHE_LIFE`                                    |
+| `src/common/services/{project,design-work,media,team-member,about}-service.ts` | `cacheLife` chosen after sizing                                     |
+| `src/common/constants/uploads.ts`                                              | `UNKNOWN_IMAGE_SIZE` (1600 × 1200)                                  |
+| `src/common/components/collection/{CardPlate,DetailPlates,GalleryBand}.tsx`    | no `fill`; unmeasured frames `--natural`; `sizes` re-derived        |
+| `src/modules/studio/components/AboutScreen.tsx`                                | team and co-founder photographs sized, not `fill`                   |
+| tests: `marks`, `mark-stepper`, `cache-life` (new), `plates`, `AboutScreen`    | the new contracts                                                   |
+
+### 40.1 — no dots on any page, only the bar
+
+**Before** (live, 1440, deep-linked `/en/about`): computed mark opacities
+`[1, 0.85, 0.85, 0.85, 0.85, 0]` — the lead bar, four inner dots, the hidden 100% mark.
+
+- `markTargets` gives marks 1 to count − 2 opacity `'0'` on a section route. Their `x` and `s`
+  are still the resting ones, so bringing the dots back is that one value (and the CSS rule
+  below). The lead keeps `'1'` at the column's centre with prompt 39's scale (8) and motion; the
+  100% mark keeps `'0'`; the index keeps every mark at `'0'`; an unlisted section route shows
+  nothing.
+- `route.css`: `.stage.is-open .mark:not(.mark--lead) { opacity: 0 }` replaces the prompt-39
+  `:last-child` rule, for the server's HTML and for the moment `shell.ts`'s `destroy()` clears
+  the inline value. `.stage.is-open .mark--lead { opacity: 0 }` is kept: in the server's HTML
+  the lead rests on the logo's edge until `MarkStepper` moves it, and the drivers' inline `1`
+  outranks the rule. `preload.ts`'s intro already skips marks whose computed opacity is 0.
+- **Measured after** (production build, Chromium 1243): `/en` and `/fa` `about`, `projects`
+  and `projects/adib-apartment`, light and dark, 1440 × 900 and 1920 × 1080 — all 24 read
+  `[1, 0, 0, 0, 0, 0]`, the bar 24px wide at exactly the column's centre (`/en` About 70.0%,
+  Projects 10.0%; `/fa` About 30.0%, Projects 90.0%). Index → About → index → Projects → index
+  by clicks, sampled every 100 ms (100 samples per locale): no mark but the lead ever above 0;
+  the bar glides (`/en` 0 → 0.683 → 0.700, back 0.425 → 0.006 → 0); the index ends all 0.
+  The masthead layout does not move. Screenshots against prompt 39 differ in exactly the four
+  3 × 3 dots (36 px) on every section page.
+
+> **2026-10-21 (branch `fix-no-masthead-bar`): the lead bar is hidden too.** The owner still saw
+> the bar gliding between columns on every section change and asked for it gone. `markTargets`
+> writes `'0'` for the lead as well (its `x` and `s` are kept), and `route.css` hides every
+> `.stage.is-open .mark`. The marks stay in the DOM, absolutely positioned, so nothing moves.
+> Measured on a production build: `/en` and `/fa`, dark and light, index → projects → about →
+> contact by clicks plus a deep link, every mark sampled every 80 ms — the maximum opacity is 0.
+
+### 40.2 — an unknown size is no longer cached for good
+
+**The cause.** The Docker build stage prerenders with `UPLOAD_DIR=/data/uploads`, which holds no
+files at build time (uploads are runtime data on the volume). So every `readStoredImageSize`
+answered `null`, and the `'use cache'` + `cacheLife('max')` reads kept that `null` until a
+dashboard save purged the tag. Live, `/en/projects/adib-apartment` served
+`<figure class="detail__plate">` and `<figure class="gband__f">` with no `--ar` and no
+`--natural`: every detail photograph in the 3:2 / 4:3 fallback box, a 328 × 218 box at 390
+whatever the photograph's shape.
+
+**The fix.** Each sized read calls `cacheLife` AFTER sizing: `'max'` when `allSized(...)` (every
+picture it asked about has a size, or it has none), `UNSIZED_CACHE_LIFE` when any does not. One
+call runs per invocation, as `node_modules/next/dist/docs/01-app/03-api-reference/04-functions/cacheLife.md`
+requires ("ensure only one call executes per function invocation … See conditional cache
+lifetimes"). Applied to `listProjects`, `getProject`, `listDesignWorks`, `getDesignWork`,
+`listMedia`, `getMediaEntry`, `getTeamMembers` and `getAbout`. A list judges its covers, a detail
+read its cover and gallery. A record with no pictures, a missing slug and a missing about row
+keep `'max'`; every tag is unchanged. `'use cache'` stays and no page became dynamic. The
+Dockerfile is unchanged and no upload is copied into the build.
+
+- **Two literal calls, not a computed profile:** the generated `cacheLife` types
+  (`.next/types/cache-life.d.ts`) are one overload per profile name, so a union of two names
+  matches none of them and fails `tsc`.
+- **Open decision — the short life is the preset `minutes`** (revalidate 60 s, expire 1 h,
+  client stale 5 min), as recommended. Its expire is over five minutes, so the page is still
+  prerendered (the docs' "Prerendering behavior"). Cost: one 128KB header read per picture per
+  minute, only while a file is missing. A record whose file is genuinely gone from the volume
+  stays on `minutes` until the file or the record changes.
+- **Measured, the production path** (built with an EMPTY scratch `UPLOAD_DIR` and a scratch
+  copy of `data/kavan.db`, then `next start` with a `docker cp` of the container's uploads):
+  the build's route table shows `1m / 1h` for the photographed detail pages
+  (`/en/projects/sarv-residence`, `/en/design/aaa`, `/en/about`) and `1d / 1w` for
+  `/en/media/aaa`, which has no pictures (`1d` is the footer's year, prompt 36). Prerendered
+  03:57:26; requests at 03:57:49 … 03:58:19 served `detail__plate--natural` (the unknown-size
+  render, 40.3); the request at 03:58:29 found it stale; 03:58:39 served
+  `<figure class="detail__plate" style="--ar:6400 / 4000">` with sized gallery images. The same
+  on `partovision-clinic-kelardasht` (`--ar:2488 / 1400`). So the first request a minute after
+  a deploy starts the measuring render, and the next one gets it.
+- Tests: `common/services/__tests__/cache-life.test.ts` mocks `next/cache`'s `cacheLife` and
+  pins one call per invocation: `getProject` `'max'` when all measured, `'minutes'` with one
+  gallery file unread, `'max'` with no pictures and for a missing slug; `listProjects` judges
+  covers only; `getTeamMembers` both ways.
+
+### 40.3 — an unknown size is not a fixed box
+
+Before: with no size, `CardPlate` (split) drew a fixed 4:3 `fill` + `contain`, the tile a 1:1
+`fill` + `cover`, `DetailPlates` a 4:3 / 3:2 `fill` + `contain`, `GalleryBand` a 4:3 `fill` +
+`contain`, and `AboutScreen` `fill` + `cover`.
+
+- **`fill` is gone from all five.** It writes `position: absolute; height: 100%` INLINE, which
+  no stylesheet can undo, so no frame using it can ever follow its photograph. Every image now
+  carries a `width` / `height`: the measured one, the placeholder's, the founder's shipped
+  portrait's (`PORTRAIT_SIZE`, 1537 × 1023), or `UNKNOWN_IMAGE_SIZE`.
+- **Open decision — the nominal size is 1600 × 1200**, as recommended (the old fallback's 4:3).
+  With `width: 100%; height: auto` the browser maps the attributes to `aspect-ratio: auto
+1600 / 1200`: the box is 4:3 only until the file loads, then the photograph's own ratio. No
+  client JavaScript.
+- An unmeasured card is `--natural`; an unmeasured plate is `detail__plate--natural` (no `--ar`,
+  `aspect-ratio: auto`, the trigger back in flow, the image `height: auto` — it keeps the 4:3
+  share of a row's width, so an unmeasured row is no longer one height; nothing is
+  pillarboxed); every band figure is `--natural`.
+- The crops `fill` used to draw at 768px and up are drawn in `route.css` instead: an absolute,
+  `inset: 0`, `100%` × `100%`, `cover` image over `.card__frame--crop` (4:3),
+  `.card__frame--square` (1:1) and `.team__plate` (1:1, 2:3 for `--portrait`).
+- **Measured** on `next dev` with an EMPTY `UPLOAD_DIR` (every size unknown: the HTML has
+  `detail__plate--natural` and no `--ar`), at 390 × 844, with the browser handed the real files
+  by request interception (the server has none to serve): `adib-apartment`, 11 photographs per
+  locale, each `1600x1200` in the HTML, each 327.6px wide in a 328px column at its natural 1.6
+  after load; `sarv-residence`, a 0.8 portrait cover, ends at 0.8. 22 files served per run.
+
+### 40.4 — on a phone every photograph is full width at its own shape
+
+Below 768px (the width `.grid` already goes one column at), each rule beside its frame's rules:
+
+| Frame                     | Before (390, live)                         | After, below 768px                              |
+| ------------------------- | ------------------------------------------ | ----------------------------------------------- |
+| `/projects` card          | half-width beside the text; portrait 4:3   | one column, picture ABOVE the text, whole       |
+| `/design`, `/media` tiles | two a row below 992; 328 × 328 around 1.60 | one a row, the square released, title under it  |
+| detail plates             | one portrait capped at 80vh                | the cap lifted: every plate the column's width  |
+| gallery band              | two columns from 705px                     | one column to 767px                             |
+| `/about` team             | 2-up (3-up from 576) 1:1, 158 × 158        | one column, the square released                 |
+| co-founders               | 2:3 cover crop                             | the photograph whole above the name and the bio |
+
+- **Open decision — the projects card's frame goes ABOVE the body** (as recommended, the way
+  pargar's stacked cards read), by `order: -1` on the frame: the body stays first in the markup
+  and the reading order. `--sp-3` between them; `contain-intrinsic-size: auto 23rem`.
+- **The resting `scale(1.04)` hover is dropped below 768px** (`transform: none`). It is the
+  "before" half of a hover a touch screen never performs, so on a phone it would crop 2% off
+  every edge for good. From 768px it is unchanged. The focus-visible outline on every trigger
+  is untouched.
+- **The `sizes` strings were re-derived, not kept**, because the geometry they are derived
+  from changed: `CARD_IMAGE_SIZES` `(max-width: 767px) 84vw` (was 42vw), `TILE_IMAGE_SIZES` 84vw
+  to 767px (was to 575px), `BAND_IMAGE_SIZES` 84vw to 767px (was 705px), `soloSizes` gains a
+  leading `(max-width: 767px) 84vw`, `TEAM_SIZES` `(max-width: 767px) 92vw` (was 46vw / 30vw).
+  Each header's arithmetic says so. Everything from 768px is the same string as before.
+- **A placeholder** (a record or member with no photograph) shows at its own 8:5 on a phone,
+  like a photograph; from 768px it is cropped by the frame as before.
+- **The "Test" team member's file has its black bars baked in** (`2026/09/8333eb…e0.png`,
+  2940 × 1912, a letterboxed film still). Shown whole, the bars show. That is the file, not a
+  background; it is fixed by uploading a cropped photograph in the dashboard. Nothing is trimmed
+  in code.
+- **Measured after** (production build, 390 × 844 and 767 × 1024, `isMobile`, DPR 2, `/en` and
+  `/fa`: `/projects`, `/design`, `/media`, `projects/adib-apartment`,
+  `projects/partovision-clinic-kelardasht`, `design/test-test`, `media/aaa`, `/about` with both
+  accordions open): 296 content photographs, every one's box width equal to its column's
+  content width (±1px) and its box ratio equal to its natural ratio (±0.01), so `object-fit`
+  leaves no bars; no ancestor within three levels has a background, border or padding — except
+  `.grid`'s ported `padding-bottom` (space under the whole list, three levels up from a card
+  photograph, not around it), which is left as it is. Single plates narrower than the column at
+  767 × 1024: before, five projects (`park-residence` 546/644, `mehrabaniha-hosseinieh` 509/644,
+  `eyvan-residence` 542/644, `niayesh-residence` 540/644, `aria-residence` 614/644); after, none
+  of 32.
+- **768px and up is unchanged**, measured against a prompt-39 build (87e9938) at 1440 × 900 on
+  the same 16 pages: every photograph's frame rectangle, image box, `object-fit` and transform
+  identical (one gallery figure on partovision moved 1px in one run and the other way in the
+  next — sub-pixel column balancing). Screenshot pixel differences: the four dots (40.1), the
+  accordion and rail carets caught mid-rotation by the scripted open, a 1px resampling column
+  inside the founder's photograph, and pdf.js re-rasterizing the PDF on `design/test-test`.
+- Screenshots of `/en/projects`, `/en/design`, `adib-apartment`'s gallery and `/en/about`'s team
+  at 390 were looked at: picture above text, one tile a row, the band whole, the team whole.
+
+### Verified, and what could not be
+
+- `npm run typecheck && npm run lint && npm run build && npm run test`: all pass (107 files,
+  1283 tests; 1272 after prompt 39).
+- Everything above ran on scratch copies of `data/kavan.db` and the container's uploads;
+  `data/kavan.db`, `kavan.db`, the volume, `uploads/` and the running `kavan_studio` were not
+  touched, and nothing was deployed.
+- **The environment, recorded:** while this prompt ran, an outside process deleted this repo's
+  `node_modules` (three times: at 04:07:57, before 04:19 and again before the final gate), its
+  `.next` (at 04:23) and `/root/node_modules`. Other Claude sessions were running on the
+  machine. `node_modules` was restored with `npm ci` from the committed lockfile each time (no
+  version changed); npm 11 left six packages' install scripts unapproved (esbuild ×3,
+  `@parcel/watcher`, `@swc/core`, `unrs-resolver`) and the gate passes without them. One
+  verification server lost its `.next` mid-run, so those numbers were thrown away and
+  re-measured from a build in a scratch worktree.
+- **Not verified:** a real phone (Chromium's `isMobile` emulation only), Safari, Firefox, a
+  screen reader; the live site after deploy; the first-minute behaviour on the real container
+  (the production path was reproduced locally, not on `kavan_studio`).
 
 ## Deviations from the architecture playbook
 

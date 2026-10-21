@@ -39,9 +39,20 @@
  * cropped. One plate is capped at the content width AND at 80vh tall, so a portrait hero
  * does not run off the screen; below 900px the plates stack, full width, each at its ratio.
  *
- * A plate whose photograph's size could not be read (no upload volume — a dev copy, CI's
+ * ~~A plate whose photograph's size could not be read (no upload volume — a dev copy, CI's
  * fixture) has no `--ar`, falls back to the old frame (4:3, or 3:2 alone) and CONTAINS the
- * photograph in it on the `--s-1` ground. The placeholder's size is known and it gets one.
+ * photograph in it on the `--s-1` ground.~~ SINCE PROMPT 40 such a plate is `--natural`: no
+ * `--ar`, no fixed frame, and the image — a plain `next/image` at the nominal
+ * `UNKNOWN_IMAGE_SIZE`, not `fill` — sets the plate's height, a 4:3 until the file loads and
+ * the photograph's own shape after. In a row it keeps the 4:3 share of the width (`sizes`
+ * still shares out `FALLBACK_RATIO`), so the row is no longer one height; nothing is
+ * pillarboxed. Production hit this branch for EVERY photograph after a deploy until prompt
+ * 40's cache-life fix (`common/services/image-sizes.ts`). The placeholder's size is known and
+ * it gets one.
+ *
+ * BELOW 768px (prompt 40) the one-plate cap of 80vh is lifted: a portrait plate is the full
+ * column width at its own shape, as the owner asked of every photograph on a phone.
+ * `soloSizes` says 84vw there.
  *
  * ═══ WITH NONE: ~~NOTHING~~ ONE PLACEHOLDER PLATE (prompt 15, open decision i) ═════
  * Until prompt 15 this returned `null` and a record with no photographs opened straight at
@@ -84,6 +95,7 @@ import { LightboxTrigger } from '@/common/components/lightbox';
 import {
   PLACEHOLDER_IMAGE_PATH,
   PLACEHOLDER_IMAGE_SIZE,
+  UNKNOWN_IMAGE_SIZE,
   mediaUrl,
 } from '@/common/constants/uploads';
 import type { LocaleImage } from '@/common/schemas/image';
@@ -135,6 +147,8 @@ function soloSizes(ratio: number): string {
   const past = (content: number) =>
     `(min-aspect-ratio: ${Math.round(80 * ratio * 1000)}/${content * 1000})`;
   return [
+    // Below 768px the 80vh cap is lifted (prompt 40, `route.css`): the plate is the column.
+    '(max-width: 767px) 84vw',
     `(max-width: 991px) and ${past(84)} ${tall}vh`,
     '(max-width: 991px) 84vw',
     `${past(81)} ${tall}vh`,
@@ -257,27 +271,27 @@ export function DetailPlates({
             one that moved and remount images that did not change.
           */
           <figure
-            className="detail__plate"
+            className={
+              image.width && image.height ? 'detail__plate' : 'detail__plate detail__plate--natural'
+            }
             key={image.path}
             style={arStyle(image.width, image.height)}
           >
             {/* Opens in the layout's lightbox, in one set with the `GalleryBand` below. */}
             <LightboxTrigger src={src} alt={image.alt}>
-              {image.width && image.height ? (
-                /* The plate is already this photograph's shape (`--ar`), so the image
-                   simply fills it — no crop, no bars. */
-                <Image
-                  src={src}
-                  alt={image.alt}
-                  width={image.width}
-                  height={image.height}
-                  sizes={sizes}
-                  className="detail__photo"
-                />
-              ) : (
-                /* Unmeasured: the fallback frame, the photograph CONTAINED in it. */
-                <Image src={src} alt={image.alt} fill sizes={sizes} className="detail__photo" />
-              )}
+              {/* Measured: the plate is already this photograph's shape (`--ar`), so the
+                  image simply fills it — no crop, no bars. ~~Unmeasured: the fallback frame,
+                  the photograph CONTAINED in it.~~ Unmeasured (prompt 40): the plate is
+                  `--natural` and the image, at the nominal `UNKNOWN_IMAGE_SIZE`, sets its
+                  height — a 4:3 until the file loads, then the photograph's own shape. */}
+              <Image
+                src={src}
+                alt={image.alt}
+                width={image.width ?? UNKNOWN_IMAGE_SIZE.width}
+                height={image.height ?? UNKNOWN_IMAGE_SIZE.height}
+                sizes={sizes}
+                className="detail__photo"
+              />
             </LightboxTrigger>
           </figure>
         );
