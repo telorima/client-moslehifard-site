@@ -4651,6 +4651,10 @@ justify-center`), inherits the span's colour through the very `color: inherit` r
 
 ### 20.5 — a portrait card cover crops, everywhere else it still doesn't
 
+> **Prompt 40: below 768px this crop is released** — the projects card stacks and shows the
+> photograph whole. See "No section dots, measured sizes after a build, and full-width
+> photographs on phones (prompt 40)", 40.4.
+
 REVERSED IN PROMPT 25 for the design and media GRIDS: `CardPlate`'s `tile` variant crops
 EVERY cover to a fixed square — landscape, portrait, unmeasured and the placeholder alike —
 so the narrower rule below, which crops only a MEASURED PORTRAIT to 4:3, now governs the
@@ -5600,6 +5604,9 @@ The build reads the database, so migrate BEFORE building against it.
   The dev overlay's "1 Issue" is the pre-existing "runtime data outside `<Suspense>`" notice.
 
 ## Pargar's tiles on /design and /media (prompt 25)
+
+> **Prompt 40: below 768px the tiles are one a row and the square is released** — each
+> photograph full width at its own shape; 768px and up is unchanged. See prompt 40, 40.4.
 
 At the owner's request, `/design` and `/media` drop the prompt-18 split text | picture card
 for pargar's own `/design` and `/media` markup instead: `.each-design.col-4 > a > img + h3`,
@@ -8474,6 +8481,9 @@ stay Morabba. No migration, no new npm dependency.
 
 ### 39.1 — the dots, spread on every page but the index
 
+> **Prompt 40 hid the four inner dots**: a section route shows the lead bar alone. See prompt
+> 40, 40.1.
+
 **Before** (the live site, 1440 × 900): every mark at 0 on `/en`; on a section route all six at
 0.85 bunched into the centred stepper (start `(width − 18 × 4) / 2`, 18px apart, the active one
 scaled 2.6), and the lead mark held at x 0, the `.marks` box's inline start, which is the logo's
@@ -8559,6 +8569,9 @@ frame's box.
   with no `--ar` (4:3 in a row, 3:2 alone, `contain`), and `.gband__f` without `--natural` (4:3,
   `contain`). The cropping frames (`.card__frame--crop`, `--square`, `.team__plate`,
   `.person__plate`, `.relate__f`, `.lbx-grid__cell`) crop on purpose and are unchanged.
+  **Prompt 40 removed the first three**: an unmeasured photograph is a `--natural` frame at a
+  nominal size and takes its own shape as it loads (40.3), and production stops caching the
+  "unknown" a Docker build produces (40.2).
 
 **Measured after,** at 390 × 844 (mobile, DPR 2) and 1440 × 900, on both partovision pages,
 `adib-apartment`, `/en/projects`, `/en/design`, `/en/design/test-test`, `/en/media/aaa` and
@@ -8630,6 +8643,188 @@ rows), so `.prose` was checked on `/fa/design/test-test` and `/fa/media/aaa`: Va
 - **Not verified:** Safari, Firefox, a real phone, a screen reader; the deep-link intro filmed
   frame by frame (sampled every 100ms); `prefers-reduced-motion` (the transitions still use
   `animate` and `--d-sm`, unchanged); the live site after deploy — nothing was deployed.
+
+## No section dots, measured sizes after a build, and full-width photographs on phones (prompt 40)
+
+Three owner-reported problems on the live site (prompt 39, deployed 2026-10-21): the four inner
+masthead dots still showed on every section page; every detail photograph sat in the
+fixed-box fallback; and on a phone the photographs were cropped, two-up or narrower than the
+column. Four commits (dots, cache life, unknown-size rendering, phone rules) and this record.
+
+| File                                                                           | What changed                                                        |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
+| `src/common/lib/motion/marks.ts`                                               | marks 1 to count − 2 get opacity `'0'` on a section route           |
+| `src/common/styles/route.css`                                                  | `.stage.is-open .mark:not(.mark--lead)`; the crops; the phone rules |
+| `src/common/services/image-sizes.ts`                                           | `allSized`, `UNSIZED_CACHE_LIFE`                                    |
+| `src/common/services/{project,design-work,media,team-member,about}-service.ts` | `cacheLife` chosen after sizing                                     |
+| `src/common/constants/uploads.ts`                                              | `UNKNOWN_IMAGE_SIZE` (1600 × 1200)                                  |
+| `src/common/components/collection/{CardPlate,DetailPlates,GalleryBand}.tsx`    | no `fill`; unmeasured frames `--natural`; `sizes` re-derived        |
+| `src/modules/studio/components/AboutScreen.tsx`                                | team and co-founder photographs sized, not `fill`                   |
+| tests: `marks`, `mark-stepper`, `cache-life` (new), `plates`, `AboutScreen`    | the new contracts                                                   |
+
+### 40.1 — no dots on any page, only the bar
+
+**Before** (live, 1440, deep-linked `/en/about`): computed mark opacities
+`[1, 0.85, 0.85, 0.85, 0.85, 0]` — the lead bar, four inner dots, the hidden 100% mark.
+
+- `markTargets` gives marks 1 to count − 2 opacity `'0'` on a section route. Their `x` and `s`
+  are still the resting ones, so bringing the dots back is that one value (and the CSS rule
+  below). The lead keeps `'1'` at the column's centre with prompt 39's scale (8) and motion; the
+  100% mark keeps `'0'`; the index keeps every mark at `'0'`; an unlisted section route shows
+  nothing.
+- `route.css`: `.stage.is-open .mark:not(.mark--lead) { opacity: 0 }` replaces the prompt-39
+  `:last-child` rule, for the server's HTML and for the moment `shell.ts`'s `destroy()` clears
+  the inline value. `.stage.is-open .mark--lead { opacity: 0 }` is kept: in the server's HTML
+  the lead rests on the logo's edge until `MarkStepper` moves it, and the drivers' inline `1`
+  outranks the rule. `preload.ts`'s intro already skips marks whose computed opacity is 0.
+- **Measured after** (production build, Chromium 1243): `/en` and `/fa` `about`, `projects`
+  and `projects/adib-apartment`, light and dark, 1440 × 900 and 1920 × 1080 — all 24 read
+  `[1, 0, 0, 0, 0, 0]`, the bar 24px wide at exactly the column's centre (`/en` About 70.0%,
+  Projects 10.0%; `/fa` About 30.0%, Projects 90.0%). Index → About → index → Projects → index
+  by clicks, sampled every 100 ms (100 samples per locale): no mark but the lead ever above 0;
+  the bar glides (`/en` 0 → 0.683 → 0.700, back 0.425 → 0.006 → 0); the index ends all 0.
+  The masthead layout does not move. Screenshots against prompt 39 differ in exactly the four
+  3 × 3 dots (36 px) on every section page.
+
+### 40.2 — an unknown size is no longer cached for good
+
+**The cause.** The Docker build stage prerenders with `UPLOAD_DIR=/data/uploads`, which holds no
+files at build time (uploads are runtime data on the volume). So every `readStoredImageSize`
+answered `null`, and the `'use cache'` + `cacheLife('max')` reads kept that `null` until a
+dashboard save purged the tag. Live, `/en/projects/adib-apartment` served
+`<figure class="detail__plate">` and `<figure class="gband__f">` with no `--ar` and no
+`--natural`: every detail photograph in the 3:2 / 4:3 fallback box, a 328 × 218 box at 390
+whatever the photograph's shape.
+
+**The fix.** Each sized read calls `cacheLife` AFTER sizing: `'max'` when `allSized(...)` (every
+picture it asked about has a size, or it has none), `UNSIZED_CACHE_LIFE` when any does not. One
+call runs per invocation, as `node_modules/next/dist/docs/01-app/03-api-reference/04-functions/cacheLife.md`
+requires ("ensure only one call executes per function invocation … See conditional cache
+lifetimes"). Applied to `listProjects`, `getProject`, `listDesignWorks`, `getDesignWork`,
+`listMedia`, `getMediaEntry`, `getTeamMembers` and `getAbout`. A list judges its covers, a detail
+read its cover and gallery. A record with no pictures, a missing slug and a missing about row
+keep `'max'`; every tag is unchanged. `'use cache'` stays and no page became dynamic. The
+Dockerfile is unchanged and no upload is copied into the build.
+
+- **Two literal calls, not a computed profile:** the generated `cacheLife` types
+  (`.next/types/cache-life.d.ts`) are one overload per profile name, so a union of two names
+  matches none of them and fails `tsc`.
+- **Open decision — the short life is the preset `minutes`** (revalidate 60 s, expire 1 h,
+  client stale 5 min), as recommended. Its expire is over five minutes, so the page is still
+  prerendered (the docs' "Prerendering behavior"). Cost: one 128KB header read per picture per
+  minute, only while a file is missing. A record whose file is genuinely gone from the volume
+  stays on `minutes` until the file or the record changes.
+- **Measured, the production path** (built with an EMPTY scratch `UPLOAD_DIR` and a scratch
+  copy of `data/kavan.db`, then `next start` with a `docker cp` of the container's uploads):
+  the build's route table shows `1m / 1h` for the photographed detail pages
+  (`/en/projects/sarv-residence`, `/en/design/aaa`, `/en/about`) and `1d / 1w` for
+  `/en/media/aaa`, which has no pictures (`1d` is the footer's year, prompt 36). Prerendered
+  03:57:26; requests at 03:57:49 … 03:58:19 served `detail__plate--natural` (the unknown-size
+  render, 40.3); the request at 03:58:29 found it stale; 03:58:39 served
+  `<figure class="detail__plate" style="--ar:6400 / 4000">` with sized gallery images. The same
+  on `partovision-clinic-kelardasht` (`--ar:2488 / 1400`). So the first request a minute after
+  a deploy starts the measuring render, and the next one gets it.
+- Tests: `common/services/__tests__/cache-life.test.ts` mocks `next/cache`'s `cacheLife` and
+  pins one call per invocation: `getProject` `'max'` when all measured, `'minutes'` with one
+  gallery file unread, `'max'` with no pictures and for a missing slug; `listProjects` judges
+  covers only; `getTeamMembers` both ways.
+
+### 40.3 — an unknown size is not a fixed box
+
+Before: with no size, `CardPlate` (split) drew a fixed 4:3 `fill` + `contain`, the tile a 1:1
+`fill` + `cover`, `DetailPlates` a 4:3 / 3:2 `fill` + `contain`, `GalleryBand` a 4:3 `fill` +
+`contain`, and `AboutScreen` `fill` + `cover`.
+
+- **`fill` is gone from all five.** It writes `position: absolute; height: 100%` INLINE, which
+  no stylesheet can undo, so no frame using it can ever follow its photograph. Every image now
+  carries a `width` / `height`: the measured one, the placeholder's, the founder's shipped
+  portrait's (`PORTRAIT_SIZE`, 1537 × 1023), or `UNKNOWN_IMAGE_SIZE`.
+- **Open decision — the nominal size is 1600 × 1200**, as recommended (the old fallback's 4:3).
+  With `width: 100%; height: auto` the browser maps the attributes to `aspect-ratio: auto
+1600 / 1200`: the box is 4:3 only until the file loads, then the photograph's own ratio. No
+  client JavaScript.
+- An unmeasured card is `--natural`; an unmeasured plate is `detail__plate--natural` (no `--ar`,
+  `aspect-ratio: auto`, the trigger back in flow, the image `height: auto` — it keeps the 4:3
+  share of a row's width, so an unmeasured row is no longer one height; nothing is
+  pillarboxed); every band figure is `--natural`.
+- The crops `fill` used to draw at 768px and up are drawn in `route.css` instead: an absolute,
+  `inset: 0`, `100%` × `100%`, `cover` image over `.card__frame--crop` (4:3),
+  `.card__frame--square` (1:1) and `.team__plate` (1:1, 2:3 for `--portrait`).
+- **Measured** on `next dev` with an EMPTY `UPLOAD_DIR` (every size unknown: the HTML has
+  `detail__plate--natural` and no `--ar`), at 390 × 844, with the browser handed the real files
+  by request interception (the server has none to serve): `adib-apartment`, 11 photographs per
+  locale, each `1600x1200` in the HTML, each 327.6px wide in a 328px column at its natural 1.6
+  after load; `sarv-residence`, a 0.8 portrait cover, ends at 0.8. 22 files served per run.
+
+### 40.4 — on a phone every photograph is full width at its own shape
+
+Below 768px (the width `.grid` already goes one column at), each rule beside its frame's rules:
+
+| Frame                     | Before (390, live)                         | After, below 768px                              |
+| ------------------------- | ------------------------------------------ | ----------------------------------------------- |
+| `/projects` card          | half-width beside the text; portrait 4:3   | one column, picture ABOVE the text, whole       |
+| `/design`, `/media` tiles | two a row below 992; 328 × 328 around 1.60 | one a row, the square released, title under it  |
+| detail plates             | one portrait capped at 80vh                | the cap lifted: every plate the column's width  |
+| gallery band              | two columns from 705px                     | one column to 767px                             |
+| `/about` team             | 2-up (3-up from 576) 1:1, 158 × 158        | one column, the square released                 |
+| co-founders               | 2:3 cover crop                             | the photograph whole above the name and the bio |
+
+- **Open decision — the projects card's frame goes ABOVE the body** (as recommended, the way
+  pargar's stacked cards read), by `order: -1` on the frame: the body stays first in the markup
+  and the reading order. `--sp-3` between them; `contain-intrinsic-size: auto 23rem`.
+- **The resting `scale(1.04)` hover is dropped below 768px** (`transform: none`). It is the
+  "before" half of a hover a touch screen never performs, so on a phone it would crop 2% off
+  every edge for good. From 768px it is unchanged. The focus-visible outline on every trigger
+  is untouched.
+- **The `sizes` strings were re-derived, not kept**, because the geometry they are derived
+  from changed: `CARD_IMAGE_SIZES` `(max-width: 767px) 84vw` (was 42vw), `TILE_IMAGE_SIZES` 84vw
+  to 767px (was to 575px), `BAND_IMAGE_SIZES` 84vw to 767px (was 705px), `soloSizes` gains a
+  leading `(max-width: 767px) 84vw`, `TEAM_SIZES` `(max-width: 767px) 92vw` (was 46vw / 30vw).
+  Each header's arithmetic says so. Everything from 768px is the same string as before.
+- **A placeholder** (a record or member with no photograph) shows at its own 8:5 on a phone,
+  like a photograph; from 768px it is cropped by the frame as before.
+- **The "Test" team member's file has its black bars baked in** (`2026/09/8333eb…e0.png`,
+  2940 × 1912, a letterboxed film still). Shown whole, the bars show. That is the file, not a
+  background; it is fixed by uploading a cropped photograph in the dashboard. Nothing is trimmed
+  in code.
+- **Measured after** (production build, 390 × 844 and 767 × 1024, `isMobile`, DPR 2, `/en` and
+  `/fa`: `/projects`, `/design`, `/media`, `projects/adib-apartment`,
+  `projects/partovision-clinic-kelardasht`, `design/test-test`, `media/aaa`, `/about` with both
+  accordions open): 296 content photographs, every one's box width equal to its column's
+  content width (±1px) and its box ratio equal to its natural ratio (±0.01), so `object-fit`
+  leaves no bars; no ancestor within three levels has a background, border or padding — except
+  `.grid`'s ported `padding-bottom` (space under the whole list, three levels up from a card
+  photograph, not around it), which is left as it is. Single plates narrower than the column at
+  767 × 1024: before, five projects (`park-residence` 546/644, `mehrabaniha-hosseinieh` 509/644,
+  `eyvan-residence` 542/644, `niayesh-residence` 540/644, `aria-residence` 614/644); after, none
+  of 32.
+- **768px and up is unchanged**, measured against a prompt-39 build (87e9938) at 1440 × 900 on
+  the same 16 pages: every photograph's frame rectangle, image box, `object-fit` and transform
+  identical (one gallery figure on partovision moved 1px in one run and the other way in the
+  next — sub-pixel column balancing). Screenshot pixel differences: the four dots (40.1), the
+  accordion and rail carets caught mid-rotation by the scripted open, a 1px resampling column
+  inside the founder's photograph, and pdf.js re-rasterizing the PDF on `design/test-test`.
+- Screenshots of `/en/projects`, `/en/design`, `adib-apartment`'s gallery and `/en/about`'s team
+  at 390 were looked at: picture above text, one tile a row, the band whole, the team whole.
+
+### Verified, and what could not be
+
+- `npm run typecheck && npm run lint && npm run build && npm run test`: all pass (107 files,
+  1283 tests; 1272 after prompt 39).
+- Everything above ran on scratch copies of `data/kavan.db` and the container's uploads;
+  `data/kavan.db`, `kavan.db`, the volume, `uploads/` and the running `kavan_studio` were not
+  touched, and nothing was deployed.
+- **The environment, recorded:** while this prompt ran, an outside process deleted this repo's
+  `node_modules` (three times: at 04:07:57, before 04:19 and again before the final gate), its
+  `.next` (at 04:23) and `/root/node_modules`. Other Claude sessions were running on the
+  machine. `node_modules` was restored with `npm ci` from the committed lockfile each time (no
+  version changed); npm 11 left six packages' install scripts unapproved (esbuild ×3,
+  `@parcel/watcher`, `@swc/core`, `unrs-resolver`) and the gate passes without them. One
+  verification server lost its `.next` mid-run, so those numbers were thrown away and
+  re-measured from a build in a scratch worktree.
+- **Not verified:** a real phone (Chromium's `isMobile` emulation only), Safari, Firefox, a
+  screen reader; the live site after deploy; the first-minute behaviour on the real container
+  (the production path was reproduced locally, not on `kavan_studio`).
 
 ## Deviations from the architecture playbook
 
