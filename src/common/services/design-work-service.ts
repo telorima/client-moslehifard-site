@@ -25,7 +25,7 @@ import * as axisRepo from './filter-axis-repository';
 import { getPublicTerms } from './taxonomy-service';
 import { catalogFallback, getPublicAxes } from './filter-axis-service';
 import { getPublicFactLabels } from './fact-label-service';
-import { withCoverSizes, withImageSizes } from './image-sizes';
+import { UNSIZED_CACHE_LIFE, allSized, withCoverSizes, withImageSizes } from './image-sizes';
 import { CACHE_TAGS, designWorkTag } from './cache-tags';
 
 /** Newest year first, then `sort_order` — the year is in `filters`. See `project-service`. */
@@ -37,12 +37,17 @@ async function listOrdered(): Promise<DesignWorkRow[]> {
 /** Summaries: no card renders the fact rows. See `listProjects`. */
 export async function listDesignWorks(locale: Locale): Promise<DesignWorkSummary[]> {
   'use cache';
-  cacheLife('max');
   cacheTag(CACHE_TAGS.designWorks);
 
   const rows = await listOrdered();
   // The grid shows covers only, so only covers are measured — see `./image-sizes`.
-  return withCoverSizes(rows.map(row => withoutCredits(toLocaleDesignWork(row, locale))));
+  const works = await withCoverSizes(
+    rows.map(row => withoutCredits(toLocaleDesignWork(row, locale))),
+  );
+  // ~~`cacheLife('max')`~~ chosen AFTER sizing (prompt 40) — see `allSized`.
+  if (allSized(works.map(record => record.cover))) cacheLife('max');
+  else cacheLife(UNSIZED_CACHE_LIFE);
+  return works;
 }
 
 /**
@@ -51,11 +56,13 @@ export async function listDesignWorks(locale: Locale): Promise<DesignWorkSummary
  */
 export async function getDesignWork(slug: string, locale: Locale): Promise<DesignWork | null> {
   'use cache';
-  cacheLife('max');
   cacheTag(CACHE_TAGS.designWorks, designWorkTag(slug), CACHE_TAGS.factLabels, CACHE_TAGS.taxonomy);
 
   const row = await designWorkRepo.bySlug(slug);
-  if (!row) return null;
+  if (!row) {
+    cacheLife('max');
+    return null;
+  }
 
   const work = toLocaleDesignWork(row, locale);
   const [labels, axes, terms] = await Promise.all([
@@ -63,7 +70,7 @@ export async function getDesignWork(slug: string, locale: Locale): Promise<Desig
     getPublicAxes('design'),
     getPublicTerms('design'),
   ]);
-  return withImageSizes({
+  const sized = await withImageSizes({
     ...work,
     credits: resolveCredits(work.credits, labels, locale),
     filterFacts: resolveFilterFacts(
@@ -74,6 +81,10 @@ export async function getDesignWork(slug: string, locale: Locale): Promise<Desig
       catalogFallback('design', locale),
     ),
   });
+  // ~~`cacheLife('max')`~~ chosen AFTER sizing (prompt 40) — see `allSized`.
+  if (allSized([sized.cover, ...sized.gallery])) cacheLife('max');
+  else cacheLife(UNSIZED_CACHE_LIFE);
+  return sized;
 }
 
 /**

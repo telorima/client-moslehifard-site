@@ -17,7 +17,7 @@ import * as axisRepo from './filter-axis-repository';
 import { getPublicTerms } from './taxonomy-service';
 import { catalogFallback, getPublicAxes } from './filter-axis-service';
 import { getPublicFactLabels } from './fact-label-service';
-import { withCoverSizes, withImageSizes } from './image-sizes';
+import { UNSIZED_CACHE_LIFE, allSized, withCoverSizes, withImageSizes } from './image-sizes';
 import { CACHE_TAGS, mediaTag, projectTag } from './cache-tags';
 
 /** Newest year first, then `sort_order` — the year is in `filters`. See `project-service`. */
@@ -28,12 +28,15 @@ async function ordered(rows: readonly MediaRow[]): Promise<MediaRow[]> {
 /** Summaries: no card renders the fact rows. See `listProjects`. */
 export async function listMedia(locale: Locale): Promise<MediaSummary[]> {
   'use cache';
-  cacheLife('max');
   cacheTag(CACHE_TAGS.media);
 
   const rows = await ordered(await mediaRepo.list());
   // The grid shows covers only, so only covers are measured — see `./image-sizes`.
-  return withCoverSizes(rows.map(row => withoutCredits(toLocaleMedia(row, locale))));
+  const entries = await withCoverSizes(rows.map(row => withoutCredits(toLocaleMedia(row, locale))));
+  // ~~`cacheLife('max')`~~ chosen AFTER sizing (prompt 40) — see `allSized`.
+  if (allSized(entries.map(record => record.cover))) cacheLife('max');
+  else cacheLife(UNSIZED_CACHE_LIFE);
+  return entries;
 }
 
 /**
@@ -42,11 +45,13 @@ export async function listMedia(locale: Locale): Promise<MediaSummary[]> {
  */
 export async function getMediaEntry(slug: string, locale: Locale): Promise<Media | null> {
   'use cache';
-  cacheLife('max');
   cacheTag(CACHE_TAGS.media, mediaTag(slug), CACHE_TAGS.factLabels, CACHE_TAGS.taxonomy);
 
   const row = await mediaRepo.bySlug(slug);
-  if (!row) return null;
+  if (!row) {
+    cacheLife('max');
+    return null;
+  }
 
   const entry = toLocaleMedia(row, locale);
   const [labels, axes, terms] = await Promise.all([
@@ -54,7 +59,7 @@ export async function getMediaEntry(slug: string, locale: Locale): Promise<Media
     getPublicAxes('media'),
     getPublicTerms('media'),
   ]);
-  return withImageSizes({
+  const sized = await withImageSizes({
     ...entry,
     credits: resolveCredits(entry.credits, labels, locale),
     filterFacts: resolveFilterFacts(
@@ -65,6 +70,10 @@ export async function getMediaEntry(slug: string, locale: Locale): Promise<Media
       catalogFallback('media', locale),
     ),
   });
+  // ~~`cacheLife('max')`~~ chosen AFTER sizing (prompt 40) — see `allSized`.
+  if (allSized([sized.cover, ...sized.gallery])) cacheLife('max');
+  else cacheLife(UNSIZED_CACHE_LIFE);
+  return sized;
 }
 
 /**
