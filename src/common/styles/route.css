@@ -674,6 +674,12 @@ a.detail__back { text-decoration: none; }
    size-unknown branch, but `cover` instead of that branch's `contain` — the owner asked for
    a portrait to fill the landscape frame, cropped, not pillarboxed inside it. */
 .card__frame--crop > img {
+  /* ~~`fill`~~ The image has its own `width` / `height` since prompt 40 (`CardPlate`), so
+     the crop `fill` used to draw is drawn here: over the whole frame, `cover`. */
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
 }
 
@@ -738,6 +744,16 @@ a.detail__back { text-decoration: none; }
   inline-size: min(100%, calc(80vh * var(--ar, 3 / 2)));
   aspect-ratio: var(--ar, 3 / 2);
 }
+
+/* AN UNMEASURED PLATE (prompt 40) — ~~the fallback frame, `4 / 3` in a row or `3 / 2` alone,
+   the photograph contained~~ — is `--natural`: its image is a plain `next/image` at the
+   nominal `UNKNOWN_IMAGE_SIZE` (not `fill`), so the box is a 4:3 until the file loads and the
+   photograph's own shape after. The plate keeps the fallback's share of a row's width
+   (`flex` reads `var(--ar, 4 / 3)`) but not its height. The lightbox trigger goes back in
+   flow, as in `.gband__f--natural`. `[data-count]` matches the one-plate rule's specificity. */
+.detail__plates[data-count] .detail__plate--natural { aspect-ratio: auto; }
+.detail__plate--natural > button { position: relative; }
+.detail__plate--natural img { height: auto; }
 
 /* Below 900px the plates stack, each the full content width at its own ratio. The one-plate
    cap above is more specific and still applies, so a portrait stays within 80vh here too. */
@@ -1128,6 +1144,11 @@ a.detail__back { text-decoration: none; }
   aspect-ratio: 1;
 }
 .card__frame--square > img {
+  /* ~~`fill`~~ A sized image since prompt 40 (`CardPlate`): the crop `fill` drew, drawn here. */
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
 }
 
@@ -1265,7 +1286,16 @@ a.detail__back { text-decoration: none; }
   overflow: hidden;
   /* ~~`background: var(--s-1); border: 1px solid var(--rule);`~~ Frameless (prompt 39). */
 }
-.team__plate img { object-fit: cover; } /* descendant: a photograph sits in the trigger */
+.team__plate img {
+  /* descendant: a photograph sits in the trigger. ~~`fill`~~ A sized image since prompt 40
+     (`AboutScreen`'s `Photo`), so the crop `fill` drew is drawn here: over the frame, `cover`.
+     The trigger is already `absolute inset-0`, so it is the image's containing block. */
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 /* A co-founder's frame (prompt 38): pargar's natural-ratio photograph is a 2:3 portrait
    (139 × 208 at 1440), so this one is 2:3, `cover`. The team grid stays square. */
 .team__plate--portrait { aspect-ratio: 2 / 3; }

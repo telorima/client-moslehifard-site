@@ -12,7 +12,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { getIntl } from '@/common/i18n';
-import { PLACEHOLDER_IMAGE_PATH } from '@/common/constants/uploads';
+import { PLACEHOLDER_IMAGE_PATH, UNKNOWN_IMAGE_SIZE } from '@/common/constants/uploads';
 import type { About } from '@/common/schemas/about';
 import type { TeamMember } from '@/common/schemas/team-member';
 import { AboutScreen } from '../AboutScreen';
@@ -102,6 +102,31 @@ describe('AboutScreen', () => {
     const img = within(plate as HTMLElement).getByRole('img');
     expect(img).toHaveAttribute('alt', 'Sara Ahmadi at her desk');
     expect(img.getAttribute('src')).not.toContain(encodeURIComponent(PLACEHOLDER_IMAGE_PATH));
+  });
+
+  it('renders every photograph SIZED, never `fill`, so a phone can show it whole (prompt 40)', () => {
+    // `fill` writes `position: absolute; height: 100%` inline; below 768px `route.css` puts
+    // the image back in flow at its own shape, which only a sized image allows.
+    const unmeasured: TeamMember = {
+      ...SARA,
+      id: 3,
+      image: { ...SARA.image!, width: null, height: null },
+    };
+    const { container } = renderAbout([SARA, unmeasured, REZA], 'en', {
+      ...EMPTY_ABOUT,
+      cofounders: [NIMA],
+    });
+    const imgs = [...container.querySelectorAll('.team__plate img')];
+    expect(imgs.length).toBeGreaterThan(0);
+    for (const img of imgs) expect(img.getAttribute('data-nimg')).not.toBe('fill');
+
+    const team = [...container.querySelectorAll('.team__grid .team__plate img')];
+    expect(team[0]).toHaveAttribute('width', '800');
+    expect(team[1]).toHaveAttribute('width', String(UNKNOWN_IMAGE_SIZE.width));
+    // The founder's shipped portrait carries its own pixel size.
+    const founder = container.querySelector('.cofounder .team__plate img');
+    expect(founder).toHaveAttribute('width', '1537');
+    expect(founder).toHaveAttribute('height', '1023');
   });
 
   it('shows the placeholder for a member with no photograph, decorative', () => {

@@ -50,12 +50,20 @@
  */
 import Image from 'next/image';
 import { LightboxTrigger } from '@/common/components/lightbox';
-import { PLACEHOLDER_IMAGE_PATH, mediaUrl } from '@/common/constants/uploads';
+import {
+  PLACEHOLDER_IMAGE_PATH,
+  PLACEHOLDER_IMAGE_SIZE,
+  UNKNOWN_IMAGE_SIZE,
+  mediaUrl,
+} from '@/common/constants/uploads';
 import type { Dictionary } from '@/common/i18n';
 import type { About, LocaleCofounder } from '@/common/schemas/about';
+import type { LocaleImage } from '@/common/schemas/image';
 import type { TeamMember } from '@/common/schemas/team-member';
 
 const PORTRAIT_PATH = '/about/mansoureh-moslehi.jpg';
+/** The shipped portrait's pixel size — a file in the repository. Change the file, change this. */
+const PORTRAIT_SIZE = { width: 1537, height: 1023 } as const;
 
 /**
  * `.team__grid` (route.css) is pargar's Members grid, measured: four columns from 768px, three
@@ -91,14 +99,36 @@ interface CofounderView {
   name: string;
   role: string;
   bio: string[];
-  photo: { src: string; alt: string } | null;
+  photo: Photo | null;
 }
+
+/**
+ * A photograph with the size `next/image` is given (prompt 40). ~~`fill`~~ Never `fill` here
+ * any more: `fill` writes `position: absolute; height: 100%` inline, and below 768px the plate
+ * takes the photograph's own shape, which only an image in flow can give it. From 768px
+ * `route.css` positions the image over the fixed square (2:3 for a co-founder) and crops it
+ * with `cover`, which is what `fill` did. An unmeasured stored photograph renders at the
+ * nominal `UNKNOWN_IMAGE_SIZE` and takes its real shape as it loads.
+ */
+interface Photo {
+  src: string;
+  alt: string;
+  width: number;
+  height: number;
+}
+
+const toPhoto = (image: LocaleImage): Photo => ({
+  src: mediaUrl(image.path),
+  alt: image.alt,
+  width: image.width ?? UNKNOWN_IMAGE_SIZE.width,
+  height: image.height ?? UNKNOWN_IMAGE_SIZE.height,
+});
 
 const toView = (cofounder: LocaleCofounder): CofounderView => ({
   name: cofounder.name,
   role: cofounder.role,
   bio: cofounder.bio,
-  photo: cofounder.image ? { src: mediaUrl(cofounder.image.path), alt: cofounder.image.alt } : null,
+  photo: cofounder.image ? toPhoto(cofounder.image) : null,
 });
 
 export function AboutScreen({ dictionary, about, team }: AboutScreenProps) {
@@ -109,8 +139,8 @@ export function AboutScreen({ dictionary, about, team }: AboutScreenProps) {
     role: storedOr(about?.role, t('about.role')),
     bio: about?.bio.length ? about.bio : [t('about.bio1'), t('about.bio2')],
     photo: about?.portrait
-      ? { src: mediaUrl(about.portrait.path), alt: about.portrait.alt }
-      : { src: PORTRAIT_PATH, alt: t('about.photoAlt') },
+      ? toPhoto(about.portrait)
+      : { src: PORTRAIT_PATH, alt: t('about.photoAlt'), ...PORTRAIT_SIZE },
   };
   const cofounders = [founder, ...(about?.cofounders ?? []).map(toView)];
 
@@ -172,25 +202,11 @@ export function AboutScreen({ dictionary, about, team }: AboutScreenProps) {
                   <figure key={member.id} className="team__member">
                     <span className="team__plate">
                       {member.image ? (
-                        <LightboxTrigger src={mediaUrl(member.image.path)} alt={member.image.alt}>
-                          <Image
-                            src={mediaUrl(member.image.path)}
-                            alt={member.image.alt}
-                            fill
-                            sizes={TEAM_SIZES}
-                            className="team__photo"
-                          />
-                        </LightboxTrigger>
+                        <PhotoTrigger photo={toPhoto(member.image)} sizes={TEAM_SIZES} />
                       ) : (
                         /* Not a viewer trigger, and decorative: a bigger "not uploaded yet" is
                            not a photograph (AGENTS.md 16.2). The caption names the person. */
-                        <Image
-                          src={PLACEHOLDER_IMAGE_PATH}
-                          alt=""
-                          fill
-                          sizes={TEAM_SIZES}
-                          className="team__photo"
-                        />
+                        <Placeholder sizes={TEAM_SIZES} />
                       )}
                     </span>
                     <figcaption>
@@ -219,24 +235,10 @@ function CofounderRow({ cofounder }: { cofounder: CofounderView }) {
       <figure className="team__member cofounder__figure">
         <span className="team__plate team__plate--portrait">
           {photo ? (
-            <LightboxTrigger src={photo.src} alt={photo.alt}>
-              <Image
-                src={photo.src}
-                alt={photo.alt}
-                fill
-                sizes={COFOUNDER_SIZES}
-                className="team__photo"
-              />
-            </LightboxTrigger>
+            <PhotoTrigger photo={photo} sizes={COFOUNDER_SIZES} />
           ) : (
             /* Decorative and not a trigger, as a team member's placeholder (AGENTS.md 16.2). */
-            <Image
-              src={PLACEHOLDER_IMAGE_PATH}
-              alt=""
-              fill
-              sizes={COFOUNDER_SIZES}
-              className="team__photo"
-            />
+            <Placeholder sizes={COFOUNDER_SIZES} />
           )}
         </span>
         <figcaption>
@@ -254,5 +256,35 @@ function CofounderRow({ cofounder }: { cofounder: CofounderView }) {
         </div>
       )}
     </div>
+  );
+}
+
+/** A photograph that opens in the viewer, at its own size — see `Photo`. */
+function PhotoTrigger({ photo, sizes }: { photo: Photo; sizes: string }) {
+  return (
+    <LightboxTrigger src={photo.src} alt={photo.alt}>
+      <Image
+        src={photo.src}
+        alt={photo.alt}
+        width={photo.width}
+        height={photo.height}
+        sizes={sizes}
+        className="team__photo"
+      />
+    </LightboxTrigger>
+  );
+}
+
+/** The shipped placeholder, decorative, at its own 8:5 — cropped by the frame from 768px. */
+function Placeholder({ sizes }: { sizes: string }) {
+  return (
+    <Image
+      src={PLACEHOLDER_IMAGE_PATH}
+      alt=""
+      width={PLACEHOLDER_IMAGE_SIZE.width}
+      height={PLACEHOLDER_IMAGE_SIZE.height}
+      sizes={sizes}
+      className="team__photo"
+    />
   );
 }

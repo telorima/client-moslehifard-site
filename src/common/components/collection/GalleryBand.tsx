@@ -33,8 +33,10 @@
  * one, so a portrait was a landscape slice. It is now CSS columns (`columns: 2 18rem` in
  * `route.css`): each figure is as tall as its photograph, from the size the service read
  * off the file (`LocaleImage.width` / `height`), rendered with those numbers and no `fill`
- * so the browser reserves the box before the image arrives. A figure whose size could not
- * be read keeps a 4:3 frame and CONTAINS the photograph in it.
+ * so the browser reserves the box before the image arrives. ~~A figure whose size could not
+ * be read keeps a 4:3 frame and CONTAINS the photograph in it.~~ Since prompt 40 a figure
+ * whose size could not be read is rendered the same way at the nominal `UNKNOWN_IMAGE_SIZE`,
+ * and becomes its own shape as it loads.
  *
  * COLUMNS FLOW DOWN, THEN ACROSS, AND THAT IS ACCEPTED. The lightbox orders its set by
  * DOCUMENT order (`LightboxGroup`, AGENTS.md 16.2), and in a multi-column box document order
@@ -67,7 +69,7 @@
  */
 import Image from 'next/image';
 import { LightboxTrigger } from '@/common/components/lightbox';
-import { mediaUrl } from '@/common/constants/uploads';
+import { UNKNOWN_IMAGE_SIZE, mediaUrl } from '@/common/constants/uploads';
 import type { LocaleImage } from '@/common/schemas/image';
 import { GalleryReveal } from './GalleryReveal';
 
@@ -98,29 +100,23 @@ export function GalleryBand({ images, heading, moreLabel }: GalleryBandProps) {
   const figures = images.map(image => {
     const src = mediaUrl(image.path);
     const { width, height } = image;
-    const sized = width !== null && height !== null;
     return (
-      /* `--natural` releases the frame's 4:3 and lets the photograph set the height. */
-      <figure className={sized ? 'gband__f gband__f--natural' : 'gband__f'} key={image.path}>
+      /*
+        `--natural` releases the frame's 4:3 and lets the photograph set the height — for
+        EVERY figure since prompt 40. ~~An unmeasured one was `fill` + `contain` in a 4:3
+        box.~~ An unmeasured one renders at the nominal `UNKNOWN_IMAGE_SIZE`: a 4:3 until the
+        file loads, the photograph's own shape after.
+      */
+      <figure className="gband__f gband__f--natural" key={image.path}>
         <LightboxTrigger src={src} alt={image.alt}>
-          {width !== null && height !== null ? (
-            <Image
-              src={src}
-              alt={image.alt}
-              width={width}
-              height={height}
-              sizes={BAND_IMAGE_SIZES}
-              className="gband__photo"
-            />
-          ) : (
-            <Image
-              src={src}
-              alt={image.alt}
-              fill
-              sizes={BAND_IMAGE_SIZES}
-              className="gband__photo"
-            />
-          )}
+          <Image
+            src={src}
+            alt={image.alt}
+            width={width ?? UNKNOWN_IMAGE_SIZE.width}
+            height={height ?? UNKNOWN_IMAGE_SIZE.height}
+            sizes={BAND_IMAGE_SIZES}
+            className="gband__photo"
+          />
         </LightboxTrigger>
       </figure>
     );

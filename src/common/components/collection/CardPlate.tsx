@@ -58,7 +58,10 @@
  *    file of prompt 18's own reversal, and it is deliberately narrow: the detail pages
  *    (`DetailPlates`) and the gallery band (`GalleryBand`) still show a portrait as a
  *    portrait — only the grid card's frame, which pargar fixes at 4:3, crops it.
- *  - A photograph whose size is NOT known (the file could not be read: a dev copy of the
+ *  - ~~A photograph whose size is NOT known … keeps the old 4:3 frame, `fill`, but `contain`
+ *    instead of `cover`.~~ SINCE PROMPT 40 it takes the `--natural` branch with the nominal
+ *    `UNKNOWN_IMAGE_SIZE`, and becomes its own shape as it loads. The original bullet:
+ *    A photograph whose size is NOT known (the file could not be read: a dev copy of the
  *    database without its upload volume, CI's fixture) keeps the old 4:3 frame, `fill`, but
  *    `contain` instead of `cover` — so a portrait still shows as a portrait, pillarboxed on
  *    the `--s-1` ground, rather than being cropped. (This is a DIFFERENT reason for a 4:3
@@ -86,11 +89,21 @@
  * `.card__frame--square` (`aspect-ratio: 1`, `route.css`) is the whole variant, same `span
  * .card__frame` element so the hairline border, the `--s-1` ground, the reveal's
  * `clip-path` and the hover scale all still apply exactly as they do on `split`.
+ *
+ * ═══ BELOW 768px EVERY PHOTOGRAPH IS ITS OWN SHAPE, FULL WIDTH (prompt 40) ═══════════
+ * The owner asked for every photograph on a phone to be the full width of its column at its
+ * own aspect ratio — no crop, no bars. So neither variant uses `fill` any more (it writes an
+ * inline `position: absolute; height: 100%` no stylesheet can undo): the image always has a
+ * `width` / `height`, and `route.css` draws the desktop crops (`--crop`'s 4:3, `--square`'s
+ * 1:1) from 768px and releases them below. The split card stacks there, the picture above
+ * its text; the tiles go one a row. The `sizes` strings below were re-derived for it. See
+ * AGENTS.md, prompt 40, 40.4 — this supersedes 20.5's and prompt 25's crops on phones only.
  */
 import Image from 'next/image';
 import {
   PLACEHOLDER_IMAGE_PATH,
   PLACEHOLDER_IMAGE_SIZE,
+  UNKNOWN_IMAGE_SIZE,
   mediaUrl,
 } from '@/common/constants/uploads';
 import type { LocaleImage } from '@/common/schemas/image';
@@ -170,6 +183,14 @@ export interface CardPlateProps {
 
 export function CardPlate({ image, variant = 'split' }: CardPlateProps) {
   if (variant === 'tile') {
+    /*
+      ~~`fill`~~ A PLAIN IMAGE WITH A SIZE IN EVERY BRANCH (prompt 40). `fill` writes
+      `position: absolute; height: 100%` INLINE, which no stylesheet can undo, and below 768px
+      the tile is no longer a square: it is the photograph at its own shape, full width. So
+      the image always carries a `width` / `height` — the measured one, the placeholder's, or
+      `UNKNOWN_IMAGE_SIZE` — and `route.css` reproduces the square crop from 768px with an
+      absolutely positioned, `cover` image (what `fill` did), and releases it below.
+    */
     const frameClassName = 'card__frame card__frame--square';
     if (!image) {
       return (
@@ -178,7 +199,8 @@ export function CardPlate({ image, variant = 'split' }: CardPlateProps) {
             src={PLACEHOLDER_IMAGE_PATH}
             // DECORATIVE — see the `split` branch below for the full argument.
             alt=""
-            fill
+            width={PLACEHOLDER_IMAGE_SIZE.width}
+            height={PLACEHOLDER_IMAGE_SIZE.height}
             sizes={TILE_IMAGE_SIZES}
             className="card__photo"
           />
@@ -186,10 +208,17 @@ export function CardPlate({ image, variant = 'split' }: CardPlateProps) {
       );
     }
 
-    const src = mediaUrl(image.path);
+    const { width, height } = knownSize(image);
     return (
       <span className={frameClassName}>
-        <Image src={src} alt={image.alt} fill sizes={TILE_IMAGE_SIZES} className="card__photo" />
+        <Image
+          src={mediaUrl(image.path)}
+          alt={image.alt}
+          width={width}
+          height={height}
+          sizes={TILE_IMAGE_SIZES}
+          className="card__photo"
+        />
       </span>
     );
   }
@@ -221,22 +250,29 @@ export function CardPlate({ image, variant = 'split' }: CardPlateProps) {
   }
 
   const src = mediaUrl(image.path);
+  const measured = image.width !== null && image.height !== null;
+  const { width, height } = knownSize(image);
 
-  if (image.width === null || image.height === null) {
+  /*
+    ~~Size unknown: the fixed 4:3 frame, the photograph CONTAINED in it.~~ SINCE PROMPT 40 an
+    unmeasured photograph takes the `--natural` branch below with `UNKNOWN_IMAGE_SIZE`: the box
+    reserves a 4:3 until the file loads and then becomes the photograph's own shape. Nothing
+    knows it is a portrait, so it is not cropped.
+  */
+  if (measured && height > width) {
     return (
-      // Size unknown: the fixed 4:3 frame, the photograph CONTAINED in it (`route.css`).
-      <span className="card__frame">
-        <Image src={src} alt={image.alt} fill sizes={CARD_IMAGE_SIZES} className="card__photo" />
-      </span>
-    );
-  }
-
-  if (image.height > image.width) {
-    return (
-      // A known PORTRAIT: cropped to the fixed 4:3 frame, not shown tall (prompt 20). See
-      // the header for why this is the one place prompt 18's reversal is itself reversed.
+      // A known PORTRAIT: cropped to the fixed 4:3 frame, not shown tall (prompt 20), from
+      // 768px. ~~`fill`~~ A sized image since prompt 40, which `route.css` positions over the
+      // frame and crops with `cover` — and below 768px shows whole, at its own shape.
       <span className="card__frame card__frame--crop">
-        <Image src={src} alt={image.alt} fill sizes={CARD_IMAGE_SIZES} className="card__photo" />
+        <Image
+          src={src}
+          alt={image.alt}
+          width={width}
+          height={height}
+          sizes={CARD_IMAGE_SIZES}
+          className="card__photo"
+        />
       </span>
     );
   }
@@ -252,8 +288,8 @@ export function CardPlate({ image, variant = 'split' }: CardPlateProps) {
          * undescribed photograph.
          */
         alt={image.alt}
-        width={image.width}
-        height={image.height}
+        width={width}
+        height={height}
         sizes={CARD_IMAGE_SIZES}
         // `width: 100%; height: auto` and the frame's hover scale live in
         // `common/styles/route.css`.
@@ -261,4 +297,11 @@ export function CardPlate({ image, variant = 'split' }: CardPlateProps) {
       />
     </span>
   );
+}
+
+/** The measured size, or the nominal `UNKNOWN_IMAGE_SIZE` the photograph replaces on load. */
+function knownSize(image: LocaleImage): { width: number; height: number } {
+  return image.width !== null && image.height !== null
+    ? { width: image.width, height: image.height }
+    : UNKNOWN_IMAGE_SIZE;
 }
