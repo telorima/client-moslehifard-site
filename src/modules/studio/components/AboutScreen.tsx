@@ -66,11 +66,12 @@ const PORTRAIT_PATH = '/about/mansoureh-moslehi.jpg';
 const PORTRAIT_SIZE = { width: 1537, height: 1023 } as const;
 
 /**
- * `.team__grid` (route.css) is pargar's Members grid, measured: four columns from 768px, three
- * from 576px, two below, in a sheet of at most 80rem.
+ * `.team__grid` (route.css) is pargar's Members grid, measured: four columns from 768px, ~~three
+ * from 576px, two below~~ ONE below 768px since prompt 40 (every phone photograph is the
+ * column's width, at its own shape), in a sheet of at most 80rem. The one-column band is the
+ * whole sheet, as `COFOUNDER_SIZES` says below.
  */
-const TEAM_SIZES =
-  '(max-width: 575px) 46vw, (max-width: 767px) 30vw, (max-width: 1440px) 22vw, 20rem';
+const TEAM_SIZES = '(max-width: 767px) 92vw, (max-width: 1440px) 22vw, 20rem';
 
 /**
  * `.cofounder` (route.css) is the whole sheet below 768px and 3 of 12 columns from it, in a

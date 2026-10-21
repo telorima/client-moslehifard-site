@@ -127,13 +127,16 @@ import type { LocaleImage } from '@/common/schemas/image';
  *             frame 19.75vw − 5rem, at most 146px = 12.8vw at 1142px    → 15vw covers it
  *   901–991   content 84vw − 17rem; frame 20.5vw − 5rem, at most 12.4vw  → 13vw
  *   768–900   the rail stacks: content 84vw; card 41vw; frame 20.5vw − 0.75rem → 21vw
- *   <768      one card a row: card 84vw; frame 42vw − 0.75rem               → 42vw
+ *   ~~<768      one card a row: card 84vw; frame 42vw − 0.75rem               → 42vw~~
+ *   <768      prompt 40: the card stacks, the frame is the whole card       → 84vw
  *
  * Getting it wrong is not cosmetic: too small serves a blurry image on a wide screen, and
  * too large hands every card in a 76-card grid a variant several times its frame's size.
  */
+// ~~<768: one card a row: card 84vw; frame 42vw − 0.75rem → 42vw~~ SINCE PROMPT 40 the card
+// stacks below 768px and the frame is the whole card: 84vw.
 const CARD_IMAGE_SIZES =
-  '(max-width: 767px) 42vw, (max-width: 900px) 21vw, (max-width: 991px) 13vw, 15vw';
+  '(max-width: 767px) 84vw, (max-width: 900px) 21vw, (max-width: 991px) 13vw, 15vw';
 
 /**
  * DERIVED FROM THE TILE GRID, band by band like `CARD_IMAGE_SIZES` above — but the tile's
@@ -150,23 +153,25 @@ const CARD_IMAGE_SIZES =
  *   ≤900      the rail stacks: content 84vw
  *
  * A tile is a THIRD of the content column above 992px, a HALF from 576 to 991.98px, and the
- * whole column below 576px (`.grid--tiles`), less the gaps BETWEEN tiles only — `gap` sizes
+ * whole column below ~~576px~~ 768px since prompt 40 (`.grid--tiles`), less the gaps BETWEEN tiles only — `gap` sizes
  * the space between tracks, not around them, so three tiles subtract two `--tile-gap-x`
  * (1.2vw) and two subtract one (0.6vw):
  *
  *   ≥1143px   (58.8vw − 2rem) / 3 = 19.6vw − 0.667rem, open-ended upward         → 20vw
  *   992–1142  (79.8vw − 17rem) / 3 = 26.6vw − 5.667rem, 17.4vw at 992 to 18.7vw  → 19vw
  *   901–991   (83.4vw − 17rem) / 2 = 41.7vw − 8.5rem, 26.6vw at 901 to 28.0vw    → 28vw
- *   576–900   (84vw − 0.6vw) / 2 = 41.7vw, flat (no rail, no `rem` term)         → 42vw
- *   <576      84vw / 1 = 84vw, flat                                             → 84vw
+ *   768–900   (84vw − 0.6vw) / 2 = 41.7vw, flat (no rail, no `rem` term)         → 42vw
+ *   <768      84vw / 1 = 84vw, flat (~~<576~~ since prompt 40)                   → 84vw
  *
  * Rounded UP throughout, the same rule `CARD_IMAGE_SIZES` states: too small is a blurry
- * square, too large only wastes bytes. The 901–991 and 576–900 bands are worth reading
+ * square, too large only wastes bytes. The 901–991 and 768–900 bands are worth reading
  * side by side — the rail's disappearance at 900px roughly DOUBLES a tile's width, the same
  * jump `CARD_IMAGE_SIZES`'s own 901–991 / 768–900 pair already shows.
  */
+// ~~`(max-width: 575px) 84vw`~~ SINCE PROMPT 40 the tiles are one a row below 768px, not
+// below 576px (`route.css`), so the 84vw band reaches 767px and the 42vw band starts at 768.
 const TILE_IMAGE_SIZES =
-  '(max-width: 575px) 84vw, (max-width: 900px) 42vw, (max-width: 991px) 28vw, ' +
+  '(max-width: 767px) 84vw, (max-width: 900px) 42vw, (max-width: 991px) 28vw, ' +
   '(max-width: 1142px) 19vw, 20vw';
 
 export interface CardPlateProps {

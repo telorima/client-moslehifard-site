@@ -49,7 +49,10 @@
  * pillarboxed. Production hit this branch for EVERY photograph after a deploy until prompt
  * 40's cache-life fix (`common/services/image-sizes.ts`). The placeholder's size is known and
  * it gets one.
-
+ *
+ * BELOW 768px (prompt 40) the one-plate cap of 80vh is lifted: a portrait plate is the full
+ * column width at its own shape, as the owner asked of every photograph on a phone.
+ * `soloSizes` says 84vw there.
  *
  * ═══ WITH NONE: ~~NOTHING~~ ONE PLACEHOLDER PLATE (prompt 15, open decision i) ═════
  * Until prompt 15 this returned `null` and a record with no photographs opened straight at
@@ -144,6 +147,8 @@ function soloSizes(ratio: number): string {
   const past = (content: number) =>
     `(min-aspect-ratio: ${Math.round(80 * ratio * 1000)}/${content * 1000})`;
   return [
+    // Below 768px the 80vh cap is lifted (prompt 40, `route.css`): the plate is the column.
+    '(max-width: 767px) 84vw',
     `(max-width: 991px) and ${past(84)} ${tall}vh`,
     '(max-width: 991px) 84vw',
     `${past(81)} ${tall}vh`,

@@ -683,6 +683,22 @@ a.detail__back { text-decoration: none; }
   object-fit: cover;
 }
 
+/* PROMPT 40 — PHONES: EVERY PHOTOGRAPH FULL WIDTH, AT ITS OWN SHAPE (AGENTS.md, 40.4). Below
+   768px the card stacks (below) and its frame is the card's width; the portrait crop above is
+   released and the photograph shows whole, the image back in flow at `height: auto` setting
+   the frame's height. The resting `scale(1.04)` goes too: it is the "before" half of a hover
+   a touch screen never performs, so on a phone it would crop 2% off every edge for good. */
+@media (max-width: 767.98px) {
+  .card__frame--crop { aspect-ratio: auto; }
+  .card__frame--crop > img {
+    position: static;
+    display: block;
+    height: auto;
+  }
+  .card__frame > img,
+  .card:hover .card__frame > img { transform: none; }
+}
+
 /* A DESCENDANT, not a child, since prompt 16: a real photograph sits inside the
    `LightboxTrigger` button that opens it larger, and only the placeholder is still the
    plate's direct child. The button is `absolute inset-0`, so the image's box is the plate's
@@ -756,7 +772,8 @@ a.detail__back { text-decoration: none; }
 .detail__plate--natural img { height: auto; }
 
 /* Below 900px the plates stack, each the full content width at its own ratio. The one-plate
-   cap above is more specific and still applies, so a portrait stays within 80vh here too. */
+   cap above is more specific and still applies, so a portrait stays within 80vh here too
+   — ~~at every width below 900px~~ down to 768px; see the next rule. */
 @media (max-width: 900px) {
   .detail__plates {
     flex-direction: column;
@@ -765,6 +782,15 @@ a.detail__back { text-decoration: none; }
     flex: none;
     inline-size: 100%;
   }
+}
+
+/* PROMPT 40 — PHONES (AGENTS.md, 40.4): below 768px the one-plate cap of 80vh is lifted, so a
+   portrait plate is the full column width at its own shape like every other photograph on a
+   phone. Measured before: a 2:3 plate at 767 × 1024 was 546px in a 644px column. The page
+   scrolls past a tall portrait; that is what the owner asked for. `DetailPlates`' `soloSizes`
+   says 84vw below 768px to match. */
+@media (max-width: 767.98px) {
+  .detail__plates[data-count="1"] .detail__plate { inline-size: 100%; }
 }
 
 /* --------------------------------------------------------------------------
@@ -787,7 +813,7 @@ a.detail__back { text-decoration: none; }
    so "next" from the foot of the first column is the head of the second. Accepted, and
    stated in `GalleryBand`.
 
-   Below 700px it is one column, as before.
+   Below ~~700px~~ 768px (prompt 40) it is one column.
 
    `.gband__f` mirrors `.detail__plate` (`panel.css:281`) rather than restating its
    colours: positioned, clipped, ~~on the same `--s-1` ground with the same hairline~~ and,
@@ -826,7 +852,10 @@ a.detail__back { text-decoration: none; }
   height: auto;
 }
 
-@media (max-width: 700px) {
+/* ~~Below 700px~~ Below 768px since prompt 40 (AGENTS.md, 40.4): from 705px `columns: 2 18rem`
+   fitted two columns, so between 705 and 767px a phone-width photograph was half the
+   column. `GalleryBand`'s `sizes` moved its 84vw band to 767px with it. */
+@media (max-width: 767.98px) {
   .gband { columns: 1; }
 }
 
@@ -1024,6 +1053,22 @@ a.detail__back { text-decoration: none; }
   contain-intrinsic-size: auto 9rem;
 }
 
+/* PROMPT 40 — PHONES (AGENTS.md, 40.4): below 768px the card is ONE column, the picture
+   above its text the way pargar's stacked cards read, so the photograph is the card's full
+   width. `order`, not a source-order change: the body stays first in the markup, as it is
+   in the reading order. `--sp-3` between them, the tile's picture-to-title distance at this
+   size. `contain-intrinsic-size` re-measured for the stacked card at 390px: a 328px frame
+   (246px for the 4:3 placeholder-ish common case) plus ~120px of text, about 23rem. The
+   tiles undo this grid (`.card--tile` is `display: block`, later in this file). */
+@media (max-width: 767.98px) {
+  .card {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--sp-3);
+    contain-intrinsic-size: auto 23rem;
+  }
+  .card > .card__frame { order: -1; }
+}
+
 /* `panel.css` lays the body out as a flex row for "title … year"; the year left the card
    and the body is a column now. */
 .card__body {
@@ -1102,7 +1147,10 @@ a.detail__back { text-decoration: none; }
 @media (max-width: 991.98px) {
   .grid--tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (max-width: 575.98px) {
+/* ~~`max-width: 575.98px`~~ Below 768px since prompt 40 (AGENTS.md, 40.4): one tile a row,
+   so each photograph is the column's full width. Pargar's two-up `.col-sm-6` band is kept
+   from 768 to 991px only. */
+@media (max-width: 767.98px) {
   .grid--tiles { grid-template-columns: minmax(0, 1fr); }
 }
 
@@ -1150,6 +1198,18 @@ a.detail__back { text-decoration: none; }
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+/* PROMPT 40 — PHONES (AGENTS.md, 40.4): below 768px the square is released and the
+   photograph shows whole, full width, at its own shape — in flow at `height: auto`, setting
+   the frame's height. The title stays under it. */
+@media (max-width: 767.98px) {
+  .card__frame--square { aspect-ratio: auto; }
+  .card__frame--square > img {
+    position: static;
+    display: block;
+    height: auto;
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -1268,12 +1328,11 @@ a.detail__back { text-decoration: none; }
 
 .team__grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* ~~`repeat(2, …)`, three from 576px~~ ONE column below 768px since prompt 40 (AGENTS.md,
+     40.4): every phone photograph is the column's full width. Four from 768px, unchanged. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-3);
   padding-top: var(--sp-5);
-}
-@media (min-width: 576px) {
-  .team__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (min-width: 768px) {
   .team__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -1299,6 +1358,22 @@ a.detail__back { text-decoration: none; }
 /* A co-founder's frame (prompt 38): pargar's natural-ratio photograph is a 2:3 portrait
    (139 × 208 at 1440), so this one is 2:3, `cover`. The team grid stays square. */
 .team__plate--portrait { aspect-ratio: 2 / 3; }
+
+/* PROMPT 40 — PHONES (AGENTS.md, 40.4): below 768px neither the team's square nor a
+   co-founder's 2:3 crops. The frame is released, the trigger and the image go back in flow,
+   and the photograph is the column's width at its own shape — the image's `height: auto`
+   sets the frame's height. A member with no photograph shows the placeholder at its own
+   8:5 the same way. The film-still bars on the "Test" member are inside that PNG. */
+@media (max-width: 767.98px) {
+  .team__plate,
+  .team__plate--portrait { aspect-ratio: auto; }
+  .team__plate > button { position: relative; }
+  .team__plate img {
+    position: static;
+    display: block;
+    height: auto;
+  }
+}
 .team__name {
   display: block;
   margin-top: var(--sp-2);

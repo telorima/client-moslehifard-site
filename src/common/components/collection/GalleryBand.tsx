@@ -51,9 +51,10 @@
  * 18rem` is AT MOST two columns, each at least 18rem, with a 1rem gap:
  *
  *   ≥992px    two columns of (81vw − 1rem) / 2, under 40.5vw           → 41vw
- *   706–991   two columns once 84vw holds 2 × 18rem + 1rem = 37rem (at 705px); under 42vw
- *             → 42vw
- *   ≤705      one column, the whole 84vw (`route.css` also forces one below 700px) → 84vw
+ *   ~~706–991~~ 768–991  two columns once 84vw holds 2 × 18rem + 1rem = 37rem (at 705px),
+ *             but ONE below 768px since prompt 40; under 42vw → 42vw
+ *   ~~≤705~~ ≤767  one column, the whole 84vw: `route.css` forces one ~~below 700px~~ below
+ *             768px since prompt 40, so every phone photograph is the column's width → 84vw
  *
  * Getting it wrong is not cosmetic in either direction: too small serves a soft image on a
  * wide screen, too large hands a phone a desktop-sized download for every photograph in the
@@ -73,7 +74,7 @@ import { UNKNOWN_IMAGE_SIZE, mediaUrl } from '@/common/constants/uploads';
 import type { LocaleImage } from '@/common/schemas/image';
 import { GalleryReveal } from './GalleryReveal';
 
-const BAND_IMAGE_SIZES = '(max-width: 705px) 84vw, (max-width: 991px) 42vw, 41vw';
+const BAND_IMAGE_SIZES = '(max-width: 767px) 84vw, (max-width: 991px) 42vw, 41vw';
 /** How many photographs the band shows before "See more photos". */
 export const GALLERY_INITIAL_COUNT = 10;
 

@@ -442,6 +442,14 @@ describe('true aspect ratios (prompt 18)', () => {
       );
     });
 
+    it('lifts the one-plate 80vh cap below 768px: the hint is the whole column there', () => {
+      // Prompt 40: a portrait plate is the full column width on a phone (`route.css`).
+      const { container } = render(<DetailPlates images={[sized(1, 2000, 3000)]} />);
+      expect(container.querySelector('.detail__plate img')?.getAttribute('sizes')).toMatch(
+        /^\(max-width: 767px\) 84vw, /,
+      );
+    });
+
     it('gives the placeholder plate its own ratio', () => {
       const { container } = render(<DetailPlates images={[]} />);
       const { width, height } = PLACEHOLDER_IMAGE_SIZE;
