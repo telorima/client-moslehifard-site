@@ -304,6 +304,25 @@
   --photo-text-shadow: 0 0 0.6em rgba(0, 0, 0, 0.6), 0 0 2px rgba(0, 0, 0, 0.75);
   --photo-switch-gap: 1.25rem; /* the mock's 31px from the sun's ink to "EN"'s       */
 
+  /* ---- the column's own slice of the photograph (prompt 42) -------------- */
+  /* A hovered or focused index column fades in its crop of `landing.jpg` (`home.css`). The
+     same in both themes, like the photograph. The frame is SAMPLED from the mock's picture
+     panel (`design/home/landing-idea.jpg`, x 848–1009, y 158–598) with sharp, as the white
+     alpha that turns the photograph beside each line into the line's luminance: the outer
+     line 0.33–0.43 (mean 0.39), the inner one 0.085–0.24 (median 0.10), 3px inside the
+     outer on three sides. The wash and the sweep are MEASURED on screenshots (AGENTS.md,
+     prompt 42): the wash is a `color-dodge` layer, so `rgb(15 15 15)` divides by 0.941 —
+     a 6.0–6.3% lift of every column's mean luminance, inside the 4–8% asked for. `--card-sweep-band` is how many band widths fit across the box; the band leans
+     `--card-sweep-skew` from vertical toward the inline end, which reads as a 110°
+     gradient. */
+  --card-frame-outer: rgba(255, 255, 255, 0.4);
+  --card-frame-inner: rgba(255, 255, 255, 0.12);
+  --card-frame-inset: 3px;
+  --card-wash: rgb(15 15 15);
+  --card-sweep: rgba(255, 255, 255, 0.22);
+  --card-sweep-band: 3;
+  --card-sweep-skew: 20deg;
+
   /* ---- type ----------------------------------------------------------- */
   /* Futura Bk BT first — the face pargar.studio sets, self-hosted and preloaded
      through `next/font/local` (`common/styles/fonts.ts`). An English document

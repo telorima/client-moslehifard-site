@@ -422,7 +422,11 @@ details > .fgroup__body { grid-template-rows: 1fr; }
    THE CAPTION HALF OF THIS RULE IS GONE WITH THE CAPTION (prompt 20). `.col__caption` was
    hidden here alongside `.col__art` and wrapped by a rule just below it; the description
    line no longer renders at all — see `ColumnShell` — so neither rule has anything left to
-   address. */
+   address.
+
+   PROMPT 42: the picture is now the column's own slice of the photograph (`home.css`), a
+   CSS background on `.col__card`. `display: none` here is also what keeps a phone or a
+   touch tablet from fetching `/home/card-*.jpg` at all. */
 @media (max-width: 860px), (hover: none) {
   .col__art {
     display: none;
@@ -905,7 +909,11 @@ a.detail__back { text-decoration: none; }
    slice"`.~~ `contain` SINCE PROMPT 18: pargar's `background-size: contain`, so a
    column's photograph is shown whole, at its own shape, inside the inset box above,
    rather than cropped to a tall strip of itself. No size is needed for it — `contain`
-   reads the photograph's natural ratio as it loads. */
+   reads the photograph's natural ratio as it loads.
+
+   ~~These two rules style the uploaded picture or the banner on the front page.~~ NOTHING
+   RENDERS `.col__photo` SINCE PROMPT 42: a column shows its own slice of the backdrop's
+   photograph, which must not scale (`home.css`). Left as the record; they match nothing. */
 .col__art > .col__photo {
   object-fit: contain;
   transform: scale(1.06);

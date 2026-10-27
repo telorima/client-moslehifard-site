@@ -60,12 +60,19 @@
   --t-xlo: var(--photo-t-md);
   --a-1: var(--photo-t-hi);
   --rule: var(--photo-rule);
+  /* PROMPT 42: `shell.ts` paints the two rules beside a hovered column `--rule-md` (inline,
+     `setRule`). Not re-pointed, that was the dark theme's 0.16 white — DIMMER than the
+     resting line — and the light theme's 0.16 dark ink: the one place the index differed
+     between themes (measured: exactly those two 702px lines at 1440 × 900). On the
+     photograph the hovered column has its own frame now, so its rules simply stay put. */
+  --rule-md: var(--photo-rule);
   --color-t-hi: var(--photo-t-hi);
   --color-t-md: var(--photo-t-hi);
   --color-t-lo: var(--photo-t-md);
   --color-t-xlo: var(--photo-t-md);
   --color-a-1: var(--photo-t-hi);
   --color-rule: var(--photo-rule);
+  --color-rule-md: var(--photo-rule);
 }
 
 /* Every line of index text gets the soft halo (`--photo-text-shadow`): it is inherited, so
@@ -194,7 +201,157 @@ html[data-theme='light'] .stage:not(.is-open) .wordmark__logo--on-light {
    --------------------------------------------------------------------------
    `route.css` painted `--s-2` behind a hovered column (prompt 36); over the photograph
    that is a grey slab. Removed there, struck through; prompt 42 brings the hover back as
-   the column's own slice of the photograph. */
+   the column's own slice of the photograph — the block below. */
+
+/* --------------------------------------------------------------------------
+   The column's own slice of the photograph (prompt 42)
+   --------------------------------------------------------------------------
+   `.col__card` (`ColumnShell`) fills the hover box, `.col__art` (the column inset 5% each
+   side, full height), and is painted with the column's crop of `landing.jpg`
+   (`--card-src`, generated into `home-cards.css`, keyed on `data-i`, physical slots).
+
+   THE CROP SITS ON THE BACKDROP'S OWN PIXELS. The backdrop is the photograph cover-fitted
+   and centred on the viewport (`HomeBackdrop`): scale `s = max(100vw / iw, 100vh / ih)`,
+   image origin `((100vw − iw·s) / 2, (100vh − ih·s) / 2)`. A crop at image rect
+   (x, y, w, h) therefore belongs at viewport (origin + x·s, origin + y·s), w·s by h·s.
+   `background-attachment: fixed` makes the VIEWPORT the background's positioning area —
+   the element's own box only clips it — so the column's position never enters the sum,
+   and the same five files fit every desktop size the crops were cut for.
+
+   `100vw` is the width the backdrop covers only because the index never scrolls (prompt
+   41 measured `scrollWidth === innerWidth`); a scrollbar would put them a bar apart.
+
+   THE BOX IS SNAPPED OUT TO WHOLE PIXELS. Chromium pixel-snaps a background's destination
+   box before it paints the tile, so on a column whose box starts at, say, x 148.45 the
+   crop landed up to a pixel off the backdrop's own (fractional) placement — measured:
+   best match at a 1px shift in 10 of 65 cases, and as few as 89% of pixels within 6
+   levels. So `.col__card` is not the hover box itself but the hover box rounded OUT to the
+   pixel grid: its edges are the box's viewport edges, recomputed here from the same tokens
+   the layout uses (`--stage-x`, `--head-h`, `--foot-h`, five equal columns, the 5% inset of
+   `route.css`) and the column's physical `--card-slot` (`home-cards.css`), then floored or
+   ceiled. `.col__art`'s `overflow: hidden` clips it back to the exact box. Snapped, the
+   best match is the unshifted one at every viewport measured (AGENTS.md, prompt 42, has the
+   table). The insets are PHYSICAL on purpose: they describe the viewport's pixel grid,
+   which does not mirror, and the slot is a physical position on screen.
+
+   A FIXED BACKGROUND DIES UNDER A TRANSFORM. Chromium paints an element's fixed background
+   like a scrolling one when the element or an ancestor is transformed, filtered or
+   `will-change`d, so nothing here transforms `.col__card` or `.col__art`, and nothing
+   scales the picture (`shell.css`'s `scale(1.06)` was on the `<svg>`, and `route.css`'s on
+   `.col__photo`; neither renders now). The column transition does transform the columns,
+   but by then `is-open` has faded the box out (`shell.css`). */
+.col__card {
+  --home-s: max(calc(100vw / var(--home-img-w)), calc(100vh / var(--home-img-h)));
+  --card-col-w: calc((100vw - 2 * var(--stage-x)) / 5);
+  --card-x0: calc(var(--stage-x) + (var(--card-slot) + 0.05) * var(--card-col-w));
+  --card-x1: calc(var(--card-x0) + 0.9 * var(--card-col-w));
+  --card-y0: var(--head-h);
+  --card-y1: calc(100vh - var(--foot-h));
+  position: absolute;
+  top: calc(round(down, var(--card-y0), 1px) - var(--card-y0));
+  bottom: calc(var(--card-y1) - round(up, var(--card-y1), 1px));
+  left: calc(round(down, var(--card-x0), 1px) - var(--card-x0));
+  right: calc(var(--card-x1) - round(up, var(--card-x1), 1px));
+  /* Two layers on the same geometry: the lift (below) over the crop. */
+  --card-size:
+    calc(var(--card-w) * var(--home-s))
+    calc(var(--card-h) * var(--home-s));
+  --card-pos:
+    calc((100vw - var(--home-img-w) * var(--home-s)) / 2 + var(--card-x) * var(--home-s))
+    calc((100vh - var(--home-img-h) * var(--home-s)) / 2 + var(--card-y) * var(--home-s));
+  background-image: linear-gradient(var(--card-wash), var(--card-wash)), var(--card-src);
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  background-size: var(--card-size), var(--card-size);
+  background-position: var(--card-pos), var(--card-pos);
+  background-blend-mode: color-dodge, normal;
+}
+
+/* THE LIFT is the first background layer above: a flat near-black wash in `color-dodge`,
+   which divides each channel by `1 − wash` — a uniform ×1.063 on the photograph, the same
+   on its dark pool as on its bright sky. MEASURED (AGENTS.md, prompt 42): `rgb(15 15 15)`
+   lifts every column's mean luminance by 6.0–6.3% at 1280, 1440 and 1920. `soft-light` and
+   `screen` with a white wash were tried first: they lift darks far more than lights, so at
+   a strength that gave the bright columns 4% the dark ones gained 10–26%. Not `filter:
+   brightness()`, which would kill the fixed background (above), and not a pseudo-element:
+   the wash is a layer on the crop's own geometry, so where a crop does not reach (a
+   viewport outside the sweep, prompt 41's table) there is no wash either, only the
+   backdrop showing through, unlifted and still in place. */
+
+/* Full strength, not `shell.css`'s 0.62: a dimmed copy of the photograph over itself would
+   read as a dark patch, not as the photograph. The fade is `shell.css`'s own transition
+   (`--d-md`, `--e-out`). Only on the resting index: `is-open` hands the box back to
+   `shell.css`, whose open state fades it out while the columns transform. */
+.stage:not(.is-open) .col.is-hover .col__art,
+.stage:not(.is-open) .col.is-focus .col__art {
+  opacity: 1;
+}
+
+/* THE FRAME: the mock's double hairline, on the exact hover box. A pseudo-element of
+   `.col__art` — the one box that is exactly the hover box (the crop's is snapped, above) —
+   painted after `.col__card`, so it sits over the wash and the sweep, and fading with the
+   box. The outer line is its border; the inner one an outline pulled inside by its
+   offset: an outline drawn outside a box `o` px inside the border edge occupies pixel
+   `o − 1`, so `−(1px + inset)` puts it `--card-frame-inset` from the outer line. Neither
+   changes a box.
+
+   `route.css` set this pseudo-element to `content: none` to kill `shell.css`'s vignette
+   (prompt 20); it comes back here as the frame, with that vignette's `background` removed
+   again. `home.css` is imported after `route.css`, so it wins on order. */
+.col__art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: none;
+  border: 1px solid var(--card-frame-outer);
+  outline: 1px solid var(--card-frame-inner);
+  outline-offset: calc(-1px - var(--card-frame-inset));
+  pointer-events: none;
+}
+
+/* THE GLASS SWEEP: one soft band crossing the box once, like light catching a pane.
+   A vertical band a `--card-sweep-band`th of the box wide, its gradient transparent at both
+   sides so it has no hard edge, SKEWED rather than given a diagonal gradient: a skewed band's
+   slanted sides are its transparent ends, and its top and bottom sit on the box's own edges,
+   where `.col__art`'s `overflow: hidden` clips them. A diagonal gradient in an upright band
+   would run out through the band's vertical sides on a tall column and show a cut.
+
+   It rests just off the box at the inline START and, only while the column is hovered or
+   focused, travels to just past the inline END. The transition is declared only on the
+   hovered state, so leaving the column snaps the band back off-box with no transition and the
+   next hover plays it again. Transform only, on the compositor. The skew's own overhang is
+   half the box's height times `tan(skew)`, in `cqh` of `.col` (a size container, `route.css`)
+   — which IS the box's height, since the box runs the column's full height.
+
+   Reduced motion: `--d-xs` and `--d-xl` collapse to 1ms, so the band lands at once at its end
+   position — off the box — and never parks over the picture. */
+.col__card::after {
+  --card-sweep-sign: 1;
+  --card-sweep-over: calc(50cqh * tan(var(--card-sweep-skew)));
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: calc(100% / var(--card-sweep-band));
+  background: linear-gradient(to right, transparent, var(--card-sweep), transparent);
+  transform:
+    translateX(calc(var(--card-sweep-sign) * (-100% - var(--card-sweep-over))))
+    skewX(calc(var(--card-sweep-sign) * -1 * var(--card-sweep-skew)));
+}
+/* A transform has no logical form, so its direction is the one place the sweep reads the
+   writing direction: on `/fa` the band starts at the right and travels left. */
+.col__card:dir(rtl)::after {
+  --card-sweep-sign: -1;
+}
+.stage:not(.is-open) .col.is-hover .col__card::after,
+.stage:not(.is-open) .col.is-focus .col__card::after {
+  transform:
+    translateX(
+      calc(var(--card-sweep-sign) * (100% * var(--card-sweep-band) + var(--card-sweep-over)))
+    )
+    skewX(calc(var(--card-sweep-sign) * -1 * var(--card-sweep-skew)));
+  transition: transform var(--d-xl) var(--e-inout) var(--d-xs);
+}
 
 /* --------------------------------------------------------------------------
    The footer: a hairline between the city and the clock
