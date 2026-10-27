@@ -2729,6 +2729,10 @@ focus ring still on the title's own box. `hoverIn` was never at risk: it delegat
 
 ### 4.3 — `index_cards`, and the bounded reversal of a recorded decision
 
+> **Prompt 42: the front page no longer RENDERS the card's picture** (nor a banner or a drawing);
+> a column shows its own slice of the backdrop. The words, the table and the editor are unchanged.
+> See "The card reveal: the background's own slice with a glass sweep (prompt 42)", 42.5.
+
 `src/common/constants/site.ts` says the wordmark and the five section ids are chrome and are
 not editable, because a dashboard save could otherwise delete a route. **That reasoning is
 correct, stands, and is the reason the reversal is bounded exactly where it is:**
@@ -9016,9 +9020,10 @@ It writes `public/home/card-1…5.jpg` (`extract()`, quality 95, mozjpeg, 4:4:4;
 Exif from Picasa and NO ICC profile, so both are untagged sRGB and nothing converts) and
 `src/common/styles/home-cards.css`: `--home-img-w/h` on `:root`, and `--card-src`, `--card-x`,
 `--card-y`, `--card-w`, `--card-h` (image px, unitless) per `.col[data-i]`. **Slots are
-physical**: card 1 is the leftmost column. `/fa` reverses the columns and the photograph does not
+physical**: card 1 is the leftmost column. ~~`/fa` reverses the columns and the photograph does not
 mirror, so the generated CSS maps `[dir='rtl'] .col[data-i='i']` to card 5 − i. Nothing reads
-these yet; prompt 42 does.
+these yet; prompt 42 does.~~ **Prompt 42 measured `/fa` and found that mapping wrong** (its columns
+sit where `/en`'s do), removed the `[dir='rtl']` block and added `--card-slot`; see prompt 42, 42.3.
 
 | Card | x   | y   | w   | h   | left edge from | right edge from |
 | ---- | --- | --- | --- | --- | -------------- | --------------- |
@@ -9103,6 +9108,301 @@ FA" pieces): 45 against `main`'s 39.
 the transition (the recording is software-composited); the live site — nothing was deployed.
 The `/fa` transition was not recorded frame by frame (the hold rule is English-only, since `/fa`
 never had the serif).
+
+## The card reveal: the background's own slice with a glass sweep (prompt 42)
+
+A hovered or keyboard-focused front-page column, above 860px with a real pointer, fades in its
+own crop of the backdrop's photograph (`public/home/card-<n>.jpg`, cut in prompt 41) inside its
+hover box (`.col__art`: the column inset 5% each side, full height). The crop sits on the
+backdrop's own pixels, so the photograph runs on across the box's edges. Three things show the
+box is lit: a uniform ~6% lift, the mock's thin double frame, and one soft diagonal glass band
+crossing it. Leaving the column fades it out. Nothing scales or moves the picture. The uploaded
+index-card pictures, the banners and the generated drawings no longer render on the front page.
+No migration, no new dependency, no client component, nothing in `src/common/lib/motion/`.
+
+| File                                                               | What                                                               |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| `src/common/components/layout/ColumnShell.tsx`                     | `.col__art` holds one empty `span.col__card`, `aria-hidden`        |
+| `src/common/styles/home.css`                                       | the crop, the snap, the lift, the frame, the sweep; `--rule-md`    |
+| `src/app/globals.css`                                              | `--card-frame-outer/-inner/-inset`, `--card-wash`, `--card-sweep*` |
+| `scripts/cut-home-cards.mjs`, `scripts/home-cards-geometry.mjs`    | `--card-slot`; the `/fa` mapping corrected (42.3)                  |
+| `src/common/styles/home-cards.css`                                 | regenerated (the JPEGs are byte-identical)                         |
+| `src/common/styles/route.css`                                      | notes only: `.col__photo` renders nothing; the desktop-only rule   |
+| `visual-compare.jobs.json`, `design/home/card-5-rest-1280x720.png` | two hover jobs and their reference (42.4)                          |
+| `layout/__tests__/home-photo.test.tsx`                             | the crop host replaces the picture, with an upload present         |
+
+### 42.1 — the crop in the column
+
+`.col__card` carries the crop as a CSS background positioned against the VIEWPORT, so it lands
+where the backdrop (prompt 41: `landing.jpg` cover-fitted and centred on a fixed full-viewport
+box) shows the same pixels. With `s = max(100vw / iw, 100vh / ih)` and the crop's image
+rectangle (x, y, w, h) from `home-cards.css`:
+
+```
+background-attachment: fixed;
+background-size:      w·s  h·s;
+background-position:  (100vw − iw·s)/2 + x·s   (100vh − ih·s)/2 + y·s;
+```
+
+`background-attachment: fixed` makes the viewport the positioning area and the element's box
+only a clip, so the column's position never enters the formula. `100vw` is the backdrop's width
+because the index never scrolls (`scrollWidth === innerWidth` at every viewport measured).
+
+- **Fixed attachment works; the fallback was not needed.** Measured at 1440 × 900: computed
+  `background-attachment: fixed`, and no ancestor of `.col__card` up to `<html>` has a
+  `transform`, `filter` or `will-change`. Chromium paints a fixed background like a scrolling one
+  under any of those, so nothing in the reveal scales or filters the box. `shell.css`'s
+  `scale(1.06)` was on the `<svg>` and `route.css`'s on `.col__photo`, and neither renders now.
+  The column transition transforms the columns, but `is-open` has faded the box out by then.
+- **But the box is SNAPPED OUT TO WHOLE PIXELS**, because the unsnapped background did not land
+  exactly. Chromium pixel-snaps a background's destination box before painting the tile, and a
+  hover box starts at fractional x (148.45 at 1440 × 900). Unsnapped, the best match was a 1px
+  shift in 10 of 65 cases, and as few as 89.1% of pixels were within 6 levels. `.col__card` is
+  therefore the hover box rounded OUT to the pixel grid, using physical
+  `top`/`right`/`bottom`/`left`. They are recomputed in CSS from the layout's own tokens:
+  `--stage-x`, `--head-h`, `--foot-h`, five equal columns, the 5% inset, and the column's physical
+  `--card-slot`, then floored or ceiled with `round()`. `.col__art`'s `overflow: hidden` clips
+  it back to the exact box. After that, the unshifted match was the best one in all 65 cases.
+- **What the snap cannot remove is Chromium's own resampling.** A background tile and an `<img>`
+  are filtered differently. Proof: the WHOLE `landing.jpg` drawn as the same fixed background
+  (no crop file involved) scores the same as the crops. Lossless PNG and q100 crops scored the
+  same as q95, so the crop files are not the cause. An `<img>` crop at the exact fractional
+  rectangle was worse (89.8–98.1%): it snaps at a different fractional phase from the backdrop's.
+  The residual is a mean of 0.4–1.4 levels per channel, with no structure.
+- `display: none` below 860px and on `hover: none` (`route.css`, 2026-09-19) now also means a
+  phone or a touch tablet never fetches `/home/card-*.jpg`.
+
+### 42.2 — the lift, the frame and the sweep
+
+All of it is the same in both themes, like the photograph. Every value is a token in
+`globals.css`.
+
+- **The lift: a near-black `color-dodge` layer, `--card-wash: rgb(15 15 15)`.** `color-dodge`
+  divides each channel by `1 − 15/255`, a uniform ×1.063. It is a second background layer of
+  `.col__card` (`background-blend-mode: color-dodge, normal`) with the crop's own size and
+  position. MEASURED on screenshots, as each column box's mean luminance against the backdrop
+  alone:
+
+  | Viewport    | Columns 1–5                   |
+  | ----------- | ----------------------------- |
+  | 1440 × 900  | +6.0 · 6.0 · 6.2 · 6.2 · 6.2% |
+  | 1920 × 1080 | +6.0 · 6.0 · 6.2 · 6.3 · 6.2% |
+  | 1280 × 720  | +7.1 · 6.9 · 6.6 · 6.5 · 6.6% |
+
+  The asked-for range is 4–8%. **Not the prompt's soft-light or screen white wash:** both lift
+  darks far more than lights. Measured with soft-light, alpha 0.15 gave +26/22/12/10/9.5% across
+  the five columns (the dark interior against the bright sunset). No single strength put every
+  column in 4–8%. It is not `filter: brightness()`, which would kill the fixed background. It is
+  not a `::before` either: the wash lives on the crop's geometry, so where a crop does not reach
+  (42.3, 861 × 1700) there is no wash, only the unlifted backdrop, still in place.
+
+- **The frame: `.col__art::after`**, which is exactly the hover box. Its border is the outer line,
+  `--card-frame-outer: rgba(255,255,255,0.4)`. An outline pulled inside by
+  `outline-offset: −(1px + --card-frame-inset)` is the inner line,
+  `--card-frame-inner: rgba(255,255,255,0.12)`, with `--card-frame-inset: 3px`. Neither changes a
+  box. It is painted after `.col__card`, so it sits over the wash and the sweep, and it fades with
+  the box.
+  - SAMPLED from the mock's panel (x 848–1009, y 158–598) with sharp, as the white alpha that
+    turns the photograph beside each line into the line's luminance. Outer: 0.33–0.43 on the four
+    sides, mean 0.39. Inner: 0.085–0.24, median 0.10, 3px inside on the left, right and bottom
+    (the top is ambiguous over the sky).
+  - Measured back the same way on the rendered page: outer 0.398, inner 0.120, 3px inside.
+  - `route.css` had set this pseudo-element to `content: none` to kill `shell.css`'s vignette
+    (prompt 20). It comes back here as the frame, with that vignette's `background` set to `none`.
+- **The sweep: `.col__card::after`, a band skewed `--card-sweep-skew: 20deg`** (it reads as a
+  110° gradient). It is `1 / --card-sweep-band` = a third of the box wide: a horizontal gradient,
+  transparent → `--card-sweep: rgba(255,255,255,0.22)` → transparent.
+  - **Skewed, not a diagonal gradient:** in an upright band a diagonal gradient runs out through
+    the band's vertical sides on a tall column and shows a cut. A skewed band's slanted sides are
+    its transparent ends, and its top and bottom sit on the box's edges, where `.col__art` clips
+    them.
+  - It rests just off the box at the inline START, the skew's overhang included
+    (`50cqh · tan 20°`, in `.col`'s container units, which are the box's height). Only under
+    `.is-hover` / `.is-focus` does it travel to just past the inline END:
+    `transform var(--d-xl) var(--e-inout) var(--d-xs)`, so 1150ms after a 180ms delay. Because
+    the transition is declared only on the hovered state, leaving snaps it back off-box unseen,
+    and the next hover plays it again. It is transform-only.
+  - **Direction:** a transform has no logical form, so `.col__card:dir(rtl)::after` sets
+    `--card-sweep-sign: -1`, and on `/fa` it starts at the right and travels left.
+  - **Reduced motion:** `--d-xs` / `--d-xl` collapse to 1ms. Measured: the band is at its end
+    position, off the box, from the first sample, and the fade is done within 40ms.
+- **Full strength, not 0.62.** On the resting index `.col.is-hover/.is-focus .col__art` is
+  `opacity: 1`. A dimmed copy of the photograph over itself reads as a dark patch. The fade is
+  `shell.css`'s own `--d-md` transition. `.stage.is-open` hands the box back to `shell.css`,
+  which fades it out during the column transition.
+- **`--rule-md` is re-pointed on the index** (`home.css`, prompt 41's token block, one line each
+  name). `shell.ts` paints the two rules beside a hovered column `--rule-md`. On the photograph
+  that was the dark theme's 0.16 white (dimmer than the resting 0.3) and the light theme's 0.16
+  dark ink. It was the one difference between the themes, measured as exactly those two 702px
+  lines. They now stay `--photo-rule`, and the hovered column has its frame instead.
+
+### 42.3 — the alignment proof
+
+A scratch playwright-core script (not committed) ran against `next build` + `next start` on a
+scratch copy of `data/kavan.db` and an empty scratch `UPLOAD_DIR`, in Chromium 1243 at DPR 1. For
+each viewport and column it did three things:
+
+1. Showed `.col__card` at full opacity, with the lift, frame and sweep off and the chrome hidden,
+   and screenshotted the hover box's whole pixels.
+2. Screenshotted the same box with `.col__card` hidden, so only the backdrop showed.
+3. Compared the two per channel, then cross-correlated ±1px in each direction.
+
+"Within 6" is the share of pixels with every channel within 6 levels. "Best shift" is the offset
+with the lowest mean difference. The crop's viewport rectangle (from the computed background)
+must contain the box.
+
+| Viewport    | Within 6, columns 1–5 (%)              | Worst mean | Best shift | Covers |
+| ----------- | -------------------------------------- | ---------- | ---------- | ------ |
+| 1024 × 768  | 99.47 · 98.29 · 99.24 · 99.97 · 98.68  | 1.13       | 0,0 (all)  | yes    |
+| 1280 × 720  | 98.43 · 95.06 · 97.52 · 99.27 · 99.11  | 1.35       | 0,0 (all)  | yes    |
+| 1280 × 1024 | 99.07 · 97.05 · 99.40 · 99.93 · 97.48  | 1.21       | 0,0 (all)  | yes    |
+| 1366 × 768  | 97.13 · 94.71 · 96.21 · 97.53 · 96.47  | 1.39       | 0,0 (all)  | yes    |
+| 1440 × 900  | 99.66 · 99.72 · 99.94 · 99.98 · 99.42  | 0.79       | 0,0 (all)  | yes    |
+| 1536 × 864  | 98.20 · 95.27 · 97.61 · 99.09 · 98.83  | 1.36       | 0,0 (all)  | yes    |
+| 1680 × 1050 | 97.58 · 95.53 · 98.35 · 99.44 · 97.54  | 1.35       | 0,0 (all)  | yes    |
+| 1920 × 1080 | 98.73 · 97.43 · 98.90 · 99.21 · 98.95  | 0.98       | 0,0 (all)  | yes    |
+| 2560 × 1440 | 99.72 · 99.29 · 99.86 · 99.84 · 99.74  | 0.74       | 0,0 (all)  | yes    |
+| 3440 × 1440 | 99.60 · 99.33 · 99.81 · 99.82 · 99.72  | 0.76       | 0,0 (all)  | yes    |
+| 900 × 1200  | 99.84 · 99.81 · 99.95 · 100.00 · 99.98 | 0.77       | 0,0 (all)  | yes    |
+| 1000 × 1600 | 99.73 · 99.80 · 99.95 · 99.99 · 99.99  | 0.80       | 0,0 (all)  | yes    |
+| 861 × 1700  | 98.26 · 99.06 · 99.97 · 99.97 · 99.97  | 0.98       | 0,0 (all)  | 3 only |
+
+- **No offset anywhere**: the unshifted comparison is the best in all 65 cases, and every crop
+  covers its box at all twelve required viewports.
+- **The prompt's 99% bar is met in 40 of 65 cases, not all.** The rest are 94.7–98.8%. That is
+  Chromium's background-versus-`<img>` resampling, which no crop or placement here can remove
+  (42.1). The mean difference is at most 1.39 levels.
+- **`/fa` at 1440 × 900, 1920 × 1080 and 1280 × 720** gives the same numbers as `/en`, column for
+  column, after the fix below.
+- **861 × 1700 (aspect 0.51, outside the sweep's 0.55–2.4)**: the middle crop covers its box.
+  The outer two stop 23.7px short of their boxes' far side (the side nearer the centre), and the
+  next two 4.6px short. There the backdrop shows through unlifted, so a faint vertical edge
+  marks where the lift ends. The photograph is still continuous and in place.
+
+**AN ASSUMPTION OF PROMPT 41 WAS WRONG, FOUND HERE AND FIXED.** `/fa`'s columns are NOT mirrored
+on screen. `/fa` is `dir="rtl"`, where a flex row already runs right to left, and `i18n.css` adds
+`.cols { flex-direction: row-reverse }`, which runs it back. Measured: Projects is the leftmost
+column on `/fa`, at the same x as on `/en`. `home-cards.css`'s `[dir='rtl']` block, which gave
+`data-i="i"` the crop of slot 4 − i, therefore put four of the five `/fa` crops off their boxes:
+0% coverage, the backdrop compared with itself. The generator no longer emits that block (struck
+through in its comment and in `home-cards-geometry.mjs`), so `data-i` is the slot in both
+locales. It also emits `--card-slot` for the snap. Re-running `npm run home:cards` left the five
+JPEGs byte-identical. **The columns were not moved.** Whether `/fa` should list them right to
+left is a separate question for the owner (it would be a change to `i18n.css`, a port, and the
+generator's `[dir='rtl']` block would come back with it).
+
+### 42.4 — visual-compare
+
+Ran against the production build above at 1280 × 720, `/en`, dark theme.
+
+| Job                    | Result   | Score | Notes                                                          |
+| ---------------------- | -------- | ----- | -------------------------------------------------------------- |
+| `home-card5-hover`     | fail     | 97.7% | pixel gate passes; the one blocking region is the lift (below) |
+| `home-card5-frame`     | fail     | 33.7% | expected: the mock's panel is a different shape (below)        |
+| `home-1280-background` | **PASS** | 99.5% | unchanged from prompt 41                                       |
+| `home-1280-mock`       | fail     | 66.9% | unchanged at rest (the page job does not hover)                |
+| `home-title`           | fail     | 91.6% | unchanged                                                      |
+| `home-wordmark`        | fail     | 74.4% | unchanged                                                      |
+| `home-footer-set`      | fail     | 71.3% | unchanged                                                      |
+| `home-switches`        | fail     | 26.5% | unchanged                                                      |
+| `home-footer-copy`     | fail     | 38.3% | unchanged                                                      |
+
+- **`home-card5-hover`** captures column 5's box, hovered, after the sweep has left it. It is
+  compared with `design/home/card-5-rest-1280x720.png`, the same box with nothing revealed. That
+  reference was made by a scratch playwright-core script: 1280 × 720, dark, `/en`, with
+  `.col__card` and the titles hidden and the mouse away; then `locator('.col[data-i="4"]
+.col__art').screenshot()`, 188 × 562. Every failing region is the lift or the frame:
+  - I01 (blocking) is a uniform +12 RGB shift, `#78706f` → `#7f7776` (≈ +6%), "every pixel within
+    tolerance". That is the lift.
+  - I02 and I04 are the same shift in smaller boxes.
+  - I03 is 1.7% of the box, drawn on its outer edges: the frame.
+- **`home-card5-frame`** compares the mock's panel, resampled with `fit`, against the hovered
+  box, with the interior masked ("the owner replaced the mock's picture with the background
+  slice"). It cannot pass and is kept as the record. The panel is 162 × 441 (ratio 0.37) and the
+  box 187 × 562 (0.33), so the panel scales to 509px tall (the size gate) and the lower lines
+  cannot coincide. The frame is checked by the alpha numbers in 42.2 instead.
+- **Both card jobs start with an `eval` step that sets `.col__art { display: block }`.** The
+  comparer launches Chromium without the hover-capable `--blink-settings` Playwright adds by
+  default, so the page reports `hover: none` and the box is `display: none` (`route.css`). The
+  full Chromium binary in `.claude/visual-compare.json` did not change that (tried and reverted).
+  The step hides and masks nothing.
+- No reference was edited, no threshold loosened, no mask added to make a job pass.
+
+### 42.5 — what the front page no longer shows
+
+The uploaded index-card picture, the shipped banner (`public/banners/`) and the generated SVG
+fallback no longer render in a front-page column. `ColumnShell` lost `next/image`, `mediaUrl`,
+`draw`, `COLUMN_IMAGE_SIZES` and the three-way branch. `data-art` / `data-seed` stay on
+`.col__art` as `ensureArt`'s fallback contract; it finds the host non-empty (the span) and does
+nothing. **The dashboard is unchanged**: `/dashboard/index-cards/<section>` still uploads,
+stores and edits the picture and its descriptions, the `index_cards.cover_image` column and the
+banners stay, and the column's TITLE still comes from the card. `COLUMN_ART_RATIO` in
+`constants/site.ts` has no reader now and is left in place.
+
+### The decisions
+
+- **Assumptions held:**
+  - "Reflection" is a glass sweep, not a mirrored water reflection.
+  - The hover box is `.col__art`.
+  - The crops are prompt 41's union over the desktop sweep, and they cover every required
+    viewport.
+  - The front page stops rendering the index-card pictures, and the dashboard keeps them.
+- **One assumption was wrong:** prompt 41's "`/fa` reverses the columns". Fixed in the generated
+  mapping, not by moving columns (42.3). Consequently, on `/fa` the columns read Projects …
+  Contact left to right as before, each with its own crop. The sweep follows the inline
+  direction, right to left.
+- **Open decision — the lift:** `color-dodge`, `rgb(15 15 15)`, +6.0–7.1% mean luminance
+  (42.2). It is not the soft-light / screen white wash the prompt suggested, for the measured
+  reason given there.
+- **Open decision — the sweep:** a skewed band at 20° (≈ 110°), a third of the box wide, peak
+  white alpha 0.22, `--d-xl` (1150ms) on `--e-inout` after `--d-xs` (180ms).
+- **Open decision — the inset:** kept the 5% inline inset, as recommended. It gives the frame a
+  margin from the column rules, like the mock's panel.
+- **Open decision — fixed attachment, not the fallback**, but with the box snapped out to whole
+  pixels (42.1). Without the snap, fixed attachment was up to a pixel off.
+- **Also decided here:**
+  - The lift is a background layer, not a `::before`.
+  - The frame is on `.col__art::after`, not `.col__card`, because that box is snapped.
+  - The sweep starts after `--d-xs`, so it crosses a box that is mostly faded in.
+  - `--rule-md` stays the resting line on the index.
+  - `home-cards.css` gained `--card-slot`.
+
+### Verified, and what could not be
+
+- `npm run typecheck && npm run lint && npm run build && npm run test`: all pass (109 files,
+  1294 tests). The new test is the crop host in `home-photo.test.tsx`: with an uploaded picture
+  on a card, there is no `<img>`, no `<svg>`, and one empty `aria-hidden` `.col__card` per column,
+  with `data-art` / `data-seed` kept.
+- In Chromium 1243 against the production build (scratch data):
+  - **The alignment table above.**
+  - **A frame sequence at 1440 × 900**, every 50ms, on columns 1 and 5 and on column 1 again.
+    The box fades 0 → 0.6 at ~180ms and → 1.0 by ~450ms. The band starts at −199px in the 210px
+    box, crosses from ~450ms and ends at +338px (off-box) by ~1350ms. On pointer out the box
+    fades to 0 in ~450ms and the band is back at −199 at once. Hovering again plays it again.
+  - **The pointer swept fast across all five columns** (25px steps every 16ms): at most the
+    column being entered and the one fading out are ever lit, and exactly one after settling.
+  - **`/fa`:** each column carries the crop of the slot it occupies. The band rests at +198
+    (right) and travels to −339 (left), with the skew mirrored.
+  - **Keyboard:** Tab reaches the five column links. Each gets `is-focus is-hover`, the box at
+    opacity 1, and the link's 1px `#f9f8f6` ring, with the title at `--z-title` (10) above the
+    art (0).
+  - **Click through:** clicking a lit column runs the transition (the box fades 1 → 0 over
+    ~500ms after `is-open`). `/en` and `/fa` `projects` and `about` landed pixel-identical to a
+    direct load of the same page (clock hidden).
+  - **Touch, 390 × 844 (`isMobile`) and 1024 × 768 (touch, `hover: none`):** `.col__art` is
+    `display: none`, zero requests for `/home/card-*.jpg`, and one tap on Design navigated to
+    `/en/design`.
+  - **`prefers-reduced-motion`:** the fade and the sweep land at once, the band off the box.
+  - **Both themes at 1440 × 900**, at rest and with column 4 hovered: 0 differing pixels (theme
+    button and clock hidden) after the `--rule-md` fix; 1,404 before it.
+- **Not verified:**
+  - Safari and Firefox. Fixed backgrounds and `color-dodge` were not seen there; iOS ignores
+    `background-attachment: fixed`, but `hover: none` hides the box there anyway.
+  - A real mouse on a real screen, and a GPU-composited browser (headless composites in
+    software).
+  - DPR 2. The snap is to CSS pixels; on a 2× screen a CSS pixel is two device pixels, so the
+    phase the snap fixes may differ.
+  - The live site. Nothing was deployed.
 
 ## Deviations from the architecture playbook
 
