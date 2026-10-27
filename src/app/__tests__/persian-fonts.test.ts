@@ -75,9 +75,11 @@ describe('the Persian faces', () => {
   });
 
   it('puts both Persian variables on the Persian <html> only', () => {
-    const match = /className=\{\s*rtl\s*\?\s*`([^`]+)`\s*:\s*([^\s}]+)\s*\}/.exec(layout);
+    const match = /className=\{\s*rtl\s*\?\s*`([^`]+)`\s*:\s*`([^`]+)`\s*\}/.exec(layout);
     expect(match).not.toBeNull();
     expect(match![1]).toBe('${futura.variable} is-fa ${vazirmatn.variable} ${morabba.variable}');
-    expect(match![2]).toBe('futura.variable');
+    // Prompt 41: the English document also carries the front page's display serif, and
+    // still neither Persian variable.
+    expect(match![2]).toBe('${futura.variable} ${marcellus.variable}');
   });
 });

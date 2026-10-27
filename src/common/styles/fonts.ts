@@ -1,8 +1,9 @@
 // src/common/styles/fonts.ts
 /**
- * ~~THE TWO WEBFONTS~~ THE THREE WEBFONTS (prompt 39) — all self-hosted from `public/fonts/`.
- * Futura and Morabba are licensed files the owner supplied; Vazirmatn is OFL-1.1, from its
- * official release, with the licence beside it (`Vazirmatn-OFL.txt`). next/font copies them
+ * ~~THE TWO WEBFONTS~~ ~~THE THREE WEBFONTS (prompt 39)~~ THE FOUR WEBFONTS (prompt 41) — all
+ * self-hosted from `public/fonts/`. Futura and Morabba are licensed files the owner supplied;
+ * Vazirmatn and Marcellus are OFL-1.1, each with its licence beside it (`Vazirmatn-OFL.txt`,
+ * `Marcellus-OFL.txt`). next/font copies them
  * into `_next/static/media` with hashed names; the copies in `public/fonts/` are the source,
  * not what the page loads.
  *
@@ -60,6 +61,16 @@
  *
  * The Persian size nudge (`i18n.css`, `globals.css`) is untouched: it was tuned for Morabba
  * the first time around and left alone through every face since.
+ *
+ * ─── MARCELLUS — the front page's display serif (prompt 41), NOT preloaded ─────────
+ * The owner's mock of the front page (`design/home/landing-idea.jpg`) sets the column titles,
+ * their numerals and the brand name in a light, wide-tracked serif, and the project had no
+ * Latin serif. Three OFL faces were scored against the mock with the visual-compare skill —
+ * Marcellus, Cinzel and Cormorant Garamond, each at the size and tracking that put its caps
+ * on the mock's — and Marcellus matched best on every glyph job (AGENTS.md, prompt 41).
+ * `Marcellus-Regular.woff2` is `marcellus-latin-400-normal.woff2` from `@fontsource/marcellus`
+ * 5.3.0 (an `npm pack` tarball, unpacked, not installed), renamed; one weight, Latin only.
+ * English index only (`home.css`), so the variable is set on the English document alone.
  *
  * ─── VAZIRMATN — the Persian BODY face (prompt 39), and it is NOT preloaded ────────
  * One variable file, `Vazirmatn-Variable.woff2` (weights 100–900 on one `wght` axis), from
@@ -126,4 +137,26 @@ export const vazirmatn = localFont({
     { prop: 'unicode-range', value: 'U+0600-06FF, U+200C-200D, U+FB50-FDFF, U+FE70-FEFF' },
   ],
   variable: '--f-vazirmatn',
+});
+
+
+/**
+ * The front page's display serif (prompt 41). Latin only — the same range Google Fonts
+ * serves the face's `latin` subset under — so a Persian page could never take a glyph from
+ * it, and it is only referenced under `:root:not(.is-fa)` anyway (`home.css`).
+ */
+export const marcellus = localFont({
+  src: [{ path: '../../../public/fonts/Marcellus-Regular.woff2', weight: '400', style: 'normal' }],
+  display: 'swap',
+  // NOT preloaded: the photograph is the index's LCP, not this text, and a preload from the
+  // shared layout would fetch the file on every page of both locales.
+  preload: false,
+  declarations: [
+    {
+      prop: 'unicode-range',
+      value:
+        'U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD',
+    },
+  ],
+  variable: '--f-marcellus',
 });
