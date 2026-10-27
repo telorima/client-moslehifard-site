@@ -10,6 +10,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { getIntl } from '@/common/i18n';
+import type { IndexCard } from '@/common/schemas/index-card';
 import { ColumnShell } from '../ColumnShell';
 import { HomeBackdrop } from '../HomeBackdrop';
 import { Masthead } from '../Masthead';
@@ -64,5 +65,32 @@ describe('Masthead switches', () => {
     expect(box).toHaveClass('ms-auto');
     expect(box?.querySelector('.theme-switch')).not.toBeNull();
     expect(box?.querySelector('.lang-switch')).not.toBeNull();
+  });
+});
+
+describe('ColumnShell picture (prompt 42)', () => {
+  it('renders an empty decorative crop host per column, never the uploaded picture', () => {
+    // A card WITH an uploaded picture: the front page no longer renders it — the column's
+    // picture is its own slice of the backdrop, painted by `home.css` on `.col__card`.
+    const card: IndexCard = {
+      sectionId: 'projects',
+      title: '',
+      caption: '',
+      image: { path: '2026/09/aa.jpg', alt: 'A house', width: 800, height: 600 },
+    };
+    const { container } = render(<ColumnShell dictionary={getIntl('en')} cards={[card]} />);
+    const arts = [...container.querySelectorAll('.col > .col__art')];
+    expect(arts).toHaveLength(5);
+    for (const art of arts) {
+      const host = art.querySelector('.col__card');
+      expect(host).toHaveAttribute('aria-hidden', 'true');
+      expect(host?.childElementCount).toBe(0);
+      expect(art.querySelector('img, svg')).toBeNull();
+      // `ensureArt`'s fallback contract stays on the host.
+      expect(art).toHaveAttribute('data-art');
+      expect(art).toHaveAttribute('data-seed');
+    }
+    expect(container.querySelector('img')).toBeNull();
+    expect(screen.queryByRole('img')).toBeNull();
   });
 });

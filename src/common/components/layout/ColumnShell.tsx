@@ -8,10 +8,11 @@
  *
  * THREE THINGS ARE DIFFERENT, and each of them is the point of the migration:
  *
- *  1. `.col__art` arrives FULL. The generators are pure and server-safe, so the SVG is in
+ *  1. `.col__art` arrives FULL. ~~The generators are pure and server-safe, so the SVG is in
  *     the HTML — no lazy draw on idle, no generator JavaScript in the browser, no layout
- *     shift when a drawing appears. `shell.ts`'s `ensureArt` sees a populated host and
- *     does nothing, which is why it no longer imports `draw`.
+ *     shift when a drawing appears.~~ Since prompt 42 it holds the column's own slice of
+ *     the front page's photograph (below). `shell.ts`'s `ensureArt` sees a populated host
+ *     and does nothing, which is why it no longer imports `draw`.
  *  2. The titles are `<Link>`s to REAL ROUTES, not `href="#projects"` plus a hash handler.
  *     Middle-click, open-in-new-tab, prefetch and a crawler all work, and with JavaScript
  *     disabled the whole index is navigable.
@@ -41,7 +42,7 @@
  * "View" label went the same way on 2026-09-20, so no cursor anywhere prints a word now;
  * `ui.view` is likewise left in both catalogs.
  *
- * ═══ THE WORDS AND THE PICTURE ARE EDITABLE NOW (prompt 13) ═══════════════════════
+ * ═══ THE WORDS ~~AND THE PICTURE~~ ARE EDITABLE NOW (prompt 13) ═══════════════════
  * `cards` arrives as a PROP, read by the page from `listIndexCards`. This component does
  * not call the service itself: `app/` is composition and the page already owns the locale,
  * so a read here would be a second place that decides which language the front page is in.
@@ -52,28 +53,22 @@
  * `section.captionKey` is no longer read here (prompt 20 removed the caption line), but the
  * catalog key itself is not dead copy: `cap.<id>` is still every page's meta description.
  * See `common/constants/site.ts`.
+ *
+ * ═══ THE PICTURE IS THE PHOTOGRAPH'S OWN SLICE (prompt 42) ═══════════════════════
+ * ~~An uploaded index-card picture wins; otherwise the section's shipped banner, and only a
+ * section with neither keeps its generated drawing.~~ The front page no longer renders any
+ * of the three. A hovered or focused column fades in its own crop of the backdrop's
+ * photograph (`public/home/card-<n>.jpg`), drawn by CSS on the empty `.col__card` span,
+ * positioned against the viewport so it lands exactly on the pixels the backdrop shows
+ * there — see `home.css` and AGENTS.md, prompt 42. The index-card pictures stay stored and
+ * editable in the dashboard; only this page stopped showing them.
  */
-import Image from 'next/image';
 import Link from 'next/link';
-import { draw } from '@/common/lib/art';
-import { COLUMN_ART_RATIO, NAV } from '@/common/constants/site';
-import { mediaUrl } from '@/common/constants/uploads';
+import { NAV } from '@/common/constants/site';
 import { localeHref } from '@/common/i18n/navigation';
 import type { Dictionary } from '@/common/i18n';
 import type { IndexCard } from '@/common/schemas/index-card';
 import { GlyphText } from './GlyphText';
-
-/**
- * DERIVED FROM THE COLUMN, NOT GUESSED — the arithmetic `CardPlate` documents, run against
- * this layout's own rule rather than the grid's.
- *
- * A resting column is one FIFTH of the stage (`shell.css:112`: `.col { flex: 1 1 20% }`),
- * and the stage is the viewport minus the page's side padding — so 20vw is the width
- * rounded UP, which is the safe direction: too small serves a visibly soft photograph on a
- * 1440px screen, too large only wastes bytes. Below 860px the columns stack
- * (`shell.css:307`), and a stacked column is the full width of the page.
- */
-const COLUMN_IMAGE_SIZES = '(max-width: 860px) 100vw, 20vw';
 
 export interface ColumnShellProps {
   dictionary: Dictionary;
@@ -90,66 +85,24 @@ export function ColumnShell({ dictionary, cards }: ColumnShellProps) {
       {NAV.map((section, i) => {
         const card = bySection.get(section.id);
         const title = card?.title.trim() ? card.title : t(section.labelKey);
-        const image = card?.image ?? null;
-        // An uploaded picture wins; otherwise the section's shipped banner. The banner is
-        // decorative (`alt=""`): the title link beside it already names the section, and a
-        // screen reader would otherwise read the section's name twice.
-        const photo = image
-          ? { src: mediaUrl(image.path), alt: image.alt }
-          : section.banner
-            ? { src: section.banner, alt: '' }
-            : null;
 
         return (
           <section className="col" key={section.id} data-id={section.id} data-i={i}>
             <i className="col__rule" />
 
             {/*
-              THE PHOTOGRAPH REPLACES THE DRAWING AND NOTHING ELSE. It goes INSIDE
-              `.col__art`, which is `position: absolute; inset: 0; overflow: hidden`
-              (`shell.css:137`), so the hover scale at `:155` applies over a photograph
-              exactly as it does over an SVG — same box, same crop, same FLIP. The
-              darkening vignette `shell.css:158` still paints is suppressed by
-              `route.css` (prompt 20): the box and the hover behaviour are shared, the
-              scrim is not.
+              THE COLUMN'S OWN SLICE OF THE PHOTOGRAPH (prompt 42). `.col__card` is empty:
+              `home.css` paints `--card-src` (`home-cards.css`, keyed on `data-i`) on it as a
+              viewport-fixed background, so the crop lands on the very pixels the backdrop
+              shows behind this column. Decorative: the title link names the section.
 
-              `data-art` / `data-seed` stay on the host in BOTH branches. They are
-              `ensureArt`'s fallback contract for a surface with no server render
-              (`motion/shell.ts:147`), and dropping them here — including from the
-              photographed branch, where this render happens not to need them — would
-              leave that path unreachable the day something else mounts these columns.
-
-              A COLUMN WITH NO UPLOADED PICTURE SHOWS ITS SHIPPED BANNER (2026-09-19), and
-              only a section with neither keeps its drawing. These five are chrome, not
-              records, and five empty frames is an empty front page.
+              `data-art` / `data-seed` stay on the host. They are `ensureArt`'s fallback
+              contract for a surface with no server render (`motion/shell.ts:147`); it finds
+              this host non-empty (the span) and does nothing.
             */}
-            {photo ? (
-              <div className="col__art" data-art={section.art} data-seed={section.seed}>
-                <Image
-                  src={photo.src}
-                  /* An upload's alt is never empty — a path with no alt text for this
-                     locale is treated as "no image" by `toLocaleImage`. */
-                  alt={photo.alt}
-                  fill
-                  sizes={COLUMN_IMAGE_SIZES}
-                  className="col__photo"
-                />
-              </div>
-            ) : (
-              <div
-                className="col__art"
-                data-art={section.art}
-                data-seed={section.seed}
-                /* `dangerouslySetInnerHTML` is correct and safe here, and it is the ONLY
-                   way to put a generated SVG into the tree without parsing it into React
-                   elements: the string comes from `common/lib/art`, which is a pure
-                   function of a hardcoded seed and emits no attribute that is not its
-                   own. Nothing user-supplied reaches it. */
-                dangerouslySetInnerHTML={{
-                  __html: draw(section.art, section.seed, COLUMN_ART_RATIO),
-                }}
-              />
-            )}
+            <div className="col__art" data-art={section.art} data-seed={section.seed}>
+              <span className="col__card" aria-hidden="true" />
+            </div>
 
             <h2 className="col__title">
               {/* Decorative: the heading's name is the title (prompt 41). */}
