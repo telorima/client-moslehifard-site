@@ -23,10 +23,12 @@
  * (`home.css`): scale `s = max(vw / iw, vh / ih)`, origin `((vw − iw·s) / 2, (vh − ih·s) / 2)`,
  * so viewport point (x, y) is image point ((x − ox) / s, (y − oy) / s).
  *
- * SLOTS ARE PHYSICAL. Slot 0 is the LEFTMOST column on screen. The photograph does not mirror
- * with the language, but `/fa`'s columns do (`i18n.css`: `.cols { flex-direction:
+ * SLOTS ARE PHYSICAL. Slot 0 is the LEFTMOST column on screen. ~~The photograph does not
+ * mirror with the language, but `/fa`'s columns do (`i18n.css`: `.cols { flex-direction:
  * row-reverse }`), so the column `data-i="0"` (Projects) is slot 0 on `/en` and slot 4 on
- * `/fa`. The generated CSS spells that mapping out; nothing here knows about locales.
+ * `/fa`.~~ They do not mirror either (prompt 42, measured): `dir="rtl"` and `row-reverse`
+ * cancel, so `data-i` is the slot in both locales. The generated CSS spells that mapping out;
+ * nothing here knows about locales.
  */
 
 const REM = 16;
