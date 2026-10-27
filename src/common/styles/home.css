@@ -1,0 +1,225 @@
+/* ==========================================================================
+   THE FRONT PAGE ON THE PHOTOGRAPH (prompt 41) — NOT A PORT.
+
+   Written for this site, like `route.css`, and imported right after it
+   (`src/app/[locale]/layout.tsx`), before `i18n.css`. Every rule is the INDEX's: it
+   keys on `.stage:not(.is-open)`, which `Stage` settles on the server from the pathname
+   (`/en` and `/fa` are the index; anything deeper is a section), so the server HTML is
+   right before hydration and the section routes never match. The shell adds `is-open`
+   inside the column transition's FLIP (`motion/shell.ts`), so every rule here stands down
+   at that moment and the transition runs on the page's own ground, exactly as before.
+
+   The look is the owner's mock, `design/home/landing-idea.jpg`: white chrome on the
+   evening photograph, 01–05 above the titles, a display serif for the titles and the brand
+   name, frameless switches, a hairline in the footer. Every colour is a `--photo-*` token
+   in `globals.css`, SAMPLED from the mock, and the same in both themes, because the
+   photograph is. The five-column layout is not touched: the columns, the gutter and the
+   head and foot rows are `shell.css` / `route.css` and the same on every page.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   The photograph (`HomeBackdrop`)
+   --------------------------------------------------------------------------
+   Fixed to the viewport, cover-fitted and centred. `--z-backdrop` puts it under every
+   layer the stage paints, inside the stage's own stacking context (`.stage` is
+   `position: fixed`), so it is above the page's ground and below the column art. The
+   image is `fill` (`next/image` writes the absolute box inline); this file only fits it.
+
+   It FADES when a section opens, on `--d-md`, which the reduced-motion block collapses
+   like every other duration. The section route does not render it at all: it belongs to
+   the index page, so a deep link to a section never had one. */
+.home-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-backdrop);
+  pointer-events: none;
+  transition: opacity var(--d-md) var(--e-out);
+}
+.home-backdrop__img {
+  object-fit: cover;
+  object-position: center;
+}
+.stage.is-open .home-backdrop {
+  opacity: 0;
+}
+
+/* --------------------------------------------------------------------------
+   The tokens, re-pointed on the photograph
+   --------------------------------------------------------------------------
+   Everything the index chrome reads — the wordmark (`--t-md`/`--t-hi`), the titles
+   (`--t-md`/`--t-hi`), the footer (`--t-xlo`), the switches (Tailwind's `--color-t-lo`),
+   the column rules (`--rule`) and every focus ring (`--a-1` / `--color-a-1`) — resolves to
+   the photograph's colours here, in both themes. Both names of each token, because the
+   ported CSS reads the bare one and Tailwind utilities the `--color-*` one. The light
+   theme's `--a-1` is a dark ink that would vanish on the photograph; re-pointed, the focus
+   ring is the photograph's white. Swapped back the moment `is-open` is added. */
+.stage:not(.is-open) {
+  --t-hi: var(--photo-t-hi);
+  --t-md: var(--photo-t-hi);
+  --t-lo: var(--photo-t-md);
+  --t-xlo: var(--photo-t-md);
+  --a-1: var(--photo-t-hi);
+  --rule: var(--photo-rule);
+  --color-t-hi: var(--photo-t-hi);
+  --color-t-md: var(--photo-t-hi);
+  --color-t-lo: var(--photo-t-md);
+  --color-t-xlo: var(--photo-t-md);
+  --color-a-1: var(--photo-t-hi);
+  --color-rule: var(--photo-rule);
+}
+
+/* Every line of index text gets the soft halo (`--photo-text-shadow`): it is inherited, so
+   one rule per region covers the name, the switches' codes, the titles, the numerals and
+   the footer. Measured need, not decoration — see the token. */
+.stage:not(.is-open) :is(.masthead, .cols, .footbar) {
+  text-shadow: var(--photo-text-shadow);
+}
+
+/* --------------------------------------------------------------------------
+   The logo tile: cream, in both themes
+   --------------------------------------------------------------------------
+   The mock's tile is cream with the "M" knocked out. That is the dark theme's tile
+   (`route.css`, prompt 38: a fill drawn through `Moslehi LOGO-2.png` as a CSS mask) with
+   `--photo-tile` in place of `--sage`, so the same mask and crop serve it. The light theme
+   shows the black `-2` tile instead (`route.css`); on the index it shows the masked one
+   too. Section routes keep their black / sage tiles. */
+.stage:not(.is-open) .wordmark__logo--on-dark::after {
+  background: var(--photo-tile);
+}
+html[data-theme='light'] .stage:not(.is-open) .wordmark__logo--on-dark {
+  display: block;
+}
+html[data-theme='light'] .stage:not(.is-open) .wordmark__logo--on-light {
+  display: none;
+}
+
+/* --------------------------------------------------------------------------
+   The switches: no box, white glyphs, "EN / FA"
+   --------------------------------------------------------------------------
+   The masthead's chips (`variants/masthead-switch.ts`) are utilities, in `@layer
+   utilities`; these unlayered rules beat them whatever the specificity, which is why the
+   frame is removed here and not by a variant. The mock reads "EN / FA" with the current
+   code dimmed: both texts are in the HTML (`LanguageSwitch`) and this shows the pair. The
+   viewer rail's copies are outside `.stage` and keep their single code. */
+.stage:not(.is-open) .masthead :is(.theme-switch, .lang-switch) {
+  border-color: transparent;
+  background: none;
+  color: var(--photo-t-hi);
+}
+/* The mock's sun is 18px of ink; the icon's 16px box draws 12.7. */
+.stage:not(.is-open) .masthead .theme-switch__icon {
+  inline-size: var(--photo-icon);
+  block-size: var(--photo-icon);
+}
+/* The mock leaves 31px between the sun and "EN"; the chip box already holds some of it. */
+.stage:not(.is-open) .masthead .lang-switch {
+  margin-inline-start: var(--photo-switch-gap);
+}
+.lang-switch__pair {
+  display: none;
+}
+.stage:not(.is-open) .masthead .lang-switch__single {
+  display: none;
+}
+.stage:not(.is-open) .masthead .lang-switch__pair {
+  display: inline;
+}
+.lang-switch__code[data-current] {
+  color: var(--photo-t-md);
+}
+
+/* --------------------------------------------------------------------------
+   The column numerals, 01–05 (`ColumnShell`, `.col__num`)
+   --------------------------------------------------------------------------
+   Above the title's inline-start edge, as in the mock. Positioned from `.col__title`,
+   which is the absolutely positioned box the per-glyph FLIP measures; the numeral is
+   out of its flow, so the title's box and the glyphs are where they always were. Hidden
+   the moment a section opens: the title flies to the corner without it. */
+.col__num {
+  position: absolute;
+  inset-block-end: 100%;
+  inset-inline-start: 0;
+  margin-block-end: var(--sp-1);
+  font-size: var(--fs-xs);
+  line-height: 1;
+  color: var(--photo-t-md);
+  font-variant-numeric: tabular-nums;
+}
+/* The mock's size, tracking and gap, fitted to the English serif titles. Persian digits at
+   8.5px are unreadable and Vazirmatn's titles carry a different half-leading, so `/fa`
+   keeps the rule above: the bar's own `--fs-xs`, `--sp-1` clear of the title's box. */
+:root:not(.is-fa) .col__num {
+  margin-block-end: var(--photo-num-gap);
+  font-size: var(--photo-fs-num);
+  letter-spacing: var(--photo-tr-num);
+}
+.stage.is-open .col__num {
+  opacity: 0;
+}
+
+/* --------------------------------------------------------------------------
+   The display serif, on the English index only
+   --------------------------------------------------------------------------
+   `--f-display` (`globals.css`, `fonts.ts`). The Persian index keeps its Persian faces:
+   `/fa`'s titles, numerals and name are Persian script, which the Latin-only face has no
+   glyph for, and scoping the rule out of `is-fa` keeps the face from being fetched there
+   for a space character. The section pages keep Futura. */
+:root:not(.is-fa) .stage:not(.is-open) .wordmark {
+  font-family: var(--f-display);
+  font-size: var(--photo-fs-name);
+  letter-spacing: var(--photo-tr-name);
+}
+/* THE ACTIVE TITLE KEEPS THE SERIF THROUGH THE TRANSITION. The shell adds `is-open` and
+   `is-active` in the FLIP's one layout mutation and then flies the title's glyphs to the
+   column's corner (`motion/shell.ts`). Without the second selector the glyphs changed face
+   and size in that same frame — recorded at 1440 × 900: Marcellus at the centre in one
+   frame, Futura glyphs in flight in the next. Held here, the title flies in the face it had
+   and the change happens with the route commit, when the whole view is replaced anyway.
+   The other titles have already faded out by then. The tracking still collapses to
+   `--tr-tight` (`shell.css`), which is the transition's own animation. */
+:root:not(.is-fa) .stage:not(.is-open) .col__title,
+:root:not(.is-fa) .stage.is-open .col.is-active .col__title {
+  font-family: var(--f-display);
+  font-size: var(--photo-fs-title);
+}
+/* The title's tracking is the glyph boxes' end padding (`shell.css`: `.ch`), which the
+   FLIP collapses to `--tr-tight` when a section opens. Physical `padding-right`, as the port
+   writes it: this rule is English only. */
+:root:not(.is-fa) .stage:not(.is-open) .col__title .ch {
+  padding-right: var(--photo-tr-title);
+}
+
+/* --------------------------------------------------------------------------
+   The raised hover is retired on the photograph
+   --------------------------------------------------------------------------
+   `route.css` painted `--s-2` behind a hovered column (prompt 36); over the photograph
+   that is a grey slab. Removed there, struck through; prompt 42 brings the hover back as
+   the column's own slice of the photograph. */
+
+/* --------------------------------------------------------------------------
+   The footer: a hairline between the city and the clock
+   --------------------------------------------------------------------------
+   The mock draws one; no markup is added for it. The set puts `--photo-foot-gap` between
+   the city and the clock on the index, so the line takes `--sp-4` on its own inline-start
+   side: 16px, the line, 18px, as the mock measures. */
+/* The mock sets the footer smaller and wider-tracked than the section pages' bar; English
+   only, like the other sizes (`/fa`'s Persian keeps its own). */
+:root:not(.is-fa) .stage:not(.is-open) .footbar {
+  font-size: var(--photo-fs-foot);
+  letter-spacing: var(--photo-tr-foot);
+}
+:root:not(.is-fa) .stage:not(.is-open) .footbar__copy {
+  letter-spacing: var(--photo-tr-copy);
+}
+.stage:not(.is-open) .footbar__set {
+  gap: var(--photo-foot-gap);
+}
+.stage:not(.is-open) .footbar__set > :first-child::after {
+  content: '';
+  display: inline-block;
+  inline-size: var(--photo-foot-rule-w);
+  block-size: 1px;
+  margin-inline-start: var(--sp-4);
+  vertical-align: middle;
+  background: var(--photo-rule);
+}

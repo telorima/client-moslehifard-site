@@ -259,6 +259,51 @@
   --rule-on-image: rgba(245, 245, 245, 0.34);
   --rule-on-image-hi: rgba(245, 245, 245, 0.55);
 
+  /* ---- the front page on the photograph (prompt 41) --------------------- */
+  /* The index sits on `public/home/landing.jpg` in BOTH themes, so its chrome is light on
+     the photograph in both, and none of these is redefined in the light block. `home.css`
+     re-points the text, accent and rule tokens to them inside `.stage:not(.is-open)`.
+     SAMPLED from the owner's mock (`design/home/landing-idea.jpg`) with sharp, never by eye:
+     the brightest pixel of each stroke (thin strokes blend into the photograph, so the
+     brightest is the least blended), and the hairline as the white alpha that turns the
+     photograph under it into the line's colour. */
+  --photo-t-hi: #f9f8f6; /* titles, the name, the switches   "CONTACT" over the sky       */
+  --photo-t-md: #c3c3c1; /* 01–05, the footer, the dim code   the "05" numeral             */
+  --photo-rule: rgba(
+    255,
+    255,
+    255,
+    0.3
+  ); /* the title row's line 0.31–0.34, the footer's 0.27–0.29 */
+  --photo-tile: #ede4d5; /* the logo tile                     mean of its 819 cream pixels */
+  /* The footer's hairline between the city and the clock: the mock's is 85px at 1280. */
+  --photo-foot-rule-w: 5.25rem;
+  /* THE INDEX TYPE, fitted to the mock. The mock is a 1280px frame; each size is the one
+     whose cap height equals the mock's glyphs there (measured with canvas metrics against
+     the extents sharp read from the mock), carried across widths in `vw` between rem
+     floors and ceilings, like pargar's own vw-sized chrome. Tracking is in `em`, so it
+     follows. English only: the Persian index keeps its sizes (`home.css`). */
+  --photo-fs-name: clamp(0.875rem, 1.32vw, 1.375rem); /* 16.9px at 1280: caps 12px  */
+  --photo-tr-name: 0.348em; /*                        "MOSLEHI FARD" 180px       */
+  --photo-fs-title: clamp(0.8125rem, 1.21vw, 1.25rem); /* 15.5px at 1280: caps 11px  */
+  --photo-tr-title: 0.081em; /*                       "PROJECTS" 75px            */
+  --photo-fs-num: clamp(0.5rem, 0.664vw, 0.75rem); /*  8.5px at 1280: digits 6px */
+  --photo-tr-num: 0.326em; /*                         "01" 11px                  */
+  /* Negative: the title's box already holds its half-leading above the caps, and the mock
+     puts 10px between the numeral's digits and the title's caps. */
+  --photo-num-gap: -0.0625rem;
+  --photo-fs-foot: clamp(0.5rem, 0.65vw, 0.6875rem); /* 8.3px at 1280: caps 6px       */
+  --photo-tr-foot: 0.18em; /* "TEHRAN" 39px (0.216em), "13:29 IRST" 50px (0.151em) */
+  --photo-tr-copy: 0.02em; /* "© 2024 MOSLEHI FARD. ALL RIGHTS RESERVED." 182px   */
+  --photo-foot-gap: 1.125rem; /* the mock's 18px from the hairline to the clock   */
+  --photo-icon: 1.375rem; /* the sun: its 19/24 ink is the mock's 18px          */
+  /* A soft halo, not a box and not a scrim: the photograph's sunset end is bright enough
+     that "ABOUT US" and "CONTACT" fell to 2.5–3.6:1 against the brightest 5% of the pixels
+     behind their strokes. With it every title, the dimmed language code and the footer
+     clear 4.5:1 there at 1280, 1440 and 1920 (AGENTS.md, prompt 41, has the numbers). */
+  --photo-text-shadow: 0 0 0.6em rgba(0, 0, 0, 0.6), 0 0 2px rgba(0, 0, 0, 0.75);
+  --photo-switch-gap: 1.25rem; /* the mock's 31px from the sun's ink to "EN"'s       */
+
   /* ---- type ----------------------------------------------------------- */
   /* Futura Bk BT first — the face pargar.studio sets, self-hosted and preloaded
      through `next/font/local` (`common/styles/fonts.ts`). An English document
@@ -283,6 +328,11 @@
   --f-serif:
     var(--f-futura, 'Futura Bk BT'), 'Iowan Old Style', 'Palatino Linotype', Palatino,
     'Book Antiqua', Georgia, ui-serif, serif;
+  /* THE FRONT PAGE'S DISPLAY SERIF (prompt 41): the column titles, their numerals and the
+     brand name, on the English index only (`home.css`). Latin only — the face is fenced to
+     the Latin range in `fonts.ts` — so it sits in front of Futura, which takes anything it
+     has no glyph for. */
+  --f-display: var(--f-marcellus, 'Marcellus'), var(--f-futura, 'Futura Bk BT'), Georgia, serif;
   --f-mono: ui-monospace, 'SF Mono', 'Roboto Mono', Menlo, monospace;
 
   /* fluid scale — 360px -> 1600px viewport */
@@ -413,6 +463,10 @@
   --danger-quiet: #3a1f16;
 
   /* ---- layers ---------------------------------------------------------- */
+  /* Not from the port: the front page's photograph (prompt 41), under everything the stage
+     paints, the column art included. Inside `.stage`'s own stacking context (it is
+     `position: fixed`), so it never goes under the page's ground. */
+  --z-backdrop: -1;
   --z-art: 0;
   --z-rule: 5;
   --z-title: 10;

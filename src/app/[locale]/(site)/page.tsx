@@ -1,6 +1,7 @@
 // src/app/[locale]/(site)/page.tsx
 /**
- * The five-column index. Server-rendered, artwork included.
+ * The five-column index. Server-rendered, artwork included, on the photograph since
+ * prompt 41 (`HomeBackdrop`).
  *
  * Composition only: the columns are `ColumnShell`, the transition is `ShellTransition`,
  * and this file decides which locale they speak — which is also why the index cards are
@@ -13,7 +14,7 @@ import { getIntl } from '@/common/i18n';
 import { isLocale } from '@/common/i18n/routing';
 import { NAV } from '@/common/constants/site';
 import { listIndexCards } from '@/common/services/index-card-service';
-import { ColumnShell, ShellTransition } from '@/common/components/layout';
+import { ColumnShell, HomeBackdrop, ShellTransition } from '@/common/components/layout';
 
 type PageProps = { params: Promise<{ locale: string }> };
 
@@ -29,6 +30,9 @@ export default async function HomePage({ params }: PageProps) {
 
   return (
     <>
+      {/* The photograph behind the whole index (prompt 41). A sibling of the columns, not a
+          child of one — see `HomeBackdrop` for why that matters. */}
+      <HomeBackdrop />
       <ColumnShell dictionary={dictionary} cards={cards} />
       <ShellTransition
         locale={locale}

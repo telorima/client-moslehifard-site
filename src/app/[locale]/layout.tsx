@@ -26,7 +26,7 @@ import { localeAlternates } from '@/common/i18n/navigation';
 import { localeValues } from '@/common/schemas/locale';
 import { env } from '@/common/config/env';
 import { THEME_SCRIPT } from '@/common/lib/theme';
-import { futura, morabba, vazirmatn } from '@/common/styles/fonts';
+import { futura, marcellus, morabba, vazirmatn } from '@/common/styles/fonts';
 import { Providers } from '../providers';
 
 // `globals.css` stays at `src/app/globals.css`: Tailwind v4 resolves `@source` relative to
@@ -39,13 +39,17 @@ import '../globals.css';
  * every rule in the others reads its custom properties by name, `base` resets,
  * `shell`/`panel`/`chrome` build on it, `route` restates the panel geometry for a real
  * route (the one file here that is NOT a port), and `i18n` LAST so it can override the
- * Latin defaults without a single `!important`.
+ * Latin defaults without a single `!important`. `home` (prompt 41) is the front page on its
+ * photograph and `home-cards` the crop rectangles `scripts/cut-home-cards.mjs` generates;
+ * neither is a port either, and both sit after `route`, whose rules they build on.
  */
 import '@/common/styles/base.css';
 import '@/common/styles/shell.css';
 import '@/common/styles/panel.css';
 import '@/common/styles/chrome.css';
 import '@/common/styles/route.css';
+import '@/common/styles/home.css';
+import '@/common/styles/home-cards.css';
 import '@/common/styles/i18n.css';
 
 /**
@@ -130,10 +134,14 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
        * keys the Persian tracking collapse on it.
        *
        * `futura.variable` is on BOTH locales: it is the English face, and the Persian stack
-       * falls through to it for every Latin run on a Persian page.
+       * falls through to it for every Latin run on a Persian page. `marcellus.variable`
+       * (prompt 41) is on the ENGLISH document only: it is the English front page's display
+       * serif, and the Persian front page keeps its Persian faces.
        */
       className={
-        rtl ? `${futura.variable} is-fa ${vazirmatn.variable} ${morabba.variable}` : futura.variable
+        rtl
+          ? `${futura.variable} is-fa ${vazirmatn.variable} ${morabba.variable}`
+          : `${futura.variable} ${marcellus.variable}`
       }
       /**
        * `data-theme` is written by THEME_SCRIPT below before first paint, from storage or

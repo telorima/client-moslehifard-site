@@ -548,12 +548,15 @@ details > .fgroup__body { grid-template-rows: 1fr; }
    positioned, so the masthead's layout does not move. */
 .stage.is-open .mark { opacity: 0; }
 
-/* A front-page column under the pointer or the focus is RAISED (prompt 36): `--s-2`, the
+/* ~~A front-page column under the pointer or the focus is RAISED (prompt 36): `--s-2`, the
    "raised / hovered" step (~~a sage tint … a green-black~~ neutral grey since prompt 38). No
    transition — only transform, opacity and clip-path animate on this site — and nothing on an
-   OPEN stage, whose expanding column must stay on the page ground during the FLIP. */
-.stage:not(.is-open) .col.is-hover,
-.stage:not(.is-open) .col.is-focus { background: var(--s-2); }
+   OPEN stage, whose expanding column must stay on the page ground during the FLIP.~~
+   RETIRED IN PROMPT 41: the index sits on a photograph now (`home.css`), and a grey slab over
+   a hovered column would cover it. The rule was
+   `.stage:not(.is-open) .col.is-hover, .stage:not(.is-open) .col.is-focus { background:
+   var(--s-2) }`. Prompt 42 brings the hover back as the column's own slice of the
+   photograph. */
 
 
 /* --------------------------------------------------------------------------
