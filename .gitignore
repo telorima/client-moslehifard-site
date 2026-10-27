@@ -73,3 +73,6 @@ backups/
 
 # copies of the database taken before a migration (live content, like *.db)
 *.db.bak*
+
+# visual-compare output (prompt 41): reports, captures and diffs, regenerated on every run
+.visual-compare/
