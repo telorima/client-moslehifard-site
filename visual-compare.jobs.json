@@ -89,6 +89,59 @@
         "h": 73
       },
       "hideFixed": false
+    },
+    {
+      "name": "home-card5-hover",
+      "ref": "design/home/card-5-rest-1280x720.png",
+      "selector": ".col[data-i='4'] .col__art",
+      "steps": [
+        {
+          "eval": "const s = document.createElement('style'); s.textContent = '.col__art { display: block !important; }'; document.head.append(s);"
+        },
+        {
+          "hover": ".col[data-i=\"4\"] .col__hit"
+        },
+        {
+          "wait": 1400
+        }
+      ],
+      "hide": [".col__title", ".cursor"],
+      "hideFixed": false,
+      "notes": "Prompt 42. Column 5's hover box, hovered and settled (after the glass sweep has left it), against the SAME box with nothing revealed: design/home/card-5-rest-1280x720.png is a 1280 × 720 dark-theme capture of /en with .col__card and the titles hidden, cut to .col[data-i='4'] .col__art (scratch script, AGENTS.md prompt 42). The crop sits on the backdrop's own pixels, so the only expected differences are the lift (a uniform ~6% colour-dodge brightening) and the double frame. The title and the custom cursor are hidden in both captures. The first step undoes route.css's `(hover: none)` rule for this capture only: the comparer launches Chromium without Playwright's hover-capable `--blink-settings`, so the page reports `hover: none` and the hover box is `display: none` — on a real desktop with a mouse it is shown. Nothing is hidden or masked by it."
+    },
+    {
+      "name": "home-card5-frame",
+      "selector": ".col[data-i='4'] .col__art",
+      "refCrop": {
+        "x": 848,
+        "y": 158,
+        "w": 162,
+        "h": 441
+      },
+      "scale": "fit",
+      "steps": [
+        {
+          "eval": "const s = document.createElement('style'); s.textContent = '.col__art { display: block !important; }'; document.head.append(s);"
+        },
+        {
+          "hover": ".col[data-i=\"4\"] .col__hit"
+        },
+        {
+          "wait": 1400
+        }
+      ],
+      "hide": [".col__title", ".cursor"],
+      "hideFixed": false,
+      "mask": [
+        {
+          "x": 6,
+          "y": 6,
+          "w": 175,
+          "h": 550,
+          "reason": "the owner replaced the mock's picture with the background slice; only the frame band at the box's edges is compared"
+        }
+      ],
+      "notes": "Prompt 42. EXPECTED TO FAIL, and kept as the record: the mock's picture panel (x 848–1009, y 158–598, 162 × 441, ratio 0.37) is a different SHAPE from the hover box the owner kept (187 × 562 at 1280, ratio 0.33). `fit` scales the panel uniformly to the box's width, so it is 509px tall against 562 (the size gate) and its lower lines cannot coincide with ours, and the band compared around the lines is the mock's photograph, not the background slice. Measured 33.7%. The frame itself is checked by numbers instead (AGENTS.md, prompt 42): sampled the same way on both images, the mock's outer line is white at alpha 0.39 and its inner one 0.10, 3px inside; the page's are 0.398 and 0.120, 3px inside. Only the outer 6px band is compared. The first step undoes route.css's `(hover: none)` rule for this capture only: the comparer launches Chromium without Playwright's hover-capable `--blink-settings`, so the page reports `hover: none` and the hover box is `display: none` — on a real desktop with a mouse it is shown. Nothing is hidden or masked by it."
     }
   ]
 }
