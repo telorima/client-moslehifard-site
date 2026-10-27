@@ -19,11 +19,20 @@
  *
  * The `.ch` spans are emitted here rather than written in by a script after boot.
  *
- * NO CAPTION, NO VIGNETTE, NO NUMERAL (prompt 20). The description line, the darkening
- * scrim over the artwork and the 01–05 numeral are all gone at the owner's request: a
- * column shows its title and its artwork, nothing else. `cap.<id>` stays in both catalogs —
+ * NO CAPTION, NO VIGNETTE, ~~NO NUMERAL~~ (prompt 20). The description line and the
+ * darkening scrim over the artwork ~~and the 01–05 numeral~~ are ~~all~~ gone at the owner's
+ * request~~: a column shows its title and its artwork, nothing else~~ (the numeral came back
+ * in prompt 41, below). `cap.<id>` stays in both catalogs —
  * it is still every page's meta description (`[locale]/layout.tsx`, the four section
  * pages) — but nothing on the front page reads it any more.
+ *
+ * THE NUMERAL IS BACK (prompt 41), a bounded reversal of prompt 20 at the owner's request:
+ * the front page now sits on a photograph and follows the owner's mock
+ * (`design/home/landing-idea.jpg`), which sets 01–05 above each title. It is a NEW element,
+ * `.col__num`, not the old `.col__idx` (whose `shell.css` rule still places it at the
+ * column's top centre), inside the `<h2>` so it is positioned from the title's own box, and
+ * `aria-hidden`: the link's accessible name stays the title alone. Persian digits on `/fa`
+ * through `num()`. Hidden while a section is open (`home.css`).
  *
  * NO CURSOR LABEL (prompt 16). The column links used to carry `data-cursor="Open"`, which
  * `motion/cursor.ts` printed beside the ring on hover. It is removed at the site owner's
@@ -73,7 +82,7 @@ export interface ColumnShellProps {
 }
 
 export function ColumnShell({ dictionary, cards }: ColumnShellProps) {
-  const { t, locale } = dictionary;
+  const { t, num, locale } = dictionary;
   const bySection = new Map(cards.map(card => [card.sectionId, card]));
 
   return (
@@ -143,6 +152,10 @@ export function ColumnShell({ dictionary, cards }: ColumnShellProps) {
             )}
 
             <h2 className="col__title">
+              {/* Decorative: the heading's name is the title (prompt 41). */}
+              <span className="col__num" aria-hidden="true">
+                {num(String(i + 1).padStart(2, '0'))}
+              </span>
               {/*
                 `prefetch` in FULL: projects, design and media read `searchParams`, so they
                 are dynamic routes, and the default prefetch only reaches their
