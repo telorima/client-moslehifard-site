@@ -59,6 +59,8 @@ All four pass, or the change is not done.
   (`public/fonts/BNazanin.woff2`), still `preload: false`, on the Persian document only.
   Measured on a production build: `/en` requests exactly one font file (Futura, 19KB) and no
   Persian file; `/fa` requests both. See "Type, themes and the scrollbar (prompt 17)".
+  **Prompt 41: the English FRONT PAGE also requests Marcellus** (14KB, its display serif, not
+  preloaded); every other English page still requests Futura alone. See prompt 41, 41.4.
   ~~English is unchanged and still requests nothing: the geometric system stack in
   `--f-sans` is kept exactly as-is, so an English document downloads no font file, has no
   FOIT and no CLS.~~ Persian loaded **Vazirmatn** through `next/font/google` from prompt 8,
@@ -4504,6 +4506,9 @@ commits, one per change, plus this record.
 
 ### 20.1 — the index cards show a title and a picture, nothing else
 
+> **Prompt 41 brought the 01–05 numeral back** (a new `.col__num`, not `.col__idx`) on the
+> front page's photograph. See "The front page on the photograph (prompt 41)", 41.3.
+
 Three things removed together, because the owner asked for all three and they share one
 component: **the description** (the CAPTION — `ColumnShell.tsx` no longer resolves or
 renders `.col__caption`), **the colour gradient** (the `.col__art::after` vignette, killed
@@ -4604,6 +4609,9 @@ see "Sage surfaces, the footer's copyright and the contact maps (prompt 36)". Th
 `--a-1` (`#262922`) is UNCHANGED — see the decision below.
 
 ### 20.4 — one button, not a tab-shaped track
+
+> **Prompt 41: on the front page the language link reads "EN / FA"** (both codes, the current
+> one dimmed), and both switches lose their chip there. See prompt 41, 41.2.
 
 Both masthead controls stopped being a `ds/TabSwitch` of two segments and became one
 square hairline button apiece, sharing a new pair of CVA tables,
@@ -7767,7 +7775,8 @@ page:
   are a raised green-black.
 - **A front-page column under the pointer or the focus** (`route.css`) is `--s-2`, with no
   transition, and only while the stage is not open, so the FLIP's expanding column stays on the
-  ground.
+  ground. **Retired in prompt 41**: the index sits on a photograph, and the slab would
+  cover it (prompt 41, 41.2).
 
 Measured at 1440: neither is heavy. The hovered column reads as a sage panel behind its
 photograph, and the chips are two small squares. So `--s-3` stays the sage step, and the `--s-2`
@@ -8832,6 +8841,268 @@ Below 768px (the width `.grid` already goes one column at), each rule beside its
 - **Not verified:** a real phone (Chromium's `isMobile` emulation only), Safari, Firefox, a
   screen reader; the live site after deploy; the first-minute behaviour on the real container
   (the production path was reproduced locally, not on `kavan_studio`).
+
+## The front page on the photograph (prompt 41)
+
+The owner's mock of the front page (`design/home/landing-idea.jpg`, 1280 × 720) puts the five
+columns on an evening photograph of the house over the pool, with white chrome, 01–05 over the
+titles and a display serif. This prompt does that, in BOTH themes, on `/en` and `/fa`, with two
+differences the owner chose: the five centred columns stay as they are (the mock sets the titles
+in one row), and a hovered column will show its own slice of the photograph (prompt 42) instead
+of the mock's separate picture panel. Every section route is unchanged. No migration, no npm
+dependency (the serif is a file; `sharp` was already installed).
+
+| File                                                           | What                                                            |
+| -------------------------------------------------------------- | --------------------------------------------------------------- |
+| `public/home/landing.jpg`                                      | the photograph, the owner's file byte for byte (1364 × 768)     |
+| `design/home/landing-idea.jpg`                                 | the owner's mock, the visual-compare reference                  |
+| `design/home/landing-cover-1280x720.png`                       | `landing.jpg` cover-fitted by sharp: the background job's ref   |
+| `src/common/components/layout/HomeBackdrop.tsx`                | the backdrop, a Server Component, rendered by the index page    |
+| `src/common/styles/home.css`                                   | every index-only rule, keyed on `.stage:not(.is-open)`          |
+| `src/app/globals.css`                                          | the `--photo-*` tokens, `--f-display`, `--z-backdrop`           |
+| `ColumnShell.tsx`, `LanguageSwitch.tsx`, `Masthead.tsx`        | the numeral, the "EN / FA" pair, the switches' wrapper          |
+| `src/common/styles/fonts.ts`, `public/fonts/Marcellus-*`       | the display serif and its OFL licence                           |
+| `scripts/home-cards-geometry.mjs`, `cut-home-cards.mjs`        | `npm run home:cards`: the five crops for prompt 42              |
+| `public/home/card-1…5.jpg`, `src/common/styles/home-cards.css` | its output (generated; do not edit)                             |
+| `visual-compare.jobs.json`, `.claude/visual-compare.json`      | the comparison against the mock (`.visual-compare/` is ignored) |
+
+`home.css` is imported after `route.css` and before `i18n.css`; `home-cards.css` after it.
+`shell.css` was not edited.
+
+### 41.1 — the backdrop
+
+- `HomeBackdrop` is rendered by `(site)/page.tsx` as a SIBLING of `ColumnShell`, never inside a
+  `.col`: `.col` is `container-type: size`, which would make the column the containing block of
+  a fixed descendant. `.home-backdrop` is `position: fixed; inset: 0` at `--z-backdrop` (−1, new),
+  inside `.stage`'s own stacking context (`.stage` is fixed), so it is above the page's ground
+  and below the column art. Measured: its box equals the viewport at 1280 × 720, 1440 × 900,
+  1920 × 1080 and 390 × 844, and the index has no scrollbar (`scrollWidth`/`scrollHeight` equal
+  the viewport at all four).
+- `next/image` with `fill`, `object-fit: cover`, centred, `alt=""`, `preload` (Next 16's
+  replacement for `priority`; the response carries `Link: </home/landing.jpg>; rel=preload`),
+  and **`unoptimized`**, so the browser shows the original pixels: prompt 42 lays crops of the
+  same file over it, which only line up with the file itself, not an optimizer re-encode.
+- It fades out under `.stage.is-open` over `--d-md` (0.56s; 1ms under reduced motion, measured),
+  so the column transition runs on the page ground as before. The section routes do not render
+  it at all; after a column is opened it is `opacity: 0` and hidden with the index by Activity.
+- **The index looks the same in both themes**: the photograph covers the theme's ground and the
+  chrome's tokens are re-pointed (41.2). The one difference is the theme button's icon, which
+  still names the theme a press goes TO (a sun on the dark theme, a moon on the light one). It
+  was kept that way on purpose: an icon that ignored the theme would mislabel the action.
+- `landing.jpg` is 1364 × 768, so it is upscaled (soft) on wide and 2x screens; accepted for now.
+  A larger export can replace it, followed by `npm run home:cards`.
+
+### 41.2 — the chrome on the photograph
+
+Every rule is scoped to `.stage:not(.is-open)`, which `Stage` settles on the server, so the
+server HTML is right and section routes never match; the shell adds `is-open` in the FLIP and
+every rule stands down at that moment.
+
+- **Tokens, sampled from the mock with sharp** (the brightest pixel of each stroke, the least
+  blended into the photograph; the hairline as the white alpha that turns the photograph under
+  it into the line's colour). The same in both themes; not redefined in the light block:
+
+  | Token          | Value                   | Sampled from                                                 |
+  | -------------- | ----------------------- | ------------------------------------------------------------ |
+  | `--photo-t-hi` | `#f9f8f6`               | "CONTACT" over the sky (max of the stroke)                   |
+  | `--photo-t-md` | `#c3c3c1`               | the "05" numeral; TEHRAN `#c7bfbc`, clock `#c2c2c2`          |
+  | `--photo-rule` | `rgba(255,255,255,0.3)` | the title row's line (α 0.31–0.34), the footer's (0.27–0.29) |
+  | `--photo-tile` | `#ede4d5`               | mean of the logo tile's 819 cream pixels                     |
+
+  Inside the scope `--t-hi`, `--t-md`, `--t-lo`, `--t-xlo`, `--a-1` and `--rule` (and their
+  `--color-*` twins, which Tailwind utilities read) point at them, so the wordmark, titles,
+  footer, switches, column rules and every focus ring are light on the photograph — the light
+  theme's `--a-1` is a dark ink that would vanish there.
+
+- **The raised hover is retired** (`route.css`, struck through): `--s-2` behind a hovered column
+  would be a grey slab over the photograph. Measured: a hovered column's background is
+  transparent. Prompt 42 adds the hover back.
+- **Logo tile**: the dark theme's masked tile (prompt 38) in `--photo-tile` instead of `--sage`,
+  shown in the light theme too on the index. Section routes keep the black / sage tiles.
+- **Switches**: no chip (border, fill) on the index, white glyphs, the sun 22px
+  (`--photo-icon`), `--photo-switch-gap` before the language link. `LanguageSwitch` renders
+  BOTH its single code and an "EN / FA" pair (`dir="ltr"`, the current code marked
+  `data-current` and dimmed to `--photo-t-md`); `home.css` shows the pair on the index only. It
+  is the same single link, same `href`, `hrefLang`, `lang` and accessible name. **Sampled, not
+  followed:** in the mock "EN" (presumably the current locale) is slightly BRIGHTER than "FA"
+  (stroke `#c9d4e0` against `#b8c3cf`); the prompt asked for the current code dimmed, which is
+  what was built. The viewer rail's copy is outside `.stage` and keeps its single code.
+- **`.masthead__switches`** (new) wraps the two switches and carries the `ms-auto` the theme
+  switch had, so the index can space them and visual-compare can measure them as one box.
+- **Footer**: a `--photo-rule` hairline between the city and the clock (a pseudo-element on the
+  set's first child; no markup), `--photo-foot-gap` before the clock. The copyright stays the
+  current year (the mock's 2024 is out of date).
+- **English type fitted to the mock** (each size is the one whose cap height equals the mock's
+  glyphs at 1280, from canvas metrics against the extents sharp read from the mock; carried in
+  `vw` between rem bounds): the name `--photo-fs-name` 16.9px / 0.348em, the titles
+  `--photo-fs-title` 15.5px / 0.081em, the numerals `--photo-fs-num` 8.5px / 0.326em, the footer
+  `--photo-fs-foot` 8.3px / 0.18em (the copyright 0.02em). `/fa` keeps its sizes: Persian digits
+  at 8.5px are unreadable and the Persian faces carry different metrics.
+- **Contrast, measured** against the photograph DIRECTLY behind each glyph's strokes (the pixels
+  where the render with text differs from the render with the text transparent), as mean / the
+  brightest 5%, at 1280 · 1440 · 1920 on `/en`. Without a halo, "ABOUT US" was 4.1/2.5 ·
+  4.7/3.6 · 4.1/2.5 and "CONTACT" 3.9/3.6 · 4.0/3.5 · 4.0/3.6 (over the sunset); the dimmed "EN"
+  4.4/4.3. **Decision: a text-shadow was needed**, `--photo-text-shadow`, two layers: a 0.6em
+  blur of black at 0.6 and a 2px blur of black at 0.75 — a halo, no box, no scrim — inherited
+  by the masthead, the columns and the footer.
+  After: "ABOUT US" 7.8/4.7 · 9.1/6.8 · 8.7/5.6, "CONTACT" 7.6/5.5 · 7.6/5.8 · 8.5/6.2, "EN"
+  6.6/5.9 · 6.5/5.7 · 7.0/6.3, the footer ≥ 7.2, the name ≥ 16.7, titles 1–3 ≥ 8.1. `/fa`: every
+  title ≥ 5.4 at the brightest 5%. **Still under 4.5: the numerals 04 and 05** (3.4/2.9 ·
+  4.4/3.7 · 4.1/3.4 and 3.6/3.1 · 4.5/4.0 · 4.1/3.3 on `/en`; `/fa`'s ۰۵ down to 2.4). They are
+  `aria-hidden` decoration (WCAG's "pure decoration" exemption) in the mock's grey; brightening
+  them to `--photo-t-hi` would clear 4.5 (×1.68) if the owner prefers.
+- The cursor's ring and dot are unchanged (white, `mix-blend-mode: difference`); they read on
+  the photograph in both themes.
+
+### 41.3 — the numerals (a bounded reversal of 20.1)
+
+`ColumnShell` renders `<span class="col__num" aria-hidden="true">` inside each `<h2
+class="col__title">`, before the link, `num()`-shaped (`01`–`05`, `۰۱`–`۰۵`). A new class, not
+`.col__idx` (whose `shell.css` rule still centres it at the column's top). Absolutely positioned
+above the title's inline-start edge, out of the title's flow, so the FLIP's glyph boxes are
+where they were; `opacity: 0` under `.stage.is-open`. The link's accessible name is still the
+title alone (tested). Prompt 20 removed the numeral at the owner's request; the owner's mock asks
+for it now. `--photo-num-gap` is NEGATIVE (−1px): the title's box already holds its half-leading
+above the caps, and the mock puts 10px between the digits and the caps.
+
+### 41.4 — the serif
+
+- **Marcellus**, chosen by measurement over Cinzel and Cormorant Garamond. Each candidate was
+  set at the size and tracking that put its caps on the mock's, and scored with visual-compare
+  against crops of the mock aligned on the glyphs (pixel match; the gate is 97%):
+
+  | Job                                     | Marcellus | Cinzel | Cormorant Garamond |
+  | --------------------------------------- | --------- | ------ | ------------------ |
+  | the brand name alone                    | **77.4%** | 74.5%  | 77.2%              |
+  | "PROJECTS" alone                        | **76.4%** | 74.5%  | 74.5%              |
+  | "PROJECTS" with its numeral (padded 24) | **88.7%** | 88.1%  | 87.0%              |
+  | the wordmark (tile + name)              | 75.5%     | 75.5%  | 75.6%              |
+
+  None passes: text rendered by the mock's design tool over another patch of the photograph
+  never matches a browser's bit for bit (41.6). Marcellus led on every glyph job.
+
+- `public/fonts/Marcellus-Regular.woff2` is `marcellus-latin-400-normal.woff2` from
+  `@fontsource/marcellus` 5.3.0 (`npm pack`, unpacked, not installed), renamed; sha256
+  `8a539799…19c3`; the OFL licence beside it as `Marcellus-OFL.txt`. `next/font/local`,
+  `display: swap`, **`preload: false`** (the photograph is the LCP, and a preload from the
+  shared layout would fetch it on every page), fenced to the Latin range. `--f-marcellus` is on
+  the ENGLISH `<html>` only. Measured on a production build: `/en` requests Futura (19KB) and
+  Marcellus (14KB); `/en/projects` and `/en/about` Futura alone; `/fa` Futura and Vazirmatn, no
+  serif.
+- It applies under `:root:not(.is-fa) .stage:not(.is-open)`: the titles, their numerals and
+  the brand name. Section pages keep Futura; `/fa` keeps Vazirmatn (Morabba stays on work
+  titles only).
+- **Decision: the active title holds the serif through the transition.** Recorded at 1440 × 900
+  with CDP screencast (every compositor frame) while opening Projects: without the hold the
+  glyphs were Marcellus at the column's centre in one frame and Futura glyphs in flight in the
+  next, a visible jump in face and size (17.4px → 14px). `home.css` now keeps
+  `.stage.is-open .col.is-active .col__title` in the serif and its size: re-recorded, the glyphs
+  fly in Marcellus and the face changes only after the route commits (measured: Marcellus until
+  `/en/projects` was in the URL), when the whole view is replaced. `shell.ts` was not touched.
+- **Decision: the brand name uses the serif on the index**, as in the mock, and therefore swaps
+  to Futura in the frame `is-open` is added (it lives in the masthead, which section routes keep
+  in Futura). Dropping the serif from the name is one selector in `home.css`.
+
+### 41.5 — the crop script, and when to re-run it
+
+`npm run home:cards` (`scripts/cut-home-cards.mjs`) reads `public/home/landing.jpg` and its REAL
+size, and for each column computes the union, over 110 desktop viewports (13 widths × 11
+heights with width/height between 0.55 and 2.4), of the rectangle of the photograph the column's
+hover box (`.col__art`: the column inset 5% each side, full column height) sits over, plus 2px
+of bleed, clamped. The geometry is a pure module, `scripts/home-cards-geometry.mjs`, which names
+every token line it mirrors (`--stage-x` 9.5vw/8vw, `--head-h`, `--foot-h` with their rem
+floors, the 992px switch, the 5% inset) and is tested (`scripts/__tests__/home-cards-geometry.test.ts`).
+It writes `public/home/card-1…5.jpg` (`extract()`, quality 95, mozjpeg, 4:4:4; landing.jpg has
+Exif from Picasa and NO ICC profile, so both are untagged sRGB and nothing converts) and
+`src/common/styles/home-cards.css`: `--home-img-w/h` on `:root`, and `--card-src`, `--card-x`,
+`--card-y`, `--card-w`, `--card-h` (image px, unitless) per `.col[data-i]`. **Slots are
+physical**: card 1 is the leftmost column. `/fa` reverses the columns and the photograph does not
+mirror, so the generated CSS maps `[dir='rtl'] .col[data-i='i']` to card 5 − i. Nothing reads
+these yet; prompt 42 does.
+
+| Card | x   | y   | w   | h   | left edge from | right edge from |
+| ---- | --- | --- | --- | --- | -------------- | --------------- |
+| 1    | 138 | 74  | 432 | 658 | 1280 × 600     | 1280 × 2160     |
+| 2    | 359 | 74  | 285 | 658 | 1280 × 600     | 1280 × 2160     |
+| 3    | 580 | 74  | 204 | 658 | 1680 × 720     | 1440 × 600      |
+| 4    | 720 | 74  | 285 | 658 | 1280 × 2160    | 1440 × 600      |
+| 5    | 794 | 74  | 432 | 658 | 1280 × 2160    | 1440 × 600      |
+
+(Top from 861 × 600, bottom from 861 × 900, for all five.) Checked at 1364 × 768, where viewport
+and image pixels are 1:1: each column's measured `.col__art` box lies inside its card's
+rectangle, and cropping that box from `landing.jpg` and from the card gives a mean difference of
+0.63–0.97 levels per channel (max 15–17): the q95 re-encode, worth knowing in prompt 42.
+
+**Re-run it after replacing `landing.jpg`, or after changing `--stage-x`, `--head-h`, `--foot-h`
+or the `.col__art` inset** (and update the geometry module first, if the tokens changed).
+
+### 41.6 — visual-compare against the mock, with every remaining difference
+
+Run against a production build (`npm run build && npm start`, port 5624, `.claude/visual-compare.json`)
+on scratch copies of `data/kavan.db` and the container's uploads. `/en`, dark theme, 1280 × 720.
+
+| Job                    | Result   | Score | Why it is where it is                                               |
+| ---------------------- | -------- | ----- | ------------------------------------------------------------------- |
+| `home-1280-background` | **PASS** | 99.5% | the backdrop is `landing.jpg`, cover-fitted and centred             |
+| `home-1280-mock`       | fail     | 66.9% | see below (`main` scores 52.4% against the same mock)               |
+| `home-title`           | fail     | 91.6% | glyph rendering; a window mullion behind our title the mock has not |
+| `home-wordmark`        | fail     | 74.4% | the mock's tile draws a different "M" than the owner's logo file    |
+| `home-footer-set`      | fail     | 71.3% | glyph rendering on 6px caps; the photograph's grade behind it       |
+| `home-switches`        | fail     | 26.5% | the sky behind: mock mean `#303c49`, page `#415970` (the grade)     |
+| `home-footer-copy`     | fail     | 38.3% | "2026" against the mock's "2024"; the pool's reflection behind it   |
+
+**The assumption that the mock's background is `landing.jpg` cover-fitted was only half
+right.** Its geometry is (the roof edge lands where the prompt said), but the mock's photograph
+is GRADED: darker and less saturated, by a curve rather than a uniform overlay (per-channel
+mock ÷ photograph: the sky 0.60–0.68, the mountains 0.63–0.69, the pool 0.68–0.73, the sunset
+0.83–0.87). That grade is the page job's I01 (the whole frame, mean `#3c3736` in the mock
+against `#525255`) and most of its 29 other blocking regions (`color` / `effect` kinds spread
+over the sky, pool and house). The backdrop shows the ORIGINAL, as the prompt specifies and
+the background job requires, and as prompt 42's crops need. Matching the mock would mean a
+filter on the backdrop (and the same on the crops); it is the owner's call and was not done.
+
+The page job's other failing regions are the stated causes: the titles in five centred columns
+(the mock's row at y≈363); the mock's picture panel at x 849–1009; the chrome at the shell's
+`--stage-x` gutter (122px at 1280, where the mock's is 50px; the gutter tokens were out of
+scope); and the mock's menu icon (no menu exists). The component jobs cannot pass for two
+reasons that no CSS closes: the photograph behind each component is a different patch from the
+one behind the mock's (our chrome sits at another place), carrying the grade above; and text
+rendered by a design tool and by Chromium never matches stroke for stroke at 6–17px.
+
+**Responsive** (360, 768, 1024, 1440, 1920): no horizontal scroll and no lost text anywhere.
+The gate fails on the same things `main` fails on: tap targets under 44px (the column links'
+own boxes, whose real hit area is the column-wide `::after`; the switches' 26px-tall boxes) and
+small text at 360px. This branch adds six small-text items at 360 (the numerals and the "EN /
+FA" pieces): 45 against `main`'s 39.
+
+### Verified
+
+- `npm run typecheck && npm run lint && npm run build && npm run test`: all pass (109 files,
+  1293 tests). New: `scripts/__tests__/home-cards-geometry.test.ts` (the token mirror, 1:1 at
+  1364 × 768 to the expected edges, the sweep, containment, clamping),
+  `layout/__tests__/home-photo.test.tsx` (the backdrop's file, `alt`, `aria-hidden`; 01–05 and
+  ۰۱–۰۵, `aria-hidden`, outside the link; the switches' wrapper), and cases in
+  `language-switch.test.tsx` (the pair, its order, the marked code, one link) and
+  `masthead.test.tsx`, `persian-fonts.test.ts` (the English `<html>` carries Marcellus and no
+  Persian variable).
+- In Chromium 1243 against a production build (scratch data): `/en` and `/fa`, dark and light,
+  at 1280 × 720, 1440 × 900, 1920 × 1080 and 390 × 844 — the backdrop is the viewport, cover,
+  no scrollbar, titles `#f9f8f6`, 01–05 / ۰۱–۰۵, "EN / FA" shown and the single code hidden,
+  Marcellus on `/en` and Vazirmatn on `/fa`, the cream tile. The theme button on the index
+  flipped `data-theme` and the stored choice, and `/en/about` then rendered light.
+- Each of the five columns clicked from the index at 1440 × 900, in both themes: the transition
+  ran, the backdrop ended at `opacity: 0` and hidden, and the landed section page was compared
+  with `main`'s build pixel by pixel (the clock hidden): 0 differing pixels on `/en/projects`,
+  `/en/design`, `/en/media`, `/en/about` in both themes and `/en/contact` light; 703 on
+  `/en/contact` dark, all inside the Google Maps iframe (live third-party tiles).
+- Keyboard: Tab reaches the skip link, the wordmark, the theme button, the language link and the
+  five column links, each with a 1px outline in `--photo-t-hi` on the photograph (both themes).
+- Reduced motion: the backdrop's transition is 1ms (`--d-md` collapses); 0.56s otherwise.
+
+**Not verified:** Safari, Firefox, a real phone, a screen reader; a GPU-composited browser for
+the transition (the recording is software-composited); the live site — nothing was deployed.
+The `/fa` transition was not recorded frame by frame (the hold rule is English-only, since `/fa`
+never had the serif).
 
 ## Deviations from the architecture playbook
 
