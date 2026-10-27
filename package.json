@@ -17,6 +17,7 @@
     "db:seed": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/seed-taxonomy.ts",
     "db:seed-contact": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/seed-contact.ts",
     "db:move-facts": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/move-facts.ts",
+    "home:cards": "node scripts/cut-home-cards.mjs",
     "import:projects": "tsx --env-file-if-exists=.env.local scripts/bulk-import/index.ts --kind projects",
     "test": "vitest run --passWithNoTests",
     "test:watch": "vitest",
