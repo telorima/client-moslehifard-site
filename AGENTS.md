@@ -9779,6 +9779,8 @@ outside `AGENTS.md`, `node_modules` and `prompts/` returns nothing.
 
 ### 44.2 — the rows
 
+> ~~The rows~~ — RETIRED IN PROMPT 45: the index is the mock's title row over five equal full-height columns again. See prompt 45, 45.1.
+
 - Above 860px, at rest (`.stage:not(.is-open)`), `home.css` restates `shell.css`'s phone values
   (`:306-310`):
   - `.cols` is a column;
@@ -9808,6 +9810,8 @@ outside `AGENTS.md`, `node_modules` and `prompts/` returns nothing.
   numeral crosses the row's top hairline into the row above. Nothing scrolls and nothing is cut.
 
 ### 44.3 — the hover
+
+> ~~The picture's source (the upload, else the banner) and its 5% inset~~ — REPLACED IN PROMPT 45: each column shows a closer crop of its theme's own backdrop, and the box is the whole column. The reveal, frame and sweep stand. See prompt 45, 45.2 and 45.3.
 
 - `ColumnShell` renders `.col__art` again before each title. It holds a `next/image` `.col__photo`,
   chosen as main chose it (the upload, else `section.banner`), with `fill`, `alt=""`,
@@ -9856,6 +9860,8 @@ outside `AGENTS.md`, `node_modules` and `prompts/` returns nothing.
   in the dashboard fixes it, or a scrim or prompt 13's 0.62 opacity would, which is the owner's call.
 
 ### 44.4 — the motion (`shell.ts`)
+
+> ~~The rows' block-axis drift, the row-centre rail and the unswapped arrows~~ — REVERSED IN PROMPT 45 (inline drift, the title line, visual arrows). See prompt 45, 45.4.
 
 - Deleted: the card's pointer handling and click, the hairline retract and draw steps
   (`linesFrom`), and the RTL swap of the arrow keys. `light(null)` at the click is kept. It is the
@@ -9992,6 +9998,274 @@ is `landing_night.jpg` written to PNG by sharp, unchanged.
 - **Not verified**: Safari and Firefox (WebP as a CSS mask, `:dir()`, `tan()` in `calc`); a real
   pointer, a real phone, DPR 3; a GPU-composited browser for the motion timings; the live site.
   Nothing was deployed.
+
+## The mock's title row over five columns, each with its own tall picture from the backdrop (prompt 45)
+
+The owner's mock (`design/home/landing-idea.jpg`) sets the five section titles on ONE line joined by
+hairlines. This prompt brings that line back, but each title now owns a full-height column. Hovering a
+column shows a picture behind it that fills the whole column. There is no picture card, and the
+picture is a closer crop of the theme's own backdrop. Above 860px, at rest, these replace prompt 44's
+full-width rows. The phone's stacked rows, every section route, the open state, the backdrops, the
+masthead and the footer are unchanged. No migration and no new dependency.
+
+| File                                             | What                                                                   |
+| ------------------------------------------------ | ---------------------------------------------------------------------- |
+| `scripts/make-home-hover.mjs`                    | new: the ten crops, their table and the overlap check                  |
+| `public/home/hover/<id>-night.webp`, `-day.webp` | its output, one per section per theme                                  |
+| `src/common/components/layout/ColumnShell.tsx`   | `.col__line` after each link; two theme pictures; `COLUMN_IMAGE_SIZES` |
+| `src/common/styles/home.css`                     | prompt 44's rows deleted; the title row, hairlines, `inset: 0`, themes |
+| `src/app/globals.css`                            | `--row-art-inset`/`--row-title-pad` out; `--home-line-*` restored      |
+| `src/common/styles/route.css`                    | comments only (pointers to prompt 45)                                  |
+| `src/common/lib/motion/shell.ts`                 | the title-line rail, inline drift, visual arrows, line clean-up        |
+| `shell.test.ts`, `home-photo.test.tsx`           | the new contracts                                                      |
+| `visual-compare.jobs.json`                       | a `_comment` line only                                                 |
+
+### 45.1 — the row
+
+- **The columns are `shell.css`'s own desktop geometry, untouched.** That is five equal fifths of the
+  content width, from gutter to gutter and from the head row to the foot row, which is also what the
+  open FLIP was written against. `home.css` deletes prompt 44's rows block and its row-start title
+  rules. It hides `.col__rule` and `.cols::after` at rest. It also sets `.cols { flex-direction:
+row }` at rest, which outranks `i18n.css`'s `[dir="rtl"] row-reverse` (that rule cancels the
+  document's own RTL flow), so `/fa` runs right to left with Projects at the right. The open state
+  keeps `i18n.css`'s rule, and at the swap the siblings have already collapsed.
+- **The title** is still the absolutely positioned box the FLIP measures, still centred vertically, so
+  all five sit on one line. It is `inset-inline: var(--home-line-gap) 0`: from the gap inside the
+  column's inline start to the column's inline end, as a flex row of [link, `.col__line`]. The open
+  state keeps `shell.css`'s corner.
+- **`.col__line`** is prompt 43's hairline (`aria-hidden`):
+  - `flex: 1`, `min-inline-size: --home-line-min`, `margin-inline-start: --home-line-gap`, 1px,
+    `--photo-rule`;
+  - translated by `--home-line-y-en` (0em) or `--home-line-y-fa` (0.1em);
+  - the last column draws none;
+  - `display: none` in the open state and below 861px.
+- **The hit area is the whole column.** `.col` stays a size container, and `.col__hit::after` walks
+  back `--home-line-gap` from the title's start.
+- **Measured** with a production build at 861×600, 1024×768, 1280×720, 1440×900, 1920×1080 and
+  2560×1440, on `/en` and `/fa`, in both themes:
+  - the five columns are equal (144.6 → 414.7px), contiguous (0px seams), from `--stage-x` to
+    `--stage-x`, and from the head row's bottom to the foot row's top;
+  - the titles share one line (Δy 0);
+  - there are four hairlines, each 1px, and the gap before each title equals the gap after it
+    (13.4 / 16 / 20 / 22.5 / 24 / 24px);
+  - each line ends exactly on its column's edge (0px);
+  - each line sits on the caps' middle: −0.01px on `/en`, +1.49px on `/fa` (the 0.1em offset);
+  - no rule is shown, there is no horizontal scroll, and `/fa` runs contact … projects from left to
+    right;
+  - points 3px inside every column's four corners all hit that column's link.
+- **The titles' x at 1280 × 720 (`/en`, link box):** 141.5, 348.9, 556.3, 763.6, 971. The mock's
+  title starts plus prompt 43's gutter offset are 160.6, 367.6, 537.6, 686.6, 817.6. They differ by
+  decision (equal columns; see the decisions below).
+- **Narrowest fit:** the shortest hairline anywhere is 46.3px (`/en` ABOUT US at 861 × 600), against
+  a 24px minimum. So every title fits with room to spare down to 861px, the row's own breakpoint, in
+  both locales. Below that the stacked rows apply.
+
+### 45.2 — the full-column picture
+
+- At rest above 860px, `.col__art { inset: 0 }` in `home.css` overrides `route.css`'s 5% inset (the
+  owner's "remove the padding"). `route.css` is unchanged.
+- Measured on every column, in both locales and both themes: the box equals the column (0px on each
+  side). It is 207.4 × 561.6 at 1280 × 720, 233.3 × 702 at 1440 × 900, and 311 × 842.4 at
+  1920 × 1080.
+- The reveal is prompt 44's, unchanged:
+  - opacity rises from 0 to 1 in about 440–460ms on `--d-md`;
+  - the picture relaxes from `scale(1.06)` to 1 under the pointer;
+  - the frame is `1px rgba(255,255,255,.4)` with a `.12` outline at −4px, on the column's edges;
+  - one sweep crosses the box. At 1440 it moves from −206 to +361px (from +206 to −361 on `/fa`), so
+    the band starts and ends just off the box and has no cut at the top or bottom. The overhang
+    term is `50cqh · tan 20°` of the column's height.
+- Sweeping the pointer across all five columns in 6px steps never lit more than one column.
+- Keyboard, `/en` and `/fa`:
+  - Tab gives each link `is-focus is-hover`, opacity 1 and the solid 1px ring;
+  - ArrowRight goes to the next section on `/en`, and ArrowLeft does on `/fa`;
+  - Down goes to the next section and Up to the previous, in both locales.
+- **Requests**, from CDP:
+  - a desktop (1440 × 900) fetches exactly the active theme's five pictures, each once, at Low
+    priority (about 20.8KB night, 22.1KB day);
+  - toggling the theme fetches the other five once (22.1KB);
+  - 390 × 844 (`isMobile`) and 1024 × 768 (`hasTouch`, `hover: none`) fetch none.
+- **Title contrast while lit** (prompt 44's method, with the halo, at 1440 × 900), mean / brightest
+  5%:
+  - `/en` dark 17.1/14.2, 18.8/17.5, 18.9/16.9, 17.8/15.3, 17.5/16.8;
+  - `/en` light 17.4/14.4, 17.1/11.6, 18.5/13.9, 16.1/9.7, 14.3/12.8;
+  - `/fa` dark 12.4/10.4, 17.7/16.8, 15.7/14.2, 16.4/15.3, 18.3/16.6;
+  - `/fa` light 13.7/11.7, 10.1/8.0, 10.5/7.5, 11.8/10.0, 16.9/13.2.
+
+  Every title clears 4.5:1 at its mean and at its brightest 5%. Prompt 44's worst case (Projects on
+  the white upload, 3.7/2.4) is gone, so no crop was changed and no scrim was added.
+
+### 45.3 — the generated pictures
+
+`node scripts/make-home-hover.mjs` uses sharp, which Next already installs. Its sources are
+`public/home/landing-night.webp` (1280 × 720) and `public/home/landing.webp` (1364 × 768). They are
+the same 16:9 frame at two sizes: the roof's tip, the lantern and the lone pine sit at the same
+fractions in both. So each crop is one rectangle in scene fractions, the same subject in both themes.
+The settings are `convert-public-webp.mjs`'s: q80, effort 6, `smartSubsample`. The aspect is 1 : 2.71,
+the median of the three measured boxes. Every file is written at the crop's own pixel size and never
+upscaled.
+
+| Section  | Subject                                           | Crop (x, y, h of the scene) | Zoom |
+| -------- | ------------------------------------------------- | --------------------------- | ---- |
+| projects | the lit living room: downlights, amber wall, sofa | 0, 0.26, 0.60               | 1.30 |
+| design   | the cantilevered roof's edge into the pines       | 0.39, 0, 0.60               | 1.30 |
+| media    | the terrace lantern and the lit trees beside it   | 0.336, 0.42, 0.52           | 1.50 |
+| about    | the lone pine, the mountains, the valley lights   | 0.703, 0.36, 0.60           | 1.30 |
+| contact  | the pool's edge and reflection, the horizon       | 0.8755, 0.40, 0.60          | 1.30 |
+
+The zoom is relative to the backdrop behind the column at 1280 × 720, where the night photograph is
+shown 1 : 1 and the column is 561.6px tall.
+
+| File                  | Crop (px)        | Out     | Bytes |
+| --------------------- | ---------------- | ------- | ----- |
+| `projects-night.webp` | 0,187 159×432    | 159×432 | 4598  |
+| `design-night.webp`   | 499,0 159×432    | 159×432 | 7526  |
+| `media-night.webp`    | 430,302 138×374  | 138×374 | 4762  |
+| `about-night.webp`    | 900,259 159×432  | 159×432 | 9082  |
+| `contact-night.webp`  | 1121,288 159×432 | 159×432 | 4948  |
+| `projects-day.webp`   | 0,200 170×461    | 170×461 | 4304  |
+| `design-day.webp`     | 532,0 170×461    | 170×461 | 6334  |
+| `media-day.webp`      | 458,323 147×399  | 147×399 | 5740  |
+| `about-day.webp`      | 959,276 170×461  | 170×461 | 9604  |
+| `contact-day.webp`    | 1194,307 170×461 | 170×461 | 6794  |
+
+**The overlap check.** This is the share of each crop that lies inside the backdrop strip directly
+behind its OWN column, computed in both locales because on `/fa` Projects' column is the rightmost:
+
+| Section  | en 1280 | fa 1280 | en 1440 | fa 1440 |
+| -------- | ------- | ------- | ------- | ------- |
+| projects | 24%     | 0%      | 0%      | 0%      |
+| design   | 17%     | 0%      | 22%     | 0%      |
+| media    | 23%     | 23%     | 15%     | 15%     |
+| about    | 31%     | 0%      | 12%     | 0%      |
+| contact  | 21%     | 0%      | 0%      | 0%      |
+
+At most 31% of a crop overlaps its own strip, and that 31% is also shown 1.3× closer, so every hover
+visibly changes its column.
+
+- **Effective resolution.** The files are 138–170px wide and 374–461px tall. A column is 562px tall
+  at 1280 × 720, 702px at 1440 × 900 and 842px at 1920 × 1080. So the browser magnifies a night
+  crop about 1.3×, 1.6× and 1.9× at DPR 1, and twice that at DPR 2 (about 2.6×, 3.2× and 3.9×).
+  The day crops are magnified about 7% less. The pictures read soft on a 2x screen, as the backdrop
+  itself does, since it is only 720 or 768px tall.
+- **The lift:** `LIFT = 1.06`, a straight multiply of every channel, with no curve and no hue shift.
+  Measured on the decoded files against the same unlifted rectangles, it raises mean luma by 4.1–5.0%
+  (night) and 4.0–5.4% (day). Highlights clip, which is why it falls short of 6%. Contrast stayed far
+  above 4.5:1 with it (45.2), so it was kept. `LIFT = 1` turns it off.
+
+### 45.4 — the motion (`shell.ts`)
+
+- **`rowLineY` returns the title line's y:** the centre of the first drawn `.col__line`, which is the
+  same for every column. If no line is drawn (below 861px), it falls back to the active title's
+  centre. The rail stands up there and the photograph folds onto it.
+- **`driftTitles`** (was `driftRows`) moves the siblings `ROW_DRIFT` along the INLINE axis toward
+  the active column (`composite: 'add'`), within `ROW_FOLD_MS`. It is measured on physical x, so
+  it points the right way in both directions.
+- **The hairlines fade with their titles.** Each line is inside its title, so the existing stagger
+  fades it. The active title's line disappears at the swap with the open state's `display: none`,
+  under the rail standing on that same line. Screencast frames show nothing left behind, so no
+  retract or draw step came back. `resetColumnState` also clears any inline value on each `.col__line`.
+- **Arrows:** ArrowRight and ArrowLeft move by visual direction (swapped when `isRTL()`). Down is the
+  next section and Up the previous one, in both locales.
+- **Measured** at 1440 × 900 with rAF sampling and a CDP screencast of every compositor frame, opening
+  Projects and Contact on `/en` and `/fa`:
+  - the rail starts at y 486 (`/en`) and 487.5 (`/fa`), exactly the title line (prompt 44: 205.2 and
+    766.8, the row centres);
+  - just before the swap the siblings had drifted −5.1 to −5.6px for Projects on `/en`, +5.6 for
+    Contact on `/en`, +5.85 for Projects on `/fa` and −5.6 for Contact on `/fa`, each toward the
+    active column;
+  - four hairlines were visible before the swap and none at it;
+  - the first glyph moves 0px in the `is-open` frame;
+  - the route push came at 1308, 1282, 1209 and 1241ms, against prompt 44's build at 1282, 1291,
+    1153 and 1205ms on the same machine (noise).
+- **Back** to the index: `is-open` is gone, the photograph has `clip-path: none` and opacity 1, there
+  is no `inert`, and there is no inline style on the rail, the photograph, any title, line, art box
+  or column.
+- **Reduced motion:** there is no rail and no drift, `is-open` comes at 52–69ms, the push at
+  104–150ms, and nothing is left behind.
+- **FOUND, NOT FIXED (pre-existing, out of scope):** `flip()` passes `fill: 'none'` with a
+  `GLYPH_STEP` delay per glyph. A glyph still waiting for its delay is drawn at its DESTINATION, so
+  for up to about 126ms the end of the active title shows in the head-row corner while its first
+  letters are still flying ("ROJECTS" there while "P" leaves the line). The screencast shows the same
+  on prompt 44's build ("ONTACT" in the corner) and so on every build since the FLIP was ported.
+  The fix is `fill: 'backwards'` in `flip()`, which is out of this prompt's scope.
+
+### The decisions
+
+- **The owner's words:**
+  - "I want the showing cards will be the same as landing_Idea.jpg. The 5 cards will show in a single
+    line with a horizontal line. But I don't want the hovering image to be a single section where
+    hovering a card changes that single image. While the user hovers a single card, the hover image
+    shows in a vertical way, as the background of the card. I want the exact hovering of the old
+    version, but the cards' look outside hovering changes. Also remove the padding for showing the
+    hovering image."
+  - "Change the index card hovering image, and generate 5 images that relate to the background, not
+    so different from the background."
+- **Interpretations, made without the owner:**
+  - the line is prompt 43's title row and hairlines, with no end card;
+  - "vertical, as the background of the card" means a full-height column per title;
+  - the columns are EQUAL fifths, not the mock's slots (an uneven slot would make Contact's picture
+    102px wide), so the titles leave the mock's x (45.1);
+  - the hairline after CONTACT is dropped, because it led into the card. Restoring it is one rule:
+    delete `.col:last-of-type .col__line { display: none }`;
+  - "the exact hovering of the old version" is prompt 44's reveal, on the whole column, with no
+    colour-dodge lift on the box;
+  - "remove the padding" is `inset: 0`;
+  - "5 images" means five per theme, cropped by sharp from the owner's photographs.
+- **The owner should know:** the dashboard's index-card picture field
+  (`/dashboard/index-cards/<section>`) no longer affects the front page. The editor still saves it, it
+  still stores it, and nothing was deleted. The card's TITLE still drives the column. The banners in
+  `public/banners/` stay on disk.
+- **Open, resolved here:**
+  - the five crop rectangles are the table in 45.3. Hovered screenshots of all five, in both themes,
+    at 1440 × 900, are in the report for the owner to choose other subjects;
+  - the lift is applied at ×1.06, measured at 4.0–5.4% mean luma.
+- **Also decided here:**
+  - `rowLineY` reads a drawn hairline;
+  - `COLUMN_IMAGE_SIZES` is `(max-width: 991px) 25vw, 18vw`, derived in its comment. Every file is
+    narrower than any candidate it asks for, so it only picks the smallest copy.
+
+### visual-compare
+
+Run with `--workers 1` on prompt 44's build (from a worktree at `d05fb8c`, port 5625) and on this one
+(5624).
+
+| Job                          | Before (44) | After (45)  | Note                                     |
+| ---------------------------- | ----------- | ----------- | ---------------------------------------- |
+| `home-1280-background`       | 99.4% PASS  | 99.4% PASS  | the chrome and `.cols` are hidden        |
+| `home-1280-background-night` | 100.0% PASS | 100.0% PASS | the same                                 |
+| `home-wordmark`              | 43.5%       | 43.5%       | Futura by decision (prompt 43)           |
+| `home-switches`              | 26.0%       | 26.0%       | the ungraded sky behind them (prompt 44) |
+| `home-footer-set`            | 71.4%       | 71.4%       | glyph rendering on 6px caps              |
+| `home-footer-copy`           | 38.4%       | 38.4%       | "2026" against the mock's "2024"         |
+
+No title or hairline enters a chrome job's crop, so nothing moved. `home-row` and `home-title` are not
+restored: equal columns leave the mock's slot positions on purpose, and the jobs file's `_comment`
+says so. No reference was edited, no threshold loosened and no mask added.
+
+### Verified, and what could not be
+
+- `npm run typecheck && npm run lint && npm run build && npm run test`: all pass (108 files, 1299
+  tests). Changed tests:
+  - `shell.test.ts`: columns side by side; the inline drift's direction and size per sibling; the rail
+    on the title line read from a hairline, including for Contact, which draws none; the hover → open
+    → destroy case extended to every `.col__line`; the visual arrows on `/en` and `/fa`;
+  - `home-photo.test.tsx`: a hairline after each link; two theme pictures per column with the right
+    files; no upload or banner on the index; decorative, lazy, low priority.
+- In Chromium 1243 (playwright-core in scratch) against `next start` on 5624, with prompt 44's build
+  on 5625. Both used a scratch copy of `data/kavan.db` and a `docker cp` of the uploads; the originals
+  were not touched. Everything above was measured there.
+- **Section pages:** `/en` and `/fa` projects, design, media, about and contact, in both themes, at
+  1440 × 900, with the clock hidden: 0 differing pixels against prompt 44's build. The only
+  differences are inside `/contact`'s Google Maps iframes (4,567–20,233 px).
+- **Harness note:** playwright intermittently reported "Target page, context or browser has been
+  closed" on a page's first `evaluate` under load, on both builds. A standalone loop of 8 open → click
+  runs on this build had no crash, so each case retries.
+- **Not verified:**
+  - Safari and Firefox (`:dir()`, `tan()` in `calc()`, and the `translate` property on the hairline);
+  - a real pointer and a real phone;
+  - DPR 3, and how soft the magnified crops look on a real 2x screen;
+  - a GPU-composited browser for the timings;
+  - the live site. Nothing was deployed.
 
 ## Deviations from the architecture playbook
 
