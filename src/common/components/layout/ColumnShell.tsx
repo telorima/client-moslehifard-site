@@ -170,6 +170,8 @@ export function ColumnShell({ dictionary, cards }: ColumnShellProps) {
               >
                 <GlyphText>{title}</GlyphText>
               </Link>
+              {/* The hairline to the column's inline end (prompt 45, as prompt 43's). */}
+              <i className="col__line" aria-hidden="true" />
             </h2>
           </section>
         );

@@ -306,7 +306,7 @@
   --photo-text-shadow: 0 0 0.6em rgba(0, 0, 0, 0.6), 0 0 2px rgba(0, 0, 0, 0.75);
   --photo-switch-gap: 1.25rem; /* the mock's 31px from the sun's ink to "EN"'s       */
 
-  /* ---- the row's picture: frame and glass sweep (prompt 42; on `.col__art` again since 44) */
+  /* ---- the column's picture: frame and glass sweep (prompt 42; on `.col__art` since 44) */
   /* THE FRAME is SAMPLED from the mock's picture panel (`design/home/landing-idea.jpg`,
      x 848–1009, y 158–598) with sharp, as the white alpha that turns the photograph beside
      each line into the line's luminance: the outer line 0.33–0.43 (mean 0.39), the inner one
@@ -325,11 +325,24 @@
   --card-sweep: rgba(255, 255, 255, 0.22);
   --card-sweep-band: 3;
   --card-sweep-skew: 20deg;
-  /* The row's picture box is inset this fraction of the row at each side — `route.css`'s
-     `.col__art { inset-inline: 5% }` (pargar's 90%-wide hover image, prompt 18) — and the title
-     sits `--row-title-pad` inside it, so it reads inside the frame (prompt 44). */
-  --row-art-inset: 0.05;
-  --row-title-pad: var(--sp-5);
+  /* ~~`--row-art-inset` / `--row-title-pad`~~ (prompt 44's full-width rows: the box's 5% inset
+     and the title's place inside it) — RETIRED IN PROMPT 45: the picture fills the whole
+     column and the title sits on the mock's row (`home.css`). */
+
+  /* ---- the mock's title row over five columns (prompt 45) ---------------------- */
+  /* Restored from prompt 43 with their values. Each title starts `--home-line-gap` inside its
+     column's inline start, and its hairline starts `--home-line-gap` after the title and runs
+     to the column's inline end, so the gap is equal on both sides of every title — the mock
+     measures ~20px clear of the title before and the title after (19–25) at 1280. The minimum
+     keeps a line visible when a narrow window squeezes the column. */
+  --home-line-gap: clamp(0.5rem, 1.56vw, 1.5rem);
+  --home-line-min: 1.5rem;
+  /* The hairline's offset from the link box's middle to the caps' optical middle, in `em` of
+     the title, MEASURED in Chromium (AGENTS.md, prompt 43, 43.2): Marcellus's caps already sit
+     on the box's middle on `/en`; Vazirmatn's ink (dots and descenders) puts it 0.1em lower on
+     `/fa`. */
+  --home-line-y-en: 0em;
+  --home-line-y-fa: 0.1em;
 
   /* ~~the index as the mock: one row and a picture card (prompt 43)~~ — RETIRED IN PROMPT 44
      with the row and the card: the row's slot, hairline and card tokens are gone (AGENTS.md,

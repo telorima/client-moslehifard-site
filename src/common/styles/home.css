@@ -15,9 +15,11 @@
    footer. Every colour is a `--photo-*` token in `globals.css`, SAMPLED from the mock, and
    the same in both themes, because the photographs are dark wherever the chrome sits. ~~The
    five-column layout is not touched.~~ ~~SINCE PROMPT 43 the index is the mock's own
-   arrangement above 860px: one row of titles and one picture card.~~ SINCE PROMPT 44 it is
-   FIVE FULL-WIDTH ROWS at every width, divided by horizontal hairlines, each revealing its
-   own picture on hover, and the photograph behind it follows the theme. The gutter and the
+   arrangement above 860px: one row of titles and one picture card.~~ ~~SINCE PROMPT 44 it
+   is FIVE FULL-WIDTH ROWS at every width~~ (retired in prompt 45). SINCE PROMPT 45 it is the
+   mock's title row laid over five equal full-height columns above 860px, each column
+   revealing its own closer crop of the backdrop on hover; the photograph behind it follows
+   the theme (prompt 44). The gutter and the
    head and foot rows are still `shell.css` / `route.css` and the same on every page.
    ========================================================================== */
 
@@ -82,9 +84,10 @@ html[data-theme='light'] .home-backdrop__img--night {
   /* PROMPT 42: `shell.ts` paints the two rules beside a hovered column `--rule-md` (inline,
      `setRule`). Not re-pointed, that was the dark theme's 0.16 white — DIMMER than the
      resting line — and the light theme's 0.16 dark ink: the one place the index differed
-     between themes (measured: exactly those two 702px lines at 1440 × 900). Since prompt 44
-     the rules are the rows' horizontal hairlines at every width, and a lit row's two simply
-     stay the photograph's line. */
+     between themes (measured: exactly those two 702px lines at 1440 × 900). ~~Since prompt 44
+     the rules are the rows' horizontal hairlines~~ — since prompt 45 they are hidden at rest
+     above 860px; on the phone's stacked rows a lit row's two simply stay the photograph's
+     line. */
   --rule-md: var(--photo-rule);
   --color-t-hi: var(--photo-t-hi);
   --color-t-md: var(--photo-t-hi);
@@ -219,75 +222,112 @@ html[data-theme='light'] .stage:not(.is-open) .wordmark__logo--on-light {
    The raised hover is retired on the photograph
    --------------------------------------------------------------------------
    `route.css` painted `--s-2` behind a hovered column (prompt 36); over the photograph
-   that is a grey slab. Removed there, struck through; the hover is the row's own picture
-   (below, prompt 44). */
+   that is a grey slab. Removed there, struck through; the hover is the column's own picture
+   (below, prompt 45). */
 
 /* ~~ONE ROW OF TITLES, its hairlines and THE PICTURE CARD (prompt 43)~~ — RETIRED IN PROMPT 44.
    The mock's single title row, the hairlines joining its titles and the tall picture card at
    its end are gone, with their rules and tokens; AGENTS.md, prompt 43, records them. */
 
+/* ~~FIVE FULL-WIDTH ROWS (prompt 44)~~ — RETIRED IN PROMPT 45. Prompt 44 restated the
+   phone's stacked layout above 860px (`.cols` a column, the rules horizontal hairlines) and
+   set each title at its row's inline start inside the picture's frame (`--row-art-inset`,
+   `--row-title-pad`). Both blocks and both tokens are gone; AGENTS.md, prompt 44, records
+   them. The index is the next block. */
+
 /* --------------------------------------------------------------------------
-   FIVE FULL-WIDTH ROWS (prompt 44)
+   THE MOCK'S TITLE ROW OVER FIVE COLUMNS (prompt 45)
    --------------------------------------------------------------------------
-   The owner asked for the index cards to span the content width, one above another, with
-   HORIZONTAL lines between them. That is exactly the layout `shell.css` already gives a
-   phone below 860px (`:302-327`), so above it the same values are restated here — copied, not
-   imported, because that block also hides the marks and the caption and changes the type,
-   which a desktop does not want. Each row is a fifth of the band between the head and foot
-   rows; `.col__rule` is the row's top hairline and `.cols::after` the one under the last.
+   The owner wants the index to read like the mock (`design/home/landing-idea.jpg`): the five
+   titles in ONE horizontal line joined by hairlines — but each title owning a full-height
+   column whose own picture appears behind it, with no single picture card. So the columns are
+   `shell.css`'s own desktop geometry, untouched: five EQUAL fifths of the content width,
+   gutter to gutter and head row to foot row, which is also what the open FLIP was written
+   against. Equal, not the mock's uneven slots (prompt 43's `--home-slot-1…5`): an uneven slot
+   would make Contact's picture a 102px sliver at 1280.
 
-   Every rule is `:not(.is-open)`: the moment the FLIP adds `is-open` the ported open state
-   (`shell.css`: the columns side by side, the active one taking the stage, its title in the
-   corner) describes the destination exactly as before. That includes `/fa`'s
-   `[dir="rtl"] .cols { flex-direction: row-reverse }` (`i18n.css`), which this outranks at rest
-   only — the way `i18n.css` cancels it below 860px.
+   Above 860px, at rest only. Every rule is `:not(.is-open)`, so the moment the FLIP adds
+   `is-open` the ported open state (the active column taking the stage, its title in the
+   corner) describes the destination exactly as before.
 
-   `.col` is a size container again (`route.css`; prompt 43 lifted it on its row), so the
-   stretched hit area `.col__hit::after` is the whole row in container units. */
+   NO VERTICAL RULE is drawn at rest, as on prompt 43's row: `.col__rule` and `.cols::after`
+   are hidden, and come back with `is-open` (whose own rules dim them).
+
+   DIRECTION. On `/fa` the row runs right to left, Projects at the right. `i18n.css`'s
+   `[dir="rtl"] .cols { flex-direction: row-reverse }` CANCELS the document's own right-to-left
+   flow (prompt 42 measured `/fa`'s columns sitting where `/en`'s do), so it is overridden
+   here with `row`, at rest only — as prompt 43 did. The open state keeps `i18n.css`'s rule;
+   at the swap the siblings have collapsed to nothing, so the order change is not seen. */
 @media (min-width: 861px) {
   .stage:not(.is-open) .cols {
-    flex-direction: column;
+    flex-direction: row;
   }
-  .stage:not(.is-open) .col {
-    flex: 1 1 20%;
-  }
-  .stage:not(.is-open) .col__rule {
-    left: 0;
-    right: 0;
-    top: 0;
-    bottom: auto;
-    width: auto;
-    height: 1px;
-  }
+  .stage:not(.is-open) .col__rule,
   .stage:not(.is-open) .cols::after {
-    left: 0;
-    right: 0;
-    top: auto;
-    bottom: 0;
-    width: auto;
-    height: 1px;
+    display: none;
+  }
+
+  /* THE TITLE stays the absolutely positioned box the per-glyph FLIP measures (`shell.css`),
+     still centred VERTICALLY in its column — so all five sit on one line — but no longer
+     horizontally: it starts `--home-line-gap` inside the column's inline start and runs to its
+     inline end, a flex row of [link, hairline] (the numeral is absolute above it, `.col__num`).
+     `inset-inline` sets the physical side for either direction; `shell.css`'s `left: 50%` is
+     overridden through it. The open state keeps `shell.css`'s corner (`top: 0; left: 0`,
+     `right: 0` on `/fa`, `i18n.css`), so the active title flies from its place on the line to
+     the same corner as before. */
+  .stage:not(.is-open) .col__title {
+    inset-inline: var(--home-line-gap) 0;
+    align-items: center;
+    transform: translate3d(0, -50%, 0);
+  }
+
+  /* THE HIT AREA is the whole column. `.col` is a size container (`route.css`), so
+     `.col__hit::after` is `100cqw × 100cqh`; its block offset is `route.css`'s (the title is
+     still centred vertically), and its inline offset walks back from the title's start
+     (`--home-line-gap` in) to the column's. */
+  .stage:not(.is-open) .col__hit::after {
+    inset-inline-start: calc(-1 * var(--home-line-gap));
   }
 }
 
-/* THE TITLE sits at the row's inline start (left on `/en`, right on `/fa`), vertically centred,
-   inside the picture's frame: the frame's box is inset `--row-art-inset` of the row at each
-   side (`route.css`'s 5% on `.col__art`), and the title starts `--row-title-pad` inside that.
-   Above 860px only: the phone's stacked rows keep their centred titles, unchanged. `left:
-   auto` first, so `inset-inline-start` decides the side in either direction. The open state
-   keeps `shell.css`'s corner (`top: 0; left: 0`, `right: 0` on `/fa`), so the FLIP flies the
-   glyphs from here to the same corner as before.
+/* --------------------------------------------------------------------------
+   The hairlines between the titles (`.col__line`)
+   --------------------------------------------------------------------------
+   Prompt 43's hairline, in a new geometry: from `--home-line-gap` after its title to its own
+   column's inline end, so the next title starts `--home-line-gap` past that boundary and the
+   gap is equal on both sides of every title. In the photograph's white at the alpha prompt 41
+   sampled (`--photo-rule`), never narrower than `--home-line-min`.
 
-   The hit area is the whole row: its block offset is `route.css`'s (the title is still
-   centred vertically); its inline offset walks back from the title's start to the row's. */
+   It sits on the caps' OPTICAL middle, not the link box's: the box carries the line height's
+   half-leading and the face's descent. `--home-line-y` is that difference in `em` of the title,
+   measured per face (Marcellus on `/en`, Vazirmatn on `/fa`; AGENTS.md, prompt 43, 43.2).
+
+   THE LAST COLUMN DRAWS NONE. The mock's line after CONTACT led into its picture card; with no
+   card it would lead nowhere. Decorative (`aria-hidden`), at rest above 860px only: the open
+   state and the phone's stacked rows never show it. */
+.col__line {
+  display: none;
+}
 @media (min-width: 861px) {
-  .stage:not(.is-open) .col__title {
-    left: auto;
-    inset-inline-start: calc(var(--row-art-inset) * 100% + var(--row-title-pad));
-    transform: translate3d(0, -50%, 0);
+  .stage:not(.is-open) .col__line {
+    display: block;
+    flex: 1 1 0;
+    min-inline-size: var(--home-line-min);
+    block-size: 1px;
+    margin-inline-start: var(--home-line-gap);
+    background: var(--photo-rule);
+    translate: 0 var(--home-line-y);
   }
-  .stage:not(.is-open) .col__hit::after {
-    inset-inline-start: calc(-1 * (var(--row-art-inset) * 100cqw + var(--row-title-pad)));
+  .stage:not(.is-open) .col:last-of-type .col__line {
+    display: none;
   }
+}
+/* The face's own optical offset, per locale (see above). */
+.col__title {
+  --home-line-y: var(--home-line-y-fa);
+}
+:root:not(.is-fa) .col__title {
+  --home-line-y: var(--home-line-y-en);
 }
 
 /* --------------------------------------------------------------------------
