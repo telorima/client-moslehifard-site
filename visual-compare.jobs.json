@@ -1,5 +1,5 @@
 {
-  "_comment": "The front page on its photograph (prompt 41) against the owner's mock, design/home/landing-idea.jpg (1280 × 720). Every job renders /en in the dark theme with the theme stored the way the head script reads it; the index looks the same in both. refCrops cut each component out of the mock at the place its glyphs sit there, the size of the element on the page (measured, not guessed: AGENTS.md, prompt 41). Component jobs keep fixed elements visible, because the photograph behind a component is part of what is compared. Masks: the live clock; on the background job, the mock's chrome (it is compared against the mock's photograph only); on the card-frame job, the card's picture (a different photograph by decision). Prompt 43 added the row, the card and the grade.",
+  "_comment": "The front page on its photograph. Prompt 41 built these jobs against the owner's mock, design/home/landing-idea.jpg (1280 × 720); refCrops cut each component out of the mock at the place its glyphs sit there, the size of the element on the page. PROMPT 44: the mock is no longer the index's LAYOUT reference — the index is five full-width rows, with a photograph per theme — so home-1280-mock, home-1280-mock-hover, home-row, home-card-frame and home-title are RETIRED (their last scores are in AGENTS.md, prompt 43 and 44). The four chrome jobs moved to the LIGHT theme, whose photograph (public/home/landing.webp) is the ungraded one they were first built on in prompt 41; the background jobs compare each theme's backdrop, chrome hidden, against that photograph cover-fitted to 1280 × 720 (design/home/landing-cover-1280x720.png, prompt 41's reference; design/home/landing-night-1280x720.png, the owner's night photograph written by sharp with no change). Masks: the live clock only. RUN WITH --workers 1: parallel workers share one browser profile's localStorage, so a light job's init (theme = light) raced the dark night job and it captured the day photograph (measured: 54.0% in parallel, 100.0% alone).",
   "defaults": {
     "url": "/en",
     "ref": "design/home/landing-idea.jpg",
@@ -11,64 +11,18 @@
   },
   "jobs": [
     {
-      "name": "home-1280-mock",
-      "maskSelectors": [
-        {
-          "selector": ".footbar__clock",
-          "reason": "the live Tehran clock changes every minute"
-        }
-      ],
-      "responsive": [360, 768, 1024, 1440, 1920],
-      "notes": "At rest. Prompt 43 set the index as the mock's row of titles with hairlines and the picture card (hidden at rest, as in the mock's resting state it would be absent). Remaining differences expected from: the chrome at the shell's --stage-x gutter (the mock's is 50px, ours 9.5vw = 122px at 1280, a site-wide token out of scope), so everything is ~72px to the right; the card absent at rest; the mock's menu icon (no menu exists); the year in the copyright; the wordmark set in Futura by decision."
+      "name": "home-1280-background",
+      "colorScheme": "light",
+      "init": "try { localStorage.setItem('theme', 'light'); } catch {}",
+      "hide": [".masthead", ".footbar", ".cols"],
+      "ref": "design/home/landing-cover-1280x720.png",
+      "notes": "Prompt 44: the light theme's backdrop alone (the page's chrome hidden) against prompt 41's own reference — landing.jpg cover-fitted to 1280 × 720 by sharp, ungraded. The page serves it as public/home/landing.webp (q80) through the optimizer. Prompt 43 compared the graded backdrop against the mock itself, chrome masked."
     },
     {
-      "name": "home-1280-background",
+      "name": "home-1280-background-night",
       "hide": [".masthead", ".footbar", ".cols"],
-      "notes": "Prompt 43: the backdrop alone (the page's chrome hidden) against THE MOCK ITSELF, with the mock's chrome masked, so only the photograph regions are compared. Proves the backdrop carries the mock's grade (public/home/landing-dusk.jpg, fitted by scripts/grade-landing.mjs). Was compared against design/home/landing-cover-1280x720.png (the ungraded cover-fit) until prompt 42.",
-      "mask": [
-        {
-          "x": 30,
-          "y": 20,
-          "w": 280,
-          "h": 60,
-          "reason": "the mock's wordmark: chrome, not photograph (the page's is hidden)"
-        },
-        {
-          "x": 1050,
-          "y": 20,
-          "w": 210,
-          "h": 50,
-          "reason": "the mock's switches and menu icon: chrome, not photograph"
-        },
-        {
-          "x": 70,
-          "y": 330,
-          "w": 790,
-          "h": 50,
-          "reason": "the mock's title row, numerals and hairlines: chrome, not photograph"
-        },
-        {
-          "x": 838,
-          "y": 148,
-          "w": 182,
-          "h": 462,
-          "reason": "the mock's picture card: chrome, not photograph"
-        },
-        {
-          "x": 30,
-          "y": 655,
-          "w": 260,
-          "h": 35,
-          "reason": "the mock's footer city, hairline and clock: chrome, not photograph"
-        },
-        {
-          "x": 1030,
-          "y": 655,
-          "w": 220,
-          "h": 35,
-          "reason": "the mock's copyright: chrome, not photograph"
-        }
-      ]
+      "ref": "design/home/landing-night-1280x720.png",
+      "notes": "Prompt 44: the dark theme's backdrop alone (the page's chrome hidden) against the owner's night photograph, landing_night.jpg (already 1280 × 720), written to PNG by sharp with no change. The page serves it as public/home/landing-night.webp (q80) through the optimizer."
     },
     {
       "name": "home-wordmark",
@@ -80,7 +34,9 @@
         "h": 32
       },
       "hideFixed": false,
-      "notes": "Prompt 43: EXPECTED to differ from the mock — the name is set in Futura at --fs-sm / --tr-mid exactly as on every section page, by decision; the mock sets it in a display serif."
+      "notes": "Prompt 43: EXPECTED to differ from the mock — the name is set in Futura at --fs-sm / --tr-mid exactly as on every section page, by decision; the mock sets it in a display serif. Prompt 44: in the LIGHT theme, on the ungraded day photograph (public/home/landing.webp) — the one this job was first built on in prompt 41 — since the dark theme shows the night photograph.",
+      "colorScheme": "light",
+      "init": "try { localStorage.setItem('theme', 'light'); } catch {}"
     },
     {
       "name": "home-switches",
@@ -91,7 +47,10 @@
         "w": 114,
         "h": 28
       },
-      "hideFixed": false
+      "hideFixed": false,
+      "colorScheme": "light",
+      "init": "try { localStorage.setItem('theme', 'light'); } catch {}",
+      "notes": "Prompt 44: in the LIGHT theme, on the ungraded day photograph (public/home/landing.webp) — the one this job was first built on in prompt 41 — since the dark theme shows the night photograph."
     },
     {
       "name": "home-footer-set",
@@ -108,7 +67,10 @@
           "selector": ".footbar__clock",
           "reason": "the live Tehran clock changes every minute"
         }
-      ]
+      ],
+      "colorScheme": "light",
+      "init": "try { localStorage.setItem('theme', 'light'); } catch {}",
+      "notes": "Prompt 44: in the LIGHT theme, on the ungraded day photograph (public/home/landing.webp) — the one this job was first built on in prompt 41 — since the dark theme shows the night photograph."
     },
     {
       "name": "home-footer-copy",
@@ -120,101 +82,9 @@
         "h": 12
       },
       "hideFixed": false,
-      "notes": "The mock reads © 2024; the page prints the current year in Tehran (Copyright.tsx), deliberately."
-    },
-    {
-      "name": "home-title",
-      "selector": ".col[data-i='0'] .col__hit",
-      "pad": 24,
-      "refCrop": {
-        "x": 63,
-        "y": 325,
-        "w": 126,
-        "h": 73
-      },
-      "hideFixed": false,
-      "notes": "Prompt 43: the selector is the title's LINK — `.col__title` now spans its whole slot (link + hairline), so the box the mock crop was cut to (the title and its numeral, padded 24) is the link's. The numeral sits inside the 24px pad above it."
-    },
-    {
-      "name": "home-1280-mock-hover",
-      "maskSelectors": [
-        {
-          "selector": ".footbar__clock",
-          "reason": "the live Tehran clock changes every minute"
-        }
-      ],
-      "steps": [
-        {
-          "eval": "const s = document.createElement('style'); s.textContent = '.home-card { display: block !important; }'; document.head.append(s);"
-        },
-        {
-          "focus": ".col[data-i=\"3\"] .col__hit"
-        },
-        {
-          "hover": ".home-card"
-        },
-        {
-          "wait": 400
-        }
-      ],
-      "notes": "Prompt 43. The page with ABOUT US lit — its card shows the A-frame at dusk, the upload closest to the mock's picture — and the pointer parked at the card's centre, as in the mock. The card's picture is the owner's own upload by decision, not the mock's photograph. The first step undoes route.css's `(hover: none)` rule for this capture only: the comparer launches Chromium without Playwright's hover-capable `--blink-settings`, so the page reports `hover: none` and the card is `display: none` — on a real desktop with a mouse it is shown. Nothing is hidden or masked by it. The card is lit by KEYBOARD FOCUS on the title link, not by a pointer: the comparer emulates reduced motion, and under it Chromium reports the pointer leaving the document when the screenshot resizes the page (measured: `pointerleave … -> null`), which correctly puts the light out; focus is a real state that survives it, so the link's 1px focus ring is in the capture."
-    },
-    {
-      "name": "home-row",
-      "selector": "[data-vc='home-row']",
-      "refCrop": {
-        "x": 80,
-        "y": 335,
-        "w": 768,
-        "h": 45
-      },
-      "hideFixed": false,
-      "steps": [
-        {
-          "eval": "const s = document.createElement('style'); s.textContent = '.home-card { display: block !important; }'; document.head.append(s);"
-        },
-        {
-          "eval": "const c = document.querySelector('.col[data-i=\"0\"] .col__hit').getBoundingClientRect(); const l = document.querySelector('.col[data-i=\"0\"] .col__line').getBoundingClientRect(); const k = document.querySelector('.home-card').getBoundingClientRect(); const m = document.createElement('div'); m.dataset.vc = 'home-row'; Object.assign(m.style, { position: 'fixed', pointerEvents: 'none', left: (c.left - 9) + 'px', top: (l.top - 28) + 'px', width: (k.left - c.left + 9) + 'px', height: '45px' }); document.body.append(m);"
-        }
-      ],
-      "notes": "Prompt 43. The title row with its numerals and hairlines, from 9px before the first title to the card's frame, 28px above and 17px below the hairlines' line — the mock's x 80–848, y 335–380. The marker div is a transparent probe that only names the region to capture; it hides and paints nothing. At rest the lead line into the card is hidden on the page (it shows only with the card), while the mock, which shows its card, draws it.",
-      "scale": 1
-    },
-    {
-      "name": "home-card-frame",
-      "selector": ".home-card",
-      "refCrop": {
-        "x": 848,
-        "y": 158,
-        "w": 162,
-        "h": 441
-      },
-      "hideFixed": false,
-      "steps": [
-        {
-          "eval": "const s = document.createElement('style'); s.textContent = '.home-card { display: block !important; }'; document.head.append(s);"
-        },
-        {
-          "focus": ".col[data-i=\"3\"] .col__hit"
-        },
-        {
-          "hover": ".home-card"
-        },
-        {
-          "wait": 400
-        }
-      ],
-      "hide": [".cursor"],
-      "mask": [
-        {
-          "x": 5,
-          "y": 5,
-          "w": 151,
-          "h": 430,
-          "reason": "the card's picture: the owner's own upload by decision, not the mock's photograph; only the double frame band is compared"
-        }
-      ],
-      "notes": "Prompt 43. The picture card's box at 1280 × 720 (161 × 440) against the mock's panel (x 848–1009, y 158–598), with the picture interior masked: compares the double frame and the size. The first step undoes route.css's `(hover: none)` rule for this capture only: the comparer launches Chromium without Playwright's hover-capable `--blink-settings`, so the page reports `hover: none` and the card is `display: none` — on a real desktop with a mouse it is shown. Nothing is hidden or masked by it. The card is lit by KEYBOARD FOCUS on the title link, not by a pointer: the comparer emulates reduced motion, and under it Chromium reports the pointer leaving the document when the screenshot resizes the page (measured: `pointerleave … -> null`), which correctly puts the light out; focus is a real state that survives it, so the link's 1px focus ring is in the capture."
+      "notes": "The mock reads © 2024; the page prints the current year in Tehran (Copyright.tsx), deliberately. Prompt 44: in the LIGHT theme, on the ungraded day photograph (public/home/landing.webp) — the one this job was first built on in prompt 41 — since the dark theme shows the night photograph.",
+      "colorScheme": "light",
+      "init": "try { localStorage.setItem('theme', 'light'); } catch {}"
     }
   ]
 }
