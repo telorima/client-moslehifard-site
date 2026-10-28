@@ -1,6 +1,6 @@
 /**
- * The front page on the photograph (prompt 41): the backdrop is the graded photograph
- * (prompt 43), optimized and decorative; every column carries its 01–05 numeral, hidden from the
+ * The front page on the photograph (prompt 41): the backdrop is one photograph per theme
+ * (prompt 44), optimized and decorative; every column carries its 01–05 numeral, hidden from the
  * accessibility tree so a column link is still named by its title alone; and the masthead's
  * two switches sit in one wrapper the index styles as a pair.
  *
@@ -27,17 +27,22 @@ vi.mock('@/common/i18n/navigation', () => ({
 vi.mock('../MarkStepper', () => ({ MarkStepper: () => null }));
 
 describe('HomeBackdrop', () => {
-  it('is the graded photograph, through the optimizer, decorative and fixed by its class', () => {
+  it('is one photograph per theme, ungraded, through the optimizer, decorative', () => {
     const { container } = render(<HomeBackdrop />);
     const box = container.querySelector('.home-backdrop');
     expect(box).toHaveAttribute('aria-hidden', 'true');
-    const img = container.querySelector('img.home-backdrop__img');
-    expect(img).toHaveAttribute('alt', '');
-    // Prompt 43: the mock's grade (`landing-dusk.jpg`), and no longer `unoptimized` — the
-    // crops that had to match the original's pixels are gone.
-    const src = img?.getAttribute('src') ?? '';
-    expect(src).toContain('/_next/image');
-    expect(decodeURIComponent(src)).toContain('/home/landing-dusk.jpg');
+    // Prompt 44: the night photograph for the dark theme, the owner's own `landing` (no
+    // grade) for the light one. `home.css` shows one of the two by `html[data-theme]`.
+    const src = (cls: string) => {
+      const img = container.querySelector(`img.home-backdrop__img.${cls}`);
+      expect(img).toHaveAttribute('alt', '');
+      const url = img?.getAttribute('src') ?? '';
+      expect(url).toContain('/_next/image');
+      return decodeURIComponent(url);
+    };
+    expect(src('home-backdrop__img--night')).toContain('/home/landing-night.webp');
+    expect(src('home-backdrop__img--day')).toContain('/home/landing.webp');
+    expect(container.querySelectorAll('img')).toHaveLength(2);
   });
 });
 

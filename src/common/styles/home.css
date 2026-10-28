@@ -45,6 +45,19 @@
 }
 .stage.is-open .home-backdrop {
   opacity: 0;
+/* ONE PHOTOGRAPH PER THEME (prompt 44), shown as `Wordmark` shows its tiles: the night one by
+   default (dark is the `:root` default), the day one under the light theme. `data-theme` is
+   set before first paint, so the first frame is already the right picture. `display: none`
+   and no transition: the switch swaps the picture in the frame it is pressed. */
+.home-backdrop__img--day {
+  display: none;
+}
+html[data-theme='light'] .home-backdrop__img--day {
+  display: block;
+}
+html[data-theme='light'] .home-backdrop__img--night {
+  display: none;
+}
 }
 
 /* --------------------------------------------------------------------------

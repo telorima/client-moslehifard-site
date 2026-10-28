@@ -322,6 +322,14 @@
      (122px at 1280), the mock's at 50px, so the row keeps the mock's distances FROM THE
      CHROME: the lead from the tile's edge to the first title, then each title's start to the
      next one's. In vw, so the row scales with the window like the gutter does. */
+  --card-sweep: rgba(255, 255, 255, 0.22);
+  --card-sweep-band: 3;
+  --card-sweep-skew: 20deg;
+  /* The row's picture box is inset this fraction of the row at each side — `route.css`'s
+     `.col__art { inset-inline: 5% }` (pargar's 90%-wide hover image, prompt 18) — and the title
+     sits `--row-title-pad` inside it, so it reads inside the frame (prompt 44). */
+  --row-art-inset: 0.05;
+  --row-title-pad: var(--sp-5);
   --home-row-lead: 3.05vw; /*  39px: the tile's edge (50) → PROJECTS (89)        */
   --home-slot-1: 16.17vw; /*  207px: PROJECTS 89 → DESIGN 296                    */
   --home-slot-2: 13.28vw; /*  170px: DESIGN 296 → MEDIA 466                      */
