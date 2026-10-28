@@ -1,5 +1,5 @@
 {
-  "_comment": "The front page on its photograph (prompt 41) against the owner's mock, design/home/landing-idea.jpg (1280 × 720). Every job renders /en in the dark theme with the theme stored the way the head script reads it; the index looks the same in both. refCrops cut each component out of the mock at the place its glyphs sit there, the size of the element on the page (measured, not guessed: AGENTS.md, prompt 41). Component jobs keep fixed elements visible, because the photograph behind a component is part of what is compared. The only masks are the live clock.",
+  "_comment": "The front page on its photograph (prompt 41) against the owner's mock, design/home/landing-idea.jpg (1280 × 720). Every job renders /en in the dark theme with the theme stored the way the head script reads it; the index looks the same in both. refCrops cut each component out of the mock at the place its glyphs sit there, the size of the element on the page (measured, not guessed: AGENTS.md, prompt 41). Component jobs keep fixed elements visible, because the photograph behind a component is part of what is compared. Masks: the live clock; on the background job, the mock's chrome (it is compared against the mock's photograph only); on the card-frame job, the card's picture (a different photograph by decision). Prompt 43 added the row, the card and the grade.",
   "defaults": {
     "url": "/en",
     "ref": "design/home/landing-idea.jpg",
@@ -19,13 +19,56 @@
         }
       ],
       "responsive": [360, 768, 1024, 1440, 1920],
-      "notes": "Expected to stay under the pixel gate: the owner kept the five centred columns (the mock sets the titles in one row at y≈363) and asked for each column's own slice of the photograph on hover instead of the mock's separate picture panel at x 849–1009. Every failing region must be one of those two, or the chrome sitting at the shell's --stage-x gutter (the mock's is 50px; the gutter tokens are out of scope), or the mock's menu icon (no menu exists)."
+      "notes": "At rest. Prompt 43 set the index as the mock's row of titles with hairlines and the picture card (hidden at rest, as in the mock's resting state it would be absent). Remaining differences expected from: the chrome at the shell's --stage-x gutter (the mock's is 50px, ours 9.5vw = 122px at 1280, a site-wide token out of scope), so everything is ~72px to the right; the card absent at rest; the mock's menu icon (no menu exists); the year in the copyright; the wordmark set in Futura by decision."
     },
     {
       "name": "home-1280-background",
-      "ref": "design/home/landing-cover-1280x720.png",
       "hide": [".masthead", ".footbar", ".cols"],
-      "notes": "The backdrop alone against public/home/landing.jpg cover-fitted to 1280 × 720 by sharp (fit: cover, position: centre): proves the photograph is the original, cover-fitted and centred."
+      "notes": "Prompt 43: the backdrop alone (the page's chrome hidden) against THE MOCK ITSELF, with the mock's chrome masked, so only the photograph regions are compared. Proves the backdrop carries the mock's grade (public/home/landing-dusk.jpg, fitted by scripts/grade-landing.mjs). Was compared against design/home/landing-cover-1280x720.png (the ungraded cover-fit) until prompt 42.",
+      "mask": [
+        {
+          "x": 30,
+          "y": 20,
+          "w": 280,
+          "h": 60,
+          "reason": "the mock's wordmark: chrome, not photograph (the page's is hidden)"
+        },
+        {
+          "x": 1050,
+          "y": 20,
+          "w": 210,
+          "h": 50,
+          "reason": "the mock's switches and menu icon: chrome, not photograph"
+        },
+        {
+          "x": 70,
+          "y": 330,
+          "w": 790,
+          "h": 50,
+          "reason": "the mock's title row, numerals and hairlines: chrome, not photograph"
+        },
+        {
+          "x": 838,
+          "y": 148,
+          "w": 182,
+          "h": 462,
+          "reason": "the mock's picture card: chrome, not photograph"
+        },
+        {
+          "x": 30,
+          "y": 655,
+          "w": 260,
+          "h": 35,
+          "reason": "the mock's footer city, hairline and clock: chrome, not photograph"
+        },
+        {
+          "x": 1030,
+          "y": 655,
+          "w": 220,
+          "h": 35,
+          "reason": "the mock's copyright: chrome, not photograph"
+        }
+      ]
     },
     {
       "name": "home-wordmark",
@@ -36,7 +79,8 @@
         "w": 232,
         "h": 32
       },
-      "hideFixed": false
+      "hideFixed": false,
+      "notes": "Prompt 43: EXPECTED to differ from the mock — the name is set in Futura at --fs-sm / --tr-mid exactly as on every section page, by decision; the mock sets it in a display serif."
     },
     {
       "name": "home-switches",
@@ -80,7 +124,7 @@
     },
     {
       "name": "home-title",
-      "selector": ".col[data-i='0'] .col__title",
+      "selector": ".col[data-i='0'] .col__hit",
       "pad": 24,
       "refCrop": {
         "x": 63,
@@ -88,60 +132,89 @@
         "w": 126,
         "h": 73
       },
-      "hideFixed": false
+      "hideFixed": false,
+      "notes": "Prompt 43: the selector is the title's LINK — `.col__title` now spans its whole slot (link + hairline), so the box the mock crop was cut to (the title and its numeral, padded 24) is the link's. The numeral sits inside the 24px pad above it."
     },
     {
-      "name": "home-card5-hover",
-      "ref": "design/home/card-5-rest-1280x720.png",
-      "selector": ".col[data-i='4'] .col__art",
-      "steps": [
+      "name": "home-1280-mock-hover",
+      "maskSelectors": [
         {
-          "eval": "const s = document.createElement('style'); s.textContent = '.col__art { display: block !important; }'; document.head.append(s);"
-        },
-        {
-          "hover": ".col[data-i=\"4\"] .col__hit"
-        },
-        {
-          "wait": 1400
+          "selector": ".footbar__clock",
+          "reason": "the live Tehran clock changes every minute"
         }
       ],
-      "hide": [".col__title", ".cursor"],
-      "hideFixed": false,
-      "notes": "Prompt 42. Column 5's hover box, hovered and settled (after the glass sweep has left it), against the SAME box with nothing revealed: design/home/card-5-rest-1280x720.png is a 1280 × 720 dark-theme capture of /en with .col__card and the titles hidden, cut to .col[data-i='4'] .col__art (scratch script, AGENTS.md prompt 42). The crop sits on the backdrop's own pixels, so the only expected differences are the lift (a uniform ~6% colour-dodge brightening) and the double frame. The title and the custom cursor are hidden in both captures. The first step undoes route.css's `(hover: none)` rule for this capture only: the comparer launches Chromium without Playwright's hover-capable `--blink-settings`, so the page reports `hover: none` and the hover box is `display: none` — on a real desktop with a mouse it is shown. Nothing is hidden or masked by it."
+      "steps": [
+        {
+          "eval": "const s = document.createElement('style'); s.textContent = '.home-card { display: block !important; }'; document.head.append(s);"
+        },
+        {
+          "focus": ".col[data-i=\"3\"] .col__hit"
+        },
+        {
+          "hover": ".home-card"
+        },
+        {
+          "wait": 400
+        }
+      ],
+      "notes": "Prompt 43. The page with ABOUT US lit — its card shows the A-frame at dusk, the upload closest to the mock's picture — and the pointer parked at the card's centre, as in the mock. The card's picture is the owner's own upload by decision, not the mock's photograph. The first step undoes route.css's `(hover: none)` rule for this capture only: the comparer launches Chromium without Playwright's hover-capable `--blink-settings`, so the page reports `hover: none` and the card is `display: none` — on a real desktop with a mouse it is shown. Nothing is hidden or masked by it. The card is lit by KEYBOARD FOCUS on the title link, not by a pointer: the comparer emulates reduced motion, and under it Chromium reports the pointer leaving the document when the screenshot resizes the page (measured: `pointerleave … -> null`), which correctly puts the light out; focus is a real state that survives it, so the link's 1px focus ring is in the capture."
     },
     {
-      "name": "home-card5-frame",
-      "selector": ".col[data-i='4'] .col__art",
+      "name": "home-row",
+      "selector": "[data-vc='home-row']",
+      "refCrop": {
+        "x": 80,
+        "y": 335,
+        "w": 768,
+        "h": 45
+      },
+      "hideFixed": false,
+      "steps": [
+        {
+          "eval": "const s = document.createElement('style'); s.textContent = '.home-card { display: block !important; }'; document.head.append(s);"
+        },
+        {
+          "eval": "const c = document.querySelector('.col[data-i=\"0\"] .col__hit').getBoundingClientRect(); const l = document.querySelector('.col[data-i=\"0\"] .col__line').getBoundingClientRect(); const k = document.querySelector('.home-card').getBoundingClientRect(); const m = document.createElement('div'); m.dataset.vc = 'home-row'; Object.assign(m.style, { position: 'fixed', pointerEvents: 'none', left: (c.left - 9) + 'px', top: (l.top - 28) + 'px', width: (k.left - c.left + 9) + 'px', height: '45px' }); document.body.append(m);"
+        }
+      ],
+      "notes": "Prompt 43. The title row with its numerals and hairlines, from 9px before the first title to the card's frame, 28px above and 17px below the hairlines' line — the mock's x 80–848, y 335–380. The marker div is a transparent probe that only names the region to capture; it hides and paints nothing. At rest the lead line into the card is hidden on the page (it shows only with the card), while the mock, which shows its card, draws it.",
+      "scale": 1
+    },
+    {
+      "name": "home-card-frame",
+      "selector": ".home-card",
       "refCrop": {
         "x": 848,
         "y": 158,
         "w": 162,
         "h": 441
       },
-      "scale": "fit",
+      "hideFixed": false,
       "steps": [
         {
-          "eval": "const s = document.createElement('style'); s.textContent = '.col__art { display: block !important; }'; document.head.append(s);"
+          "eval": "const s = document.createElement('style'); s.textContent = '.home-card { display: block !important; }'; document.head.append(s);"
         },
         {
-          "hover": ".col[data-i=\"4\"] .col__hit"
+          "focus": ".col[data-i=\"3\"] .col__hit"
         },
         {
-          "wait": 1400
+          "hover": ".home-card"
+        },
+        {
+          "wait": 400
         }
       ],
-      "hide": [".col__title", ".cursor"],
-      "hideFixed": false,
+      "hide": [".cursor"],
       "mask": [
         {
-          "x": 6,
-          "y": 6,
-          "w": 175,
-          "h": 550,
-          "reason": "the owner replaced the mock's picture with the background slice; only the frame band at the box's edges is compared"
+          "x": 5,
+          "y": 5,
+          "w": 151,
+          "h": 430,
+          "reason": "the card's picture: the owner's own upload by decision, not the mock's photograph; only the double frame band is compared"
         }
       ],
-      "notes": "Prompt 42. EXPECTED TO FAIL, and kept as the record: the mock's picture panel (x 848–1009, y 158–598, 162 × 441, ratio 0.37) is a different SHAPE from the hover box the owner kept (187 × 562 at 1280, ratio 0.33). `fit` scales the panel uniformly to the box's width, so it is 509px tall against 562 (the size gate) and its lower lines cannot coincide with ours, and the band compared around the lines is the mock's photograph, not the background slice. Measured 33.7%. The frame itself is checked by numbers instead (AGENTS.md, prompt 42): sampled the same way on both images, the mock's outer line is white at alpha 0.39 and its inner one 0.10, 3px inside; the page's are 0.398 and 0.120, 3px inside. Only the outer 6px band is compared. The first step undoes route.css's `(hover: none)` rule for this capture only: the comparer launches Chromium without Playwright's hover-capable `--blink-settings`, so the page reports `hover: none` and the hover box is `display: none` — on a real desktop with a mouse it is shown. Nothing is hidden or masked by it."
+      "notes": "Prompt 43. The picture card's box at 1280 × 720 (161 × 440) against the mock's panel (x 848–1009, y 158–598), with the picture interior masked: compares the double frame and the size. The first step undoes route.css's `(hover: none)` rule for this capture only: the comparer launches Chromium without Playwright's hover-capable `--blink-settings`, so the page reports `hover: none` and the card is `display: none` — on a real desktop with a mouse it is shown. Nothing is hidden or masked by it. The card is lit by KEYBOARD FOCUS on the title link, not by a pointer: the comparer emulates reduced motion, and under it Chromium reports the pointer leaving the document when the screenshot resizes the page (measured: `pointerleave … -> null`), which correctly puts the light out; focus is a real state that survives it, so the link's 1px focus ring is in the capture."
     }
   ]
 }
