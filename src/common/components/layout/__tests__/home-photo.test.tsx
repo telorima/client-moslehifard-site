@@ -75,7 +75,9 @@ describe('Masthead switches', () => {
   });
 });
 
-describe('ColumnShell rows and their pictures (prompt 44)', () => {
+describe('ColumnShell columns, their hairlines and their pictures (prompt 45)', () => {
+  // A card with an uploaded picture: since prompt 45 it gives the column its TITLE only — the
+  // picture field no longer reaches the front page.
   const upload: IndexCard = {
     sectionId: 'projects',
     title: '',
@@ -83,12 +85,12 @@ describe('ColumnShell rows and their pictures (prompt 44)', () => {
     image: { path: '2026/10/aa.jpg', alt: '.', width: 1200, height: 3000 },
   };
 
-  it('gives every row its own picture box, before the title, and no row hairline or card', () => {
+  it('gives every column its picture box before the title, and a hairline after its link', () => {
     const { container } = render(<ColumnShell dictionary={getIntl('en')} cards={[upload]} />);
-    const rows = [...container.querySelectorAll('nav.cols > section.col')];
-    expect(rows).toHaveLength(5);
-    for (const row of rows) {
-      const art = row.querySelector(':scope > .col__art');
+    const cols = [...container.querySelectorAll('nav.cols > section.col')];
+    expect(cols).toHaveLength(5);
+    for (const col of cols) {
+      const art = col.querySelector(':scope > .col__art');
       expect(art).not.toBeNull();
       expect(art?.nextElementSibling).toHaveClass('col__title');
       // The sweep's host: an empty, decorative span inside the box.
@@ -97,27 +99,36 @@ describe('ColumnShell rows and their pictures (prompt 44)', () => {
       expect(glass?.childElementCount).toBe(0);
       // `ensureArt`'s drawing fallback is not wired: no seed on the host.
       expect(art).not.toHaveAttribute('data-art');
+      // The title is [numeral, link, hairline]; the hairline is decorative and after the link.
+      const line = col.querySelector('.col__title > .col__line');
+      expect(line).toHaveAttribute('aria-hidden', 'true');
+      expect(line?.previousElementSibling).toHaveClass('col__hit');
     }
-    // Prompt 43's single picture card and its hairlines are gone; the five links are the
-    // page's only accessible content.
+    // No picture card: the five links are the page's only accessible content.
     expect(container.querySelector('nav.cols > :not(section)')).toBeNull();
-    expect(container.querySelectorAll('.col__title i')).toHaveLength(0);
     expect(screen.getAllByRole('link')).toHaveLength(5);
     expect(screen.queryByRole('img')).toBeNull();
   });
 
-  it('shows the uploaded picture, else the shipped banner, decorative, lazy and low priority', () => {
+  it('shows each section its own crop of the backdrop, one per theme, decorative and lazy', () => {
     const { container } = render(<ColumnShell dictionary={getIntl('en')} cards={[upload]} />);
-    const src = (i: number) =>
-      decodeURIComponent(
-        container.querySelector(`.col[data-i='${i}'] .col__art img`)?.getAttribute('src') ?? '',
-      );
-    expect(src(0)).toContain('/api/media/2026/10/aa.jpg');
-    expect(src(1)).toContain('/banners/design.webp');
+    const ids = ['projects', 'design', 'media', 'about', 'contact'];
+    ids.forEach((id, i) => {
+      const imgs = [...container.querySelectorAll(`.col[data-i='${i}'] .col__art img`)];
+      expect(imgs.map(img => img.className)).toEqual([
+        'col__photo col__photo--night',
+        'col__photo col__photo--day',
+      ]);
+      const [night, day] = imgs.map(img => decodeURIComponent(img.getAttribute('src') ?? ''));
+      expect(night).toContain(`/home/hover/${id}-night.webp`);
+      expect(day).toContain(`/home/hover/${id}-day.webp`);
+    });
+    // The upload and the banners are no longer shown on the index.
+    expect(container.innerHTML).not.toContain('/api/media/');
+    expect(container.innerHTML).not.toContain('/banners/');
     const imgs = [...container.querySelectorAll('.col__art img')];
-    expect(imgs).toHaveLength(5);
+    expect(imgs).toHaveLength(10);
     for (const img of imgs) {
-      expect(img).toHaveClass('col__photo');
       expect(img).toHaveAttribute('alt', '');
       expect(img).toHaveAttribute('loading', 'lazy');
       expect(img).toHaveAttribute('fetchpriority', 'low');

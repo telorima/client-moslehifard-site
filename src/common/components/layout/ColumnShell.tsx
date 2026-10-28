@@ -13,7 +13,8 @@
  *     the HTML. Since prompt 42 it holds the column's own slice of the front page's
  *     photograph.~~ ~~RETIRED IN PROMPT 43: there is no `.col__art`; the section's picture
  *     is in the one picture card.~~ SINCE PROMPT 44 `.col__art` arrives FULL again, with the
- *     section's own picture (below). `shell.ts` still imports no `draw`.
+ *     ~~section's own picture~~ (since prompt 45: a closer crop of the backdrop, below).
+ *     `shell.ts` still imports no `draw`.
  *  2. The titles are `<Link>`s to REAL ROUTES, not `href="#projects"` plus a hash handler.
  *     Middle-click, open-in-new-tab, prefetch and a crawler all work, and with JavaScript
  *     disabled the whole index is navigable.
@@ -65,47 +66,67 @@
  * followed by a hairline joining it to the next, with one tall picture card at the row's
  * inline end.~~ Both are gone: see the next block and AGENTS.md, prompt 44.
  *
- * ═══ FIVE FULL-WIDTH ROWS, AND THE PICTURE BACK IN ITS OWN ROW (prompt 44) ══════════
- * Above 860px the index is the phone's stacked layout at every width: five full-width rows,
- * one above another, divided by horizontal hairlines (`.col__rule` on each row's top edge,
- * `.cols::after` under the last — `home.css`). `.col__art` is back inside each row: the
- * section's OWN picture — the index-card cover the owner uploaded in
- * `/dashboard/index-cards`, else the shipped banner, exactly as main chose it — which
- * `shell.css` fades in when the row is hovered or its link focused, with prompt 42's double
- * frame (`.col__art::after`) and one glass sweep (`.col__glass::after`) across it.
+ * ═══ ~~FIVE FULL-WIDTH ROWS, AND THE PICTURE BACK IN ITS OWN ROW (prompt 44)~~ ═══════
+ * ~~Above 860px the index was the phone's stacked layout at every width~~ — RETIRED IN
+ * PROMPT 45 (next block). What survives from prompt 44 is `.col__art` back in each column,
+ * revealed by `shell.css`'s fade with prompt 42's double frame (`.col__art::after`) and one
+ * glass sweep (`.col__glass::after`). ~~The picture was the section's upload, else its banner~~
+ * — prompt 45 replaced it, below.
  *
- * `.col__glass` is a new, empty span rather than prompt 42's `.col__card`: that span drew
- * the backdrop's own slice as a fixed background, which is gone; this one only carries the
- * sweep, and a pseudo-element of `.col__art` itself is taken by the frame.
+ * ═══ THE MOCK'S TITLE ROW OVER FIVE COLUMNS (prompt 45) ═════════════════════════════
+ * Above 860px the five columns are side by side again, equal, gutter to gutter (`shell.css`'s
+ * own desktop geometry, which the open FLIP was written against). The titles sit on ONE line
+ * across them, as in the owner's mock: each at its column's inline start, and followed by
+ * `.col__line`, the hairline running to its own column's inline end — so the row reads
+ * 01 PROJECTS ——— 02 DESIGN ——— … 05 CONTACT (`home.css`; the last column draws none).
+ * A real element rather than a pseudo-element, because the rail motion fades it with its
+ * title (`motion/shell.ts`).
  *
- * The picture is decorative here (`alt=""`): the title link names the section, and a screen
- * reader would otherwise read the name twice. A section with neither an upload nor a banner
- * renders the empty box. The generated drawing does not come back, and neither does
- * `data-art` / `data-seed`: `shell.ts`'s `ensureArt` finds the host already filled (its
- * first child is the image) and returns before it would read them, and `drawArt` is never
- * passed.
+ * THE PICTURE IS THE BACKDROP, CLOSER. `.col__art` fills the whole column (no inset) and holds
+ * two pictures, one per theme: a portrait crop of that theme's own backdrop, made by
+ * `scripts/make-home-hover.mjs` (`public/home/hover/<id>-night.webp` / `<id>-day.webp`).
+ * `home.css` shows the night one by default and the day one under the light theme, exactly as
+ * it switches the backdrop. The dashboard's index-card picture field no longer reaches the
+ * front page — the cards still give the TITLES (`cards`).
+ *
+ * `.col__glass` is an empty span carrying only the sweep: a pseudo-element of `.col__art`
+ * itself is taken by the frame.
+ *
+ * The pictures are decorative (`alt=""`): the title link names the section, and a screen
+ * reader would otherwise read the name twice. The generated drawing does not come back, and
+ * neither does `data-art` / `data-seed`: `shell.ts`'s `ensureArt` finds the host already filled
+ * (its first child is a picture) and returns before it would read them.
  *
  * `loading="lazy"` + `fetchPriority="low"`: at rest the box is `opacity: 0`, not
- * `display: none`, so the five pictures have layout and arrive after the page's own; on a
- * phone or a touch tablet `.col__art` is `display: none` (`route.css`) and none is fetched.
+ * `display: none`, so the theme's five pictures have layout and arrive after the page's own,
+ * while the other theme's five are `display: none` and are never requested until the theme
+ * changes. On a phone or a touch tablet `.col__art` is `display: none` (`route.css`) and none
+ * is fetched.
  */
 import Image from 'next/image';
 import Link from 'next/link';
 import { NAV } from '@/common/constants/site';
-import { mediaUrl } from '@/common/constants/uploads';
 import { localeHref } from '@/common/i18n/navigation';
 import type { Dictionary } from '@/common/i18n';
 import type { IndexCard } from '@/common/schemas/index-card';
 import { GlyphText } from './GlyphText';
 
 /**
- * The hover box's rendered width, DERIVED, not guessed: a row spans the content width
- * (`100vw − 2 × --stage-x`), and `.col__art` is inset 5% at each side (`route.css`), so the
- * box is 0.9 of that — 0.9 × 81vw = 72.9vw from 992px (`--stage-x` 9.5vw) and
- * 0.9 × 84vw = 75.6vw below it (8vw). Rounded up. Below 861px the box is `display: none`, so
- * nothing is fetched there and the hint is moot.
+ * ~~`ROW_IMAGE_SIZES`~~ (prompt 44's full-width rows). The picture's RENDERED width, DERIVED:
+ * the box is one column — a fifth of the content width, `0.2 × (100vw − 2 × --stage-x)` =
+ * 16.2vw from 992px and 16.8vw below — and as tall as the band between the head and foot rows
+ * (78vh from 992px, 85vh below, while the rem floors do not bind). The picture is a 1 : 2.71
+ * portrait shown `cover`, so it is as wide as the larger of the column and 0.369 × the band:
+ * 16.2vw on a 16 : 9 window, 18vw on 16 : 10 (1440 × 900: 0.369 × 702 = 259px), and up to
+ * ~25vw on a tall window below 992px (900 × 700: 0.369 × 595 = 220px). Rounded up. Every
+ * file is narrower than the smallest candidate this asks for (159–170px, the crop's own
+ * size), so the hint only chooses how small a copy is fetched. Below 861px the box is
+ * `display: none` and nothing is fetched.
  */
-const ROW_IMAGE_SIZES = '(max-width: 991px) 76vw, 73vw';
+const COLUMN_IMAGE_SIZES = '(max-width: 991px) 25vw, 18vw';
+
+/** The two themes' pictures, one per section (`scripts/make-home-hover.mjs`). */
+const hoverPicture = (id: string, theme: 'night' | 'day') => `/home/hover/${id}-${theme}.webp`;
 
 export interface ColumnShellProps {
   dictionary: Dictionary;
@@ -122,31 +143,31 @@ export function ColumnShell({ dictionary, cards }: ColumnShellProps) {
       {NAV.map((section, i) => {
         const card = bySection.get(section.id);
         const title = card?.title.trim() ? card.title : t(section.labelKey);
-        // An uploaded picture wins; otherwise the section's shipped banner.
-        const photo = card?.image ? mediaUrl(card.image.path) : (section.banner ?? null);
 
         return (
           <section className="col" key={section.id} data-id={section.id} data-i={i}>
             <i className="col__rule" />
 
             {/*
-              THE PICTURE (prompt 44, as before prompt 43): inside `.col__art`, which is
-              `position: absolute; inset: 0; overflow: hidden` (`shell.css`) and inset 5% at
-              each side (`route.css`). `home.css` covers it and draws the frame and the
-              sweep; `route.css` rests it at `scale(1.06)` and relaxes it under the pointer.
+              THE PICTURE (prompt 45): inside `.col__art`, which is `position: absolute;
+              overflow: hidden` (`shell.css`) and, above 860px at rest, the whole column
+              (`home.css` lifts `route.css`'s 5% inset). One picture per theme; `home.css`
+              shows one, covers the box with it and draws the frame and the sweep;
+              `route.css` rests it at `scale(1.06)` and relaxes it under the pointer.
             */}
             <div className="col__art">
-              {photo ? (
+              {(['night', 'day'] as const).map(theme => (
                 <Image
-                  src={photo}
+                  key={theme}
+                  src={hoverPicture(section.id, theme)}
                   alt=""
                   fill
-                  sizes={ROW_IMAGE_SIZES}
+                  sizes={COLUMN_IMAGE_SIZES}
                   loading="lazy"
                   fetchPriority="low"
-                  className="col__photo"
+                  className={`col__photo col__photo--${theme}`}
                 />
-              ) : null}
+              ))}
               <span className="col__glass" aria-hidden="true" />
             </div>
 

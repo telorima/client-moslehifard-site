@@ -331,22 +331,26 @@ html[data-theme='light'] .stage:not(.is-open) .wordmark__logo--on-light {
 }
 
 /* --------------------------------------------------------------------------
-   THE ROW'S PICTURE ON HOVER (prompt 44 — the reveal from before prompt 43)
+   THE COLUMN'S PICTURE ON HOVER (prompt 45 — prompt 44's reveal, on the whole column)
    --------------------------------------------------------------------------
-   `.col__art` holds the section's own picture (`ColumnShell`: the upload, else the banner).
-   The box is `shell.css`'s (absolute, the row's full height) with `route.css`'s 5% inline
-   inset, so on a row it is the row's height and 90% of its width; the frame and the sweep
-   draw on exactly that box.
+   `.col__art` holds two pictures, one per theme (`ColumnShell`): a closer crop of that theme's
+   own backdrop (`scripts/make-home-hover.mjs`). ~~The box is inset 5% at each side~~
+   (`route.css`, pargar's 90%-wide hover image): at rest above 860px it is the WHOLE column
+   instead, edge to edge — the owner's "remove the padding" — so the frame and the sweep draw on
+   the column's own edges. `inset: 0`, at rest only; the open state hides the box anyway (below).
 
    FULL STRENGTH, not `shell.css`'s 0.62, as prompt 42 had it: the fade both ways is
    `shell.css`'s own transition (`--d-md`, `--e-out`). Only on the resting index: `is-open`
-   hands the box back to `shell.css`, whose open state fades it out while the rows collapse.
+   hands the box back to `shell.css`, whose open state fades it out while the columns collapse.
 
-   COVER, not `route.css`'s `contain`: the pictures are portraits (uploads 1200 × 3000,
-   banners 793 × 1983) and the band is roughly 930 × 110 at 1280 × 720, so `contain` would
-   show a sliver. Centred: the box shows a horizontal strip through each picture's middle.
-   The resting `scale(1.06)` and its relaxation under the pointer are `route.css`'s, kept: no
-   fixed background lives here any more (prompt 42's reason to drop them). */
+   COVER, not `route.css`'s `contain`: each picture is cut at the column box's own shape
+   (1 : 2.71), so `cover` crops almost nothing at the common sizes and never letterboxes.
+   The resting `scale(1.06)` and its relaxation under the pointer are `route.css`'s, kept. */
+@media (min-width: 861px) {
+  .stage:not(.is-open) .col__art {
+    inset: 0;
+  }
+}
 .stage:not(.is-open) .col.is-hover .col__art,
 .stage:not(.is-open) .col.is-focus .col__art {
   opacity: 1;
@@ -355,8 +359,21 @@ html[data-theme='light'] .stage:not(.is-open) .wordmark__logo--on-light {
   object-fit: cover;
   object-position: center;
 }
+/* ONE PICTURE PER THEME, switched exactly as the backdrop is (above): the night one by
+   default, the day one under the light theme, `display: none` on the other and no transition.
+   A `display: none` lazy image is never requested, so a desktop fetches the theme's five and
+   the other five only if the theme changes. */
+.col__art > .col__photo--day {
+  display: none;
+}
+html[data-theme='light'] .col__art > .col__photo--day {
+  display: block;
+}
+html[data-theme='light'] .col__art > .col__photo--night {
+  display: none;
+}
 /* GONE AT THE SWAP. `runOpen` puts the light out at the click, so the picture starts fading on
-   `shell.css`'s 560ms transition — but the FLIP adds `is-open` 140ms later, the active row
+   `shell.css`'s 560ms transition — but the FLIP adds `is-open` 140ms later, the active column
    expands to the whole stage, and its still half-visible picture was blown up across the
    stage for ~400ms (seen in a CDP screencast at 1440 × 900, both locales). Hidden outright in
    the open state instead: the picture fades for the 140ms before the swap and is gone at it.
@@ -391,12 +408,13 @@ html[data-theme='light'] .stage:not(.is-open) .wordmark__logo--on-light {
    sides are its transparent ends and its top and bottom lie on the box's own edges, where
    `.col__art`'s `overflow: hidden` clips them — no visible cut.
 
-   It crosses the box's LONG axis, the inline direction, once per hover: resting just off the
-   box at the inline START and, only while the row is hovered or focused, travelling to just
+   It crosses the box along the inline direction, once per hover (~~the box's long axis~~ on
+   prompt 44's rows; the short one on a column, as prompt 42 had it): resting just off the
+   box at the inline START and, only while the column is hovered or focused, travelling to just
    past the inline END. The transition is declared on the hovered state alone, so leaving
    snaps it back off-box unseen and the next hover plays it again. Transform only. The skew's
    overhang is half the box's height times `tan(skew)`, in `cqh` of `.col` (a size container,
-   `route.css`) — which is the row's height, and the box runs the row's full height.
+   `route.css`) — which is the column's height, and the box runs the column's full height.
 
    Reduced motion: `--d-xs` and `--d-xl` collapse to 1ms, so the band lands at once at its end
    position — off the box — and never parks over the picture. */
@@ -438,8 +456,8 @@ html[data-theme='light'] .stage:not(.is-open) .wordmark__logo--on-light {
    --------------------------------------------------------------------------
    ~~The wipe — a vertical hairline that stood up at a column's edge and swept across the
    five columns~~ (`shell.css`): there are no columns to sweep any more. The same element is
-   restyled here as a HORIZONTAL rail on ~~the title row~~ the active row's centre line
-   (prompt 44): 1px tall, spanning the stage between the
+   restyled here as a HORIZONTAL rail on ~~the title row~~ ~~the active row's centre line
+   (prompt 44)~~ the title line again (prompt 45 — every title sits on it): 1px tall, spanning the stage between the
    `--stage-x` gutters, transparent → `--t-hi` → transparent. Before `is-open` the re-pointed
    token makes it the photograph's white; after, it falls back to the theme's ink, so it
    reads on both grounds. Unscoped: `#wipe` is rendered by `ShellTransition`, which only the

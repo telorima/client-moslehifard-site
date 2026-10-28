@@ -427,7 +427,8 @@ details > .fgroup__body { grid-template-rows: 1fr; }
    ~~PROMPT 42: the picture is now the column's own slice of the photograph (`home.css`), a
    CSS background on `.col__card`.~~ ~~PROMPT 43: there is no `.col__art` any more; the picture
    is the ONE card at the end of the title row, and this rule hides THAT.~~ PROMPT 44: the
-   picture is back in each row's `.col__art` (the section's upload, else its banner), and this
+   picture is back in each row's `.col__art` ~~(the section's upload, else its banner)~~ (since
+   prompt 45: a closer crop of the theme's backdrop, one per theme, in each column), and this
    rule hides it again. `display: none`, not `visibility` or `opacity`, is what keeps a phone
    or a touch tablet from fetching any hover picture at all: a `display: none` lazy image is
    never requested. */
@@ -491,7 +492,9 @@ details > .fgroup__body { grid-template-rows: 1fr; }
    ~~Prompt 42 drew its slice in this box.~~ ~~PROMPT 43 removed `.col__art` from the markup;
    this rule and the next match nothing.~~ PROMPT 44 brought `.col__art` back on full-width
    rows: the box is the row's height and 90% of its width, and `home.css` draws the frame on
-   its `::after` (overriding the next rule). */
+   its `::after` (overriding the next rule). PROMPT 45: on the resting index above 860px
+   `home.css` sets the box to `inset: 0`, the whole column, edge to edge (the owner's "remove
+   the padding"); this rule is left as it is for everything else. */
 .col__art { inset-inline: 5%; }
 
 /* THE VIGNETTE IS REMOVED (prompt 20). `shell.css:158-167` darkens the edges of `.col__art`
@@ -924,7 +927,8 @@ a.detail__back { text-decoration: none; }
    photograph, which must not scale (`home.css`) — ~~and since prompt 43 no column picture at
    all: the picture is the one card at the end of the title row~~. PROMPT 44 brought the
    row's picture back, and with it both rules: the photo rests at `scale(1.06)` and relaxes
-   under the pointer. `home.css` overrides `contain` with `cover` (a portrait in a band). */
+   under the pointer. `home.css` overrides `contain` with `cover` (~~a portrait in a band~~ since prompt 45 a
+   crop cut at the column's own shape). */
 .col__art > .col__photo {
   object-fit: contain;
   transform: scale(1.06);
