@@ -38,6 +38,16 @@ function installDomStubs(): void {
       disconnect(): void {}
     },
   );
+  // jsdom lays nothing out, so every box is 0 × 0 and the rail would find no hairline to
+  // retract. A hairline gets a box, so the rail motion's writes onto it are exercised too.
+  const realRect = Element.prototype.getBoundingClientRect;
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    if (this.classList.contains('col__line')) {
+      const i = Number(this.closest<HTMLElement>('.col')?.dataset.i ?? 0);
+      return DOMRect.fromRect({ x: 100 + i * 150, y: 300, width: 80, height: 1 });
+    }
+    return realRect.call(this);
+  });
   Element.prototype.animate = function animateStub(): Animation {
     const animation = {
       finished: Promise.resolve(),
@@ -49,20 +59,26 @@ function installDomStubs(): void {
   } as unknown as Element['animate'];
 }
 
+/** The picture card at the row's end (prompt 43), reduced to its frame and one figure. */
+const CARD =
+  '<div class="home-card" aria-hidden="true"><figure class="home-card__pic"></figure></div>';
+
 /** The index markup `ColumnShell` renders, reduced to what the shell addresses by name. */
 const IDS = ['projects', 'design', 'media', 'studio', 'contact'] as const;
 
 function columnsMarkup(): string {
-  return IDS.map(
-    (id, i) => `
+  return (
+    IDS.map(
+      (id, i) => `
       <section class="col" data-id="${id}" data-i="${i}">
         <i class="col__rule"></i>
-        <div class="col__art" data-art="plan" data-seed="kavan-${id}"></div>
         <h2 class="col__title">
           <a class="col__hit" href="/en/${id}" data-open="${id}"><span class="ch">A</span></a>
+          <i class="col__line" aria-hidden="true"></i>
         </h2>
       </section>`,
-  ).join('');
+    ).join('') + CARD
+  );
 }
 
 function mountDocument(): void {
@@ -72,6 +88,7 @@ function mountDocument(): void {
         <a id="home" href="/en">KAVAN</a>
         <div class="marks"><i class="mark"></i><i class="mark"></i></div>
       </header>
+      <div class="home-backdrop" aria-hidden="true"></div>
       <nav class="cols" id="cols">${columnsMarkup()}</nav>
       <i class="wipe" id="wipe"></i>
     </div>`;
@@ -104,6 +121,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   document.body.innerHTML = '';
 });
@@ -247,5 +265,142 @@ describe('a click either navigates or does not preventDefault — never both', (
     stray.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
 
     expect(preventedByTheShell).toBe(false);
+  });
+});
+
+describe('the rail motion leaves nothing behind (prompt 43)', () => {
+  /**
+   * The App Router keeps the index MOUNTED AND HIDDEN across a navigation (see the first
+   * block). The rail folds the photograph shut with a clip-path and retracts every hairline;
+   * a value left inline on either would come back with the index on Back — the photograph
+   * still folded, the lines still gone.
+   */
+  const leftovers = (): string[] => {
+    const els = [
+      document.querySelector<HTMLElement>('.home-backdrop'),
+      document.getElementById('wipe'),
+      ...document.querySelectorAll<HTMLElement>('.col__line'),
+    ].filter((el): el is HTMLElement => el !== null);
+    return els.flatMap(el =>
+      (['clipPath', 'transform', 'opacity', 'transformOrigin'] as const)
+        .filter(prop => el.style[prop] !== '')
+        .map(prop => `${el.id || el.className}.${prop}=${el.style[prop]}`),
+    );
+  };
+
+  it('open, then destroy: no inline clip-path, transform or opacity on the photo, rail or lines', async () => {
+    const shell = createShell(options());
+
+    shell.open('media');
+    await settle(shell);
+    shell.destroy();
+
+    expect(leftovers()).toEqual([]);
+  });
+
+  it('destroyed MID-FLIGHT: the rail stops writing and everything is still clean', async () => {
+    const shell = createShell(options());
+
+    shell.open('projects');
+    // The rail has started (its first inline values are on #wipe) but not finished.
+    await vi.waitFor(() => expect(document.getElementById('wipe')?.style.opacity).toBe('1'));
+    shell.destroy();
+    await new Promise(res => setTimeout(res, 400));
+
+    expect(leftovers()).toEqual([]);
+  });
+
+  it('retracted every hairline toward the opened title while it ran', async () => {
+    const shell = createShell(options());
+    const before = animations.length;
+
+    shell.open('media');
+    await settle(shell);
+
+    // The rail's three steps, the fold, five hairlines and four drifting titles at least.
+    expect(animations.length - before).toBeGreaterThanOrEqual(13);
+    shell.destroy();
+  });
+});
+
+describe('the picture card keeps its column lit (prompt 43)', () => {
+  const card = (): HTMLElement => document.querySelector('.home-card') as HTMLElement;
+  const lit = (): string[] =>
+    columns()
+      .filter(col => col.classList.contains('is-hover'))
+      .map(col => col.dataset.id ?? '');
+  const over = (target: Element, related: Element | null = null): void => {
+    target.dispatchEvent(new MouseEvent('pointerover', { bubbles: true, relatedTarget: related }));
+  };
+  const out = (target: Element, related: Element | null): void => {
+    target.dispatchEvent(new MouseEvent('pointerout', { bubbles: true, relatedTarget: related }));
+  };
+
+  it('lights one column at a time', () => {
+    const shell = createShell(options());
+    over(columns()[0]);
+    over(columns()[2], columns()[0]);
+    expect(lit()).toEqual(['media']);
+    shell.destroy();
+  });
+
+  it('stays lit while the pointer moves onto the card, and goes out when it leaves the card', () => {
+    const shell = createShell(options());
+    const contact = columns()[4];
+    over(contact);
+    out(contact, card());
+    expect(lit()).toEqual(['contact']);
+
+    out(card(), document.body);
+    expect(lit()).toEqual([]);
+    shell.destroy();
+  });
+
+  it('hands the light to the column the pointer moves to from the card', () => {
+    const shell = createShell(options());
+    over(columns()[4]);
+    out(columns()[4], card());
+    out(card(), columns()[3]);
+    over(columns()[3], card());
+    expect(lit()).toEqual(['studio']);
+    shell.destroy();
+  });
+
+  it('a click on the card opens the section it is showing', async () => {
+    const onChange = vi.fn();
+    const shell = createShell(options({ onChange }));
+    over(columns()[1]);
+    out(columns()[1], card());
+
+    card().dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    await settle(shell);
+
+    expect(onChange).toHaveBeenCalledWith({ id: 'design', push: true });
+    shell.destroy();
+  });
+});
+
+describe('the arrow keys move by visual direction (prompt 43)', () => {
+  const focusedId = (): string | undefined =>
+    (document.activeElement?.closest('.col') as HTMLElement | null)?.dataset.id;
+
+  it('on /fa the row runs right to left, so ArrowLeft is the next section', () => {
+    const shell = createShell(options({ isRTL: () => true }));
+    columns()[1].querySelector<HTMLElement>('.col__hit')?.focus();
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
+    expect(focusedId()).toBe('media');
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    expect(focusedId()).toBe('design');
+    shell.destroy();
+  });
+
+  it('on /en ArrowRight is the next section', () => {
+    const shell = createShell(options());
+    columns()[1].querySelector<HTMLElement>('.col__hit')?.focus();
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    expect(focusedId()).toBe('media');
+    shell.destroy();
   });
 });
