@@ -1,10 +1,12 @@
 // scripts/optimize-banners.mjs
 /**
- * Compress the index-card banners in `public/banners/` to fit a 300 KB budget.
+ * Compress the index-card banners to fit a 300 KB budget.
  *
- * For every `<Name>.png` it writes:
- *   - `<name>.webp` — what the front page serves, and
- *   - `<Name>.png`  — the source re-encoded as a quantised palette PNG,
+ * The sources are `design/banners/<Name>.png` — moved there out of `public/` in prompt 44,
+ * because nothing at runtime reads a banner PNG: the front page serves the WebP. For every
+ * `<Name>.png` it writes:
+ *   - `public/banners/<name>.webp` — what the front page serves, and
+ *   - `design/banners/<Name>.png`  — the source re-encoded as a quantised palette PNG,
  * each stepping quality down until the file is under the budget. The untouched originals
  * are copied to `backups/banners/` (git-ignored) before anything is overwritten, and a
  * second run reads from that backup, so re-running never compresses an already
@@ -18,7 +20,8 @@ import path from 'node:path';
 import sharp from 'sharp';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
-const SRC_DIR = path.join(ROOT, 'public/banners');
+const SRC_DIR = path.join(ROOT, 'design/banners');
+const OUT_DIR = path.join(ROOT, 'public/banners');
 const BACKUP_DIR = path.join(ROOT, 'backups/banners');
 const BUDGET = 300 * 1024;
 // Twice the widest slot a banner fills: a resting column is ~20vw, a stacked one is the
@@ -59,8 +62,8 @@ for (const file of files) {
     [82, 78, 74, 70, 65, 60, 55, 50],
   );
   const webpName = `${path.basename(file, path.extname(file)).toLowerCase()}.webp`;
-  await writeFile(path.join(SRC_DIR, webpName), webp.buf);
-  await chmod(path.join(SRC_DIR, webpName), 0o644);
+  await writeFile(path.join(OUT_DIR, webpName), webp.buf);
+  await chmod(path.join(OUT_DIR, webpName), 0o644);
 
   // A full-width photograph does not fit 300 KB as a 256-colour dithered palette (~570 KB);
   // the size is driven by the palette and the dither noise, so the ladder steps those down.

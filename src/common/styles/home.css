@@ -91,7 +91,7 @@
    The logo tile: cream, in both themes
    --------------------------------------------------------------------------
    The mock's tile is cream with the "M" knocked out. That is the dark theme's tile
-   (`route.css`, prompt 38: a fill drawn through `Moslehi LOGO-2.png` as a CSS mask) with
+   (`route.css`, prompt 38: a fill drawn through `Moslehi LOGO-2.webp` as a CSS mask) with
    `--photo-tile` in place of `--sage`, so the same mask and crop serve it. The light theme
    shows the black `-2` tile instead (`route.css`); on the index it shows the masked one
    too. Section routes keep their black / sage tiles. */

@@ -172,7 +172,7 @@
    ────────────────────────────────────────────────────────────────────────── */
 :root {
   /* ---- the brand colour (prompt 36) ----------------------------------- */
-  /* THE BUSINESS CARD'S SAGE, #d0d3c0 (`public/assets/mansoure FINAL-0*.png`). ~~It is the
+  /* THE BUSINESS CARD'S SAGE, #d0d3c0 (`public/assets/mansoure FINAL-0*.webp`). ~~It is the
      colour the whole palette is tinted from … the light block below uses it as its `--s-3`,
      the dark block as its `--a-1` and its rules.~~ SINCE PROMPT 38 the palette is black and
      white again in both themes, and this token has ONE use: the dark theme's logo tile,
@@ -214,7 +214,7 @@
   /* Black, white and one luxury grey. The champagne and burnt amber that were
      here before 2026-09-19 are gone. ~~The grey is platinum with a faint sage
      cast, taken from the studio's own business card
-     (`public/assets/mansoure FINAL-0*.png`, #d0d3c0 and #969b8f). Since
+     (`public/assets/mansoure FINAL-0*.webp`, #d0d3c0 and #969b8f). Since
      prompt 20 `--a-1` IS that card's grey exactly, #d0d3c0.~~ Since prompt 38
      it is a NEUTRAL grey at that card grey's lightness (below). It is lighter
      than `--t-md`, so an active state still reads by lightness without a

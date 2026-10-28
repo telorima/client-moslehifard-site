@@ -39,7 +39,7 @@ import type { MouseEventHandler } from 'react';
  * theme, and the dark theme's mask (prompt 38; ~~`-3`, a white "M" on a black tile, for the
  * dark theme~~). `route.css` spells the same URL for the mask.
  */
-const LOGO = { src: '/assets/Moslehi%20LOGO-2.png', width: 454, height: 495 };
+const LOGO = { src: '/assets/Moslehi%20LOGO-2.webp', width: 454, height: 495 };
 
 export interface WordmarkProps {
   /** The locale's home, `localeHref(locale)`. */
