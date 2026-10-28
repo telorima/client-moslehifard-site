@@ -9,12 +9,13 @@
  * flips — and what the eye follows is a FLIP played back per glyph. Nothing
  * but transform and opacity is ever animated.
  *
- * The sequence, on open — ~~the vertical wipe across five columns~~ the RAIL since prompt 43,
- * because the index is one horizontal row of titles now, not five columns:
+ * The sequence, on open — ~~the vertical wipe across five columns~~ the RAIL since prompt 43.
+ * ~~The index is one horizontal row of titles~~ — since prompt 44 it is five full-width ROWS,
+ * one above another, and the rail runs on the active row's centre line:
  *
- *    0ms   the picture card hides; the rail stands up on the row's line from the active
- *          title's centre; the hairlines retract toward the active title and the sibling
- *          titles fade and drift toward it, so the row folds into the chosen word
+ *    0ms   the lit row's picture gets out of the way; the rail stands up on the active row's
+ *          centre line from its title's centre; the sibling titles fade and drift a few px
+ *          toward the active row along the block axis
  *  140ms   the photograph starts to fold shut onto the rail's line (a clip-path lid)
  *  140ms   LAYOUT SWAP + per-glyph FLIP + mark redistribution (unchanged — the header
  *          used to say 300ms; the code has always waited 140)
@@ -52,10 +53,9 @@ const esc = (s: string): string =>
 
 const OPEN_MS = 900;
 const GLYPH_STEP = 18;
-/** The row folds into the chosen word in the time before the swap (prompt 43). */
+/** The siblings drift in the time before the swap (prompt 43; rows since prompt 44). */
 const ROW_FOLD_MS = 140;
-const ROW_FOLD_STEP = 10;
-/** How far a sibling title drifts toward the chosen one while it fades. */
+/** How far a sibling title drifts toward the chosen row while it fades. */
 const ROW_DRIFT = 6;
 
 /** One column's nav entry, already localised by the caller. */
@@ -209,10 +209,10 @@ export function createShell(options: ShellOptions): ShellApi {
      state CSS should own — driving it from script would pin a value that the
      open/close rules then have to fight.
 
-     ONE LIT COLUMN (prompt 43). The index shows ONE picture card for whichever title is
-     lit, so `is-hover` is now held by exactly one column: the pointer's, or — when the
-     pointer is on nothing — the keyboard-focused one's. `home.css` picks the card's
-     picture from it. `is-focus` is still the focus's own class. */
+     ONE LIT COLUMN (prompt 43). `is-hover` is held by exactly one column: the pointer's,
+     or — when the pointer is on nothing — the keyboard-focused one's, so a focused row and a
+     hovered one never show two pictures at once (prompt 44: each row shows its own picture
+     again, `home.css`). `is-focus` is still the focus's own class. */
   let lit: HTMLElement | null = null;
 
   function light(col: HTMLElement | null): void {
@@ -223,7 +223,7 @@ export function createShell(options: ShellOptions): ShellApi {
     }
     if (col) {
       col.classList.add('is-hover');
-      setRule(col, true); // neighbouring rules brighten (the phone's stacked rows)
+      setRule(col, true); // the two hairlines around the lit row brighten
     }
     lit = col;
   }
@@ -255,7 +255,7 @@ export function createShell(options: ShellOptions): ShellApi {
      ~~The wipe: a single vertical hairline that stood up at a column's edge,
      swept across the five columns and lay back down.~~ The same `#wipe` element,
      restyled by `home.css` as a HORIZONTAL rail between the gutters, living on the
-     title row. It is decoration only — the transition underneath is correct
+     active row's centre line (prompt 44; on prompt 43's title row before). It is decoration only — the transition underneath is correct
      without it — so it never runs under reduced motion or in a hidden document,
      and every path ends with no inline value left on it.
 
@@ -278,13 +278,14 @@ export function createShell(options: ShellOptions): ShellApi {
   const railAt = (y: number, s: number): string =>
     `translate3d(0,${round(y)}px,0) scaleX(${round(s, 10000)})`;
 
-  /** The y of a column's line — its hairline's centre on the row, else its title's. */
+  /**
+   * The y of a row's centre line. The rows are full-width and stacked at every width since
+   * prompt 44 (the phone's layout), and the title is centred in its row, so this is the line
+   * the rail stands up on and the photograph folds onto.
+   */
   function rowLineY(col: HTMLElement): number {
-    const line = col.querySelector<HTMLElement>('.col__line');
-    const lr = line?.getBoundingClientRect();
-    if (lr && lr.width > 0) return lr.top + lr.height / 2;
-    const hit = (col.querySelector<HTMLElement>('.col__hit') ?? col).getBoundingClientRect();
-    return hit.top + hit.height / 2;
+    const r = col.getBoundingClientRect();
+    return r.top + r.height / 2;
   }
 
   /** The active title's centre x, in the rail's own box (for `transform-origin`). */
@@ -318,60 +319,27 @@ export function createShell(options: ShellOptions): ShellApi {
     el.style.clipPath = '';
   }
 
-  /** Each column's hairline, ordered outward from column `i`, with its centre x. */
-  function linesFrom(i: number): { line: HTMLElement; cx: number; k: number }[] {
-    return cols
-      .map(c => ({ c, d: Math.abs(Number(c.dataset.i) - i) }))
-      .sort((a, b) => a.d - b.d)
-      .map(({ c }, k) => {
-        const line = c.querySelector<HTMLElement>('.col__line');
-        const r = line?.getBoundingClientRect();
-        return line && r && r.width > 0 ? { line, cx: r.left + r.width / 2, k } : null;
-      })
-      .filter((x): x is { line: HTMLElement; cx: number; k: number } => x !== null);
-  }
-
   /**
-   * The row folds into the chosen word: every hairline retracts toward the active title
-   * (its transform-origin on the end nearer it), and the sibling titles drift a few px
-   * toward it while the existing stagger fades them. BOTH FIT THE 140ms BEFORE THE SWAP:
-   * the swap collapses the siblings (`shell.css`), so anything still running after it would
-   * be cut off mid-move. The drift is ADDED to the title's own transform (`composite`), so
-   * the phone's centring translate is left alone.
+   * The sibling titles drift a few px toward the active ROW — along the block axis, since the
+   * rows are stacked (prompt 44; prompt 43 also retracted its row's hairlines here, which are
+   * gone) — while the existing stagger fades them. It FITS THE 140ms BEFORE THE SWAP: the swap
+   * collapses the siblings (`shell.css`), so anything still running after it would be cut off
+   * mid-move. The drift is ADDED to the title's own transform (`composite`), so the title's
+   * own centring translate is left alone.
    */
-  function foldRow(col: HTMLElement, i: number): void {
-    const hit = (col.querySelector<HTMLElement>('.col__hit') ?? col).getBoundingClientRect();
-    const ax = hit.left + hit.width / 2;
-    const ay = hit.top + hit.height / 2;
-    for (const { line, cx, k } of linesFrom(i)) {
-      const origin = cx < ax ? '100% 50%' : '0% 50%';
-      line.style.transformOrigin = origin;
-      track(
-        animate(line, [{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], {
-          duration: ROW_FOLD_MS - 4 * ROW_FOLD_STEP,
-          delay: k * ROW_FOLD_STEP,
-          easing: EASE.expo,
-          fill: 'forwards',
-        }),
-      );
-    }
+  function driftRows(col: HTMLElement): void {
+    const r = col.getBoundingClientRect();
+    const ay = r.top + r.height / 2;
     for (const c of cols) {
       if (c === col) continue;
       const t = c.querySelector<HTMLElement>('.col__title');
-      const r = t?.getBoundingClientRect();
-      if (!t || !r) continue;
-      const dx = ax - (r.left + r.width / 2);
-      const dy = ay - (r.top + r.height / 2);
-      const len = Math.hypot(dx, dy) || 1;
+      if (!t) continue;
+      const cr = c.getBoundingClientRect();
+      const dy = Math.sign(ay - (cr.top + cr.height / 2)) * ROW_DRIFT;
       track(
         animate(
           t,
-          [
-            { transform: 'translate3d(0,0,0)' },
-            {
-              transform: `translate3d(${round((dx / len) * ROW_DRIFT)}px,${round((dy / len) * ROW_DRIFT)}px,0)`,
-            },
-          ],
+          [{ transform: 'translate3d(0,0,0)' }, { transform: `translate3d(0,${dy}px,0)` }],
           { duration: ROW_FOLD_MS, easing: EASE.out, composite: 'add', fill: 'forwards' },
         ),
       );
@@ -401,11 +369,11 @@ export function createShell(options: ShellOptions): ShellApi {
   }
 
   /** Open: stand up on the row's line, rise with the title, lie down at the inline start. */
-  async function railOpen(col: HTMLElement, i: number): Promise<void> {
+  async function railOpen(col: HTMLElement): Promise<void> {
     if (motionless()) return;
     const y = rowLineY(col);
     const ox = railOriginX(col);
-    foldRow(col, i);
+    driftRows(col);
     foldBackdrop(y);
     try {
       wipe.style.opacity = '1';
@@ -444,15 +412,14 @@ export function createShell(options: ShellOptions): ShellApi {
 
   /**
    * Close: the reverse. The rail stands at the head line, descends with the glyphs to the
-   * row's line, and lies down into the active title's hairlines; the photograph opens from the
-   * rail outward and the hairlines draw out from their titles. Called right AFTER the swap,
-   * so the row is back in place and can be measured.
+   * row's line, and lies down into the active title; the photograph opens from the rail
+   * outward. Called right AFTER the swap, so the rows are back in place and can be measured.
+   * (Prompt 43 also drew its row's hairlines back out here; the rows have none.)
    */
-  async function railClose(col: HTMLElement, i: number): Promise<void> {
-    // The open's hairlines and drifts are held by forwards fills; a newer animation would
-    // otherwise end and hand them back the retracted state.
+  async function railClose(col: HTMLElement): Promise<void> {
+    // The open's drifts are held by forwards fills; stop them before anything new runs.
     stopMotion();
-    for (const c of cols) clearInline(c.querySelector<HTMLElement>('.col__line'));
+    for (const c of cols) clearInline(c.querySelector<HTMLElement>('.col__title'));
     if (motionless()) return;
     const y = rowLineY(col);
     const ox = railOriginX(col);
@@ -469,19 +436,6 @@ export function createShell(options: ShellOptions): ShellApi {
           ],
           { duration: 520, easing: EASE.expo },
         ),
-      );
-    }
-    const hit = (col.querySelector<HTMLElement>('.col__hit') ?? col).getBoundingClientRect();
-    const ax = hit.left + hit.width / 2;
-    for (const { line, cx, k } of linesFrom(i)) {
-      const origin = cx < ax ? '100% 50%' : '0% 50%';
-      line.style.transformOrigin = origin;
-      track(
-        animate(line, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], {
-          duration: 360,
-          delay: 240 + k * 40,
-          easing: EASE.expo,
-        }),
       );
     }
     try {
@@ -513,7 +467,6 @@ export function createShell(options: ShellOptions): ShellApi {
       /* interrupted — fall through and clean up */
     } finally {
       clearInline(wipe);
-      for (const c of cols) clearInline(c.querySelector<HTMLElement>('.col__line'));
     }
   }
 
@@ -656,12 +609,12 @@ export function createShell(options: ShellOptions): ShellApi {
     const i = Number(col.dataset.i);
     const others = cols.filter(c => c !== col);
 
-    // 1. the picture card hides at once: nothing is lit
+    // 1. the lit row's own picture gets out of the way (as before prompt 43): nothing is lit
     light(null);
 
-    // 2. the rail stands up on the row; the row folds into the chosen word; the photograph
-    //    folds shut onto the rail (prompt 43 — was the vertical wipe)
-    const railPromise = railOpen(col, i);
+    // 2. the rail stands up on the active row's centre line; the siblings drift toward it;
+    //    the photograph folds shut onto the rail (prompt 43 — was the vertical wipe)
+    const railPromise = railOpen(col);
 
     // 3. siblings leave, staggered outward from the one you picked
     const leaving = others
@@ -674,8 +627,7 @@ export function createShell(options: ShellOptions): ShellApi {
       [{ opacity: 1 }, { opacity: 0 }],
       { duration: 420, step: 45, easing: EASE.out },
     );
-    // The vertical rules only exist on the phone's stacked rows now (`home.css` hides them on
-    // the desktop row), where this stagger still runs.
+    // The rows' hairlines (horizontal at every width since prompt 44) collapse with them.
     void stagger(
       leaving.map(c => c.querySelector('.col__rule')),
       [{ transform: 'scaleY(1)' }, { transform: 'scaleY(0)' }],
@@ -745,7 +697,7 @@ export function createShell(options: ShellOptions): ShellApi {
     );
     // The swap has happened (`flip` mutates synchronously): the row is back in place and the
     // rail can find its line.
-    const railPromise = railClose(col, i);
+    const railPromise = railClose(col);
     await flipped;
 
     // siblings return, nearest first
@@ -777,32 +729,14 @@ export function createShell(options: ShellOptions): ShellApi {
   /* ======================================================================
      events
      ====================================================================== */
-  /**
-   * THE PICTURE CARD KEEPS ITS COLUMN LIT (prompt 43). The card (`.home-card`) sits after the
-   * five titles and is not a `.col`, so moving the pointer from a title onto it used to read
-   * as leaving the column, and the card vanished under the pointer. Moving onto the card
-   * keeps the lit column lit; leaving the card for anything that is not a column puts the
-   * light out (a column's own `pointerover` takes it otherwise).
-   */
-  const card = colsWrap.querySelector<HTMLElement>('.home-card');
-  const inCard = (n: EventTarget | null): boolean =>
-    !!card && n instanceof Node && card.contains(n);
-
   const onPointerOver = (e: PointerEvent): void => {
     const col = e.target instanceof Element ? e.target.closest<HTMLElement>('.col') : null;
     if (col && !col.contains(e.relatedTarget as Node | null)) hoverIn(col);
   };
+  // Hover is per row (prompt 44; prompt 43 also kept a column lit over its picture card).
   const onPointerOut = (e: PointerEvent): void => {
-    const related = e.relatedTarget as Node | null;
     const col = e.target instanceof Element ? e.target.closest<HTMLElement>('.col') : null;
-    if (col) {
-      if (!col.contains(related) && !inCard(related)) hoverOut(col);
-      return;
-    }
-    if (inCard(e.target) && !inCard(related)) {
-      const next = related instanceof Element ? related.closest('.col') : null;
-      if (!next && lit) hoverOut(lit);
-    }
+    if (col && !col.contains(e.relatedTarget as Node | null)) hoverOut(col);
   };
   colsWrap.addEventListener('pointerover', onPointerOver);
   colsWrap.addEventListener('pointerout', onPointerOut);
@@ -817,13 +751,6 @@ export function createShell(options: ShellOptions): ShellApi {
    * `preventDefault`, and anything this shell cannot open is simply left to the anchor.
    */
   const onColsClick = (e: MouseEvent): void => {
-    // A click on the picture card opens the section it is showing (prompt 43). The card is
-    // not a link — the title's is the accessible route — so there is nothing to prevent.
-    if (inCard(e.target)) {
-      const id = lit?.dataset.id;
-      if (id) open(id);
-      return;
-    }
     const hit = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-open]') : null;
     const id = hit?.dataset.open;
     if (!id || !byId.has(id)) return;
@@ -870,15 +797,18 @@ export function createShell(options: ShellOptions): ShellApi {
       return;
     }
     if (openId || busy) return;
-    // Left/right move between columns at the index level — by VISUAL direction: on `/fa` the
-    // row runs right to left (prompt 43), so ArrowLeft is the next section there.
-    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+    // The arrow keys move between sections at the index level. The rows are stacked (prompt
+    // 44), so Down is the next one and Up the previous; Right and Left do the same in BOTH
+    // locales — a vertical list has no inline direction to mirror (prompt 43's row did).
+    const NEXT = ['ArrowDown', 'ArrowRight'];
+    const PREV = ['ArrowUp', 'ArrowLeft'];
+    if (NEXT.includes(e.key) || PREV.includes(e.key)) {
       const focused =
         document.activeElement instanceof Element
           ? document.activeElement.closest<HTMLElement>('.col')
           : null;
       const at = focused ? Number(focused.dataset.i) : -1;
-      const forward = (e.key === 'ArrowRight') !== isRTL();
+      const forward = NEXT.includes(e.key);
       const next = forward ? Math.min(cols.length - 1, at + 1) : Math.max(0, at <= 0 ? 0 : at - 1);
       cols[next]?.querySelector<HTMLElement>('.col__hit')?.focus();
       e.preventDefault();
@@ -933,13 +863,10 @@ export function createShell(options: ShellOptions): ShellApi {
     // navigation, so anything left here comes back with it: a fold still in flight, or an
     // inline clip-path, would leave the photograph shut when Back returns to the index. So
     // every animation it started is cancelled, and every inline value it wrote is cleared, on
-    // the rail, on each hairline and on the photograph.
+    // the rail, on each title (the drift) and on the photograph.
     stopMotion();
     clearInline(wipe);
-    for (const col of cols) {
-      clearInline(col.querySelector<HTMLElement>('.col__line'));
-      clearInline(col.querySelector<HTMLElement>('.col__title'));
-    }
+    for (const col of cols) clearInline(col.querySelector<HTMLElement>('.col__title'));
     clearInline(document.querySelector<HTMLElement>('.home-backdrop'));
     // The marks live in the MASTHEAD and outlive every shell. `MarkStepper` owns their
     // resting position and re-asserts it on each pathname change, so what has to go is
