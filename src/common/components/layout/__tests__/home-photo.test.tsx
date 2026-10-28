@@ -1,6 +1,6 @@
 /**
- * The front page on the photograph (prompt 41): the backdrop is the original file, served
- * unoptimized and decorative; every column carries its 01–05 numeral, hidden from the
+ * The front page on the photograph (prompt 41): the backdrop is the graded photograph
+ * (prompt 43), optimized and decorative; every column carries its 01–05 numeral, hidden from the
  * accessibility tree so a column link is still named by its title alone; and the masthead's
  * two switches sit in one wrapper the index styles as a pair.
  *
@@ -27,15 +27,17 @@ vi.mock('@/common/i18n/navigation', () => ({
 vi.mock('../MarkStepper', () => ({ MarkStepper: () => null }));
 
 describe('HomeBackdrop', () => {
-  it('is the original photograph, unoptimized, decorative and fixed by its class', () => {
+  it('is the graded photograph, through the optimizer, decorative and fixed by its class', () => {
     const { container } = render(<HomeBackdrop />);
     const box = container.querySelector('.home-backdrop');
     expect(box).toHaveAttribute('aria-hidden', 'true');
     const img = container.querySelector('img.home-backdrop__img');
     expect(img).toHaveAttribute('alt', '');
-    // `unoptimized`: the browser gets the file itself, not an optimizer URL, so prompt 42's
-    // crops of the same file line up with it pixel for pixel.
-    expect(img).toHaveAttribute('src', '/home/landing.jpg');
+    // Prompt 43: the mock's grade (`landing-dusk.jpg`), and no longer `unoptimized` — the
+    // crops that had to match the original's pixels are gone.
+    const src = img?.getAttribute('src') ?? '';
+    expect(src).toContain('/_next/image');
+    expect(decodeURIComponent(src)).toContain('/home/landing-dusk.jpg');
   });
 });
 
@@ -68,29 +70,57 @@ describe('Masthead switches', () => {
   });
 });
 
-describe('ColumnShell picture (prompt 42)', () => {
-  it('renders an empty decorative crop host per column, never the uploaded picture', () => {
-    // A card WITH an uploaded picture: the front page no longer renders it — the column's
-    // picture is its own slice of the backdrop, painted by `home.css` on `.col__card`.
-    const card: IndexCard = {
-      sectionId: 'projects',
-      title: '',
-      caption: '',
-      image: { path: '2026/09/aa.jpg', alt: 'A house', width: 800, height: 600 },
-    };
-    const { container } = render(<ColumnShell dictionary={getIntl('en')} cards={[card]} />);
-    const arts = [...container.querySelectorAll('.col > .col__art')];
-    expect(arts).toHaveLength(5);
-    for (const art of arts) {
-      const host = art.querySelector('.col__card');
-      expect(host).toHaveAttribute('aria-hidden', 'true');
-      expect(host?.childElementCount).toBe(0);
-      expect(art.querySelector('img, svg')).toBeNull();
-      // `ensureArt`'s fallback contract stays on the host.
-      expect(art).toHaveAttribute('data-art');
-      expect(art).toHaveAttribute('data-seed');
+describe('ColumnShell row and picture card (prompt 43)', () => {
+  const upload: IndexCard = {
+    sectionId: 'projects',
+    title: '',
+    caption: '',
+    image: { path: '2026/10/aa.jpg', alt: '.', width: 1200, height: 3000 },
+  };
+
+  it('gives every title its hairline, decorative and after the link, and drops the art host', () => {
+    const { container } = render(<ColumnShell dictionary={getIntl('en')} cards={[]} />);
+    const titles = [...container.querySelectorAll('.col > .col__title')];
+    expect(titles).toHaveLength(5);
+    for (const title of titles) {
+      const line = title.querySelector(':scope > .col__line');
+      expect(line).toHaveAttribute('aria-hidden', 'true');
+      expect(line?.previousElementSibling).toHaveClass('col__hit');
     }
-    expect(container.querySelector('img')).toBeNull();
+    expect(container.querySelector('.col__art, .col__card')).toBeNull();
+  });
+
+  it('holds ONE decorative card after the five sections, a figure per section in NAV order', () => {
+    const { container } = render(<ColumnShell dictionary={getIntl('en')} cards={[upload]} />);
+    const nav = container.querySelector('nav.cols');
+    const card = nav?.lastElementChild;
+    expect(card).toHaveClass('home-card');
+    expect(card).toHaveAttribute('aria-hidden', 'true');
+    const figures = [...(card?.querySelectorAll(':scope > figure.home-card__pic') ?? [])];
+    expect(figures.map(f => f.getAttribute('data-i'))).toEqual(['0', '1', '2', '3', '4']);
+    // The card adds no accessible content: the five title links are still the page's.
+    expect(screen.getAllByRole('link')).toHaveLength(5);
     expect(screen.queryByRole('img')).toBeNull();
+  });
+
+  it('shows the uploaded picture, else the shipped banner — twice, the same URL, for the pool', () => {
+    const { container } = render(<ColumnShell dictionary={getIntl('en')} cards={[upload]} />);
+    const srcs = (i: number) =>
+      [...container.querySelectorAll(`.home-card__pic[data-i='${i}'] img`)].map(img =>
+        decodeURIComponent(img.getAttribute('src') ?? ''),
+      );
+    const projects = srcs(0);
+    expect(projects).toHaveLength(2);
+    expect(projects[0]).toContain('/api/media/2026/10/aa.jpg');
+    expect(projects[1]).toBe(projects[0]);
+    expect(srcs(1)[0]).toContain('/banners/design.webp');
+    for (const img of container.querySelectorAll('.home-card img')) {
+      expect(img).toHaveAttribute('alt', '');
+      expect(img).toHaveAttribute('loading', 'lazy');
+      expect(img).toHaveAttribute('fetchpriority', 'low');
+    }
+    expect(
+      container.querySelector(".home-card__pic[data-i='0'] .home-card__mirror img"),
+    ).not.toBeNull();
   });
 });

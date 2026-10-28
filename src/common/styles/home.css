@@ -11,10 +11,12 @@
 
    The look is the owner's mock, `design/home/landing-idea.jpg`: white chrome on the
    evening photograph, 01–05 above the titles, a display serif for the titles and the brand
-   name, frameless switches, a hairline in the footer. Every colour is a `--photo-*` token
-   in `globals.css`, SAMPLED from the mock, and the same in both themes, because the
-   photograph is. The five-column layout is not touched: the columns, the gutter and the
-   head and foot rows are `shell.css` / `route.css` and the same on every page.
+   name, frameless switches, a hairline in the
+   footer. Every colour is a `--photo-*` token in `globals.css`, SAMPLED from the mock, and
+   the same in both themes, because the photograph is. ~~The five-column layout is not
+   touched.~~ SINCE PROMPT 43 the index is the mock's own arrangement above 860px: ONE ROW of
+   titles joined by hairlines, and one picture card at its inline end. The gutter and the
+   head and foot rows are still `shell.css` / `route.css` and the same on every page.
    ========================================================================== */
 
 /* --------------------------------------------------------------------------
@@ -25,15 +27,17 @@
    `position: fixed`), so it is above the page's ground and below the column art. The
    image is `fill` (`next/image` writes the absolute box inline); this file only fits it.
 
-   It FADES when a section opens, on `--d-md`, which the reduced-motion block collapses
-   like every other duration. The section route does not render it at all: it belongs to
-   the index page, so a deep link to a section never had one. */
+   ~~It FADES when a section opens, on `--d-md`.~~ SINCE PROMPT 43 it FOLDS: `motion/shell.ts`
+   animates its `clip-path` shut onto the rail's line and carries `opacity: 1` in the same
+   animation, so the CSS open state below (`opacity: 0`) takes over only when the fold has
+   finished — no transition here, or it would cut the fold short at the swap. Reduced
+   motion skips the fold and the open state hides it at once. The section route does not
+   render it at all: it belongs to the index page, so a deep link to a section never had one. */
 .home-backdrop {
   position: fixed;
   inset: 0;
   z-index: var(--z-backdrop);
   pointer-events: none;
-  transition: opacity var(--d-md) var(--e-out);
 }
 .home-backdrop__img {
   object-fit: cover;
@@ -63,8 +67,9 @@
   /* PROMPT 42: `shell.ts` paints the two rules beside a hovered column `--rule-md` (inline,
      `setRule`). Not re-pointed, that was the dark theme's 0.16 white — DIMMER than the
      resting line — and the light theme's 0.16 dark ink: the one place the index differed
-     between themes (measured: exactly those two 702px lines at 1440 × 900). On the
-     photograph the hovered column has its own frame now, so its rules simply stay put. */
+     between themes (measured: exactly those two 702px lines at 1440 × 900). Above 860px the
+     rules are hidden since prompt 43; on a phone's stacked rows a lit row's rules simply
+     stay the photograph's line. */
   --rule-md: var(--photo-rule);
   --color-t-hi: var(--photo-t-hi);
   --color-t-md: var(--photo-t-hi);
@@ -167,7 +172,8 @@ html[data-theme='light'] .stage:not(.is-open) .wordmark__logo--on-light {
 /* --------------------------------------------------------------------------
    The display serif, on the English index only
    --------------------------------------------------------------------------
-   `--f-display` (`globals.css`, `fonts.ts`). The Persian index keeps its Persian faces:
+   `--f-display` (`globals.css`, `fonts.ts`), on the titles. The Persian index keeps its
+   Persian faces:
    `/fa`'s titles, numerals and name are Persian script, which the Latin-only face has no
    glyph for, and scoping the rule out of `is-fa` keeps the face from being fetched there
    for a space character. The section pages keep Futura. */
@@ -200,157 +206,291 @@ html[data-theme='light'] .stage:not(.is-open) .wordmark__logo--on-light {
    The raised hover is retired on the photograph
    --------------------------------------------------------------------------
    `route.css` painted `--s-2` behind a hovered column (prompt 36); over the photograph
-   that is a grey slab. Removed there, struck through; prompt 42 brings the hover back as
-   the column's own slice of the photograph — the block below. */
+   that is a grey slab. Removed there, struck through; ~~prompt 42 brings the hover back as
+   the column's own slice of the photograph~~ prompt 43's picture card is the hover now —
+   the block below. */
 
 /* --------------------------------------------------------------------------
-   The column's own slice of the photograph (prompt 42)
+   ~~The column's own slice of the photograph (prompt 42)~~ — RETIRED IN PROMPT 43
    --------------------------------------------------------------------------
-   `.col__card` (`ColumnShell`) fills the hover box, `.col__art` (the column inset 5% each
-   side, full height), and is painted with the column's crop of `landing.jpg`
-   (`--card-src`, generated into `home-cards.css`, keyed on `data-i`, physical slots).
+   The viewport-fixed crop on `.col__card`, its colour-dodge lift, the pixel snap and the
+   glass sweep are gone with the five columns they lived in; the five crops and their
+   generator went with them. See AGENTS.md, prompt 43, 43.8. The mock's double frame
+   (`--card-frame-*`) moved to `.home-card` below. */
 
-   THE CROP SITS ON THE BACKDROP'S OWN PIXELS. The backdrop is the photograph cover-fitted
-   and centred on the viewport (`HomeBackdrop`): scale `s = max(100vw / iw, 100vh / ih)`,
-   image origin `((100vw − iw·s) / 2, (100vh − ih·s) / 2)`. A crop at image rect
-   (x, y, w, h) therefore belongs at viewport (origin + x·s, origin + y·s), w·s by h·s.
-   `background-attachment: fixed` makes the VIEWPORT the background's positioning area —
-   the element's own box only clips it — so the column's position never enters the sum,
-   and the same five files fit every desktop size the crops were cut for.
+/* --------------------------------------------------------------------------
+   ONE ROW OF TITLES (prompt 43)
+   --------------------------------------------------------------------------
+   The mock (`design/home/landing-idea.jpg`) sets the five sections as one horizontal row
+   across the middle of the photograph, each title joined to the next by a hairline, and a
+   tall picture card at the row's inline end. Above 860px — both hover kinds; the card alone
+   is desktop-pointer only (`route.css`) — the index is that row. Every rule here is
+   `:not(.is-open)`, so the moment the FLIP adds `is-open` the ported open state
+   (`shell.css`: the active column at the stage, its title in the corner) describes the
+   destination exactly as before.
 
-   `100vw` is the width the backdrop covers only because the index never scrolls (prompt
-   41 measured `scrollWidth === innerWidth`); a scrollbar would put them a bar apart.
+   SLOTS, NOT COLUMNS. Each `.col` is a slot as wide as the mock's distance from its title's
+   start to the next one's (`--home-slot-1…5`, vw, measured at 1280). Its title is a flex row
+   of [link, hairline]: the link keeps its natural width and the hairline (`.col__line`)
+   takes what is left, between two `--home-line-gap`s.
 
-   THE BOX IS SNAPPED OUT TO WHOLE PIXELS. Chromium pixel-snaps a background's destination
-   box before it paints the tile, so on a column whose box starts at, say, x 148.45 the
-   crop landed up to a pixel off the backdrop's own (fractional) placement — measured:
-   best match at a 1px shift in 10 of 65 cases, and as few as 89% of pixels within 6
-   levels. So `.col__card` is not the hover box itself but the hover box rounded OUT to the
-   pixel grid: its edges are the box's viewport edges, recomputed here from the same tokens
-   the layout uses (`--stage-x`, `--head-h`, `--foot-h`, five equal columns, the 5% inset of
-   `route.css`) and the column's physical `--card-slot` (`home-cards.css`), then floored or
-   ceiled. `.col__art`'s `overflow: hidden` clips it back to the exact box. Snapped, the
-   best match is the unshifted one at every viewport measured (AGENTS.md, prompt 42, has the
-   table). The insets are PHYSICAL on purpose: they describe the viewport's pixel grid,
-   which does not mirror, and the slot is a physical position on screen.
+   THE SLOT IS NOT A SIZE CONTAINER ON THE ROW. `route.css` makes `.col` `container-type:
+   size` for the full-height column's stretched link; size containment also makes the
+   slot's min-content width ZERO, so a title wider than its share of the row (a narrow
+   window, a longer Persian title, an owner's new wording) would run over the next title's
+   hairline. Here the containment is lifted, the slot is `min-inline-size: min-content`, and
+   a slot never gets narrower than its title plus its two gaps and the hairline's minimum.
+   The stretched hit area therefore cannot use container units here and is sized from the
+   card's height instead (below).
 
-   A FIXED BACKGROUND DIES UNDER A TRANSFORM. Chromium paints an element's fixed background
-   like a scrolling one when the element or an ancestor is transformed, filtered or
-   `will-change`d, so nothing here transforms `.col__card` or `.col__art`, and nothing
-   scales the picture (`shell.css`'s `scale(1.06)` was on the `<svg>`, and `route.css`'s on
-   `.col__photo`; neither renders now). The column transition does transform the columns,
-   but by then `is-open` has faded the box out (`shell.css`). */
-.col__card {
-  --home-s: max(calc(100vw / var(--home-img-w)), calc(100vh / var(--home-img-h)));
-  --card-col-w: calc((100vw - 2 * var(--stage-x)) / 5);
-  --card-x0: calc(var(--stage-x) + (var(--card-slot) + 0.05) * var(--card-col-w));
-  --card-x1: calc(var(--card-x0) + 0.9 * var(--card-col-w));
-  --card-y0: var(--head-h);
-  --card-y1: calc(100vh - var(--foot-h));
-  position: absolute;
-  top: calc(round(down, var(--card-y0), 1px) - var(--card-y0));
-  bottom: calc(var(--card-y1) - round(up, var(--card-y1), 1px));
-  left: calc(round(down, var(--card-x0), 1px) - var(--card-x0));
-  right: calc(var(--card-x1) - round(up, var(--card-x1), 1px));
-  /* Two layers on the same geometry: the lift (below) over the crop. */
-  --card-size:
-    calc(var(--card-w) * var(--home-s))
-    calc(var(--card-h) * var(--home-s));
-  --card-pos:
-    calc((100vw - var(--home-img-w) * var(--home-s)) / 2 + var(--card-x) * var(--home-s))
-    calc((100vh - var(--home-img-h) * var(--home-s)) / 2 + var(--card-y) * var(--home-s));
-  background-image: linear-gradient(var(--card-wash), var(--card-wash)), var(--card-src);
-  background-repeat: no-repeat;
-  background-attachment: fixed;
-  background-size: var(--card-size), var(--card-size);
-  background-position: var(--card-pos), var(--card-pos);
-  background-blend-mode: color-dodge, normal;
+   VERTICAL PLACE, from the mock: the card's centre sits at 48.08% of the middle row (378px
+   of 720, the row running 108–670), and the caps' centre `--home-row-drop` above it (14.5px
+   at 1280). The row is a band the card's height, so each slot's hit area is the slot's
+   width over the card's height and no longer the whole stage from head to foot.
+
+   DIRECTION: the row follows the writing direction, so on `/fa` it runs right to left with
+   Projects at the right and the card at the left. `i18n.css`'s `[dir="rtl"] .cols
+   { flex-direction: row-reverse }` cancelled that for the five full-height columns (prompt
+   42 measured `/fa`'s columns sitting where `/en`'s do); this rule outranks it on the row
+   only, and the open state keeps it. */
+@media (min-width: 861px) {
+  .stage:not(.is-open) .cols {
+    flex-direction: row;
+    align-items: flex-start;
+    padding-inline-start: var(--home-row-lead);
+    padding-block-start: calc(
+      var(--home-row-h) * var(--home-card-mid) - var(--home-card-h) / 2
+    );
+  }
+
+  /* The six vertical rules are the five full-height columns' — gone from the row. */
+  .stage:not(.is-open) .col__rule,
+  .stage:not(.is-open) .cols::after {
+    display: none;
+  }
+
+  .stage:not(.is-open) .col {
+    container-type: normal;
+    flex: 0 0 var(--home-slot);
+    min-inline-size: min-content;
+    block-size: var(--home-card-h);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-block-end: calc(2 * var(--home-row-drop));
+  }
+  .col[data-i='0'] { --home-slot: var(--home-slot-1); }
+  .col[data-i='1'] { --home-slot: var(--home-slot-2); }
+  .col[data-i='2'] { --home-slot: var(--home-slot-3); }
+  .col[data-i='3'] { --home-slot: var(--home-slot-4); }
+  .col[data-i='4'] { --home-slot: var(--home-slot-5); }
+
+  /* In flow, spanning the slot: a flex row of [link, hairline] (the numeral is absolute
+     above it, `.col__num`). `position: relative` keeps the numeral's containing block and
+     the hit area's (below). The ported `top: 50%; left: 50%; translate(-50%, -50%)` is the
+     full-height column's centring, and comes back with `is-open`. */
+  .stage:not(.is-open) .col__title {
+    position: relative;
+    top: auto;
+    left: auto;
+    inline-size: 100%;
+    align-items: center;
+    transform: none;
+  }
+
+  /* THE HIT AREA: the slot's width over the card's height. The title is centred in the
+     slot `--home-row-drop` above the slot's centre, so the band starts half the card above
+     the title's centre plus that drop. */
+  .stage:not(.is-open) .col__hit::after {
+    inline-size: auto;
+    block-size: var(--home-card-h);
+    inset-inline: 0;
+    inset-block-start: calc(50% + var(--home-row-drop) - var(--home-card-h) / 2);
+  }
 }
 
-/* THE LIFT is the first background layer above: a flat near-black wash in `color-dodge`,
-   which divides each channel by `1 − wash` — a uniform ×1.063 on the photograph, the same
-   on its dark pool as on its bright sky. MEASURED (AGENTS.md, prompt 42): `rgb(15 15 15)`
-   lifts every column's mean luminance by 6.0–6.3% at 1280, 1440 and 1920. `soft-light` and
-   `screen` with a white wash were tried first: they lift darks far more than lights, so at
-   a strength that gave the bright columns 4% the dark ones gained 10–26%. Not `filter:
-   brightness()`, which would kill the fixed background (above), and not a pseudo-element:
-   the wash is a layer on the crop's own geometry, so where a crop does not reach (a
-   viewport outside the sweep, prompt 41's table) there is no wash either, only the
-   backdrop showing through, unlifted and still in place. */
+/* --------------------------------------------------------------------------
+   The hairlines between the titles (`.col__line`)
+   --------------------------------------------------------------------------
+   The mock's lines on the caps' centre line (y 363 at 1280), each starting ~20px after a
+   title and stopping ~20px before the next, in the photograph's white at the alpha prompt 41
+   sampled (`--photo-rule`). A real element: the rail motion retracts and draws it.
 
-/* Full strength, not `shell.css`'s 0.62: a dimmed copy of the photograph over itself would
-   read as a dark patch, not as the photograph. The fade is `shell.css`'s own transition
-   (`--d-md`, `--e-out`). Only on the resting index: `is-open` hands the box back to
-   `shell.css`, whose open state fades it out while the columns transform. */
-.stage:not(.is-open) .col.is-hover .col__art,
-.stage:not(.is-open) .col.is-focus .col__art {
-  opacity: 1;
+   It sits on the caps' OPTICAL middle, not the link box's: the box carries the line height's
+   half-leading and the face's descent, so the box's middle is below the caps'. `--home-line-y`
+   is that difference in `em` of the title, MEASURED per face in a browser (AGENTS.md, prompt
+   43, 43.2): Marcellus on `/en`, Vazirmatn on `/fa`.
+
+   THE LAST ONE IS THE LEAD into the card: no gap at its far end (it runs into the frame) and
+   a shorter minimum, and it shows only while the card shows. */
+.col__line {
+  display: none;
+}
+@media (min-width: 861px) {
+  .stage:not(.is-open) .col__line {
+    display: block;
+    flex: 1 1 0;
+    min-inline-size: var(--home-line-min);
+    block-size: 1px;
+    margin-inline: var(--home-line-gap);
+    background: var(--photo-rule);
+    transform-origin: 50% 50%;
+    translate: 0 var(--home-line-y);
+  }
+  .stage:not(.is-open) .col:last-of-type .col__line {
+    min-inline-size: var(--home-lead-min);
+    margin-inline-end: 0;
+    visibility: hidden;
+  }
+  .stage:not(.is-open) .cols:has(.col:is(.is-hover, .is-focus)) .col:last-of-type .col__line {
+    visibility: visible;
+  }
+}
+/* The face's own optical offset, per locale (see above). */
+.col__title {
+  --home-line-y: var(--home-line-y-fa);
+}
+:root:not(.is-fa) .col__title {
+  --home-line-y: var(--home-line-y-en);
 }
 
-/* THE FRAME: the mock's double hairline, on the exact hover box. A pseudo-element of
-   `.col__art` — the one box that is exactly the hover box (the crop's is snapped, above) —
-   painted after `.col__card`, so it sits over the wash and the sweep, and fading with the
-   box. The outer line is its border; the inner one an outline pulled inside by its
-   offset: an outline drawn outside a box `o` px inside the border edge occupies pixel
-   `o − 1`, so `−(1px + inset)` puts it `--card-frame-inset` from the outer line. Neither
-   changes a box.
+/* --------------------------------------------------------------------------
+   THE PICTURE CARD (prompt 43, `.home-card`)
+   --------------------------------------------------------------------------
+   One tall card at the row's inline end, in the mock's place and shape (161 × 440 at
+   1280 × 720, `--home-card-w/h`), holding one figure per section. Hidden at rest; while a
+   title is hovered or its link focused, the card and THAT section's figure are visible —
+   switching to the next title swaps the picture in the same frame, and leaving hides it.
 
-   `route.css` set this pseudo-element to `content: none` to kill `shell.css`'s vignette
-   (prompt 20); it comes back here as the frame, with that vignette's `background` removed
-   again. `home.css` is imported after `route.css`, so it wins on order. */
-.col__art::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: none;
+   NO TRANSITION OF ANY KIND, at the owner's request: no fade, no sweep, no scale.
+   `visibility`, not `display: none`, so the pictures have layout and are fetched (lazily, at
+   low priority) after the page loads; a `display: none` lazy image is never fetched, and
+   the first hover would show an empty frame.
+
+   WHICH figure: the column holding `is-hover`. `motion/shell.ts` keeps that class on exactly
+   one column — the pointer's, else the focused one's — so a column that is only `is-focus`
+   while the pointer lights another does not show two pictures.
+
+   Desktop pointers only: `route.css` makes the card `display: none` at 860px and below and
+   on `(hover: none)`, so a phone or a touch tablet fetches no card picture. */
+.home-card {
+  position: relative;
+  flex: none;
+  inline-size: var(--home-card-w);
+  block-size: var(--home-card-h);
+  visibility: hidden;
+  /* The mock's double frame (prompt 42's sampled tokens, moved here from `.col__art::after`):
+     the outer line is the border; the inner one an outline pulled inside by its offset —
+     an outline drawn `o` px inside the border edge occupies pixel `o − 1`, so
+     `−(1px + inset)` puts it `--card-frame-inset` inside the outer line. The outline is
+     painted after the figures, so it lies over the picture as in the mock. */
   border: 1px solid var(--card-frame-outer);
   outline: 1px solid var(--card-frame-inner);
   outline-offset: calc(-1px - var(--card-frame-inset));
-  pointer-events: none;
+}
+.stage.is-open .home-card {
+  display: none;
+}
+.stage:not(.is-open) .cols:has(.col:is(.is-hover, .is-focus)) .home-card {
+  visibility: visible;
 }
 
-/* THE GLASS SWEEP: one soft band crossing the box once, like light catching a pane.
-   A vertical band a `--card-sweep-band`th of the box wide, its gradient transparent at both
-   sides so it has no hard edge, SKEWED rather than given a diagonal gradient: a skewed band's
-   slanted sides are its transparent ends, and its top and bottom sit on the box's own edges,
-   where `.col__art`'s `overflow: hidden` clips them. A diagonal gradient in an upright band
-   would run out through the band's vertical sides on a tall column and show a cut.
+.home-card__pic {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+.stage:not(.is-open) .cols:has(.col[data-i='0'].is-hover) .home-card__pic[data-i='0'],
+.stage:not(.is-open) .cols:has(.col[data-i='1'].is-hover) .home-card__pic[data-i='1'],
+.stage:not(.is-open) .cols:has(.col[data-i='2'].is-hover) .home-card__pic[data-i='2'],
+.stage:not(.is-open) .cols:has(.col[data-i='3'].is-hover) .home-card__pic[data-i='3'],
+.stage:not(.is-open) .cols:has(.col[data-i='4'].is-hover) .home-card__pic[data-i='4'] {
+  visibility: visible;
+}
 
-   It rests just off the box at the inline START and, only while the column is hovered or
-   focused, travels to just past the inline END. The transition is declared only on the
-   hovered state, so leaving the column snaps the band back off-box with no transition and the
-   next hover plays it again. Transform only, on the compositor. The skew's own overhang is
-   half the box's height times `tan(skew)`, in `cqh` of `.col` (a size container, `route.css`)
-   — which IS the box's height, since the box runs the column's full height.
+/* The picture: the top `--home-card-water` of the card, cover-fitted, graded into the dusk
+   scene (`--home-card-grade`, fitted to the mock's card on the five real pictures). A filter
+   is safe here: nothing on the index is `background-attachment: fixed` any more. */
+.home-card__img {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: calc(var(--home-card-water) * 100%);
+  overflow: hidden;
+}
+.home-card__img img {
+  object-fit: cover;
+  filter: var(--home-card-grade);
+}
 
-   Reduced motion: `--d-xs` and `--d-xl` collapse to 1ms, so the band lands at once at its end
-   position — off the box — and never parks over the picture. */
-.col__card::after {
-  --card-sweep-sign: 1;
-  --card-sweep-over: calc(50cqh * tan(var(--card-sweep-skew)));
+/* The pool: the rest of the card, below a 1px pale waterline, shows the picture's own lower
+   band MIRRORED — a second copy of the same `src` (no second download), in a box the picture
+   area's height, flipped about its own middle so its bottom row lies on the waterline. Darker
+   and slightly blurred, a shade toward the bottom and faint horizontal ripples, so it reads
+   as water and not as a copy. Not `-webkit-box-reflect`, which Firefox does not have.
+   `scaleY(-1)` is a static transform: nothing here animates. */
+.home-card__refl {
+  position: absolute;
+  inset-block: calc(var(--home-card-water) * 100%) 0;
+  inset-inline: 0;
+  overflow: hidden;
+}
+.home-card__mirror {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: calc(100% * var(--home-card-water) / (1 - var(--home-card-water)));
+  transform: scaleY(-1);
+}
+.home-card__mirror img {
+  object-fit: cover;
+  filter: var(--home-card-grade) var(--home-card-refl);
+}
+.home-card__refl::before,
+.home-card__refl::after {
   content: '';
   position: absolute;
+  inset-inline: 0;
+  pointer-events: none;
+}
+.home-card__refl::before {
+  inset-block-start: 0;
+  block-size: 1px;
+  background: var(--home-card-edge);
+  z-index: 1;
+}
+.home-card__refl::after {
   inset-block: 0;
-  inset-inline-start: 0;
-  inline-size: calc(100% / var(--card-sweep-band));
-  background: linear-gradient(to right, transparent, var(--card-sweep), transparent);
-  transform:
-    translateX(calc(var(--card-sweep-sign) * (-100% - var(--card-sweep-over))))
-    skewX(calc(var(--card-sweep-sign) * -1 * var(--card-sweep-skew)));
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      var(--home-card-ripple) 0 1px,
+      transparent 1px var(--home-card-ripple-step)
+    ),
+    linear-gradient(to bottom, transparent, var(--home-card-shade));
 }
-/* A transform has no logical form, so its direction is the one place the sweep reads the
-   writing direction: on `/fa` the band starts at the right and travels left. */
-.col__card:dir(rtl)::after {
-  --card-sweep-sign: -1;
-}
-.stage:not(.is-open) .col.is-hover .col__card::after,
-.stage:not(.is-open) .col.is-focus .col__card::after {
-  transform:
-    translateX(
-      calc(var(--card-sweep-sign) * (100% * var(--card-sweep-band) + var(--card-sweep-over)))
-    )
-    skewX(calc(var(--card-sweep-sign) * -1 * var(--card-sweep-skew)));
-  transition: transform var(--d-xl) var(--e-inout) var(--d-xs);
+
+/* --------------------------------------------------------------------------
+   THE RAIL (prompt 43, `#wipe`)
+   --------------------------------------------------------------------------
+   ~~The wipe — a vertical hairline that stood up at a column's edge and swept across the
+   five columns~~ (`shell.css`): there are no columns to sweep any more. The same element is
+   restyled here as a HORIZONTAL rail on the row: 1px tall, spanning the stage between the
+   `--stage-x` gutters, transparent → `--t-hi` → transparent. Before `is-open` the re-pointed
+   token makes it the photograph's white; after, it falls back to the theme's ink, so it
+   reads on both grounds. Unscoped: `#wipe` is rendered by `ShellTransition`, which only the
+   index mounts. `motion/shell.ts` drives it with transform and opacity only (AGENTS.md,
+   prompt 43, 43.7) and clears every inline value when it is done. */
+.wipe {
+  inset-block: 0 auto;
+  inset-inline: var(--stage-x);
+  inline-size: auto;
+  block-size: 1px;
+  background: linear-gradient(to right, transparent, var(--t-hi) 18%, var(--t-hi) 82%, transparent);
+  transform: scaleX(0);
+  transform-origin: 50% 50%;
 }
 
 /* --------------------------------------------------------------------------

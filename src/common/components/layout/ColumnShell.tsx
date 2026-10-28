@@ -3,16 +3,15 @@
  * The five-column index — the site's front door, rendered on the server.
  *
  * Ported from `legacy/index.html:112`. Structurally it is the same markup, and it has to
- * be: `shell.css` and the shell transition both address `.col[data-id]`, `.col__art`,
- * `.col__title .ch` and `.col__rule` by name.
+ * be: `shell.css` and the shell transition both address `.col[data-id]`, ~~`.col__art`,~~
+ * `.col__title .ch` and `.col__rule` by name (`.col__art` left in prompt 43).
  *
  * THREE THINGS ARE DIFFERENT, and each of them is the point of the migration:
  *
- *  1. `.col__art` arrives FULL. ~~The generators are pure and server-safe, so the SVG is in
- *     the HTML — no lazy draw on idle, no generator JavaScript in the browser, no layout
- *     shift when a drawing appears.~~ Since prompt 42 it holds the column's own slice of
- *     the front page's photograph (below). `shell.ts`'s `ensureArt` sees a populated host
- *     and does nothing, which is why it no longer imports `draw`.
+ *  1. ~~`.col__art` arrives FULL. The generators are pure and server-safe, so the SVG is in
+ *     the HTML. Since prompt 42 it holds the column's own slice of the front page's
+ *     photograph.~~ RETIRED IN PROMPT 43: there is no `.col__art`; the section's picture
+ *     is in the one `.home-card` (below). `shell.ts` still imports no `draw`.
  *  2. The titles are `<Link>`s to REAL ROUTES, not `href="#projects"` plus a hash handler.
  *     Middle-click, open-in-new-tab, prefetch and a crawler all work, and with JavaScript
  *     disabled the whole index is navigable.
@@ -54,21 +53,44 @@
  * catalog key itself is not dead copy: `cap.<id>` is still every page's meta description.
  * See `common/constants/site.ts`.
  *
- * ═══ THE PICTURE IS THE PHOTOGRAPH'S OWN SLICE (prompt 42) ═══════════════════════
- * ~~An uploaded index-card picture wins; otherwise the section's shipped banner, and only a
- * section with neither keeps its generated drawing.~~ The front page no longer renders any
- * of the three. A hovered or focused column fades in its own crop of the backdrop's
- * photograph (`public/home/card-<n>.jpg`), drawn by CSS on the empty `.col__card` span,
- * positioned against the viewport so it lands exactly on the pixels the backdrop shows
- * there — see `home.css` and AGENTS.md, prompt 42. The index-card pictures stay stored and
- * editable in the dashboard; only this page stopped showing them.
+ * ═══ ~~THE PICTURE IS THE PHOTOGRAPH'S OWN SLICE (prompt 42)~~ — RETIRED IN PROMPT 43 ═══
+ * ~~A hovered or focused column fades in its own crop of the backdrop's photograph,
+ * drawn by CSS on the empty `.col__card` span.~~ Prompt 43 replaced the slice, the lift and
+ * the sweep with the mock's own arrangement: ONE ROW of titles and ONE picture card.
+ *
+ * ═══ ONE ROW, ONE PICTURE CARD (prompt 43) ════════════════════════════════════════
+ * Above 860px the five sections are a horizontal row across the photograph (`home.css`);
+ * each title is followed by `.col__line`, the hairline joining it to the next. A real
+ * element rather than a pseudo-element, because the rail motion (`motion/shell.ts`) retracts
+ * and draws it with WAAPI.
+ *
+ * `.home-card` is the mock's tall picture card at the row's inline end: one figure per
+ * section, in NAV order, and the lit column's figure is the visible one (`home.css`, by
+ * `:has()`; no fade, no transition). The picture is the section's OWN — the index-card cover
+ * the owner uploaded in `/dashboard/index-cards`, else the shipped banner — chosen exactly as
+ * prompt 13 chose it for the column. Each figure also holds the picture's mirrored second
+ * copy below the waterline: the same `src` and `sizes`, so the same URL and no second
+ * download. The card is `aria-hidden` and decorative: the title link is the one accessible
+ * route to a section, and `alt=""` keeps a screen reader from reading the name twice.
+ *
+ * `.col__art` is gone with the slice: `shell.ts`'s `ensureArt` finds no host and returns, and
+ * `drawArt` is never passed, so no `data-art` / `data-seed` is needed any more.
  */
+import Image from 'next/image';
 import Link from 'next/link';
 import { NAV } from '@/common/constants/site';
+import { mediaUrl } from '@/common/constants/uploads';
 import { localeHref } from '@/common/i18n/navigation';
 import type { Dictionary } from '@/common/i18n';
 import type { IndexCard } from '@/common/schemas/index-card';
 import { GlyphText } from './GlyphText';
+
+/**
+ * The card's rendered width, DERIVED, not guessed: `--home-card-w` in `globals.css` is
+ * `min(<from the row's height>, 12.58vw)`, so it never exceeds 12.58vw — rounded up. Below
+ * 861px the card is `display: none`, so nothing is fetched there and this hint is moot.
+ */
+const CARD_IMAGE_SIZES = '13vw';
 
 export interface ColumnShellProps {
   dictionary: Dictionary;
@@ -90,20 +112,6 @@ export function ColumnShell({ dictionary, cards }: ColumnShellProps) {
           <section className="col" key={section.id} data-id={section.id} data-i={i}>
             <i className="col__rule" />
 
-            {/*
-              THE COLUMN'S OWN SLICE OF THE PHOTOGRAPH (prompt 42). `.col__card` is empty:
-              `home.css` paints `--card-src` (`home-cards.css`, keyed on `data-i`) on it as a
-              viewport-fixed background, so the crop lands on the very pixels the backdrop
-              shows behind this column. Decorative: the title link names the section.
-
-              `data-art` / `data-seed` stay on the host. They are `ensureArt`'s fallback
-              contract for a surface with no server render (`motion/shell.ts:147`); it finds
-              this host non-empty (the span) and does nothing.
-            */}
-            <div className="col__art" data-art={section.art} data-seed={section.seed}>
-              <span className="col__card" aria-hidden="true" />
-            </div>
-
             <h2 className="col__title">
               {/* Decorative: the heading's name is the title (prompt 41). */}
               <span className="col__num" aria-hidden="true">
@@ -124,10 +132,56 @@ export function ColumnShell({ dictionary, cards }: ColumnShellProps) {
               >
                 <GlyphText>{title}</GlyphText>
               </Link>
+              {/* The hairline to the next title (prompt 43). Decorative. */}
+              <i className="col__line" aria-hidden="true" />
             </h2>
           </section>
         );
       })}
+
+      {/*
+        THE PICTURE CARD (prompt 43). Hidden at rest; the lit column's figure shows in the
+        same frame, instantly (`home.css`). `loading="lazy"` + `fetchPriority="low"`: the
+        card is `visibility: hidden`, not `display: none`, so the pictures have layout and
+        arrive quietly after the page has loaded — never on a phone or a touch tablet, where
+        the card is `display: none`.
+      */}
+      <div className="home-card" aria-hidden="true">
+        {NAV.map((section, i) => {
+          const image = bySection.get(section.id)?.image ?? null;
+          const src = image ? mediaUrl(image.path) : (section.banner ?? null);
+          return (
+            <figure className="home-card__pic" data-i={i} key={section.id}>
+              {src ? (
+                <>
+                  <span className="home-card__img">
+                    <Image
+                      src={src}
+                      alt=""
+                      fill
+                      sizes={CARD_IMAGE_SIZES}
+                      loading="lazy"
+                      fetchPriority="low"
+                    />
+                  </span>
+                  <span className="home-card__refl">
+                    <span className="home-card__mirror">
+                      <Image
+                        src={src}
+                        alt=""
+                        fill
+                        sizes={CARD_IMAGE_SIZES}
+                        loading="lazy"
+                        fetchPriority="low"
+                      />
+                    </span>
+                  </span>
+                </>
+              ) : null}
+            </figure>
+          );
+        })}
+      </div>
     </nav>
   );
 }
