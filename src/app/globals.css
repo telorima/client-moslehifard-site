@@ -260,9 +260,11 @@
   --rule-on-image-hi: rgba(245, 245, 245, 0.55);
 
   /* ---- the front page on the photograph (prompt 41) --------------------- */
-  /* The index sits on `public/home/landing.jpg` in BOTH themes, so its chrome is light on
-     the photograph in both, and none of these is redefined in the light block. `home.css`
-     re-points the text, accent and rule tokens to them inside `.stage:not(.is-open)`.
+  /* The index sits on a photograph in BOTH themes — since prompt 44 the night one
+     (`public/home/landing-night.webp`) on the dark theme and the day one (`landing.webp`) on
+     the light — so its chrome is light on the photograph in both, and none of these is
+     redefined in the light block. `home.css` re-points the text, accent and rule tokens to
+     them inside `.stage:not(.is-open)`.
      SAMPLED from the owner's mock (`design/home/landing-idea.jpg`) with sharp, never by eye:
      the brightest pixel of each stroke (thin strokes blend into the photograph, so the
      brightest is the least blended), and the hairline as the white alpha that turns the
@@ -304,24 +306,22 @@
   --photo-text-shadow: 0 0 0.6em rgba(0, 0, 0, 0.6), 0 0 2px rgba(0, 0, 0, 0.75);
   --photo-switch-gap: 1.25rem; /* the mock's 31px from the sun's ink to "EN"'s       */
 
-  /* ---- the picture card's frame (prompt 42, on `.home-card` since prompt 43) ---------- */
-  /* SAMPLED from the mock's picture panel (`design/home/landing-idea.jpg`, x 848–1009,
-     y 158–598) with sharp, as the white alpha that turns the photograph beside each line
-     into the line's luminance: the outer line 0.33–0.43 (mean 0.39), the inner one
-     0.085–0.24 (median 0.10), 3px inside the outer on three sides. ~~`--card-wash`,
-     `--card-sweep`, `--card-sweep-band`, `--card-sweep-skew`~~ — the lift and the glass
-     sweep — went with prompt 42's slices in prompt 43. */
+  /* ---- the row's picture: frame and glass sweep (prompt 42; on `.col__art` again since 44) */
+  /* THE FRAME is SAMPLED from the mock's picture panel (`design/home/landing-idea.jpg`,
+     x 848–1009, y 158–598) with sharp, as the white alpha that turns the photograph beside
+     each line into the line's luminance: the outer line 0.33–0.43 (mean 0.39), the inner one
+     0.085–0.24 (median 0.10), 3px inside the outer on three sides. It was on prompt 43's
+     picture card; prompt 44 moved it back to the hover box, `.col__art::after` (`home.css`).
+
+     THE GLASS SWEEP, restored from prompt 42 with its values: one soft band crossing the box
+     once per hover. `--card-sweep` is its peak white; `--card-sweep-band` is how many band
+     widths fit across the box; the band leans `--card-sweep-skew` from vertical toward the
+     inline end, which reads as a 110° gradient. ~~`--card-wash`~~ — the colour-dodge lift —
+     does NOT come back: it existed only to set a slice of the backdrop apart from the
+     backdrop itself, and the picture in the box is now a different photograph. */
   --card-frame-outer: rgba(255, 255, 255, 0.4);
   --card-frame-inner: rgba(255, 255, 255, 0.12);
   --card-frame-inset: 3px;
-
-  /* ---- the index as the mock: one row and a picture card (prompt 43) ---------------- */
-  /* MEASURED on the mock at 1280 × 720 with sharp (AGENTS.md, prompt 43): the title caps
-     start at x 89 (PROJECTS), 296 (DESIGN), 466 (MEDIA), 615 (ABOUT US) and 746 (CONTACT),
-     and the card's outer frame runs x 848–1009, y 158–598. Our chrome sits at `--stage-x`
-     (122px at 1280), the mock's at 50px, so the row keeps the mock's distances FROM THE
-     CHROME: the lead from the tile's edge to the first title, then each title's start to the
-     next one's. In vw, so the row scales with the window like the gutter does. */
   --card-sweep: rgba(255, 255, 255, 0.22);
   --card-sweep-band: 3;
   --card-sweep-skew: 20deg;
@@ -330,46 +330,10 @@
      sits `--row-title-pad` inside it, so it reads inside the frame (prompt 44). */
   --row-art-inset: 0.05;
   --row-title-pad: var(--sp-5);
-  --home-row-lead: 3.05vw; /*  39px: the tile's edge (50) → PROJECTS (89)        */
-  --home-slot-1: 16.17vw; /*  207px: PROJECTS 89 → DESIGN 296                    */
-  --home-slot-2: 13.28vw; /*  170px: DESIGN 296 → MEDIA 466                      */
-  --home-slot-3: 11.64vw; /*  149px: MEDIA 466 → ABOUT US 615                    */
-  --home-slot-4: 10.23vw; /*  131px: ABOUT US 615 → CONTACT 746                  */
-  --home-slot-5: 7.97vw; /*   102px: CONTACT 746 → the card's frame 848          */
-  /* The hairlines: ~20px clear of the title before and the title after (measured 19–25),
-     a minimum so a squeezed row still shows a line, and a shorter one for the lead into the
-     card, which is ~13px in the mock. */
-  --home-line-gap: clamp(0.5rem, 1.56vw, 1.5rem);
-  --home-line-min: 1.5rem;
-  --home-lead-min: 0.75rem;
-  /* The hairline's offset from the link box's middle to the caps' optical middle, in `em`
-     of the title, MEASURED in Chromium (AGENTS.md, prompt 43, 43.2). */
-  --home-line-y-en: 0em;
-  --home-line-y-fa: 0.1em;
-  /* The card. Its height is the mock's 440 of the middle row's 561.6 (0.7835), capped so its
-     width never passes the mock's 12.58vw on a tall window; its width follows the mock's
-     161:440. The middle row is the stage between the head and foot rows. */
-  --home-row-h: calc(100vh - var(--head-h) - var(--foot-h));
-  --home-card-h: min(calc(var(--home-row-h) * 0.7835), calc(12.58vw * 440 / 161));
-  --home-card-w: calc(var(--home-card-h) * 161 / 440);
-  --home-card-mid: 0.4808; /* the card's centre: 378 of 720, i.e. 270 of the 561.6 row */
-  --home-row-drop: calc(var(--home-card-h) * 0.033); /* caps 14.5px above the card's centre */
-  /* The waterline: the pool's edge at 81% of the card (the coping at y 509–516 of 158–598). */
-  --home-card-water: 0.81;
-  /* The picture's grade into the dusk scene. MEASURED in Chromium on the five real
-     index-card pictures against the mock card's mean luminance, 60.0 of 255 (AGENTS.md,
-     prompt 43, 43.4): projects 81.8, design 56.5, media 56.8, about 48.2, contact 65.1 —
-     a mean of 61.7. One filter cannot bring a white daylight interior and a night scene
-     both within ±10%; a lower contrast that nearly did turned every picture milky grey. */
-  --home-card-grade: brightness(0.49) contrast(0.8) saturate(0.8);
-  /* The reflection: darker and a little soft, as still water is. */
-  --home-card-refl: brightness(0.6) blur(1px);
-  /* The waterline: the brightest pixel of the mock's lit coping (y 510), at the alpha that
-     keeps it a line and not a bar. */
-  --home-card-edge: rgba(195, 146, 113, 0.55);
-  --home-card-shade: rgba(0, 0, 0, 0.55); /* the pool darkening toward the card's foot */
-  --home-card-ripple: rgba(255, 255, 255, 0.035); /* faint horizontal ripples */
-  --home-card-ripple-step: 3px;
+
+  /* ~~the index as the mock: one row and a picture card (prompt 43)~~ — RETIRED IN PROMPT 44
+     with the row and the card: the row's slot, hairline and card tokens are gone (AGENTS.md,
+     prompt 43 names them; prompt 44 says why). */
 
   /* ---- type ----------------------------------------------------------- */
   /* Futura Bk BT first — the face pargar.studio sets, self-hosted and preloaded

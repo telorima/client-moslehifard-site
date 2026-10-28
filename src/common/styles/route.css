@@ -425,12 +425,14 @@ details > .fgroup__body { grid-template-rows: 1fr; }
    address.
 
    ~~PROMPT 42: the picture is now the column's own slice of the photograph (`home.css`), a
-   CSS background on `.col__card`.~~ PROMPT 43: there is no `.col__art` any more; the picture
-   is the ONE card at the end of the title row (`.home-card`, `home.css`), and this rule now
-   hides THAT. `display: none`, not `visibility`, is what keeps a phone or a touch tablet
-   from fetching any card picture at all: a `display: none` lazy image is never requested. */
+   CSS background on `.col__card`.~~ ~~PROMPT 43: there is no `.col__art` any more; the picture
+   is the ONE card at the end of the title row, and this rule hides THAT.~~ PROMPT 44: the
+   picture is back in each row's `.col__art` (the section's upload, else its banner), and this
+   rule hides it again. `display: none`, not `visibility` or `opacity`, is what keeps a phone
+   or a touch tablet from fetching any hover picture at all: a `display: none` lazy image is
+   never requested. */
 @media (max-width: 860px), (hover: none) {
-  .home-card {
+  .col__art {
     display: none;
   }
 }
@@ -486,8 +488,10 @@ details > .fgroup__body { grid-template-rows: 1fr; }
    in either direction, and `/fa`'s reversed columns need no rule of their own. The
    rules themselves (`.col__rule`, `.cols::after`) are siblings of the art, positioned on
    the column's edges, and do not move. `contain` is the `.col__photo` rule further down.
-   ~~Prompt 42 drew its slice in this box.~~ PROMPT 43 removed `.col__art` from the markup;
-   this rule and the next match nothing and stay as the record. */
+   ~~Prompt 42 drew its slice in this box.~~ ~~PROMPT 43 removed `.col__art` from the markup;
+   this rule and the next match nothing.~~ PROMPT 44 brought `.col__art` back on full-width
+   rows: the box is the row's height and 90% of its width, and `home.css` draws the frame on
+   its `::after` (overriding the next rule). */
 .col__art { inset-inline: 5%; }
 
 /* THE VIGNETTE IS REMOVED (prompt 20). `shell.css:158-167` darkens the edges of `.col__art`
@@ -917,9 +921,10 @@ a.detail__back { text-decoration: none; }
 
    ~~These two rules style the uploaded picture or the banner on the front page.~~ NOTHING
    RENDERS `.col__photo` SINCE PROMPT 42: a column shows its own slice of the backdrop's
-   photograph, which must not scale (`home.css`) — ~~and since prompt 42 that slice~~, and
-   since prompt 43 no column picture at all: the picture is the one card at the end of the
-   title row (`.home-card`, no scale, no transition). Left as the record; they match nothing. */
+   photograph, which must not scale (`home.css`) — ~~and since prompt 43 no column picture at
+   all: the picture is the one card at the end of the title row~~. PROMPT 44 brought the
+   row's picture back, and with it both rules: the photo rests at `scale(1.06)` and relaxes
+   under the pointer. `home.css` overrides `contain` with `cover` (a portrait in a band). */
 .col__art > .col__photo {
   object-fit: contain;
   transform: scale(1.06);

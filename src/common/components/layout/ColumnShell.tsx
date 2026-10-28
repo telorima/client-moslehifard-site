@@ -3,15 +3,17 @@
  * The five-column index — the site's front door, rendered on the server.
  *
  * Ported from `legacy/index.html:112`. Structurally it is the same markup, and it has to
- * be: `shell.css` and the shell transition both address `.col[data-id]`, ~~`.col__art`,~~
- * `.col__title .ch` and `.col__rule` by name (`.col__art` left in prompt 43).
+ * be: `shell.css` and the shell transition both address `.col[data-id]`, `.col__art`,
+ * `.col__title .ch` and `.col__rule` by name (`.col__art` left in prompt 43 and came back
+ * in prompt 44).
  *
  * THREE THINGS ARE DIFFERENT, and each of them is the point of the migration:
  *
  *  1. ~~`.col__art` arrives FULL. The generators are pure and server-safe, so the SVG is in
  *     the HTML. Since prompt 42 it holds the column's own slice of the front page's
- *     photograph.~~ RETIRED IN PROMPT 43: there is no `.col__art`; the section's picture
- *     is in the one `.home-card` (below). `shell.ts` still imports no `draw`.
+ *     photograph.~~ ~~RETIRED IN PROMPT 43: there is no `.col__art`; the section's picture
+ *     is in the one picture card.~~ SINCE PROMPT 44 `.col__art` arrives FULL again, with the
+ *     section's own picture (below). `shell.ts` still imports no `draw`.
  *  2. The titles are `<Link>`s to REAL ROUTES, not `href="#projects"` plus a hash handler.
  *     Middle-click, open-in-new-tab, prefetch and a crawler all work, and with JavaScript
  *     disabled the whole index is navigable.
@@ -58,23 +60,34 @@
  * drawn by CSS on the empty `.col__card` span.~~ Prompt 43 replaced the slice, the lift and
  * the sweep with the mock's own arrangement: ONE ROW of titles and ONE picture card.
  *
- * ═══ ONE ROW, ONE PICTURE CARD (prompt 43) ════════════════════════════════════════
- * Above 860px the five sections are a horizontal row across the photograph (`home.css`);
- * each title is followed by `.col__line`, the hairline joining it to the next. A real
- * element rather than a pseudo-element, because the rail motion (`motion/shell.ts`) retracts
- * and draws it with WAAPI.
+ * ═══ ~~ONE ROW, ONE PICTURE CARD (prompt 43)~~ — RETIRED IN PROMPT 44 ═══════════════
+ * ~~Above 860px the five sections were a horizontal row across the photograph, each title
+ * followed by a hairline joining it to the next, with one tall picture card at the row's
+ * inline end.~~ Both are gone: see the next block and AGENTS.md, prompt 44.
  *
- * `.home-card` is the mock's tall picture card at the row's inline end: one figure per
- * section, in NAV order, and the lit column's figure is the visible one (`home.css`, by
- * `:has()`; no fade, no transition). The picture is the section's OWN — the index-card cover
- * the owner uploaded in `/dashboard/index-cards`, else the shipped banner — chosen exactly as
- * prompt 13 chose it for the column. Each figure also holds the picture's mirrored second
- * copy below the waterline: the same `src` and `sizes`, so the same URL and no second
- * download. The card is `aria-hidden` and decorative: the title link is the one accessible
- * route to a section, and `alt=""` keeps a screen reader from reading the name twice.
+ * ═══ FIVE FULL-WIDTH ROWS, AND THE PICTURE BACK IN ITS OWN ROW (prompt 44) ══════════
+ * Above 860px the index is the phone's stacked layout at every width: five full-width rows,
+ * one above another, divided by horizontal hairlines (`.col__rule` on each row's top edge,
+ * `.cols::after` under the last — `home.css`). `.col__art` is back inside each row: the
+ * section's OWN picture — the index-card cover the owner uploaded in
+ * `/dashboard/index-cards`, else the shipped banner, exactly as main chose it — which
+ * `shell.css` fades in when the row is hovered or its link focused, with prompt 42's double
+ * frame (`.col__art::after`) and one glass sweep (`.col__glass::after`) across it.
  *
- * `.col__art` is gone with the slice: `shell.ts`'s `ensureArt` finds no host and returns, and
- * `drawArt` is never passed, so no `data-art` / `data-seed` is needed any more.
+ * `.col__glass` is a new, empty span rather than prompt 42's `.col__card`: that span drew
+ * the backdrop's own slice as a fixed background, which is gone; this one only carries the
+ * sweep, and a pseudo-element of `.col__art` itself is taken by the frame.
+ *
+ * The picture is decorative here (`alt=""`): the title link names the section, and a screen
+ * reader would otherwise read the name twice. A section with neither an upload nor a banner
+ * renders the empty box. The generated drawing does not come back, and neither does
+ * `data-art` / `data-seed`: `shell.ts`'s `ensureArt` finds the host already filled (its
+ * first child is the image) and returns before it would read them, and `drawArt` is never
+ * passed.
+ *
+ * `loading="lazy"` + `fetchPriority="low"`: at rest the box is `opacity: 0`, not
+ * `display: none`, so the five pictures have layout and arrive after the page's own; on a
+ * phone or a touch tablet `.col__art` is `display: none` (`route.css`) and none is fetched.
  */
 import Image from 'next/image';
 import Link from 'next/link';
@@ -86,11 +99,13 @@ import type { IndexCard } from '@/common/schemas/index-card';
 import { GlyphText } from './GlyphText';
 
 /**
- * The card's rendered width, DERIVED, not guessed: `--home-card-w` in `globals.css` is
- * `min(<from the row's height>, 12.58vw)`, so it never exceeds 12.58vw — rounded up. Below
- * 861px the card is `display: none`, so nothing is fetched there and this hint is moot.
+ * The hover box's rendered width, DERIVED, not guessed: a row spans the content width
+ * (`100vw − 2 × --stage-x`), and `.col__art` is inset 5% at each side (`route.css`), so the
+ * box is 0.9 of that — 0.9 × 81vw = 72.9vw from 992px (`--stage-x` 9.5vw) and
+ * 0.9 × 84vw = 75.6vw below it (8vw). Rounded up. Below 861px the box is `display: none`, so
+ * nothing is fetched there and the hint is moot.
  */
-const CARD_IMAGE_SIZES = '13vw';
+const ROW_IMAGE_SIZES = '(max-width: 991px) 76vw, 73vw';
 
 export interface ColumnShellProps {
   dictionary: Dictionary;
@@ -107,10 +122,33 @@ export function ColumnShell({ dictionary, cards }: ColumnShellProps) {
       {NAV.map((section, i) => {
         const card = bySection.get(section.id);
         const title = card?.title.trim() ? card.title : t(section.labelKey);
+        // An uploaded picture wins; otherwise the section's shipped banner.
+        const photo = card?.image ? mediaUrl(card.image.path) : (section.banner ?? null);
 
         return (
           <section className="col" key={section.id} data-id={section.id} data-i={i}>
             <i className="col__rule" />
+
+            {/*
+              THE PICTURE (prompt 44, as before prompt 43): inside `.col__art`, which is
+              `position: absolute; inset: 0; overflow: hidden` (`shell.css`) and inset 5% at
+              each side (`route.css`). `home.css` covers it and draws the frame and the
+              sweep; `route.css` rests it at `scale(1.06)` and relaxes it under the pointer.
+            */}
+            <div className="col__art">
+              {photo ? (
+                <Image
+                  src={photo}
+                  alt=""
+                  fill
+                  sizes={ROW_IMAGE_SIZES}
+                  loading="lazy"
+                  fetchPriority="low"
+                  className="col__photo"
+                />
+              ) : null}
+              <span className="col__glass" aria-hidden="true" />
+            </div>
 
             <h2 className="col__title">
               {/* Decorative: the heading's name is the title (prompt 41). */}
@@ -132,56 +170,10 @@ export function ColumnShell({ dictionary, cards }: ColumnShellProps) {
               >
                 <GlyphText>{title}</GlyphText>
               </Link>
-              {/* The hairline to the next title (prompt 43). Decorative. */}
-              <i className="col__line" aria-hidden="true" />
             </h2>
           </section>
         );
       })}
-
-      {/*
-        THE PICTURE CARD (prompt 43). Hidden at rest; the lit column's figure shows in the
-        same frame, instantly (`home.css`). `loading="lazy"` + `fetchPriority="low"`: the
-        card is `visibility: hidden`, not `display: none`, so the pictures have layout and
-        arrive quietly after the page has loaded — never on a phone or a touch tablet, where
-        the card is `display: none`.
-      */}
-      <div className="home-card" aria-hidden="true">
-        {NAV.map((section, i) => {
-          const image = bySection.get(section.id)?.image ?? null;
-          const src = image ? mediaUrl(image.path) : (section.banner ?? null);
-          return (
-            <figure className="home-card__pic" data-i={i} key={section.id}>
-              {src ? (
-                <>
-                  <span className="home-card__img">
-                    <Image
-                      src={src}
-                      alt=""
-                      fill
-                      sizes={CARD_IMAGE_SIZES}
-                      loading="lazy"
-                      fetchPriority="low"
-                    />
-                  </span>
-                  <span className="home-card__refl">
-                    <span className="home-card__mirror">
-                      <Image
-                        src={src}
-                        alt=""
-                        fill
-                        sizes={CARD_IMAGE_SIZES}
-                        loading="lazy"
-                        fetchPriority="low"
-                      />
-                    </span>
-                  </span>
-                </>
-              ) : null}
-            </figure>
-          );
-        })}
-      </div>
     </nav>
   );
 }

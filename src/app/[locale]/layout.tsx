@@ -40,8 +40,8 @@ import '../globals.css';
  * `shell`/`panel`/`chrome` build on it, `route` restates the panel geometry for a real
  * route (the one file here that is NOT a port), and `i18n` LAST so it can override the
  * Latin defaults without a single `!important`. `home` (prompt 41) is the front page on its
- * photograph ~~and `home-cards` the crop rectangles `scripts/cut-home-cards.mjs` generates~~
- * (retired with prompt 42's slices in prompt 43); it is not a port either, and sits after
+ * photograph (a second, generated stylesheet of prompt 42's crop rectangles was retired
+ * with those slices in prompt 43); it is not a port either, and sits after
  * `route`, whose rules it builds on.
  */
 import '@/common/styles/base.css';
