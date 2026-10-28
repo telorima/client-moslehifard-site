@@ -10,8 +10,8 @@
    at that moment and the transition runs on the page's own ground, exactly as before.
 
    The look is the owner's mock, `design/home/landing-idea.jpg`: white chrome on the
-   evening photograph, 01–05 above the titles, a display serif for the titles and the brand
-   name, frameless switches, a hairline in the
+   evening photograph, 01–05 above the titles, a display serif for the titles ~~and the brand
+   name~~ (the name is Futura again since prompt 43), frameless switches, a hairline in the
    footer. Every colour is a `--photo-*` token in `globals.css`, SAMPLED from the mock, and
    the same in both themes, because the photograph is. ~~The five-column layout is not
    touched.~~ SINCE PROMPT 43 the index is the mock's own arrangement above 860px: ONE ROW of
@@ -177,11 +177,9 @@ html[data-theme='light'] .stage:not(.is-open) .wordmark__logo--on-light {
    `/fa`'s titles, numerals and name are Persian script, which the Latin-only face has no
    glyph for, and scoping the rule out of `is-fa` keeps the face from being fetched there
    for a space character. The section pages keep Futura. */
-:root:not(.is-fa) .stage:not(.is-open) .wordmark {
-  font-family: var(--f-display);
-  font-size: var(--photo-fs-name);
-  letter-spacing: var(--photo-tr-name);
-}
+/* ~~The brand name in the serif~~ — REMOVED IN PROMPT 43: "MOSLEHI FARD" is set exactly as on
+   every section page (`shell.css`'s `.wordmark`: Futura, `--fs-sm`, `--tr-mid`); on the index
+   only its colour and halo differ. */
 /* THE ACTIVE TITLE KEEPS THE SERIF THROUGH THE TRANSITION. The shell adds `is-open` and
    `is-active` in the FLIP's one layout mutation and then flies the title's glyphs to the
    column's corner (`motion/shell.ts`). Without the second selector the glyphs changed face
