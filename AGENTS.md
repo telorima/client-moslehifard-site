@@ -169,7 +169,7 @@ Non-negotiables, all machine-checkable:
 - Types are derived with `z.infer`. Read schemas tolerant at the leaves, strict at the
   shape; write schemas exact (`z.strictObject`).
 
-### The eight tables (nine since prompt 21, ten since prompt 23, eleven since prompt 24, twelve since prompt 35)
+### The eight tables (nine since prompt 21, ten since prompt 23, eleven since prompt 24, twelve since prompt 35, thirteen since prompt 46)
 
 Defined in `src/common/services/schema.ts`; migrations are **generated and committed** to
 `drizzle/`. `drizzle-kit push` is not the deploy path and must not become one.
@@ -188,6 +188,7 @@ Defined in `src/common/services/schema.ts`; migrations are **generated and commi
 | `team_members`     | —    | the people under the portrait on `/about` — prompt 23           |
 | `filter_axes`      | 9    | the filter axes of each subject, as rows — prompt 24            |
 | `about`            | 0–1  | the words, portrait and co-founders of `/about` — prompt 35     |
+| `home_backdrop`    | 0–1  | the front page's photograph, one per theme — prompt 46          |
 
 `contact` and `contact_messages` are two different things that share a word, and both
 exist deliberately: one is page content an editor changes, the other is mail a stranger
@@ -246,6 +247,7 @@ stays stale until the next deploy.
 | `fact-labels`        | `getPublicFactLabels`, `getProject`, `getDesignWork`, `getMediaEntry` (prompt 21) |
 | `team`               | `getTeamMembers` (prompt 23)                                                      |
 | `about`              | `getAbout` (prompt 35)                                                            |
+| `home-backdrop`      | `getHomeBackdrop` (prompt 46)                                                     |
 
 Singletons have no instance tag: there is one record, so the collection tag already
 identifies it, and a second name is a second thing to forget to purge. **`index-cards` has
@@ -10266,6 +10268,160 @@ says so. No reference was edited, no threshold loosened and no mask added.
   - DPR 3, and how soft the magnified crops look on a real 2x screen;
   - a GPU-composited browser for the timings;
   - the live site. Nothing was deployed.
+
+## The front page background, uploadable (prompt 46)
+
+The owner asked for "creating a section in dashboard to upload the main page background image in
+index card section in dashboard … put those to uploaded images and then fill out the image in the
+input". The front page's photograph — one per theme since prompt 44 — is now ONE record the owner
+uploads from a "Front page background" section at the top of `/dashboard/index-cards`, with the
+shipped WebP files behind each theme as the fallback. The owner's two new photographs were then
+uploaded through that section into the DEV store and saved in the DEV database.
+
+```
+  src/common/services/schema.ts                         `home_backdrop` — singleton, CHECK id = 1
+  drizzle/0014_home_backdrop.sql                        one CREATE TABLE, no INSERT
+  src/common/schemas/home-backdrop.ts                   row (tolerant) · toHomeBackdropImages · strict write
+  src/common/services/home-backdrop-{repository,service}.ts  get · UPSERT · getHomeBackdrop (cached, tag `home-backdrop`)
+  src/common/services/cache-tags.ts                     homeBackdrop: 'home-backdrop'
+  src/common/components/layout/HomeBackdrop.tsx         takes { nightSrc, daySrc }; SHIPPED_*_SRC; backdropSources()
+  src/app/[locale]/(site)/page.tsx                      reads getHomeBackdrop beside listIndexCards
+  src/modules/dashboard/schemas/home-backdrop-form.ts   two imagePathFields; '' -> NULL
+  src/modules/dashboard/actions/home-backdrop-actions.ts updateHomeBackdropAction — one-tag purge
+  src/modules/dashboard/components/HomeBackdropForm.tsx RecordForm + two ImageUploadFields
+  src/modules/dashboard/components/IndexCardListScreen.tsx  the section, above the five cards
+  src/app/(dashboard)/dashboard/(shell)/index-cards/page.tsx reads getHomeBackdropRow beside the cards
+```
+
+### The table and migration 0014
+
+- **`home_backdrop`**: `id` (CHECK `id = 1`), `night_image`, `day_image` (nullable upload paths, the
+  column type of `about.portrait_image`), `created_at`, `updated_at`. Its OWN table, as recommended:
+  `index_cards` is keyed by section and has no row for "the whole page" (`about`'s precedent).
+- **`drizzle/0014_home_backdrop.sql`** (`npm run db:generate -- --name home_backdrop`) is exactly one
+  `CREATE TABLE`, no `INSERT`. **No row is seeded.** The dev `kavan.db` was backed up to
+  `kavan.db.bak-before-prompt-46` and migrated (`__drizzle_migrations` 14 → 15 rows).
+- **No alt columns.** The backdrop is decorative (`alt=""` in an `aria-hidden` wrapper), so neither
+  the write schema nor the form has `requireAltWithImage`; the schema file's header says why.
+- **Read tolerant:** both paths read through `imagePath` — NULL, an absent key, a non-upload path
+  (`/home/landing.webp`, `../../etc/passwd`) and a non-string all read as `null`, each column on its
+  own (`common/schemas/__tests__/home-backdrop.test.ts`). **Write exact:** a `strictObject` of
+  `imagePathWrite`.
+- **The repository UPSERTS** on `id`, `about-repository`'s pattern; the action has no 404 branch.
+
+### The fallback rule
+
+**Per theme, independently:** a stored night path shows `/api/media/<path>` in the dark theme, else
+`/home/landing-night.webp`; a stored day path shows `/api/media/<path>` in the light theme, else
+`/home/landing.webp`. `backdropSources()` (a pure helper beside `HomeBackdrop`, unit-tested in
+`home-photo.test.tsx`) makes the choice; `(site)/page.tsx` only passes the result. Everything else
+`HomeBackdrop` did stays: two `next/image`s, `fill`, `sizes="100vw"`, `preload` on both, `alt=""`,
+the same classes, a sibling of `ColumnShell`. **With no row the markup is byte-identical to prompt
+45's** (checked by rendering prompt 45's component and this one with `renderToStaticMarkup`).
+`home.css` is unchanged. `public/home/landing.webp` and `landing-night.webp` are unchanged.
+
+### The cache tag
+
+**`home-backdrop`**, set by `getHomeBackdrop` (`'use cache'`, `cacheLife('max')`), purged by
+`updateHomeBackdropAction` and by nothing else. Its own tag rather than `index-cards`: the two are
+saved by different forms.
+
+### The dashboard section
+
+On `/dashboard/index-cards`, between the screen's header and the five-card list (as recommended — it
+is the largest thing on the front page): `<section aria-labelledby="home-backdrop-heading">`, an
+`<h2>` "Front page background" at `text-fs-sm` (the header's `text-fs-xl` scale one step down, the
+size of a card title), the line "The photograph behind the front page. One for each theme; an empty
+field shows the built-in photograph.", then `HomeBackdropForm`: "Night picture (dark theme)" first
+(dark is the default theme), then "Day picture (light theme)", each with `fallbackPreview` showing
+the shipped file ("Built-in photograph — shown until you upload one"), a Save button and
+`RecordForm`'s result region. `allowPristine` while no row exists. Clearing a field (Remove) and
+saving writes NULL — that theme's shipped file again. The area summary in `lib/areas.ts` now mentions
+the background. The schema-agreement check for this pair lives in
+`schemas/__tests__/home-backdrop-form.test.ts` (`schema-agreement.test.ts` only covers the project
+pair; it enumerates nothing).
+
+### The owner's photographs, in the DEV environment
+
+Uploaded through the form in headless Chromium 1243 (playwright-core) against `next dev` on :5630:
+the file inputs were set, both `/api/uploads` POSTs answered 200, Save showed "Saved. The front page
+is already showing it."
+
+| Theme | Source file                            | Size             | Stored path                                    |
+| ----- | -------------------------------------- | ---------------- | ---------------------------------------------- |
+| night | `design/home/owner-backdrop-night.png` | 1184 × 864 PNG   | `2026/11/a898a861013363fc59892d3c60670f4d.png` |
+| day   | `design/home/owner-backdrop-day.jpg`   | 2660 × 2000 JPEG | `2026/11/755ada0b3e89aba96f187bce063cd5dd.jpg` |
+
+`SELECT * FROM home_backdrop` shows row 1 with both paths; both files are in `./uploads/2026/11/`,
+byte-identical to the sources; the five `index_cards` rows are unchanged against the backup.
+**Production was NOT migrated or filled.**
+
+**The owner, for production** — back up first; the build migrates a copy, then `migrate` applies 0014
+to the real file (as in prompts 30 and 35):
+
+```bash
+cp -p data/kavan.db data/kavan.db.bak-before-prompt-46
+/root/srv/nginx/edge app build client-moslehifard-site
+/root/srv/nginx/edge app up client-moslehifard-site
+```
+
+Then sign in on the live site, open `/dashboard/index-cards`, upload the two photographs under "Front
+page background" (night: `owner-backdrop-night.png`, day: `owner-backdrop-day.jpg`) and Save.
+
+### The owner should know
+
+- **The hover pictures no longer match.** The ten files in `public/home/hover/` are crops of the
+  SHIPPED photographs (prompt 45, 45.3), so on hover a column shows the old house over the pool on
+  top of the new lake scene. They were left as they are, as recommended. Re-cutting them from the
+  new photographs is a separate request: `scripts/make-home-hover.mjs` would need the new files as
+  its sources and new crop rectangles for the new scene.
+- **The night photograph is small.** 1184 × 864, so it is upscaled at 1920 × 1080 and on any 2x
+  screen (the optimizer serves the 1184-wide original there). A larger export can be uploaded in its
+  place at any time.
+- **Both pictures are preloaded** (two `<link rel="preload" as="image">` in the head, now pointing at
+  `/_next/image?url=/api/media/…`), so the hidden theme's picture is still downloaded, as in 44.1.
+
+### New strings — authored Persian, owed a native reader
+
+| English                                                                                                 | Persian                                                                              |
+| ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Front page background                                                                                   | پس‌زمینهٔ صفحهٔ اصلی                                                                 |
+| The photograph behind the front page. One for each theme; an empty field shows the built-in photograph. | عکسی که پشت صفحهٔ اصلی است. یکی برای هر پوسته؛ فیلد خالی عکس پیش‌فرض را نشان می‌دهد. |
+| Night picture (dark theme) / Day picture (light theme)                                                  | عکس شب (پوستهٔ تیره) / عکس روز (پوستهٔ روشن)                                         |
+| night picture / day picture                                                                             | عکس شب / عکس روز                                                                     |
+| Built-in photograph — shown until you upload one                                                        | عکس پیش‌فرض — تا وقتی عکسی بارگذاری نکنید نمایش داده می‌شود                          |
+| Saved. The front page is already showing it.                                                            | ذخیره شد. صفحهٔ اصلی هم‌اکنون آن را نشان می‌دهد.                                     |
+
+Plus the index-cards area summary, rewritten in `i18n/fa.ts`.
+
+### The decisions
+
+- **Assumptions held:** the cloudy daylight JPEG is the light-theme (day) picture and the dusk PNG
+  with lit windows the dark-theme (night) one; "in index card section" is a section on the
+  `/dashboard/index-cards` screen, not a sixth card or a new area; no resizing before upload (3.76 MB
+  and 2.12 MB < 8 MB); DEV only.
+- **Open decisions, resolved as recommended:** the hover pictures are left alone (above); a separate
+  singleton table; the section above the list.
+- **Also decided here:** no alt columns (decorative); the tag is its own; the shipped paths are
+  exported from `HomeBackdrop.tsx` as `SHIPPED_NIGHT_SRC` / `SHIPPED_DAY_SRC` and the form imports
+  them from that file (not the layout barrel, which would pull the shell into a client bundle).
+- **Implemented directly in a Telegram session (18)**, not through prompt-runner: session 17's
+  tmux launch was blocked, so this session followed `prompts/prompt-46.md` itself.
+
+### Verified, and what could not be
+
+- `npm run typecheck && npm run lint && npm run build && npm run test`: all pass (111 files, 1328
+  tests; 1299 after prompt 45). New: `common/schemas/__tests__/home-backdrop.test.ts`,
+  `schemas/__tests__/home-backdrop-form.test.ts`, `__tests__/home-backdrop-actions.test.ts` (401
+  before parsing, `''` saved as NULL and the `home-backdrop` purge only, 422 for a traversal path and
+  for a shipped public path, an unknown key refused, no purge on a failed write); two new cases in
+  `home-photo.test.tsx`. `fa-coverage` passes.
+- **In a browser** (Chromium 1243, `next dev` :5630, the dev database): `/en` and `/fa`, dark and light,
+  at 1280 × 720, 1440 × 900, 1920 × 1080 and 390 × 844 — exactly one backdrop image shown, the
+  uploaded one for that theme, loaded, `object-fit: cover`, its box equal to the viewport (16/16).
+  `/dashboard/index-cards` in English (LTR) and Persian (RTL) at 360 and 1440: both fields filled
+  with the uploads after a reload, the list below the section, no horizontal scroll.
+- **Not verified:** Safari and Firefox; a real phone; production (nothing was deployed or migrated).
 
 ## Deviations from the architecture playbook
 
