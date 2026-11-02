@@ -12,7 +12,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { getIntl } from '@/common/i18n';
 import type { IndexCard } from '@/common/schemas/index-card';
 import { ColumnShell } from '../ColumnShell';
-import { HomeBackdrop } from '../HomeBackdrop';
+import { HomeBackdrop, SHIPPED_DAY_SRC, SHIPPED_NIGHT_SRC, backdropSources } from '../HomeBackdrop';
 import { Masthead } from '../Masthead';
 
 vi.mock('@/common/i18n/navigation', () => ({
@@ -28,7 +28,9 @@ vi.mock('../MarkStepper', () => ({ MarkStepper: () => null }));
 
 describe('HomeBackdrop', () => {
   it('is one photograph per theme, ungraded, through the optimizer, decorative', () => {
-    const { container } = render(<HomeBackdrop />);
+    const { container } = render(
+      <HomeBackdrop {...backdropSources({ nightImage: null, dayImage: null })} />,
+    );
     const box = container.querySelector('.home-backdrop');
     expect(box).toHaveAttribute('aria-hidden', 'true');
     // Prompt 44: the night photograph for the dark theme, the owner's own `landing` (no
@@ -43,6 +45,36 @@ describe('HomeBackdrop', () => {
     expect(src('home-backdrop__img--night')).toContain('/home/landing-night.webp');
     expect(src('home-backdrop__img--day')).toContain('/home/landing.webp');
     expect(container.querySelectorAll('img')).toHaveLength(2);
+  });
+
+  // Prompt 46: an upload replaces its theme's shipped file, each theme on its own.
+  it('falls back per theme to the shipped file', () => {
+    const PATH = '2026/11/0123456789abcdef0123456789abcdef.jpg';
+    expect(backdropSources({ nightImage: null, dayImage: null })).toEqual({
+      nightSrc: SHIPPED_NIGHT_SRC,
+      daySrc: SHIPPED_DAY_SRC,
+    });
+    expect(backdropSources({ nightImage: PATH, dayImage: null })).toEqual({
+      nightSrc: `/api/media/${PATH}`,
+      daySrc: SHIPPED_DAY_SRC,
+    });
+    expect(backdropSources({ nightImage: null, dayImage: PATH })).toEqual({
+      nightSrc: SHIPPED_NIGHT_SRC,
+      daySrc: `/api/media/${PATH}`,
+    });
+  });
+
+  it('renders an uploaded picture through the optimizer, decorative, full width', () => {
+    const PATH = '2026/11/0123456789abcdef0123456789abcdef.png';
+    const { container } = render(
+      <HomeBackdrop {...backdropSources({ nightImage: PATH, dayImage: null })} />,
+    );
+    const night = container.querySelector('img.home-backdrop__img--night');
+    const url = decodeURIComponent(night?.getAttribute('src') ?? '');
+    expect(url).toContain('/_next/image');
+    expect(url).toContain(`/api/media/${PATH}`);
+    expect(night).toHaveAttribute('alt', '');
+    expect(night).toHaveAttribute('sizes', '100vw');
   });
 });
 

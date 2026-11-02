@@ -19,7 +19,13 @@
 export { ColumnShell, type ColumnShellProps } from './ColumnShell';
 export { Footbar, type FootbarProps } from './Footbar';
 export { GlyphText, type GlyphTextProps } from './GlyphText';
-export { HomeBackdrop } from './HomeBackdrop';
+export {
+  HomeBackdrop,
+  backdropSources,
+  SHIPPED_DAY_SRC,
+  SHIPPED_NIGHT_SRC,
+  type HomeBackdropSources,
+} from './HomeBackdrop';
 export { LanguageSwitch, type LanguageSwitchProps } from './LanguageSwitch';
 export { Lat, type LatProps } from './Lat';
 export { LiveClock, type LiveClockProps } from './LiveClock';
