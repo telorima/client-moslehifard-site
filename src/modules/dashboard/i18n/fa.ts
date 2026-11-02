@@ -52,8 +52,8 @@ export const FA: Readonly<Record<string, string>> = {
   Studio: 'استودیو',
   Contact: 'تماس',
   Messages: 'پیام‌ها',
-  'The columns of the front page: what each one says, in both languages, and the picture behind it.':
-    'ستون‌های صفحهٔ اصلی: متن هر کدام به هر دو زبان، و تصویری که پشت آن است.',
+  'The front page: the photograph behind it in each theme, and what each column says, in both languages, with the picture behind it.':
+    'صفحهٔ اصلی: عکس پس‌زمینهٔ آن در هر پوسته، و متن هر ستون به هر دو زبان، با تصویری که پشت آن است.',
   'The archive, 2013–2025. Title, blurb, description, location and client in both languages.':
     'آرشیو پروژه‌ها. عنوان، معرفی کوتاه، توضیحات، مکان و کارفرما به هر دو زبان.',
   'Objects, marks and details — the design works shown at /design.':
@@ -241,6 +241,18 @@ export const FA: Readonly<Record<string, string>> = {
     'این‌جا متن و تصویر ستونی را ویرایش می‌کنید که به {path} می‌رود. خود بخش — شناسه، نشانی و طرح تولیدشده‌اش — در کد ثابت است، چون ساختار مسیرها و جلوه‌های جابه‌جایی بر پایهٔ آن ساخته شده است.',
   'Saved. The front page is already showing it, in both languages.':
     'ذخیره شد. صفحهٔ اصلی هم‌اکنون آن را به هر دو زبان نشان می‌دهد.',
+  /* The front page background (prompt 46) */
+  'Front page background': 'پس‌زمینهٔ صفحهٔ اصلی',
+  'The photograph behind the front page. One for each theme; an empty field shows the built-in photograph.':
+    'عکسی که پشت صفحهٔ اصلی است. یکی برای هر پوسته؛ فیلد خالی عکس پیش‌فرض را نشان می‌دهد.',
+  'Night picture (dark theme)': 'عکس شب (پوستهٔ تیره)',
+  'Day picture (light theme)': 'عکس روز (پوستهٔ روشن)',
+  'night picture': 'عکس شب',
+  'day picture': 'عکس روز',
+  'Built-in photograph — shown until you upload one':
+    'عکس پیش‌فرض — تا وقتی عکسی بارگذاری نکنید نمایش داده می‌شود',
+  'Saved. The front page is already showing it.':
+    'ذخیره شد. صفحهٔ اصلی هم‌اکنون آن را نشان می‌دهد.',
   'Back to the five': 'بازگشت به پنج ستون',
   Words: 'متن',
   Picture: 'تصویر',

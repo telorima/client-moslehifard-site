@@ -48,7 +48,7 @@ export const DASHBOARD_AREAS = [
     label: 'Index cards',
     table: 'index_cards',
     summary:
-      'The columns of the front page: what each one says, in both languages, and the picture behind it.',
+      'The front page: the photograph behind it in each theme, and what each column says, in both languages, with the picture behind it.',
     available: true,
   },
   {

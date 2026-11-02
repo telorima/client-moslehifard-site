@@ -135,6 +135,8 @@ export {
   type IndexCardListScreenProps,
 } from './components/IndexCardListScreen';
 export { IndexCardForm, type IndexCardFormProps } from './components/IndexCardForm';
+/* ── The front page background (prompt 46) ──────────────────────────────────────── */
+export { HomeBackdropForm, type HomeBackdropFormProps } from './components/HomeBackdropForm';
 
 /* ── Projects ──────────────────────────────────────────────────────────────────── */
 export { ProjectListScreen, type ProjectListScreenProps } from './components/ProjectListScreen';
@@ -245,6 +247,7 @@ export {
 export { updateIndexCardAction } from './actions/index-card-actions';
 export { updateStudioAction } from './actions/studio-actions';
 export { updateAboutAction } from './actions/about-actions';
+export { updateHomeBackdropAction } from './actions/home-backdrop-actions';
 export { updateContactAction } from './actions/contact-actions';
 export {
   deleteContactMessageAction,
