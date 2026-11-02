@@ -623,6 +623,36 @@ export const about = sqliteTable(
 );
 
 /* ═══════════════════════════════════════════════════════════════════════════════
+   home_backdrop — ONE row, the front page's photograph per theme (prompt 46)
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+/**
+ * The photograph behind the five-column index: one for the dark theme (night) and one for
+ * the light theme (day), uploaded from the "Front page background" section of
+ * `/dashboard/index-cards`. Its OWN table, `about`'s precedent: `index_cards` is keyed by
+ * section and has no row that means "the whole page".
+ *
+ * ─── NO ROW IS SEEDED, AND NULL IS THE SHIPPED FILE ───────────────────────────────
+ * Until the first save there is no row, and `HomeBackdrop` renders the shipped
+ * `public/home/landing-night.webp` / `landing.webp` exactly as before this table existed.
+ * Each column falls back on its own: a NULL `night_image` shows the shipped night picture
+ * whatever `day_image` holds. Both are upload paths, the column type of
+ * `about.portrait_image`. No alt columns: the picture is decorative (`alt=""`).
+ *
+ * Singleton, pinned to id 1 the way `about` is.
+ */
+export const homeBackdrop = sqliteTable(
+  'home_backdrop',
+  {
+    id: integer('id').primaryKey(),
+    nightImage: text('night_image'),
+    dayImage: text('day_image'),
+    ...timestamps,
+  },
+  table => [check('home_backdrop_singleton', sql`${table.id} = 1`)],
+);
+
+/* ═══════════════════════════════════════════════════════════════════════════════
    contact_messages — the INBOUND side: submissions from the public form
    ═══════════════════════════════════════════════════════════════════════════════ */
 
