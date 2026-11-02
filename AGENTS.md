@@ -10423,6 +10423,29 @@ Plus the index-cards area summary, rewritten in `i18n/fa.ts`.
   with the uploads after a reload, the list below the section, no horizontal scroll.
 - **Not verified:** Safari and Firefox; a real phone; production (nothing was deployed or migrated).
 
+## The index-card picture drives the hover again (2026-11-02, branch `feat/index-card-hover-uploads`)
+
+The owner: keep prompt 45's hover style, but make its pictures changeable from the index cards in
+the dashboard. Chained from prompt 46 (`7d9b1df`). No migration, no CSS change.
+
+- **`ColumnShell`**: a card with an uploaded picture (`card.image`, `/dashboard/index-cards/<id>`)
+  renders ONE `.col__photo.col__photo--upload` (`/api/media/<path>` through the optimizer) instead
+  of the two theme crops; no theme modifier, so it shows in both themes. Same `fill`, `alt=""`,
+  lazy, low priority, `COLUMN_IMAGE_SIZES`; the box, `cover`, fade, frame, sweep and `scale(1.06)`
+  rest all come from `.col__photo` / `.col__art`, unchanged. No upload → prompt 45's crops.
+  `hoverPicture` is exported.
+- **The editor** previews the night crop as the built-in picture (`builtInPicture`, was the unused
+  banner) and its copy says what the picture does now and that a tall portrait (~1 : 2.7, at least
+  1200 × 3000) crops best. Three strings re-authored in `i18n/fa.ts` (owed a native reader).
+  `NAV[].banner` is now unused; files and field kept.
+- **The owner should know:** the LIVE `data/kavan.db` already has pictures on projects, design,
+  media, about and contact (uploaded in October, alt "."), so after the next deploy those show on
+  hover instead of the crops until each is removed in its editor. The dev `kavan.db` has none.
+- **Verified:** the full gate (111 files, 1329 tests). `next dev` on a migrated copy of `data/kavan.db`
+  with a `docker cp` of the live uploads, Chromium 1243 at 1440 × 900: hovering projects and design
+  in both themes showed the upload, loaded, `cover`, 233 × 702 = the whole column, opacity 1.
+  Not deployed.
+
 ## Deviations from the architecture playbook
 
 Each is deliberate. Re-enable conditions are stated so the next agent does not "fix" them.
