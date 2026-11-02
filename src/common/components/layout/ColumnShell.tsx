@@ -86,8 +86,17 @@
  * two pictures, one per theme: a portrait crop of that theme's own backdrop, made by
  * `scripts/make-home-hover.mjs` (`public/home/hover/<id>-night.webp` / `<id>-day.webp`).
  * `home.css` shows the night one by default and the day one under the light theme, exactly as
- * it switches the backdrop. The dashboard's index-card picture field no longer reaches the
- * front page — the cards still give the TITLES (`cards`).
+ * it switches the backdrop. ~~The dashboard's index-card picture field no longer reaches the
+ * front page — the cards still give the TITLES (`cards`).~~
+ *
+ * THE UPLOAD WINS AGAIN (2026-11-02, the owner: keep this hover, but let the dashboard change
+ * the pictures). A card whose index-card picture is uploaded (`/dashboard/index-cards/<id>`)
+ * shows THAT picture instead of the two crops: ONE `.col__photo--upload` image, the same in
+ * both themes (it has no theme modifier, so `home.css`'s per-theme `display: none` never
+ * matches it). Everything else — the box, `cover`, the fade, the frame, the sweep, the
+ * `scale(1.06)` rest — is the class `.col__photo`'s, so the style does not change. Removing
+ * the upload in the editor brings the crops back. `hoverPicture` is exported so the editor
+ * can preview the crop that shows until then.
  *
  * `.col__glass` is an empty span carrying only the sweep: a pseudo-element of `.col__art`
  * itself is taken by the frame.
@@ -108,6 +117,7 @@ import Link from 'next/link';
 import { NAV } from '@/common/constants/site';
 import { localeHref } from '@/common/i18n/navigation';
 import type { Dictionary } from '@/common/i18n';
+import { mediaUrl } from '@/common/constants/uploads';
 import type { IndexCard } from '@/common/schemas/index-card';
 import { GlyphText } from './GlyphText';
 
@@ -125,8 +135,12 @@ import { GlyphText } from './GlyphText';
  */
 const COLUMN_IMAGE_SIZES = '(max-width: 991px) 25vw, 18vw';
 
-/** The two themes' pictures, one per section (`scripts/make-home-hover.mjs`). */
-const hoverPicture = (id: string, theme: 'night' | 'day') => `/home/hover/${id}-${theme}.webp`;
+/**
+ * The two themes' built-in pictures, one per section (`scripts/make-home-hover.mjs`) — shown
+ * while the section's index card has no uploaded picture.
+ */
+export const hoverPicture = (id: string, theme: 'night' | 'day') =>
+  `/home/hover/${id}-${theme}.webp`;
 
 export interface ColumnShellProps {
   dictionary: Dictionary;
@@ -143,6 +157,7 @@ export function ColumnShell({ dictionary, cards }: ColumnShellProps) {
       {NAV.map((section, i) => {
         const card = bySection.get(section.id);
         const title = card?.title.trim() ? card.title : t(section.labelKey);
+        const upload = card?.image;
 
         return (
           <section className="col" key={section.id} data-id={section.id} data-i={i}>
@@ -154,20 +169,33 @@ export function ColumnShell({ dictionary, cards }: ColumnShellProps) {
               (`home.css` lifts `route.css`'s 5% inset). One picture per theme; `home.css`
               shows one, covers the box with it and draws the frame and the sweep;
               `route.css` rests it at `scale(1.06)` and relaxes it under the pointer.
+              An uploaded index-card picture replaces both, in both themes (header).
             */}
             <div className="col__art">
-              {(['night', 'day'] as const).map(theme => (
+              {upload ? (
                 <Image
-                  key={theme}
-                  src={hoverPicture(section.id, theme)}
+                  src={mediaUrl(upload.path)}
                   alt=""
                   fill
                   sizes={COLUMN_IMAGE_SIZES}
                   loading="lazy"
                   fetchPriority="low"
-                  className={`col__photo col__photo--${theme}`}
+                  className="col__photo col__photo--upload"
                 />
-              ))}
+              ) : (
+                (['night', 'day'] as const).map(theme => (
+                  <Image
+                    key={theme}
+                    src={hoverPicture(section.id, theme)}
+                    alt=""
+                    fill
+                    sizes={COLUMN_IMAGE_SIZES}
+                    loading="lazy"
+                    fetchPriority="low"
+                    className={`col__photo col__photo--${theme}`}
+                  />
+                ))
+              )}
               <span className="col__glass" aria-hidden="true" />
             </div>
 

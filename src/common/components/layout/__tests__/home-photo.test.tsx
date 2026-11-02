@@ -108,8 +108,8 @@ describe('Masthead switches', () => {
 });
 
 describe('ColumnShell columns, their hairlines and their pictures (prompt 45)', () => {
-  // A card with an uploaded picture: since prompt 45 it gives the column its TITLE only — the
-  // picture field no longer reaches the front page.
+  // A card with an uploaded picture. ~~Since prompt 45 it gives the column its TITLE only~~ —
+  // since 2026-11-02 its picture replaces that column's two crops again.
   const upload: IndexCard = {
     sectionId: 'projects',
     title: '',
@@ -143,7 +143,7 @@ describe('ColumnShell columns, their hairlines and their pictures (prompt 45)', 
   });
 
   it('shows each section its own crop of the backdrop, one per theme, decorative and lazy', () => {
-    const { container } = render(<ColumnShell dictionary={getIntl('en')} cards={[upload]} />);
+    const { container } = render(<ColumnShell dictionary={getIntl('en')} cards={[]} />);
     const ids = ['projects', 'design', 'media', 'about', 'contact'];
     ids.forEach((id, i) => {
       const imgs = [...container.querySelectorAll(`.col[data-i='${i}'] .col__art img`)];
@@ -155,7 +155,7 @@ describe('ColumnShell columns, their hairlines and their pictures (prompt 45)', 
       expect(night).toContain(`/home/hover/${id}-night.webp`);
       expect(day).toContain(`/home/hover/${id}-day.webp`);
     });
-    // The upload and the banners are no longer shown on the index.
+    // Nothing uploaded: no upload, and the banners are not shown on the index.
     expect(container.innerHTML).not.toContain('/api/media/');
     expect(container.innerHTML).not.toContain('/banners/');
     const imgs = [...container.querySelectorAll('.col__art img')];
@@ -165,5 +165,29 @@ describe('ColumnShell columns, their hairlines and their pictures (prompt 45)', 
       expect(img).toHaveAttribute('loading', 'lazy');
       expect(img).toHaveAttribute('fetchpriority', 'low');
     }
+  });
+
+  // 2026-11-02: the dashboard's index-card picture changes the hover picture, same style.
+  it("shows a card's uploaded picture in place of both crops, in both themes", () => {
+    const { container } = render(<ColumnShell dictionary={getIntl('en')} cards={[upload]} />);
+    const own = [...container.querySelectorAll(".col[data-id='projects'] .col__art img")];
+    expect(own.map(img => img.className)).toEqual(['col__photo col__photo--upload']);
+    expect(decodeURIComponent(own[0]?.getAttribute('src') ?? '')).toContain(
+      '/api/media/2026/10/aa.jpg',
+    );
+    expect(own[0]).toHaveAttribute('alt', '');
+    expect(own[0]).toHaveAttribute('loading', 'lazy');
+    expect(own[0]).toHaveAttribute('fetchpriority', 'low');
+    const srcs = [...container.querySelectorAll('.col__art img')].map(img =>
+      decodeURIComponent(img.getAttribute('src') ?? ''),
+    );
+    const html = srcs.join(' ');
+    expect(html).not.toContain('/home/hover/projects-');
+    // The glass sweep stays, and the other four columns keep their crops.
+    expect(
+      container.querySelector(".col[data-id='projects'] .col__art > .col__glass"),
+    ).not.toBeNull();
+    expect(container.querySelectorAll('.col__art img')).toHaveLength(9);
+    expect(html).toContain('/home/hover/design-night.webp');
   });
 });
