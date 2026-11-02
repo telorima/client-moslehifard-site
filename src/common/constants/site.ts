@@ -60,10 +60,11 @@ export interface NavSection {
   art: ProjectKind;
   seed: string;
   /**
-   * The shipped banner behind this column (2026-09-19), a path under `public/`. It shows
-   * when the editor has not uploaded a picture of their own, which still wins; a section
-   * without one falls back to the generated drawing above. The files are produced by
-   * `scripts/optimize-banners.mjs`.
+   * The shipped banner behind this column (2026-09-19), a path under `public/`. ~~It shows
+   * when the editor has not uploaded a picture of their own~~ — UNUSED since prompt 45: the
+   * front page's fallback is the backdrop crop (`ColumnShell`'s `hoverPicture`), and since
+   * 2026-11-02 the dashboard previews that crop too. Kept, with the files, in case the owner
+   * wants the banners back. Produced by `scripts/optimize-banners.mjs`.
    */
   banner?: string;
 }

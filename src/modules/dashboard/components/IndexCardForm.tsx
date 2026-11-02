@@ -16,7 +16,7 @@
  *
  * ─── THE FALLBACK IS SHOWN, NOT JUST IMPLEMENTED ──────────────────────────────────
  * Prompt 34: a card nobody has edited opens ALREADY FILLED IN with what the column shows
- * — the catalog wording in each language, and the shipped banner as the current picture.
+ * — the catalog wording in each language, and the built-in hover picture as the current one.
  * Before, it opened blank beside a column that visibly said PROJECTS with a photograph
  * behind it, which read as broken. The defaults are computed by the route and are not
  * written anywhere until the editor presses Save.
@@ -63,8 +63,11 @@ export interface IndexCardFormProps {
    * route from the catalogs. They start the fields filled in (prompt 34).
    */
   fallbacks: IndexCardFallbacks;
-  /** The shipped banner behind this column, a path under `public/`; absent for none. */
-  banner?: string;
+  /**
+   * The built-in hover picture this column shows while nothing is uploaded — the night crop
+   * of the backdrop (`ColumnShell`'s `hoverPicture`), a path under `public/`.
+   */
+  builtInPicture: string;
 }
 
 export function IndexCardForm({
@@ -73,7 +76,7 @@ export function IndexCardForm({
   path,
   fallbackTitle,
   fallbacks,
-  banner,
+  builtInPicture,
 }: IndexCardFormProps) {
   const router = useRouter();
   const { tr } = useDashboardIntl();
@@ -142,7 +145,7 @@ export function IndexCardForm({
             <h2 className="text-fs-xs tracking-mid-kavan text-t-lo uppercase">{tr('Picture')}</h2>
             <p className="text-fs-xs tracking-flat-kavan text-t-xlo">
               {tr(
-                'Optional. A column with no picture shows its built-in banner, so the front page is never empty. Either one is shown on hover on a large screen only, never on a phone or a tablet. A description is required in both languages for a picture you do add: it is what a reader who cannot see it gets instead, and the Persian one is not filled in from the English, because a Persian screen reader would read out an English sentence.',
+                'Optional. The picture the front page shows behind this column when the pointer is over it, on a large screen only, never on a phone or a tablet. A column with no picture shows its built-in one, a close-up of the front page photograph (one for each theme). Remove the picture to bring the built-in one back. A description is required in both languages for a picture you do add: it is what a reader who cannot see it gets instead, and the Persian one is not filled in from the English, because a Persian screen reader would read out an English sentence.',
               )}
             </p>
           </div>
@@ -151,16 +154,12 @@ export function IndexCardForm({
             name="coverImage"
             label={tr('Column picture')}
             itemLabel={tr('picture')}
-            fallbackPreview={
-              banner
-                ? {
-                    src: banner,
-                    label: tr('Built-in banner — shown until you upload a picture'),
-                  }
-                : undefined
-            }
+            fallbackPreview={{
+              src: builtInPicture,
+              label: tr('Built-in picture — shown until you upload one'),
+            }}
             description={tr(
-              'Fills the whole column behind the title, cropped to it, under the same vignette as the drawing. Large screens only.',
+              'Fills the whole column on hover, edge to edge, cropped to it, with the same frame and light sweep as the built-in one, in both themes. The column is tall and narrow (about 1 : 2.7), so a tall portrait picture of at least 1200 × 3000 crops best.',
             )}
           />
 
