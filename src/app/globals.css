@@ -262,8 +262,9 @@
   /* ---- the front page on the photograph (prompt 41) --------------------- */
   /* The index sits on a photograph in BOTH themes — since prompt 44 the night one
      (`public/home/landing-night.webp`) on the dark theme and the day one (`landing.webp`) on
-     the light — so its chrome is light on the photograph in both, and none of these is
-     redefined in the light block. `home.css` re-points the text, accent and rule tokens to
+     the light — ~~so its chrome is light on the photograph in both, and none of these is
+     redefined in the light block~~. Since 2026-11-03 the light block redefines the inks, the
+     rule and the halo: the day photograph's sky is too bright for white chrome. `home.css` re-points the text, accent and rule tokens to
      them inside `.stage:not(.is-open)`.
      SAMPLED from the owner's mock (`design/home/landing-idea.jpg`) with sharp, never by eye:
      the brightest pixel of each stroke (thin strokes blend into the photograph, so the
@@ -305,6 +306,9 @@
      clear 4.5:1 there at 1280, 1440 and 1920 (AGENTS.md, prompt 41, has the numbers). */
   --photo-text-shadow: 0 0 0.6em rgba(0, 0, 0, 0.6), 0 0 2px rgba(0, 0, 0, 0.75);
   --photo-switch-gap: 1.25rem; /* the mock's 31px from the sun's ink to "EN"'s       */
+  /* No veil over the night photograph: the white chrome reads on it as sampled. The light
+     block sets one (2026-11-03). */
+  --photo-veil: transparent;
 
   /* ---- the column's picture: frame and glass sweep (prompt 42; on `.col__art` since 44) */
   /* THE FRAME is SAMPLED from the mock's picture panel (`design/home/landing-idea.jpg`,
@@ -698,6 +702,24 @@ html[data-theme='light'] {
   --danger-quiet: #f6e4dc;
   --color-danger: #8c3a1f;
   --color-danger-quiet: #f6e4dc;
+
+  /* THE FRONT PAGE'S CHROME ON THE DAY PHOTOGRAPH (2026-11-03). Until now the index kept its
+     white chrome in both themes, but the day photograph (the owner's upload since prompt 46,
+     an overcast sky) is near-white across its top two-thirds, so the name, the switches, the
+     titles and the footer vanished into it. The light theme sets the index in this theme's
+     own inks instead, with the halo inverted to a white glow so a title over the dark pines
+     still reads. `home.css` re-points the page tokens to these, exactly as in the dark. */
+  --photo-t-hi: #111111;
+  --photo-t-md: #222222;
+  --photo-rule: rgba(10, 10, 10, 0.32);
+  --photo-text-shadow: 0 0 0.7em rgba(255, 255, 255, 0.85), 0 0 2px rgba(255, 255, 255, 0.95);
+  /* The day photograph also runs dark below the sky (pines, glass, the lake), where dark ink
+     alone failed, so the light theme lays a paper veil over it (`home.css`). */
+  --photo-veil: rgba(247, 247, 247, 0.55);
+  /* A lit column's picture has no veil (it is the owner's upload or a crop, shown as is), so
+     the title over it gets a denser glow: a paper halo that a dark picture cannot swallow. */
+  --photo-lit-text-shadow:
+    0 0 2px #fff, 0 0 0.35em rgba(255, 255, 255, 0.95), 0 0 0.9em rgba(255, 255, 255, 0.85);
 }
 
 /* Load-bearing for accessibility, not decoration. Every duration collapses to

@@ -60,6 +60,17 @@ html[data-theme='light'] .home-backdrop__img--day {
 html[data-theme='light'] .home-backdrop__img--night {
   display: none;
 }
+/* THE VEIL (2026-11-03): a sheet of `--photo-veil` over the photograph — transparent in the
+   dark theme, paper at 55% in the light one, so the light theme's dark chrome reads on the
+   day photograph's dark pines and lake as well as on its white sky. A later sibling of the two
+   absolutely positioned images, so it paints above them, and inside `.home-backdrop`, so it
+   folds and hides with it. */
+.home-backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--photo-veil);
+}
 .stage.is-open .home-backdrop {
   opacity: 0;
 }
@@ -105,23 +116,26 @@ html[data-theme='light'] .home-backdrop__img--night {
   text-shadow: var(--photo-text-shadow);
 }
 
+/* The light theme's lit column (2026-11-03): its title sits on the unveiled picture, which can
+   be dark, so it takes the denser paper glow. The dark theme has no such token and keeps the
+   halo above. */
+html[data-theme='light'] .stage:not(.is-open) .col:is(.is-hover, .is-focus) .col__title {
+  text-shadow: var(--photo-lit-text-shadow);
+}
+
 /* --------------------------------------------------------------------------
    The logo tile: cream, in both themes
    --------------------------------------------------------------------------
    The mock's tile is cream with the "M" knocked out. That is the dark theme's tile
    (`route.css`, prompt 38: a fill drawn through `Moslehi LOGO-2.webp` as a CSS mask) with
    `--photo-tile` in place of `--sage`, so the same mask and crop serve it. The light theme
-   shows the black `-2` tile instead (`route.css`); on the index it shows the masked one
-   too. Section routes keep their black / sage tiles. */
+   shows the black `-2` tile instead (`route.css`), on the index too since 2026-11-03. Section routes keep their black / sage tiles. */
 .stage:not(.is-open) .wordmark__logo--on-dark::after {
   background: var(--photo-tile);
 }
-html[data-theme='light'] .stage:not(.is-open) .wordmark__logo--on-dark {
-  display: block;
-}
-html[data-theme='light'] .stage:not(.is-open) .wordmark__logo--on-light {
-  display: none;
-}
+/* ~~The light theme shows the cream tile on the index too~~ — since 2026-11-03 it keeps its
+   own black tile (`route.css`), which reads on the bright day sky where the cream one did
+   not, matching the dark inks the light block now gives the index chrome. */
 
 /* --------------------------------------------------------------------------
    The switches: no box, white glyphs, "EN / FA"
