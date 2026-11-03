@@ -10446,6 +10446,26 @@ the dashboard. Chained from prompt 46 (`7d9b1df`). No migration, no CSS change.
   in both themes showed the upload, loaded, `cover`, 233 × 702 = the whole column, opacity 1.
   Not deployed.
 
+## The front page readable in the light theme (2026-11-03, branch `fix/home-light-theme-contrast`)
+
+The owner: in the light theme the front page's buttons and text could not be read. Cause: the index
+kept its white `--photo-*` chrome in both themes, and the day photograph (the owner's upload since
+prompt 46, an overcast sky over dark pines and a lake) is near-white at the top and dark below.
+Chained from `feat/index-card-hover-uploads`.
+
+- **`globals.css`, light block:** `--photo-t-hi` #111, `--photo-t-md` #222, `--photo-rule`
+  `rgba(10,10,10,.32)`, `--photo-text-shadow` a white glow, `--photo-veil` `rgba(247,247,247,.55)`,
+  `--photo-lit-text-shadow` (denser white glow). Dark `:root` adds `--photo-veil: transparent` only,
+  so the dark theme is unchanged (screenshot checked).
+- **`home.css`:** `.home-backdrop::after` paints the veil above both images (folds/hides with the
+  backdrop); a lit column's title in the light theme takes `--photo-lit-text-shadow` (its picture is
+  unveiled); the light theme keeps its own black logo tile on the index (the cream one vanished).
+- **Why 55%:** a paper veil at 0.55 over pure black is sRGB 136 (L ≈ 0.25), so #111 clears ~5.3:1
+  and #222 ~4.5:1 on ANY pixel of ANY day upload, before the halo.
+- **Verified:** gate 111 files / 1329 tests; Chromium 1243, `next dev` on a copy of the live data,
+  `/en` + `/fa` at 1440 × 900 and 390 × 844 light, `/en` dark, `/en/projects` light, hover on an
+  upload in light.
+
 ## Deviations from the architecture playbook
 
 Each is deliberate. Re-enable conditions are stated so the next agent does not "fix" them.
