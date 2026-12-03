@@ -29,7 +29,8 @@ import {
   type CursorHandle,
 } from '@/common/lib/motion';
 
-const INTRO_DEADLINE_MS = 2600;
+/** 2600 until 2026-11-04; raised with the preloader's 3.6s floor (~4.4s worst case). */
+const INTRO_DEADLINE_MS = 6000;
 
 /**
  * The cursor handle, shared with whichever leaf needs to invalidate it.
@@ -86,7 +87,7 @@ export function SiteMotion({ brand, tagline, children }: SiteMotionProps) {
 
     // Hard deadline, from `legacy/js/main.js:120`. Whatever the intro is doing — throttled
     // in a background tab, blocked on a stylesheet, or simply broken — the site is on
-    // screen within 2.6s. `endIntro()` is idempotent, so racing it is safe.
+    // screen within 6s (2.6s before the 2026-11-04 floor). `endIntro()` is idempotent, so racing it is safe.
     const deadline = setTimeout(endIntro, INTRO_DEADLINE_MS);
 
     // Someone who tabs away mid-intro should come back to a finished page, not a paused
