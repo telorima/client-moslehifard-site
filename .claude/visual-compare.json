@@ -1,4 +1,0 @@
-{
-  "_comment": "visual-compare (prompt 41): serve a production build on the project's own port first — `npm run build && npm start` (5624) — against a scratch copy of the database and the uploads, never the originals. AGENTS.md, prompt 41.",
-  "baseUrl": "http://localhost:5624"
-}
