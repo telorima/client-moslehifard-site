@@ -306,9 +306,6 @@
      clear 4.5:1 there at 1280, 1440 and 1920 (AGENTS.md, prompt 41, has the numbers). */
   --photo-text-shadow: 0 0 0.6em rgba(0, 0, 0, 0.6), 0 0 2px rgba(0, 0, 0, 0.75);
   --photo-switch-gap: 1.25rem; /* the mock's 31px from the sun's ink to "EN"'s       */
-  /* No veil over the night photograph: the white chrome reads on it as sampled. The light
-     block sets one (2026-11-03). */
-  --photo-veil: transparent;
 
   /* ---- the column's picture: frame and glass sweep (prompt 42; on `.col__art` since 44) */
   /* THE FRAME is SAMPLED from the mock's picture panel (`design/home/landing-idea.jpg`,
@@ -712,12 +709,13 @@ html[data-theme='light'] {
   --photo-t-hi: #111111;
   --photo-t-md: #222222;
   --photo-rule: rgba(10, 10, 10, 0.32);
-  --photo-text-shadow: 0 0 0.7em rgba(255, 255, 255, 0.85), 0 0 2px rgba(255, 255, 255, 0.95);
-  /* The day photograph also runs dark below the sky (pines, glass, the lake), where dark ink
-     alone failed, so the light theme lays a paper veil over it (`home.css`). */
-  --photo-veil: rgba(247, 247, 247, 0.55);
-  /* A lit column's picture has no veil (it is the owner's upload or a crop, shown as is), so
-     the title over it gets a denser glow: a paper halo that a dark picture cannot swallow. */
+  /* Denser since 2026-11-04, when the veil came off: the glow alone now carries the ink over
+     the pines and the lake. */
+  --photo-text-shadow:
+    0 0 2px #fff, 0 0 0.35em rgba(255, 255, 255, 0.95), 0 0 0.9em rgba(255, 255, 255, 0.85);
+  /* ~~A paper veil over the day photograph~~ — removed 2026-11-04 (the owner wants the picture
+     shown as it is); the white glow above carries the dark ink over the pines and the lake. */
+  /* A lit column's picture can be dark, so the title over it gets a denser glow: a paper halo that a dark picture cannot swallow. */
   --photo-lit-text-shadow:
     0 0 2px #fff, 0 0 0.35em rgba(255, 255, 255, 0.95), 0 0 0.9em rgba(255, 255, 255, 0.85);
 }

@@ -60,17 +60,9 @@ html[data-theme='light'] .home-backdrop__img--day {
 html[data-theme='light'] .home-backdrop__img--night {
   display: none;
 }
-/* THE VEIL (2026-11-03): a sheet of `--photo-veil` over the photograph — transparent in the
-   dark theme, paper at 55% in the light one, so the light theme's dark chrome reads on the
-   day photograph's dark pines and lake as well as on its white sky. A later sibling of the two
-   absolutely positioned images, so it paints above them, and inside `.home-backdrop`, so it
-   folds and hides with it. */
-.home-backdrop::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: var(--photo-veil);
-}
+/* ~~THE VEIL (2026-11-03)~~ — REMOVED 2026-11-04 at the owner's request: no white sheet over
+   the photograph in either theme, so the day picture shows as uploaded. The light theme's
+   dark inks keep their white glow (`globals.css`) to read on it. */
 .stage.is-open .home-backdrop {
   opacity: 0;
 }
@@ -116,7 +108,7 @@ html[data-theme='light'] .home-backdrop__img--night {
   text-shadow: var(--photo-text-shadow);
 }
 
-/* The light theme's lit column (2026-11-03): its title sits on the unveiled picture, which can
+/* The light theme's lit column (2026-11-03): its title sits on the picture, which can
    be dark, so it takes the denser paper glow. The dark theme has no such token and keeps the
    halo above. */
 html[data-theme='light'] .stage:not(.is-open) .col:is(.is-hover, .is-focus) .col__title {
