@@ -6674,20 +6674,19 @@ check above used the built stylesheet on a minimal page. Read `getComputedStyle(
 
 ## Production deploy (prompt 30)
 
-Production is the nginx-edge route `moslehifard.telorima.ir` to the container `kavan_studio`
-(port 3000), attached to the external `edge` network by
-`/root/srv/nginx/apps/client-moslehifard-site/edge.override.yaml`. **A plain `docker compose
-up` in this folder drops that override and the site answers 502**, so always use the edge CLI
-(as root):
+Production is the ngitool route `moslehifard.telorima.com` (and `moslehifard.telorima.ir`) on the
+edge at `/opt/ngitool/edge`, to the container `kavan_studio` (port 3000) on the external `edge`
+network. The old `/root/srv/nginx` edge stack and its `edge` CLI were deleted on 2026-11-17;
+deploy with ngitool (as root):
 
 ```bash
 cp -p data/kavan.db data/kavan.db.bak-before-<prompt>     # first, keeps uid 1001; gitignored
-/root/srv/nginx/edge app build client-moslehifard-site    # migrates a COPY of data/kavan.db, then prerenders
-/root/srv/nginx/edge app up client-moslehifard-site       # `migrate` (exit 0) applies the real one, then `web`
+ngitool app build client-moslehifard-site                # migrates a COPY of data/kavan.db, then prerenders
+ngitool app up client-moslehifard-site                   # `migrate` (exit 0) applies the real one, then `web`
 ```
 
 Never `docker compose down -v`, never remove the `./data` bind mount or the `uploads` volume,
-never `docker volume rm`. Do not edit `/root/srv/nginx` from this project.
+never `docker volume rm`. Do not edit `/opt/ngitool/edge` from this project.
 
 - **Deployed 2026-09-28** from `prompt-30-production-deploy` (prompts 28 and 29 included).
   Backup: `data/kavan.db.bak-before-prompt-30` (kept; the pre-0011 database).
