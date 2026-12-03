@@ -1,8 +1,8 @@
 # kavan-studio: Next.js site + one-off migrator, behind the nginx edge proxy. PRODUCTION.
 #   ngitool app up client-moslehifard-site   deploy (adds the edge override; plain `docker compose up -d --build` also works)
 #   docker compose logs -f web               logs        docker compose down    stop
-# Reads .env.prod: runtime secrets + build-time NEXT_PUBLIC_* (see .env.example).
-# Dev: COMPOSE_FILE=compose.yaml:compose.dev.yaml in .env. State: ./data (db) + `uploads` volume.
+# Reads .env (committed): runtime secrets + build-time NEXT_PUBLIC_*.
+# The only compose file. State: ./data (db, committed) + `uploads` volume.
 
 # Fixed so the existing `client-moslehifard-site_uploads` volume (the studio's photos) is reused.
 name: client-moslehifard-site
@@ -21,9 +21,9 @@ services:
     restart: unless-stopped
     stop_grace_period: 15s
     env_file:
-      - path: .env.prod
+      - path: .env
         required: false
-    environment:                          # the mount points, whatever .env.prod says
+    environment:                          # the mount points, whatever .env says
       TURSO_DATABASE_URL: file:/data/db/kavan.db
       UPLOAD_DIR: /data/uploads
     expose: ["3000"]
@@ -61,7 +61,7 @@ services:
     user: "0:0"
     command: ["sh", "-c", "node migrate.cjs && chown -R 1001:1001 /data/db"]
     env_file:                             # the env schema needs the secrets' shape; it reads none
-      - path: .env.prod
+      - path: .env
         required: false
     environment:
       TURSO_DATABASE_URL: file:/data/db/kavan.db
@@ -88,4 +88,4 @@ volumes:
 
 secrets:
   env:
-    file: .env.prod                       # build-time NEXT_PUBLIC_* for the production image
+    file: .env                       # build-time NEXT_PUBLIC_* for the production image

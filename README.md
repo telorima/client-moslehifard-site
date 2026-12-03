@@ -52,16 +52,24 @@ Layering (`app → modules → common`, one way, no cross-module imports) is mac
 
 ```bash
 npm install
-cp .env.example .env.local   # fill in the values — see the comments in that file
 npm run dev                  # http://localhost:3000
 ```
 
-`.env.local` needs, at minimum, a `TURSO_DATABASE_URL` (a local `file:./kavan.db` works for
-development), an `ADMIN_PASSWORD` for the dashboard, a `SESSION_SECRET` (32+ characters —
-generate one with `openssl rand -base64 32`), and an **`UPLOAD_DIR`**: an ABSOLUTE path to a
-directory for uploaded images, with no default (`<repo>/uploads` locally, which `.gitignore`
-covers — write the path out in full, dotenv does not expand `$PWD`). See `.env.example` for
-the full contract.
+The repo has ONE env file, `.env`, committed with the production values (`NEXT_PUBLIC_SITE_URL`,
+`ADMIN_PASSWORD`, `SESSION_SECRET`, …). `compose.yaml` reads it as the runtime env and the build
+secret, and forces `TURSO_DATABASE_URL` and `UPLOAD_DIR` to the container paths. For a local run,
+point `TURSO_DATABASE_URL` at a `file:` database and **`UPLOAD_DIR`** at an ABSOLUTE directory
+(dotenv does not expand `$PWD`). The live database is committed as `data/kavan.db`.
+
+### Production (any server with Docker)
+
+```bash
+docker network create edge      # once — compose.yaml joins the external `edge` network
+docker compose up -d --build    # `migrate` runs first, then `web` (container kavan_studio, port 3000)
+```
+
+Put a reverse proxy (with TLS) in front of port 3000 on the `edge` network. Uploaded images live in
+the `uploads` Docker volume, not in git — copy them to the new server separately.
 
 ### The database
 

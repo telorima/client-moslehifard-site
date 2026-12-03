@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # kavan-studio: Next.js standalone server + migrator bundle, node binary on plain Alpine.
-# Build: docker build --secret id=env,src=.env.prod --build-context seed=./data -t kavan-studio .
+# Build: docker build --secret id=env,src=.env --build-context seed=./data -t kavan-studio .
 # Port: 3000
 
 # Pinned together: the runner copies node onto plain Alpine, so both share one musl release.

@@ -25,23 +25,19 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# local env files — .env.example IS committed; it is the configuration contract
-.env*.local
-.env
+# env: the single `.env` IS committed (private repo, the owner's choice); every other env file
+# is ignored so a second one cannot appear by accident.
 .env.*
-!.env.example
 
-# The container's database directory. `data/kavan.db` is the studio's live content when
-# running under compose — real data, never committed. `data/.gitkeep` IS committed, because
-# compose passes `data/` to the build as the `seed` context and a missing directory fails it.
+# The container's database directory. `data/kavan.db` (the studio's live content) IS committed
+# so a new server starts from it; compose also passes `data/` to the build as the `seed` context.
 /data/*
 !/data/.gitkeep
-# The dev stack's database (compose.dev.yaml), kept apart from production's.
-/data-dev/*
-!/data-dev/.gitkeep
+!/data/kavan.db
 
 # databases (prompt 2 seeds a local SQLite file here)
 *.db
+!/data/kavan.db
 
 # uploaded images (prompt 10). UPLOAD_DIR is an absolute path with no default; this is
 # the local one the README documents. Real content lives on the compose volume in

@@ -4,7 +4,7 @@
 # ---- SECRETS — never negate these -------------------------------------------------------
 .env
 .env.*
-!.env.example
+
 !.env.*.example
 *.pem
 *.key
