@@ -59,6 +59,8 @@ All four pass, or the change is not done.
   (`public/fonts/BNazanin.woff2`), still `preload: false`, on the Persian document only.
   Measured on a production build: `/en` requests exactly one font file (Futura, 19KB) and no
   Persian file; `/fa` requests both. See "Type, themes and the scrollbar (prompt 17)".
+  **Prompt 41: the English FRONT PAGE also requests Marcellus** (14KB, its display serif, not
+  preloaded); every other English page still requests Futura alone. See prompt 41, 41.4.
   ~~English is unchanged and still requests nothing: the geometric system stack in
   `--f-sans` is kept exactly as-is, so an English document downloads no font file, has no
   FOIT and no CLS.~~ Persian loaded **Vazirmatn** through `next/font/google` from prompt 8,
@@ -167,7 +169,7 @@ Non-negotiables, all machine-checkable:
 - Types are derived with `z.infer`. Read schemas tolerant at the leaves, strict at the
   shape; write schemas exact (`z.strictObject`).
 
-### The eight tables (nine since prompt 21, ten since prompt 23, eleven since prompt 24, twelve since prompt 35)
+### The eight tables (nine since prompt 21, ten since prompt 23, eleven since prompt 24, twelve since prompt 35, thirteen since prompt 46)
 
 Defined in `src/common/services/schema.ts`; migrations are **generated and committed** to
 `drizzle/`. `drizzle-kit push` is not the deploy path and must not become one.
@@ -186,6 +188,7 @@ Defined in `src/common/services/schema.ts`; migrations are **generated and commi
 | `team_members`     | —    | the people under the portrait on `/about` — prompt 23           |
 | `filter_axes`      | 9    | the filter axes of each subject, as rows — prompt 24            |
 | `about`            | 0–1  | the words, portrait and co-founders of `/about` — prompt 35     |
+| `home_backdrop`    | 0–1  | the front page's photograph, one per theme — prompt 46          |
 
 `contact` and `contact_messages` are two different things that share a word, and both
 exist deliberately: one is page content an editor changes, the other is mail a stranger
@@ -244,6 +247,7 @@ stays stale until the next deploy.
 | `fact-labels`        | `getPublicFactLabels`, `getProject`, `getDesignWork`, `getMediaEntry` (prompt 21) |
 | `team`               | `getTeamMembers` (prompt 23)                                                      |
 | `about`              | `getAbout` (prompt 35)                                                            |
+| `home-backdrop`      | `getHomeBackdrop` (prompt 46)                                                     |
 
 Singletons have no instance tag: there is one record, so the collection tag already
 identifies it, and a second name is a second thing to forget to purge. **`index-cards` has
@@ -2727,6 +2731,10 @@ focus ring still on the title's own box. `hoverIn` was never at risk: it delegat
 
 ### 4.3 — `index_cards`, and the bounded reversal of a recorded decision
 
+> **Prompt 42: the front page no longer RENDERS the card's picture** (nor a banner or a drawing);
+> a column shows its own slice of the backdrop. The words, the table and the editor are unchanged.
+> See "The card reveal: the background's own slice with a glass sweep (prompt 42)", 42.5.
+
 `src/common/constants/site.ts` says the wordmark and the five section ids are chrome and are
 not editable, because a dashboard save could otherwise delete a route. **That reasoning is
 correct, stands, and is the reason the reversal is bounded exactly where it is:**
@@ -4504,6 +4512,9 @@ commits, one per change, plus this record.
 
 ### 20.1 — the index cards show a title and a picture, nothing else
 
+> **Prompt 41 brought the 01–05 numeral back** (a new `.col__num`, not `.col__idx`) on the
+> front page's photograph. See "The front page on the photograph (prompt 41)", 41.3.
+
 Three things removed together, because the owner asked for all three and they share one
 component: **the description** (the CAPTION — `ColumnShell.tsx` no longer resolves or
 renders `.col__caption`), **the colour gradient** (the `.col__art::after` vignette, killed
@@ -4604,6 +4615,9 @@ see "Sage surfaces, the footer's copyright and the contact maps (prompt 36)". Th
 `--a-1` (`#262922`) is UNCHANGED — see the decision below.
 
 ### 20.4 — one button, not a tab-shaped track
+
+> **Prompt 41: on the front page the language link reads "EN / FA"** (both codes, the current
+> one dimmed), and both switches lose their chip there. See prompt 41, 41.2.
 
 Both masthead controls stopped being a `ds/TabSwitch` of two segments and became one
 square hairline button apiece, sharing a new pair of CVA tables,
@@ -6660,20 +6674,19 @@ check above used the built stylesheet on a minimal page. Read `getComputedStyle(
 
 ## Production deploy (prompt 30)
 
-Production is the nginx-edge route `moslehifard.telorima.ir` to the container `kavan_studio`
-(port 3000), attached to the external `edge` network by
-`/root/srv/nginx/apps/client-moslehifard-site/edge.override.yaml`. **A plain `docker compose
-up` in this folder drops that override and the site answers 502**, so always use the edge CLI
-(as root):
+Production is the ngitool route `moslehifard.telorima.com` (and `moslehifard.telorima.ir`) on the
+edge at `/opt/ngitool/edge`, to the container `kavan_studio` (port 3000) on the external `edge`
+network. The old `/root/srv/nginx` edge stack and its `edge` CLI were deleted on 2026-11-17;
+deploy with ngitool (as root):
 
 ```bash
 cp -p data/kavan.db data/kavan.db.bak-before-<prompt>     # first, keeps uid 1001; gitignored
-/root/srv/nginx/edge app build client-moslehifard-site    # migrates a COPY of data/kavan.db, then prerenders
-/root/srv/nginx/edge app up client-moslehifard-site       # `migrate` (exit 0) applies the real one, then `web`
+ngitool app build client-moslehifard-site                # migrates a COPY of data/kavan.db, then prerenders
+ngitool app up client-moslehifard-site                   # `migrate` (exit 0) applies the real one, then `web`
 ```
 
 Never `docker compose down -v`, never remove the `./data` bind mount or the `uploads` volume,
-never `docker volume rm`. Do not edit `/root/srv/nginx` from this project.
+never `docker volume rm`. Do not edit `/opt/ngitool/edge` from this project.
 
 - **Deployed 2026-09-28** from `prompt-30-production-deploy` (prompts 28 and 29 included).
   Backup: `data/kavan.db.bak-before-prompt-30` (kept; the pre-0011 database).
@@ -7767,7 +7780,8 @@ page:
   are a raised green-black.
 - **A front-page column under the pointer or the focus** (`route.css`) is `--s-2`, with no
   transition, and only while the stage is not open, so the FLIP's expanding column stays on the
-  ground.
+  ground. **Retired in prompt 41**: the index sits on a photograph, and the slab would
+  cover it (prompt 41, 41.2).
 
 Measured at 1440: neither is heavy. The hovered column reads as a sage panel behind its
 photograph, and the chips are two small squares. So `--s-3` stays the sage step, and the `--s-2`
@@ -8832,6 +8846,1624 @@ Below 768px (the width `.grid` already goes one column at), each rule beside its
 - **Not verified:** a real phone (Chromium's `isMobile` emulation only), Safari, Firefox, a
   screen reader; the live site after deploy; the first-minute behaviour on the real container
   (the production path was reproduced locally, not on `kavan_studio`).
+
+## The front page on the photograph (prompt 41)
+
+The owner's mock of the front page (`design/home/landing-idea.jpg`, 1280 × 720) puts the five
+columns on an evening photograph of the house over the pool, with white chrome, 01–05 over the
+titles and a display serif. This prompt does that, in BOTH themes, on `/en` and `/fa`, with two
+differences the owner chose: the five centred columns stay as they are (the mock sets the titles
+in one row), and a hovered column will show its own slice of the photograph (prompt 42) instead
+of the mock's separate picture panel. Every section route is unchanged. No migration, no npm
+dependency (the serif is a file; `sharp` was already installed).
+
+| File                                                           | What                                                            |
+| -------------------------------------------------------------- | --------------------------------------------------------------- |
+| `public/home/landing.jpg`                                      | the photograph, the owner's file byte for byte (1364 × 768)     |
+| `design/home/landing-idea.jpg`                                 | the owner's mock, the visual-compare reference                  |
+| `design/home/landing-cover-1280x720.png`                       | `landing.jpg` cover-fitted by sharp: the background job's ref   |
+| `src/common/components/layout/HomeBackdrop.tsx`                | the backdrop, a Server Component, rendered by the index page    |
+| `src/common/styles/home.css`                                   | every index-only rule, keyed on `.stage:not(.is-open)`          |
+| `src/app/globals.css`                                          | the `--photo-*` tokens, `--f-display`, `--z-backdrop`           |
+| `ColumnShell.tsx`, `LanguageSwitch.tsx`, `Masthead.tsx`        | the numeral, the "EN / FA" pair, the switches' wrapper          |
+| `src/common/styles/fonts.ts`, `public/fonts/Marcellus-*`       | the display serif and its OFL licence                           |
+| `scripts/home-cards-geometry.mjs`, `cut-home-cards.mjs`        | `npm run home:cards`: the five crops for prompt 42              |
+| `public/home/card-1…5.jpg`, `src/common/styles/home-cards.css` | its output (generated; do not edit)                             |
+| `visual-compare.jobs.json`, `.claude/visual-compare.json`      | the comparison against the mock (`.visual-compare/` is ignored) |
+
+`home.css` is imported after `route.css` and before `i18n.css`; `home-cards.css` after it.
+`shell.css` was not edited.
+
+### 41.1 — the backdrop
+
+- `HomeBackdrop` is rendered by `(site)/page.tsx` as a SIBLING of `ColumnShell`, never inside a
+  `.col`: `.col` is `container-type: size`, which would make the column the containing block of
+  a fixed descendant. `.home-backdrop` is `position: fixed; inset: 0` at `--z-backdrop` (−1, new),
+  inside `.stage`'s own stacking context (`.stage` is fixed), so it is above the page's ground
+  and below the column art. Measured: its box equals the viewport at 1280 × 720, 1440 × 900,
+  1920 × 1080 and 390 × 844, and the index has no scrollbar (`scrollWidth`/`scrollHeight` equal
+  the viewport at all four).
+- `next/image` with `fill`, `object-fit: cover`, centred, `alt=""`, `preload` (Next 16's
+  replacement for `priority`; the response carries `Link: </home/landing.jpg>; rel=preload`),
+  and **`unoptimized`**, so the browser shows the original pixels: prompt 42 lays crops of the
+  same file over it, which only line up with the file itself, not an optimizer re-encode.
+- It fades out under `.stage.is-open` over `--d-md` (0.56s; 1ms under reduced motion, measured),
+  so the column transition runs on the page ground as before. The section routes do not render
+  it at all; after a column is opened it is `opacity: 0` and hidden with the index by Activity.
+- **The index looks the same in both themes**: the photograph covers the theme's ground and the
+  chrome's tokens are re-pointed (41.2). The one difference is the theme button's icon, which
+  still names the theme a press goes TO (a sun on the dark theme, a moon on the light one). It
+  was kept that way on purpose: an icon that ignored the theme would mislabel the action.
+- `landing.jpg` is 1364 × 768, so it is upscaled (soft) on wide and 2x screens; accepted for now.
+  A larger export can replace it, followed by `npm run home:cards`.
+
+### 41.2 — the chrome on the photograph
+
+Every rule is scoped to `.stage:not(.is-open)`, which `Stage` settles on the server, so the
+server HTML is right and section routes never match; the shell adds `is-open` in the FLIP and
+every rule stands down at that moment.
+
+- **Tokens, sampled from the mock with sharp** (the brightest pixel of each stroke, the least
+  blended into the photograph; the hairline as the white alpha that turns the photograph under
+  it into the line's colour). The same in both themes; not redefined in the light block:
+
+  | Token          | Value                   | Sampled from                                                 |
+  | -------------- | ----------------------- | ------------------------------------------------------------ |
+  | `--photo-t-hi` | `#f9f8f6`               | "CONTACT" over the sky (max of the stroke)                   |
+  | `--photo-t-md` | `#c3c3c1`               | the "05" numeral; TEHRAN `#c7bfbc`, clock `#c2c2c2`          |
+  | `--photo-rule` | `rgba(255,255,255,0.3)` | the title row's line (α 0.31–0.34), the footer's (0.27–0.29) |
+  | `--photo-tile` | `#ede4d5`               | mean of the logo tile's 819 cream pixels                     |
+
+  Inside the scope `--t-hi`, `--t-md`, `--t-lo`, `--t-xlo`, `--a-1` and `--rule` (and their
+  `--color-*` twins, which Tailwind utilities read) point at them, so the wordmark, titles,
+  footer, switches, column rules and every focus ring are light on the photograph — the light
+  theme's `--a-1` is a dark ink that would vanish there.
+
+- **The raised hover is retired** (`route.css`, struck through): `--s-2` behind a hovered column
+  would be a grey slab over the photograph. Measured: a hovered column's background is
+  transparent. Prompt 42 adds the hover back.
+- **Logo tile**: the dark theme's masked tile (prompt 38) in `--photo-tile` instead of `--sage`,
+  shown in the light theme too on the index. Section routes keep the black / sage tiles.
+- **Switches**: no chip (border, fill) on the index, white glyphs, the sun 22px
+  (`--photo-icon`), `--photo-switch-gap` before the language link. `LanguageSwitch` renders
+  BOTH its single code and an "EN / FA" pair (`dir="ltr"`, the current code marked
+  `data-current` and dimmed to `--photo-t-md`); `home.css` shows the pair on the index only. It
+  is the same single link, same `href`, `hrefLang`, `lang` and accessible name. **Sampled, not
+  followed:** in the mock "EN" (presumably the current locale) is slightly BRIGHTER than "FA"
+  (stroke `#c9d4e0` against `#b8c3cf`); the prompt asked for the current code dimmed, which is
+  what was built. The viewer rail's copy is outside `.stage` and keeps its single code.
+- **`.masthead__switches`** (new) wraps the two switches and carries the `ms-auto` the theme
+  switch had, so the index can space them and visual-compare can measure them as one box.
+- **Footer**: a `--photo-rule` hairline between the city and the clock (a pseudo-element on the
+  set's first child; no markup), `--photo-foot-gap` before the clock. The copyright stays the
+  current year (the mock's 2024 is out of date).
+- **English type fitted to the mock** (each size is the one whose cap height equals the mock's
+  glyphs at 1280, from canvas metrics against the extents sharp read from the mock; carried in
+  `vw` between rem bounds): the name `--photo-fs-name` 16.9px / 0.348em, the titles
+  `--photo-fs-title` 15.5px / 0.081em, the numerals `--photo-fs-num` 8.5px / 0.326em, the footer
+  `--photo-fs-foot` 8.3px / 0.18em (the copyright 0.02em). `/fa` keeps its sizes: Persian digits
+  at 8.5px are unreadable and the Persian faces carry different metrics.
+- **Contrast, measured** against the photograph DIRECTLY behind each glyph's strokes (the pixels
+  where the render with text differs from the render with the text transparent), as mean / the
+  brightest 5%, at 1280 · 1440 · 1920 on `/en`. Without a halo, "ABOUT US" was 4.1/2.5 ·
+  4.7/3.6 · 4.1/2.5 and "CONTACT" 3.9/3.6 · 4.0/3.5 · 4.0/3.6 (over the sunset); the dimmed "EN"
+  4.4/4.3. **Decision: a text-shadow was needed**, `--photo-text-shadow`, two layers: a 0.6em
+  blur of black at 0.6 and a 2px blur of black at 0.75 — a halo, no box, no scrim — inherited
+  by the masthead, the columns and the footer.
+  After: "ABOUT US" 7.8/4.7 · 9.1/6.8 · 8.7/5.6, "CONTACT" 7.6/5.5 · 7.6/5.8 · 8.5/6.2, "EN"
+  6.6/5.9 · 6.5/5.7 · 7.0/6.3, the footer ≥ 7.2, the name ≥ 16.7, titles 1–3 ≥ 8.1. `/fa`: every
+  title ≥ 5.4 at the brightest 5%. **Still under 4.5: the numerals 04 and 05** (3.4/2.9 ·
+  4.4/3.7 · 4.1/3.4 and 3.6/3.1 · 4.5/4.0 · 4.1/3.3 on `/en`; `/fa`'s ۰۵ down to 2.4). They are
+  `aria-hidden` decoration (WCAG's "pure decoration" exemption) in the mock's grey; brightening
+  them to `--photo-t-hi` would clear 4.5 (×1.68) if the owner prefers.
+- The cursor's ring and dot are unchanged (white, `mix-blend-mode: difference`); they read on
+  the photograph in both themes.
+
+### 41.3 — the numerals (a bounded reversal of 20.1)
+
+`ColumnShell` renders `<span class="col__num" aria-hidden="true">` inside each `<h2
+class="col__title">`, before the link, `num()`-shaped (`01`–`05`, `۰۱`–`۰۵`). A new class, not
+`.col__idx` (whose `shell.css` rule still centres it at the column's top). Absolutely positioned
+above the title's inline-start edge, out of the title's flow, so the FLIP's glyph boxes are
+where they were; `opacity: 0` under `.stage.is-open`. The link's accessible name is still the
+title alone (tested). Prompt 20 removed the numeral at the owner's request; the owner's mock asks
+for it now. `--photo-num-gap` is NEGATIVE (−1px): the title's box already holds its half-leading
+above the caps, and the mock puts 10px between the digits and the caps.
+
+### 41.4 — the serif
+
+- **Marcellus**, chosen by measurement over Cinzel and Cormorant Garamond. Each candidate was
+  set at the size and tracking that put its caps on the mock's, and scored with visual-compare
+  against crops of the mock aligned on the glyphs (pixel match; the gate is 97%):
+
+  | Job                                     | Marcellus | Cinzel | Cormorant Garamond |
+  | --------------------------------------- | --------- | ------ | ------------------ |
+  | the brand name alone                    | **77.4%** | 74.5%  | 77.2%              |
+  | "PROJECTS" alone                        | **76.4%** | 74.5%  | 74.5%              |
+  | "PROJECTS" with its numeral (padded 24) | **88.7%** | 88.1%  | 87.0%              |
+  | the wordmark (tile + name)              | 75.5%     | 75.5%  | 75.6%              |
+
+  None passes: text rendered by the mock's design tool over another patch of the photograph
+  never matches a browser's bit for bit (41.6). Marcellus led on every glyph job.
+
+- `public/fonts/Marcellus-Regular.woff2` is `marcellus-latin-400-normal.woff2` from
+  `@fontsource/marcellus` 5.3.0 (`npm pack`, unpacked, not installed), renamed; sha256
+  `8a539799…19c3`; the OFL licence beside it as `Marcellus-OFL.txt`. `next/font/local`,
+  `display: swap`, **`preload: false`** (the photograph is the LCP, and a preload from the
+  shared layout would fetch it on every page), fenced to the Latin range. `--f-marcellus` is on
+  the ENGLISH `<html>` only. Measured on a production build: `/en` requests Futura (19KB) and
+  Marcellus (14KB); `/en/projects` and `/en/about` Futura alone; `/fa` Futura and Vazirmatn, no
+  serif.
+- It applies under `:root:not(.is-fa) .stage:not(.is-open)`: the titles, their numerals and
+  the brand name. Section pages keep Futura; `/fa` keeps Vazirmatn (Morabba stays on work
+  titles only).
+- **Decision: the active title holds the serif through the transition.** Recorded at 1440 × 900
+  with CDP screencast (every compositor frame) while opening Projects: without the hold the
+  glyphs were Marcellus at the column's centre in one frame and Futura glyphs in flight in the
+  next, a visible jump in face and size (17.4px → 14px). `home.css` now keeps
+  `.stage.is-open .col.is-active .col__title` in the serif and its size: re-recorded, the glyphs
+  fly in Marcellus and the face changes only after the route commits (measured: Marcellus until
+  `/en/projects` was in the URL), when the whole view is replaced. `shell.ts` was not touched.
+- ~~**Decision: the brand name uses the serif on the index**, as in the mock, and therefore swaps
+  to Futura in the frame `is-open` is added (it lives in the masthead, which section routes keep
+  in Futura). Dropping the serif from the name is one selector in `home.css`.~~ REVERSED IN
+  PROMPT 43: the name is Futura on the index too, exactly as on every section page (43.5).
+
+### 41.5 — the crop script, and when to re-run it
+
+> ~~The crop script~~ RETIRED IN PROMPT 43: `scripts/cut-home-cards.mjs`, its geometry module and
+> test, the five `card-<n>.jpg` and `home-cards.css` are deleted with prompt 42's slices (43.8).
+
+`npm run home:cards` (`scripts/cut-home-cards.mjs`) reads `public/home/landing.jpg` and its REAL
+size, and for each column computes the union, over 110 desktop viewports (13 widths × 11
+heights with width/height between 0.55 and 2.4), of the rectangle of the photograph the column's
+hover box (`.col__art`: the column inset 5% each side, full column height) sits over, plus 2px
+of bleed, clamped. The geometry is a pure module, `scripts/home-cards-geometry.mjs`, which names
+every token line it mirrors (`--stage-x` 9.5vw/8vw, `--head-h`, `--foot-h` with their rem
+floors, the 992px switch, the 5% inset) and is tested (`scripts/__tests__/home-cards-geometry.test.ts`).
+It writes `public/home/card-1…5.jpg` (`extract()`, quality 95, mozjpeg, 4:4:4; landing.jpg has
+Exif from Picasa and NO ICC profile, so both are untagged sRGB and nothing converts) and
+`src/common/styles/home-cards.css`: `--home-img-w/h` on `:root`, and `--card-src`, `--card-x`,
+`--card-y`, `--card-w`, `--card-h` (image px, unitless) per `.col[data-i]`. **Slots are
+physical**: card 1 is the leftmost column. ~~`/fa` reverses the columns and the photograph does not
+mirror, so the generated CSS maps `[dir='rtl'] .col[data-i='i']` to card 5 − i. Nothing reads
+these yet; prompt 42 does.~~ **Prompt 42 measured `/fa` and found that mapping wrong** (its columns
+sit where `/en`'s do), removed the `[dir='rtl']` block and added `--card-slot`; see prompt 42, 42.3.
+
+| Card | x   | y   | w   | h   | left edge from | right edge from |
+| ---- | --- | --- | --- | --- | -------------- | --------------- |
+| 1    | 138 | 74  | 432 | 658 | 1280 × 600     | 1280 × 2160     |
+| 2    | 359 | 74  | 285 | 658 | 1280 × 600     | 1280 × 2160     |
+| 3    | 580 | 74  | 204 | 658 | 1680 × 720     | 1440 × 600      |
+| 4    | 720 | 74  | 285 | 658 | 1280 × 2160    | 1440 × 600      |
+| 5    | 794 | 74  | 432 | 658 | 1280 × 2160    | 1440 × 600      |
+
+(Top from 861 × 600, bottom from 861 × 900, for all five.) Checked at 1364 × 768, where viewport
+and image pixels are 1:1: each column's measured `.col__art` box lies inside its card's
+rectangle, and cropping that box from `landing.jpg` and from the card gives a mean difference of
+0.63–0.97 levels per channel (max 15–17): the q95 re-encode, worth knowing in prompt 42.
+
+**Re-run it after replacing `landing.jpg`, or after changing `--stage-x`, `--head-h`, `--foot-h`
+or the `.col__art` inset** (and update the geometry module first, if the tokens changed).
+
+### 41.6 — visual-compare against the mock, with every remaining difference
+
+> ~~The backdrop shows the ORIGINAL, ungraded~~ — PROMPT 43 gives it the mock's grade
+> (`landing-dusk.jpg`, 43.6), and `home-1280-background` now compares against the mock itself.
+
+Run against a production build (`npm run build && npm start`, port 5624, `.claude/visual-compare.json`)
+on scratch copies of `data/kavan.db` and the container's uploads. `/en`, dark theme, 1280 × 720.
+
+| Job                    | Result   | Score | Why it is where it is                                               |
+| ---------------------- | -------- | ----- | ------------------------------------------------------------------- |
+| `home-1280-background` | **PASS** | 99.5% | the backdrop is `landing.jpg`, cover-fitted and centred             |
+| `home-1280-mock`       | fail     | 66.9% | see below (`main` scores 52.4% against the same mock)               |
+| `home-title`           | fail     | 91.6% | glyph rendering; a window mullion behind our title the mock has not |
+| `home-wordmark`        | fail     | 74.4% | the mock's tile draws a different "M" than the owner's logo file    |
+| `home-footer-set`      | fail     | 71.3% | glyph rendering on 6px caps; the photograph's grade behind it       |
+| `home-switches`        | fail     | 26.5% | the sky behind: mock mean `#303c49`, page `#415970` (the grade)     |
+| `home-footer-copy`     | fail     | 38.3% | "2026" against the mock's "2024"; the pool's reflection behind it   |
+
+**The assumption that the mock's background is `landing.jpg` cover-fitted was only half
+right.** Its geometry is (the roof edge lands where the prompt said), but the mock's photograph
+is GRADED: darker and less saturated, by a curve rather than a uniform overlay (per-channel
+mock ÷ photograph: the sky 0.60–0.68, the mountains 0.63–0.69, the pool 0.68–0.73, the sunset
+0.83–0.87). That grade is the page job's I01 (the whole frame, mean `#3c3736` in the mock
+against `#525255`) and most of its 29 other blocking regions (`color` / `effect` kinds spread
+over the sky, pool and house). The backdrop shows the ORIGINAL, as the prompt specifies and
+the background job requires, and as prompt 42's crops need. Matching the mock would mean a
+filter on the backdrop (and the same on the crops); it is the owner's call and was not done.
+
+The page job's other failing regions are the stated causes: the titles in five centred columns
+(the mock's row at y≈363); the mock's picture panel at x 849–1009; the chrome at the shell's
+`--stage-x` gutter (122px at 1280, where the mock's is 50px; the gutter tokens were out of
+scope); and the mock's menu icon (no menu exists). The component jobs cannot pass for two
+reasons that no CSS closes: the photograph behind each component is a different patch from the
+one behind the mock's (our chrome sits at another place), carrying the grade above; and text
+rendered by a design tool and by Chromium never matches stroke for stroke at 6–17px.
+
+**Responsive** (360, 768, 1024, 1440, 1920): no horizontal scroll and no lost text anywhere.
+The gate fails on the same things `main` fails on: tap targets under 44px (the column links'
+own boxes, whose real hit area is the column-wide `::after`; the switches' 26px-tall boxes) and
+small text at 360px. This branch adds six small-text items at 360 (the numerals and the "EN /
+FA" pieces): 45 against `main`'s 39.
+
+### Verified
+
+- `npm run typecheck && npm run lint && npm run build && npm run test`: all pass (109 files,
+  1293 tests). New: `scripts/__tests__/home-cards-geometry.test.ts` (the token mirror, 1:1 at
+  1364 × 768 to the expected edges, the sweep, containment, clamping),
+  `layout/__tests__/home-photo.test.tsx` (the backdrop's file, `alt`, `aria-hidden`; 01–05 and
+  ۰۱–۰۵, `aria-hidden`, outside the link; the switches' wrapper), and cases in
+  `language-switch.test.tsx` (the pair, its order, the marked code, one link) and
+  `masthead.test.tsx`, `persian-fonts.test.ts` (the English `<html>` carries Marcellus and no
+  Persian variable).
+- In Chromium 1243 against a production build (scratch data): `/en` and `/fa`, dark and light,
+  at 1280 × 720, 1440 × 900, 1920 × 1080 and 390 × 844 — the backdrop is the viewport, cover,
+  no scrollbar, titles `#f9f8f6`, 01–05 / ۰۱–۰۵, "EN / FA" shown and the single code hidden,
+  Marcellus on `/en` and Vazirmatn on `/fa`, the cream tile. The theme button on the index
+  flipped `data-theme` and the stored choice, and `/en/about` then rendered light.
+- Each of the five columns clicked from the index at 1440 × 900, in both themes: the transition
+  ran, the backdrop ended at `opacity: 0` and hidden, and the landed section page was compared
+  with `main`'s build pixel by pixel (the clock hidden): 0 differing pixels on `/en/projects`,
+  `/en/design`, `/en/media`, `/en/about` in both themes and `/en/contact` light; 703 on
+  `/en/contact` dark, all inside the Google Maps iframe (live third-party tiles).
+- Keyboard: Tab reaches the skip link, the wordmark, the theme button, the language link and the
+  five column links, each with a 1px outline in `--photo-t-hi` on the photograph (both themes).
+- Reduced motion: the backdrop's transition is 1ms (`--d-md` collapses); 0.56s otherwise.
+
+**Not verified:** Safari, Firefox, a real phone, a screen reader; a GPU-composited browser for
+the transition (the recording is software-composited); the live site — nothing was deployed.
+The `/fa` transition was not recorded frame by frame (the hold rule is English-only, since `/fa`
+never had the serif).
+
+## The card reveal: the background's own slice with a glass sweep (prompt 42)
+
+A hovered or keyboard-focused front-page column, above 860px with a real pointer, fades in its
+own crop of the backdrop's photograph (`public/home/card-<n>.jpg`, cut in prompt 41) inside its
+hover box (`.col__art`: the column inset 5% each side, full height). The crop sits on the
+backdrop's own pixels, so the photograph runs on across the box's edges. Three things show the
+box is lit: a uniform ~6% lift, the mock's thin double frame, and one soft diagonal glass band
+crossing it. Leaving the column fades it out. Nothing scales or moves the picture. The uploaded
+index-card pictures, the banners and the generated drawings no longer render on the front page.
+No migration, no new dependency, no client component, nothing in `src/common/lib/motion/`.
+
+| File                                                               | What                                                               |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| `src/common/components/layout/ColumnShell.tsx`                     | `.col__art` holds one empty `span.col__card`, `aria-hidden`        |
+| `src/common/styles/home.css`                                       | the crop, the snap, the lift, the frame, the sweep; `--rule-md`    |
+| `src/app/globals.css`                                              | `--card-frame-outer/-inner/-inset`, `--card-wash`, `--card-sweep*` |
+| `scripts/cut-home-cards.mjs`, `scripts/home-cards-geometry.mjs`    | `--card-slot`; the `/fa` mapping corrected (42.3)                  |
+| `src/common/styles/home-cards.css`                                 | regenerated (the JPEGs are byte-identical)                         |
+| `src/common/styles/route.css`                                      | notes only: `.col__photo` renders nothing; the desktop-only rule   |
+| `visual-compare.jobs.json`, `design/home/card-5-rest-1280x720.png` | two hover jobs and their reference (42.4)                          |
+| `layout/__tests__/home-photo.test.tsx`                             | the crop host replaces the picture, with an upload present         |
+
+### 42.1 — the crop in the column
+
+> ~~This section's mechanism~~ — RETIRED IN PROMPT 43: the index is one row of titles with ONE
+> picture card; the slices, lift, sweep and crops are gone (the frame tokens moved to
+> `.home-card`). See prompt 43.
+
+`.col__card` carries the crop as a CSS background positioned against the VIEWPORT, so it lands
+where the backdrop (prompt 41: `landing.jpg` cover-fitted and centred on a fixed full-viewport
+box) shows the same pixels. With `s = max(100vw / iw, 100vh / ih)` and the crop's image
+rectangle (x, y, w, h) from `home-cards.css`:
+
+```
+background-attachment: fixed;
+background-size:      w·s  h·s;
+background-position:  (100vw − iw·s)/2 + x·s   (100vh − ih·s)/2 + y·s;
+```
+
+`background-attachment: fixed` makes the viewport the positioning area and the element's box
+only a clip, so the column's position never enters the formula. `100vw` is the backdrop's width
+because the index never scrolls (`scrollWidth === innerWidth` at every viewport measured).
+
+- **Fixed attachment works; the fallback was not needed.** Measured at 1440 × 900: computed
+  `background-attachment: fixed`, and no ancestor of `.col__card` up to `<html>` has a
+  `transform`, `filter` or `will-change`. Chromium paints a fixed background like a scrolling one
+  under any of those, so nothing in the reveal scales or filters the box. `shell.css`'s
+  `scale(1.06)` was on the `<svg>` and `route.css`'s on `.col__photo`, and neither renders now.
+  The column transition transforms the columns, but `is-open` has faded the box out by then.
+- **But the box is SNAPPED OUT TO WHOLE PIXELS**, because the unsnapped background did not land
+  exactly. Chromium pixel-snaps a background's destination box before painting the tile, and a
+  hover box starts at fractional x (148.45 at 1440 × 900). Unsnapped, the best match was a 1px
+  shift in 10 of 65 cases, and as few as 89.1% of pixels were within 6 levels. `.col__card` is
+  therefore the hover box rounded OUT to the pixel grid, using physical
+  `top`/`right`/`bottom`/`left`. They are recomputed in CSS from the layout's own tokens:
+  `--stage-x`, `--head-h`, `--foot-h`, five equal columns, the 5% inset, and the column's physical
+  `--card-slot`, then floored or ceiled with `round()`. `.col__art`'s `overflow: hidden` clips
+  it back to the exact box. After that, the unshifted match was the best one in all 65 cases.
+- **What the snap cannot remove is Chromium's own resampling.** A background tile and an `<img>`
+  are filtered differently. Proof: the WHOLE `landing.jpg` drawn as the same fixed background
+  (no crop file involved) scores the same as the crops. Lossless PNG and q100 crops scored the
+  same as q95, so the crop files are not the cause. An `<img>` crop at the exact fractional
+  rectangle was worse (89.8–98.1%): it snaps at a different fractional phase from the backdrop's.
+  The residual is a mean of 0.4–1.4 levels per channel, with no structure.
+- `display: none` below 860px and on `hover: none` (`route.css`, 2026-09-19) now also means a
+  phone or a touch tablet never fetches `/home/card-*.jpg`.
+
+### 42.2 — the lift, the frame and the sweep
+
+> ~~This section's mechanism~~ — RETIRED IN PROMPT 43: the index is one row of titles with ONE
+> picture card; the slices, lift, sweep and crops are gone (the frame tokens moved to
+> `.home-card`). See prompt 43.
+
+All of it is the same in both themes, like the photograph. Every value is a token in
+`globals.css`.
+
+- **The lift: a near-black `color-dodge` layer, `--card-wash: rgb(15 15 15)`.** `color-dodge`
+  divides each channel by `1 − 15/255`, a uniform ×1.063. It is a second background layer of
+  `.col__card` (`background-blend-mode: color-dodge, normal`) with the crop's own size and
+  position. MEASURED on screenshots, as each column box's mean luminance against the backdrop
+  alone:
+
+  | Viewport    | Columns 1–5                   |
+  | ----------- | ----------------------------- |
+  | 1440 × 900  | +6.0 · 6.0 · 6.2 · 6.2 · 6.2% |
+  | 1920 × 1080 | +6.0 · 6.0 · 6.2 · 6.3 · 6.2% |
+  | 1280 × 720  | +7.1 · 6.9 · 6.6 · 6.5 · 6.6% |
+
+  The asked-for range is 4–8%. **Not the prompt's soft-light or screen white wash:** both lift
+  darks far more than lights. Measured with soft-light, alpha 0.15 gave +26/22/12/10/9.5% across
+  the five columns (the dark interior against the bright sunset). No single strength put every
+  column in 4–8%. It is not `filter: brightness()`, which would kill the fixed background. It is
+  not a `::before` either: the wash lives on the crop's geometry, so where a crop does not reach
+  (42.3, 861 × 1700) there is no wash, only the unlifted backdrop, still in place.
+
+- **The frame: `.col__art::after`**, which is exactly the hover box. Its border is the outer line,
+  `--card-frame-outer: rgba(255,255,255,0.4)`. An outline pulled inside by
+  `outline-offset: −(1px + --card-frame-inset)` is the inner line,
+  `--card-frame-inner: rgba(255,255,255,0.12)`, with `--card-frame-inset: 3px`. Neither changes a
+  box. It is painted after `.col__card`, so it sits over the wash and the sweep, and it fades with
+  the box.
+  - SAMPLED from the mock's panel (x 848–1009, y 158–598) with sharp, as the white alpha that
+    turns the photograph beside each line into the line's luminance. Outer: 0.33–0.43 on the four
+    sides, mean 0.39. Inner: 0.085–0.24, median 0.10, 3px inside on the left, right and bottom
+    (the top is ambiguous over the sky).
+  - Measured back the same way on the rendered page: outer 0.398, inner 0.120, 3px inside.
+  - `route.css` had set this pseudo-element to `content: none` to kill `shell.css`'s vignette
+    (prompt 20). It comes back here as the frame, with that vignette's `background` set to `none`.
+- **The sweep: `.col__card::after`, a band skewed `--card-sweep-skew: 20deg`** (it reads as a
+  110° gradient). It is `1 / --card-sweep-band` = a third of the box wide: a horizontal gradient,
+  transparent → `--card-sweep: rgba(255,255,255,0.22)` → transparent.
+  - **Skewed, not a diagonal gradient:** in an upright band a diagonal gradient runs out through
+    the band's vertical sides on a tall column and shows a cut. A skewed band's slanted sides are
+    its transparent ends, and its top and bottom sit on the box's edges, where `.col__art` clips
+    them.
+  - It rests just off the box at the inline START, the skew's overhang included
+    (`50cqh · tan 20°`, in `.col`'s container units, which are the box's height). Only under
+    `.is-hover` / `.is-focus` does it travel to just past the inline END:
+    `transform var(--d-xl) var(--e-inout) var(--d-xs)`, so 1150ms after a 180ms delay. Because
+    the transition is declared only on the hovered state, leaving snaps it back off-box unseen,
+    and the next hover plays it again. It is transform-only.
+  - **Direction:** a transform has no logical form, so `.col__card:dir(rtl)::after` sets
+    `--card-sweep-sign: -1`, and on `/fa` it starts at the right and travels left.
+  - **Reduced motion:** `--d-xs` / `--d-xl` collapse to 1ms. Measured: the band is at its end
+    position, off the box, from the first sample, and the fade is done within 40ms.
+- **Full strength, not 0.62.** On the resting index `.col.is-hover/.is-focus .col__art` is
+  `opacity: 1`. A dimmed copy of the photograph over itself reads as a dark patch. The fade is
+  `shell.css`'s own `--d-md` transition. `.stage.is-open` hands the box back to `shell.css`,
+  which fades it out during the column transition.
+- **`--rule-md` is re-pointed on the index** (`home.css`, prompt 41's token block, one line each
+  name). `shell.ts` paints the two rules beside a hovered column `--rule-md`. On the photograph
+  that was the dark theme's 0.16 white (dimmer than the resting 0.3) and the light theme's 0.16
+  dark ink. It was the one difference between the themes, measured as exactly those two 702px
+  lines. They now stay `--photo-rule`, and the hovered column has its frame instead.
+
+### 42.3 — the alignment proof
+
+> ~~This section's mechanism~~ — RETIRED IN PROMPT 43: the index is one row of titles with ONE
+> picture card; the slices, lift, sweep and crops are gone (the frame tokens moved to
+> `.home-card`). See prompt 43.
+
+A scratch playwright-core script (not committed) ran against `next build` + `next start` on a
+scratch copy of `data/kavan.db` and an empty scratch `UPLOAD_DIR`, in Chromium 1243 at DPR 1. For
+each viewport and column it did three things:
+
+1. Showed `.col__card` at full opacity, with the lift, frame and sweep off and the chrome hidden,
+   and screenshotted the hover box's whole pixels.
+2. Screenshotted the same box with `.col__card` hidden, so only the backdrop showed.
+3. Compared the two per channel, then cross-correlated ±1px in each direction.
+
+"Within 6" is the share of pixels with every channel within 6 levels. "Best shift" is the offset
+with the lowest mean difference. The crop's viewport rectangle (from the computed background)
+must contain the box.
+
+| Viewport    | Within 6, columns 1–5 (%)              | Worst mean | Best shift | Covers |
+| ----------- | -------------------------------------- | ---------- | ---------- | ------ |
+| 1024 × 768  | 99.47 · 98.29 · 99.24 · 99.97 · 98.68  | 1.13       | 0,0 (all)  | yes    |
+| 1280 × 720  | 98.43 · 95.06 · 97.52 · 99.27 · 99.11  | 1.35       | 0,0 (all)  | yes    |
+| 1280 × 1024 | 99.07 · 97.05 · 99.40 · 99.93 · 97.48  | 1.21       | 0,0 (all)  | yes    |
+| 1366 × 768  | 97.13 · 94.71 · 96.21 · 97.53 · 96.47  | 1.39       | 0,0 (all)  | yes    |
+| 1440 × 900  | 99.66 · 99.72 · 99.94 · 99.98 · 99.42  | 0.79       | 0,0 (all)  | yes    |
+| 1536 × 864  | 98.20 · 95.27 · 97.61 · 99.09 · 98.83  | 1.36       | 0,0 (all)  | yes    |
+| 1680 × 1050 | 97.58 · 95.53 · 98.35 · 99.44 · 97.54  | 1.35       | 0,0 (all)  | yes    |
+| 1920 × 1080 | 98.73 · 97.43 · 98.90 · 99.21 · 98.95  | 0.98       | 0,0 (all)  | yes    |
+| 2560 × 1440 | 99.72 · 99.29 · 99.86 · 99.84 · 99.74  | 0.74       | 0,0 (all)  | yes    |
+| 3440 × 1440 | 99.60 · 99.33 · 99.81 · 99.82 · 99.72  | 0.76       | 0,0 (all)  | yes    |
+| 900 × 1200  | 99.84 · 99.81 · 99.95 · 100.00 · 99.98 | 0.77       | 0,0 (all)  | yes    |
+| 1000 × 1600 | 99.73 · 99.80 · 99.95 · 99.99 · 99.99  | 0.80       | 0,0 (all)  | yes    |
+| 861 × 1700  | 98.26 · 99.06 · 99.97 · 99.97 · 99.97  | 0.98       | 0,0 (all)  | 3 only |
+
+- **No offset anywhere**: the unshifted comparison is the best in all 65 cases, and every crop
+  covers its box at all twelve required viewports.
+- **The prompt's 99% bar is met in 40 of 65 cases, not all.** The rest are 94.7–98.8%. That is
+  Chromium's background-versus-`<img>` resampling, which no crop or placement here can remove
+  (42.1). The mean difference is at most 1.39 levels.
+- **`/fa` at 1440 × 900, 1920 × 1080 and 1280 × 720** gives the same numbers as `/en`, column for
+  column, after the fix below.
+- **861 × 1700 (aspect 0.51, outside the sweep's 0.55–2.4)**: the middle crop covers its box.
+  The outer two stop 23.7px short of their boxes' far side (the side nearer the centre), and the
+  next two 4.6px short. There the backdrop shows through unlifted, so a faint vertical edge
+  marks where the lift ends. The photograph is still continuous and in place.
+
+**AN ASSUMPTION OF PROMPT 41 WAS WRONG, FOUND HERE AND FIXED.** `/fa`'s columns are NOT mirrored
+on screen. `/fa` is `dir="rtl"`, where a flex row already runs right to left, and `i18n.css` adds
+`.cols { flex-direction: row-reverse }`, which runs it back. Measured: Projects is the leftmost
+column on `/fa`, at the same x as on `/en`. `home-cards.css`'s `[dir='rtl']` block, which gave
+`data-i="i"` the crop of slot 4 − i, therefore put four of the five `/fa` crops off their boxes:
+0% coverage, the backdrop compared with itself. The generator no longer emits that block (struck
+through in its comment and in `home-cards-geometry.mjs`), so `data-i` is the slot in both
+locales. It also emits `--card-slot` for the snap. Re-running `npm run home:cards` left the five
+JPEGs byte-identical. **The columns were not moved.** Whether `/fa` should list them right to
+left is a separate question for the owner (it would be a change to `i18n.css`, a port, and the
+generator's `[dir='rtl']` block would come back with it).
+
+### 42.4 — visual-compare
+
+> ~~This section's mechanism~~ — RETIRED IN PROMPT 43: the index is one row of titles with ONE
+> picture card; the slices, lift, sweep and crops are gone (the frame tokens moved to
+> `.home-card`). See prompt 43.
+
+Ran against the production build above at 1280 × 720, `/en`, dark theme.
+
+| Job                    | Result   | Score | Notes                                                          |
+| ---------------------- | -------- | ----- | -------------------------------------------------------------- |
+| `home-card5-hover`     | fail     | 97.7% | pixel gate passes; the one blocking region is the lift (below) |
+| `home-card5-frame`     | fail     | 33.7% | expected: the mock's panel is a different shape (below)        |
+| `home-1280-background` | **PASS** | 99.5% | unchanged from prompt 41                                       |
+| `home-1280-mock`       | fail     | 66.9% | unchanged at rest (the page job does not hover)                |
+| `home-title`           | fail     | 91.6% | unchanged                                                      |
+| `home-wordmark`        | fail     | 74.4% | unchanged                                                      |
+| `home-footer-set`      | fail     | 71.3% | unchanged                                                      |
+| `home-switches`        | fail     | 26.5% | unchanged                                                      |
+| `home-footer-copy`     | fail     | 38.3% | unchanged                                                      |
+
+- **`home-card5-hover`** captures column 5's box, hovered, after the sweep has left it. It is
+  compared with `design/home/card-5-rest-1280x720.png`, the same box with nothing revealed. That
+  reference was made by a scratch playwright-core script: 1280 × 720, dark, `/en`, with
+  `.col__card` and the titles hidden and the mouse away; then `locator('.col[data-i="4"]
+.col__art').screenshot()`, 188 × 562. Every failing region is the lift or the frame:
+  - I01 (blocking) is a uniform +12 RGB shift, `#78706f` → `#7f7776` (≈ +6%), "every pixel within
+    tolerance". That is the lift.
+  - I02 and I04 are the same shift in smaller boxes.
+  - I03 is 1.7% of the box, drawn on its outer edges: the frame.
+- **`home-card5-frame`** compares the mock's panel, resampled with `fit`, against the hovered
+  box, with the interior masked ("the owner replaced the mock's picture with the background
+  slice"). It cannot pass and is kept as the record. The panel is 162 × 441 (ratio 0.37) and the
+  box 187 × 562 (0.33), so the panel scales to 509px tall (the size gate) and the lower lines
+  cannot coincide. The frame is checked by the alpha numbers in 42.2 instead.
+- **Both card jobs start with an `eval` step that sets `.col__art { display: block }`.** The
+  comparer launches Chromium without the hover-capable `--blink-settings` Playwright adds by
+  default, so the page reports `hover: none` and the box is `display: none` (`route.css`). The
+  full Chromium binary in `.claude/visual-compare.json` did not change that (tried and reverted).
+  The step hides and masks nothing.
+- No reference was edited, no threshold loosened, no mask added to make a job pass.
+
+### 42.5 — what the front page no longer shows
+
+> ~~This section's mechanism~~ — RETIRED IN PROMPT 43: the index is one row of titles with ONE
+> picture card; the slices, lift, sweep and crops are gone (the frame tokens moved to
+> `.home-card`). See prompt 43.
+
+The uploaded index-card picture, the shipped banner (`public/banners/`) and the generated SVG
+fallback no longer render in a front-page column. `ColumnShell` lost `next/image`, `mediaUrl`,
+`draw`, `COLUMN_IMAGE_SIZES` and the three-way branch. `data-art` / `data-seed` stay on
+`.col__art` as `ensureArt`'s fallback contract; it finds the host non-empty (the span) and does
+nothing. **The dashboard is unchanged**: `/dashboard/index-cards/<section>` still uploads,
+stores and edits the picture and its descriptions, the `index_cards.cover_image` column and the
+banners stay, and the column's TITLE still comes from the card. `COLUMN_ART_RATIO` in
+`constants/site.ts` has no reader now and is left in place.
+
+### The decisions
+
+- **Assumptions held:**
+  - "Reflection" is a glass sweep, not a mirrored water reflection.
+  - The hover box is `.col__art`.
+  - The crops are prompt 41's union over the desktop sweep, and they cover every required
+    viewport.
+  - The front page stops rendering the index-card pictures, and the dashboard keeps them.
+- **One assumption was wrong:** prompt 41's "`/fa` reverses the columns". Fixed in the generated
+  mapping, not by moving columns (42.3). Consequently, on `/fa` the columns read Projects …
+  Contact left to right as before, each with its own crop. The sweep follows the inline
+  direction, right to left.
+- **Open decision — the lift:** `color-dodge`, `rgb(15 15 15)`, +6.0–7.1% mean luminance
+  (42.2). It is not the soft-light / screen white wash the prompt suggested, for the measured
+  reason given there.
+- **Open decision — the sweep:** a skewed band at 20° (≈ 110°), a third of the box wide, peak
+  white alpha 0.22, `--d-xl` (1150ms) on `--e-inout` after `--d-xs` (180ms).
+- **Open decision — the inset:** kept the 5% inline inset, as recommended. It gives the frame a
+  margin from the column rules, like the mock's panel.
+- **Open decision — fixed attachment, not the fallback**, but with the box snapped out to whole
+  pixels (42.1). Without the snap, fixed attachment was up to a pixel off.
+- **Also decided here:**
+  - The lift is a background layer, not a `::before`.
+  - The frame is on `.col__art::after`, not `.col__card`, because that box is snapped.
+  - The sweep starts after `--d-xs`, so it crosses a box that is mostly faded in.
+  - `--rule-md` stays the resting line on the index.
+  - `home-cards.css` gained `--card-slot`.
+
+### Verified, and what could not be
+
+- `npm run typecheck && npm run lint && npm run build && npm run test`: all pass (109 files,
+  1294 tests). The new test is the crop host in `home-photo.test.tsx`: with an uploaded picture
+  on a card, there is no `<img>`, no `<svg>`, and one empty `aria-hidden` `.col__card` per column,
+  with `data-art` / `data-seed` kept.
+- In Chromium 1243 against the production build (scratch data):
+  - **The alignment table above.**
+  - **A frame sequence at 1440 × 900**, every 50ms, on columns 1 and 5 and on column 1 again.
+    The box fades 0 → 0.6 at ~180ms and → 1.0 by ~450ms. The band starts at −199px in the 210px
+    box, crosses from ~450ms and ends at +338px (off-box) by ~1350ms. On pointer out the box
+    fades to 0 in ~450ms and the band is back at −199 at once. Hovering again plays it again.
+  - **The pointer swept fast across all five columns** (25px steps every 16ms): at most the
+    column being entered and the one fading out are ever lit, and exactly one after settling.
+  - **`/fa`:** each column carries the crop of the slot it occupies. The band rests at +198
+    (right) and travels to −339 (left), with the skew mirrored.
+  - **Keyboard:** Tab reaches the five column links. Each gets `is-focus is-hover`, the box at
+    opacity 1, and the link's 1px `#f9f8f6` ring, with the title at `--z-title` (10) above the
+    art (0).
+  - **Click through:** clicking a lit column runs the transition (the box fades 1 → 0 over
+    ~500ms after `is-open`). `/en` and `/fa` `projects` and `about` landed pixel-identical to a
+    direct load of the same page (clock hidden).
+  - **Touch, 390 × 844 (`isMobile`) and 1024 × 768 (touch, `hover: none`):** `.col__art` is
+    `display: none`, zero requests for `/home/card-*.jpg`, and one tap on Design navigated to
+    `/en/design`.
+  - **`prefers-reduced-motion`:** the fade and the sweep land at once, the band off the box.
+  - **Both themes at 1440 × 900**, at rest and with column 4 hovered: 0 differing pixels (theme
+    button and clock hidden) after the `--rule-md` fix; 1,404 before it.
+- **Not verified:**
+  - Safari and Firefox. Fixed backgrounds and `color-dodge` were not seen there; iOS ignores
+    `background-attachment: fixed`, but `hover: none` hides the box there anyway.
+  - A real mouse on a real screen, and a GPU-composited browser (headless composites in
+    software).
+  - DPR 2. The snap is to CSS pixels; on a 2× screen a CSS pixel is two device pixels, so the
+    phase the snap fixes may differ.
+  - The live site. Nothing was deployed.
+
+## The front page as the mock: one row, a picture card and a horizontal rail (prompt 43)
+
+The owner's mock (`design/home/landing-idea.jpg`, 1280 × 720) sets the five sections as ONE ROW of
+titles across the photograph, joined by hairlines, with ONE tall picture card at the row's end. This
+prompt builds exactly that, in both themes and both locales, and retires prompt 42's per-column
+slices. Above 860px the index is the row; below, the phone's stacked rows are unchanged. Every
+section route is pixel-identical to prompt 42's build. No migration, no new dependency.
+
+| File                                                        | What                                                                  |
+| ----------------------------------------------------------- | --------------------------------------------------------------------- |
+| `src/common/components/layout/ColumnShell.tsx`              | `.col__line` per title; `.home-card` with a figure per section        |
+| `src/common/styles/home.css`                                | the row, the hairlines, the card, the rail; prompt 42's block retired |
+| `src/app/globals.css`                                       | `--home-*` tokens; `--card-wash`/`--card-sweep*`/`--photo-*-name` out |
+| `src/common/styles/route.css`                               | the desktop-pointer-only rule now hides `.home-card`                  |
+| `src/common/lib/motion/shell.ts`                            | one lit column, the card's pointer rules, the rail, RTL arrows        |
+| `src/common/components/layout/HomeBackdrop.tsx`             | `landing-dusk.jpg`, through the optimizer                             |
+| `scripts/grade-landing.mjs`, `public/home/landing-dusk.jpg` | `npm run home:grade`: the mock's colour grade, fitted per channel     |
+| `visual-compare.jobs.json`                                  | three new jobs, the two `home-card5-*` jobs removed                   |
+
+### 43.1 — the row
+
+> ~~The row~~ — RETIRED IN PROMPT 44: the index is five full-width rows at every width. See prompt 44, 44.2.
+
+**Measured on the mock with sharp** (cap extents on the row centred at y 363.5): PROJECTS starts at
+x 89, DESIGN 296, MEDIA 466, ABOUT US 615, CONTACT 746; the card's outer frame is x 848–1009,
+y 158–598; the hairlines run on y 363. The mock's chrome sits at x 50, ours at `--stage-x` (121.6px
+at 1280), so the row keeps the mock's distances FROM THE CHROME: `--home-row-lead` 3.05vw (39px),
+then five slots `--home-slot-1…5` = 16.17 / 13.28 / 11.64 / 10.23 / 7.97vw (207 / 170 / 149 / 131 /
+102px, each title's start to the next one's, the last to the card's frame). Vertically the card's
+centre is at 48.08% of the middle row (`--home-card-mid`) and the caps' centre `--home-row-drop`
+(3.3% of the card's height, 14.5px) above it; the row is a band the card's height.
+
+- **The slot is not a size container on the row.** `route.css`'s `container-type: size` made a
+  column's min-content width zero, so a title wider than its share (a narrow window, Persian, an
+  owner's renamed card) would run over the next hairline. On the row it is `container-type: normal`
+  and `min-inline-size: min-content`: a slot never gets narrower than its title, its two gaps and
+  the hairline's minimum. So the stretched hit area cannot use container units there; it is
+  re-sized in `home.css` to the slot's width over the card's height (`--home-card-h`), offset by
+  the drop. The full-height cq-based hit area is unchanged in the open state and on phones.
+- **`.col__title`** is `position: relative`, in flow, spanning its slot, a flex row of
+  [link, hairline]; the numeral keeps its prompt-41 rule (it is positioned from the title).
+- **`.col__rule` and `.cols::after` are hidden on the row**; the phone's rows keep them.
+- **RTL**: `.stage:not(.is-open) .cols { flex-direction: row }` outranks `i18n.css`'s
+  `[dir="rtl"] .cols { row-reverse }` on the row only, so `/fa` runs right to left with Projects at
+  the right and the card at the left. The open state and the 860px override in `i18n.css` are
+  untouched (a pointer comment only). Arrow keys: ArrowRight/ArrowLeft move by VISUAL direction
+  (swapped when `isRTL()`): measured `/fa` from col 1, ArrowRight → col 0 (x 912), ArrowLeft → col 2.
+
+**Measured at 1280 × 720 (`/en`) against the mock + 71.6px of gutter:** PROJECTS 160.6 (mock 160.6),
+DESIGN 367.6 (367.6), MEDIA 537.6 (537.6), ABOUT US 686.5 (686.6) — all within ±1px. **CONTACT
+835.6 (expected 817.6, +18) and the card 950.2–1111.2 × 158–598 (expected 919.6–1080.6, +30.6,
+y exact)**: our Marcellus titles render wider than the mock's (ABOUT US 85px against 72; CONTACT
+83 against 69 — the title size and tracking are prompt 41's and out of scope), so slots 4 and 5 are
+held open by their minimums (hairline 1.5rem, lead 0.75rem). Hairline ends at 1280: 258–348,
+448–518, 613–667, 792–816 (the 24px minimum), and the lead 938–950 into the frame — each 20px from
+the titles on both sides (mock 19–25).
+
+**861 × 700 to 3440 × 1440, `/en` and `/fa`** (861×700, 900×700, 1024×768, 1280×720, 1440×900,
+1920×1080, 2560×1440, 3440×1440): `scrollWidth === innerWidth` everywhere; every hairline at least
+its minimum; every gap between a title and a hairline exactly `--home-line-gap` (13px at 861, 24px
+at ≥1920); the card inside the stage (at 861: card 666–774 against the stage's 792 on `/en`,
+138–246 against 69 on `/fa`). **The mock's proportions hold exactly** where no minimum binds: on
+`/fa` from about 1000px (its titles are narrower), on `/en` from about 1600px; below that slots 4
+and 5 (and on `/en` at ≤1024 the others) grow to fit their titles and push the card along. Nothing
+overlaps and nothing stacks: the open decision's "drop to the stacked layout at a higher
+breakpoint" was **not needed** — the row holds down to 861px in both locales.
+
+### 43.2 — the connectors
+
+> ~~The connectors~~ — RETIRED IN PROMPT 44 with the row: horizontal hairlines divide the rows instead. See prompt 44, 44.2.
+
+`<i class="col__line" aria-hidden="true">` after each title's link (a real element, because the rail
+motion animates it). Flex 1 between two `--home-line-gap`s (`clamp(0.5rem, 1.56vw, 1.5rem)`, 20px at
+1280), min `--home-line-min` (1.5rem), 1px in `--photo-rule`. The LAST is the lead into the card: no
+far gap, min `--home-lead-min` (0.75rem), shown only while the card shows. `display: none` in the
+open state and below 861px. **Vertical place, measured**: on `/en` the link box's middle already
+sits on the caps' (caps rows 357–369, hairline row 363; `--home-line-y-en: 0em`); on `/fa`
+Vazirmatn's ink spans 358–371 (dots and descenders), so the hairline moves down 0.1em
+(`--home-line-y-fa`) to row 364. Hiding the lines at the swap moves no glyph: on `/fa` the frame
+where `is-open` appears shows 0px of glyph displacement (43.7).
+
+### 43.3 — the card
+
+> ~~The card~~ — RETIRED IN PROMPT 44: each row shows its own picture on hover again. See prompt 44, 44.3.
+
+`<div class="home-card" aria-hidden="true">` after the five sections, holding one `<figure
+class="home-card__pic" data-i>` per NAV section. The picture is `card.image ? mediaUrl(path) :
+section.banner` — main's branch, moved here — through `next/image` (`fill`, cover, `alt=""`, `lazy`,
+`fetchPriority="low"`, `sizes="13vw"`: `--home-card-w` is capped at 12.58vw). Size and place:
+`--home-card-h` = min(78.35% of the middle row, 12.58vw × 440/161), `--home-card-w` from 161:440 —
+161 × 440 at 1280 × 720. **No transition of any kind**; `visibility`, not `display`, so the pictures
+have layout and load: the card shows while a column is `is-hover`/`is-focus`
+(`.cols:has(...)`), and the figure whose `data-i` matches the column holding `is-hover`.
+
+- **ONE lit column** (`shell.ts` `light()`): `is-hover` is held by the pointer's column, else the
+  keyboard-focused one, so a focused column and a hovered one never show two pictures.
+- **Pointer onto the card keeps the column lit**; leaving the card for anything that is not a
+  column puts it out; a click on the card opens the lit section (it is not a link or a tab stop).
+- **Desktop pointers only**: `route.css`'s `(max-width: 860px), (hover: none)` rule now hides
+  `.home-card` (it hid `.col__art`). `.col__art` and `.col__card` are gone from the markup; `ensureArt`
+  finds no host and returns. `data-art` / `data-seed` were dropped: no test or code reads them.
+
+**Measured** (Chromium, scratch data): hovering each title shows exactly its figure in the same
+frame — computed visibility flips, opacity stays 1 throughout, and no transition is declared on the
+card, a figure or an image; moving onto the card keeps it; leaving hides it at once; a click opened
+`/en/design` and `/fa/design`; Tab lights each of the five in turn. **Requests** at 1440 × 900: each
+of the five pictures ONCE (10 `<img>`, 5 URLs — the reflection's copy adds nothing), lazily, all at
+~437ms, i.e. at low priority BEFORE the load event (1068ms), not after it: Chromium starts lazy
+images that are in the viewport right away, and the card is in the viewport, only hidden. 390 × 844
+(`isMobile`) and 1024 × 768 (`hasTouch`, `hover: none`): zero card requests.
+
+### 43.4 — its look
+
+> ~~Its look~~ — RETIRED IN PROMPT 44 with the card; its double frame moved back to `.col__art::after`. See prompt 44, 44.3.
+
+The prompt-42 double frame (`--card-frame-*`) on `.home-card` (border + an outline pulled inside),
+moved, not copied. The picture fills the top `--home-card-water` (0.81: the mock's lit coping is at
+y 509–516 of 158–598), graded by `--home-card-grade`; a 1px waterline in `--home-card-edge` (the
+mock's brightest coping pixel, #c39271, at 0.55); below it the SAME picture mirrored (`scaleY(-1)`
+about its own middle, so its bottom row lies on the waterline), `brightness(0.6) blur(1px)`, a shade
+to the bottom and 1px ripples every 3px at 3.5% white. Not `-webkit-box-reflect`.
+
+**The grade, measured** in Chromium on the five real uploads (1200 × 3000) against the mock card's
+mean luminance, 60.0 of 255: `brightness(0.49) contrast(0.8) saturate(0.8)` gives projects **81.8**,
+design **56.5**, media **56.8**, about **48.2**, contact **65.1** (mean 61.7). Three are within
+±10%; the bright white interior (projects, +36%) and the night A-frame (about, −20%) cannot both be
+brought in by one filter — a contrast of 0.65 that came closer (79 / 62.5 / 62.8 / 57 / 68) turned
+every picture milky grey, which reads nothing like the mock. **Open decision — one fixed waterline at
+81%**, not per picture, as recommended: the card stays stable as pictures swap.
+
+### 43.5 — the wordmark
+
+The prompt-41 rule giving `.wordmark` `--f-display`, `--photo-fs-name` and `--photo-tr-name` on the
+English index is deleted, and so are the two tokens. **Measured**: on `/en` and `/en/about`, at
+1280 × 720 and 1440 × 900, the name's box (121.6, 38, 162.4 × 32 at 1280), font (Futura 12.496px,
+tracking 2.999px) and text rect are identical; ink extents within 1px (anti-aliasing against
+different grounds). Colour (`--photo-t-hi`) and halo still differ on the index; the cream tile
+stays. 41.4's "the brand name uses the serif" is struck through.
+
+### 43.6 — the grade
+
+> ~~The grade~~ — RETIRED IN PROMPT 44: the dark theme shows the night photograph and the light one the ungraded day photograph; `landing-dusk.jpg`, `scripts/grade-landing.mjs` and `npm run home:grade` are deleted. See prompt 44, 44.1.
+
+`scripts/grade-landing.mjs` (`npm run home:grade`) cover-fits `landing.jpg` to 1280 × 720, masks the
+mock's chrome (six boxes in the script), and fits per channel BOTH a monotone LUT (median per input
+value, pool-adjacent-violators, linear fill, 5-tap smoothing; above the last well-sampled value —
+blue past ~160 is a few hundred lamp pixels — it follows the gamma fit) and a gamma/gain curve.
+**Fitted**, mean absolute error over the photograph regions: none 18.35, **LUT 4.32**, gamma 5.41.
+Gamma/gain: R gain 0.665 γ 0.95, G 0.615 γ 0.94, B 0.570 γ 0.91. LUT knots (in → R/G/B): 0 → 2/1/1,
+32 → 24/23/21, 64 → 45/46/45, 96 → 63/59/60, 128 → 86/96/96, 160 → 126/126/112, 192 → 157/161/112,
+224 → 182/203/129, 255 → 237/238/145. Written to `public/home/landing-dusk.jpg` (1364 × 768, q90,
+mozjpeg); `landing.jpg` stays the source.
+
+**Open decision — the LUT, chosen by visual-compare**: `home-1280-background` (now against the mock
+itself, chrome masked) **98.9%** with the LUT against **96.1%** with gamma/gain, and the page job
+92.6% against 90.3%. Prompt 41's ungraded backdrop scores **70.4%** on the same job. Known cost: the
+LUT's independent channels leave a faint green cast in the brightest clouds, which the gamma curve
+does not; the remaining blocking regions are the mock's LOCAL work (its sunset is warmer and its
+interior darker than any one global curve gives: `#b46d37` → `#89462a`).
+
+`HomeBackdrop` lost `unoptimized` (it only existed for prompt 42's byte-exact crops): the optimizer
+serves AVIF/WebP (`w=1920` at 1440 × 900, 828 on a 390px phone). `preload` and `alt=""` kept. **The
+preload is now a `<link rel="preload" as="image" imagesrcset … imagesizes="100vw">` in the head, not
+a `Link` response header**: Next emits the header only for a single-URL image.
+
+### 43.7 — the rail motion
+
+`#wipe` is restyled in `home.css` as a HORIZONTAL rail (1px, between the `--stage-x` gutters,
+transparent → `--t-hi` → transparent); `sweep()` is replaced by `railOpen` / `railClose`. Transform,
+opacity and clip-path only, every step through `animate`/`stagger` with `EASE` curves, each step's
+end value set inline before it runs (no flash between steps), and `finally` clears every inline
+value.
+
+- **Open**, at the click: the card hides (`light(null)`); the rail stands up on the row's line from
+  the active title's centre (240ms, expo); the hairlines retract toward the active title (origin on
+  the nearer end, stagger outward) and the sibling titles drift 6px toward it (`composite: 'add'`, so
+  the phone's centring transform is untouched) while the existing stagger fades them; at 140ms the
+  photograph folds shut onto the rail (`clip-path` to a zero-height band, 520ms, expo) carrying
+  `opacity: 1` in the same animation, so `.stage.is-open`'s `opacity: 0` (its CSS transition is
+  removed) takes over only when the fold ends. The swap and FLIP run unchanged; the rail rises with
+  the title to the head row's bottom edge (560ms) and lies down toward the inline start (240ms, in).
+- **THE SWAP IS AT 140ms, NOT 300.** The prompt's timeline assumed 300 (the header comment said
+  so); the code has always waited 140 before the swap, and `onChange` must not move. So the row's
+  fold (hairlines and drift) is fitted into those 140ms (`ROW_FOLD_MS`, 100ms + 10ms steps): the
+  swap collapses the siblings, and anything running past it would be cut off mid-move.
+- **Close** (`runClose`): the reverse — rail stands at the head line, descends with the glyphs,
+  lies down into the active title; the photograph opens from the band; the hairlines draw out.
+  In this app it is effectively unreachable: closing a section is a navigation (`SectionEscape`,
+  the wordmark, Back), so the index comes back fresh rather than playing `runClose`.
+- **Clean-up**: every rail animation is tracked and cancelled by `resetColumnState`, which also
+  clears inline values on the rail, every `.col__line`, every title and `.home-backdrop`; a step
+  awaited after `destroy()` stops (`alive`). `shell.test.ts` asserts no inline clip-path, transform,
+  opacity or transform-origin is left on the photograph, the rail or any hairline after open +
+  destroy, and after a destroy MID-FLIGHT.
+- **Reduced motion**: rail, fold and hairline animations do not run; the photograph and lines
+  switch at once (measured: route push 287ms, no clip-path, backdrop opacity 0 at the swap).
+
+**Measured** (rAF-sampled at 1440 × 900 plus a CDP screencast for frame counts; headless Chromium
+on a loaded 4-core machine, software compositing, so ~30fps): `/en` Projects — rail y 456 (the row)
+from 117ms, scaleX 0.86 at 213ms, hairlines at 0.01–0.15 by 213ms, `is-open` at ~300ms, backdrop
+clip `inset(325px 0 316px)` at 375ms and `inset(452px 0 440px)` at 610ms then gone; rail y 228 at
+610ms, 142 at 810ms, 135 (the head line) from 977ms, scaleX 0.55 at 1279ms, cleared by 1385ms.
+`/fa` Projects the same, the rail standing at x 870 (the title's centre on the right). **No glyph
+jump at the swap**: 0px displacement in the `is-open` frame on `/fa`; the largest per-frame moves
+are the FLIP's own expo start (313px over a 112ms frame gap on `/en`, 347px on prompt 42's build)
+and the route commit hiding the old index. **Route push**, from pointerdown, 6 runs each, both
+builds served at once: Projects median ~1490ms (prompt 42 ~1400), About ~1250ms (prompt 42 ~1520),
+spread 1180–2840ms on both — no code-path change (`wait(140)` → FLIP → `onChange`), the difference
+is the machine's noise. **Escape mid-way** (450ms) is ignored, as before (the shell only accepts it
+once open); the route lands. **Back, or Escape after landing**: `/en` and `/fa` come back with the
+photograph whole (clip-path none, opacity 1), every hairline drawn (`transform: none`, widths
+100/79/61/24/12 at 1440 on `/en`) and no inline value on the photograph, the rail or a hairline.
+
+### 43.8 — what was retired
+
+> ~~Prompt 43's own row, hairlines, card, grade and the jobs built on them~~ — RETIRED IN PROMPT 44 in their turn. See prompt 44.
+
+Deleted: `scripts/cut-home-cards.mjs`, `scripts/home-cards-geometry.mjs`,
+`scripts/__tests__/home-cards-geometry.test.ts`, `public/home/card-1…5.jpg`,
+`src/common/styles/home-cards.css` and its import, the `home:cards` script,
+`design/home/card-5-rest-1280x720.png`, the `home-card5-hover` / `home-card5-frame` jobs, the
+`.col__card` / lift / snap / sweep rules, and the `--card-wash` / `--card-sweep*` tokens.
+`grep -rn "card-src\|home-img-w\|card-slot\|home:cards\|card-sweep" src scripts package.json` returns
+only struck-through prose. Pointers to prompt 43 were added to 41.4, 41.5, 41.6 and 42.1–42.5, and
+to `route.css`'s and `ColumnShell.tsx`'s prompt-42 comments.
+
+### The decisions
+
+- **Owner's choices, as given**: the card shows each section's own dashboard picture (upload, else
+  banner); one fixed place at the row's end; no fade, no sweep.
+- **Assumptions held**: the gutter stays (so the page job carries a ~72px horizontal offset); `/fa`
+  runs right to left with the card at the left; no menu icon; the copyright stays the current year;
+  the uploads are 1200 × 3000 portraits.
+- **Open decisions**: the grade is the LUT (43.6); one fixed waterline (43.4); no higher stacking
+  breakpoint was needed (43.1).
+- **Also decided here**: slots are not size containers on the row; the hit area is sized from the
+  card's height; the rail's row fold fits the 140ms before the swap; `light()` keeps one lit column;
+  the comparer's hover jobs light the card by keyboard focus (below).
+
+### visual-compare against the mock (1280 × 720, `/en`, dark)
+
+Prompt 42's build on the left; both runs on a production build against scratch copies of the data.
+
+| Job                    | Prompt 42 | Prompt 43 | What is left, and why                                                                  |
+| ---------------------- | --------- | --------- | -------------------------------------------------------------------------------------- |
+| `home-1280-mock`       | 66.9%     | **92.6%** | the ~72px gutter offset, the grade's local differences, the mock's menu icon           |
+| `home-1280-background` | 70.4%*    | **98.9%** | *re-pointed at the mock (chrome masked); the mock's local warm/dark work (43.6)        |
+| `home-1280-mock-hover` | error     | **90.9%** | the card's picture is the owner's upload by decision; the offset; the focus ring       |
+| `home-title`           | 92.0%     | **93.6%** | glyph rendering and the halo; selector is now the LINK (the title spans its slot)      |
+| `home-row`             | error     | **76.9%** | +31px wider (the wider Marcellus titles, 43.1); the lead is hidden at rest on the page |
+| `home-card-frame`      | error     | **35.2%** | only the 5px frame band is compared; at 3–5px in it is the picture, not the mock's     |
+| `home-wordmark`        | 74.4%     | **43.4%** | EXPECTED: the name is Futura by decision, the mock's a serif (size Δ 9/11px)           |
+| `home-switches`        | 26.5%     | **88.3%** | the graded sky behind them now matches the mock's; glyph rendering                     |
+| `home-footer-set`      | 71.3%     | **70.6%** | glyph rendering on 6px caps                                                            |
+| `home-footer-copy`     | 38.3%     | **19.1%** | "2026" against "2024"; the graded pool behind it is darker than the ungraded one was   |
+
+Masks: the live clock; on the background job the mock's six chrome boxes (the page's chrome is
+hidden), on the card-frame job the card's interior (151 × 430, the picture). No reference was
+edited and no threshold loosened. **The hover jobs light the card with keyboard FOCUS**: the
+comparer emulates reduced motion, and under it Chromium reports the pointer leaving the document
+when the screenshot resizes the page (`pointerleave … -> null`, reproduced), which correctly puts
+the light out; focus survives it, so the link's 1px focus ring is in those captures. The first step
+of each undoes `(hover: none)` for the capture (the comparer's Chromium has no hover).
+
+### Verified, and what could not be
+
+- `npm run typecheck && npm run lint && npm run build && npm run test`: all pass (108 files, 1300
+  tests). New: `home-photo.test.tsx` (the hairlines, no art host, one card after the sections, a
+  figure per section, upload else banner, the mirrored copy at the same URL, `alt=""`, lazy, low
+  priority, five links only); `shell.test.ts` (no inline value left after open + destroy and after a
+  mid-flight destroy, the hairlines animated, one lit column, the card keeping and dropping the
+  light, a card click opening the lit section, RTL and LTR arrows). The prompt-41/42 geometry test
+  went with its script.
+- In Chromium 1243 (playwright-core, scratch `data/kavan.db` and a `docker cp` of the uploads;
+  nothing original touched): all of the above, plus the section pages `/en` and `/fa` × projects,
+  design, media, about, contact × both themes at 1440 × 900 against prompt 42's build: **0 differing
+  pixels** except inside the Google Maps iframe on `/contact` (19,140 px in its 155 × 155 box); the
+  index in both themes at rest and hovered: **0 differing pixels** (theme button hidden).
+- **Not verified**: Safari and Firefox (`:has()`, `composite: 'add'`, the clip-path fold), a real
+  pointer and a real phone, DPR 2, a GPU-composited browser (the frame timings above are software
+  compositing on a busy machine), and the live site — nothing was deployed.
+
+## A backdrop per theme, full-width index rows with the old hover, WebP in public/ (prompt 44)
+
+Three owner requests. The front page's photograph follows the theme: the night picture in the dark
+theme, the owner's own day picture, ungraded, in the light one. Above 860px the index is five
+full-width rows divided by horizontal hairlines, and each row shows its own picture on hover with
+the reveal from before prompt 43. Every raster image under `public/` is WebP. No migration and no
+new dependency.
+
+| File                                                      | What                                                                 |
+| --------------------------------------------------------- | -------------------------------------------------------------------- |
+| `src/common/components/layout/HomeBackdrop.tsx`           | two images, `--night` and `--day`, both `preload`                    |
+| `src/common/styles/home.css`                              | one image per theme; the rows; the hover, frame and sweep            |
+| `src/common/components/layout/ColumnShell.tsx`            | `.col__art` back, with `.col__photo` and the empty `.col__glass`     |
+| `src/common/lib/motion/shell.ts`                          | no card, no connectors; rows drift; rail on the row centre; arrows   |
+| `src/app/globals.css`                                     | `--card-sweep*` restored; `--row-art-inset`, `--row-title-pad`       |
+| `src/common/styles/route.css`                             | the touch/narrow rule hides `.col__art` again                        |
+| `scripts/convert-public-webp.mjs`                         | new: every `public/` JPEG/PNG to WebP, with a table                  |
+| `scripts/optimize-banners.mjs`                            | reads `design/banners/*.png`, writes `public/banners/*.webp`         |
+| `public/**/*.webp`, `public/home/landing-night.webp`      | the converted files; the old JPEG/PNGs deleted                       |
+| `visual-compare.jobs.json`, `design/home/landing-night-…` | five jobs retired, four moved to light, a night background job added |
+
+Deleted: `scripts/grade-landing.mjs`, `npm run home:grade`, `public/home/landing-dusk.jpg`, the row,
+slot, hairline and card rules and tokens. `grep -rn "home-slot\|home-row\|home-line\|col__line\|home-card\|home:grade"`
+outside `AGENTS.md`, `node_modules` and `prompts/` returns nothing.
+
+### 44.1 — the backdrops
+
+- `HomeBackdrop` renders two `next/image`s in the one `.home-backdrop` wrapper:
+  `.home-backdrop__img--night` (`/home/landing-night.webp`, from the owner's root
+  `landing_night.jpg`, which stays where it is) and `.home-backdrop__img--day` (`/home/landing.webp`,
+  the owner's `landing.jpg` with no grade). Both get `fill`, `sizes="100vw"`, `alt=""` and `preload`.
+  `home.css` shows night by default and day under `html[data-theme='light']`, using
+  `display: none` with no transition. This is `Wordmark`'s pattern. The wrapper is still what
+  `shell.ts` folds, so the rail needed no change for it.
+- **Both are preloaded**, because the server cannot know the theme (it is in `localStorage`). The
+  response carries two `<link rel="preload" as="image" imagesrcset … imagesizes="100vw">` in the
+  head, not `Link` headers: Next emits the header only for a single-URL image, as prompt 43 found.
+  The hidden picture is downloaded too. Bytes per index view (AVIF from the optimizer): night
+  39,380 / day 35,475 at `w=1920`, and 17,026 / 16,093 at `w=828`. The source files are 70,324 and
+  63,990 bytes. Prompt 43's single dusk picture was 30,709 at `w=1920`. To fetch only one, read the
+  theme from a cookie on the server. That is out of scope.
+- **First paint, measured** with a CDP screencast of every frame on reload at 1440 × 900, `/en` and
+  `/fa`, with each frame classified against each theme's settled backdrop:
+  - light theme stored on a dark OS: preloader frames, then only day frames;
+  - dark theme stored on a light OS: only night frames;
+  - no frame showed the other picture.
+- **Toggling** on the index swaps the shown `<img>` from night to day in the next frame
+  (`complete=true`), with **0** requests for either picture after the toggle, on `/en` and `/fa`.
+- **The chrome on the night picture.** Contrast of the text colour against the photograph behind
+  its strokes, with the halo, using prompt 41's method (render with the text, render with it
+  transparent, diff the two). Mean / brightest 5%, worst cases:
+
+  | Theme (picture) | Lowest titles, name, switches, footer      | Lowest numeral             |
+  | --------------- | ------------------------------------------ | -------------------------- |
+  | dark (night)    | 15.3 / 7.9 (`/fa` CONTACT title, 1440)     | 9.1 / 6.8 (05, `/en` 1280) |
+  | light (day)     | 6.5 / 5.6 (the "EN / FA" pair, `/en` 1440) | 3.0 / 2.1 (۰۳, `/fa` 1280) |
+
+  The mean luminance behind every chrome region on the night picture is at most 0.071, against
+  0.220 on the day picture, so no region of the night picture is brighter than the brightest
+  region of the day picture. One night pixel behind `/fa`'s CONTACT reaches 0.89 (a lamp); its
+  brightest 5% still clears 7.9:1. Nothing fails, so no `--photo-*` token changed. The day
+  picture's `/fa` ۰۳ numeral is the only value under 4.5. Its row now sits where the sunset is,
+  and numerals are `aria-hidden` decoration, as prompt 41 accepted.
+
+### 44.2 — the rows
+
+> ~~The rows~~ — RETIRED IN PROMPT 45: the index is the mock's title row over five equal full-height columns again. See prompt 45, 45.1.
+
+- Above 860px, at rest (`.stage:not(.is-open)`), `home.css` restates `shell.css`'s phone values
+  (`:306-310`):
+  - `.cols` is a column;
+  - each `.col` is `flex: 1 1 20%`;
+  - `.col__rule` is each row's top hairline and `.cols::after` the bottom one.
+
+  They are copied rather than imported, because that block also hides the marks and changes the
+  type. The rule outranks `i18n.css`'s `[dir="rtl"] .cols { row-reverse }` at rest only. The open
+  state's rules are untouched, so the FLIP's destination is exactly what it was. Prompt 43's slot,
+  row and hairline rules and tokens are deleted, and `.col` is a size container again.
+
+- **The title** sits at the row's inline start, vertically centred:
+  `inset-inline-start: calc(--row-art-inset × 100% + --row-title-pad)`, which is 5% (the picture
+  box's inset) plus `--sp-5`, so the title reads inside the frame. This applies above 860px only;
+  the phone's rows keep their centred titles. The hit area `.col__hit::after` walks back by the
+  same amount, so the whole row is the link.
+- **Measured** in a production build on `/en` and `/fa`, at 861 × 600, 1024 × 768, 1280 × 720,
+  1440 × 900, 1920 × 1080 and 2560 × 1440:
+  - the five rows are equal, contiguous, and fill the space from the head row's bottom to the foot
+    row's top (100 / 119.8 / 112.3 / 140.4 / 168.5 / 224.6px);
+  - the six hairlines are 1px and the full content width (723 to 2074px);
+  - no line is vertical, nothing overlaps, and there is no scroll;
+  - the title starts 60 to 128px from the row's inline start, 24px inside the picture box.
+- **Where it stops fitting**: the numeral plus the title are 27.8 to 43.0px tall (`/en`) and 42.7
+  to 43.8px (`/fa`). They fit down to rows of 35px (`/en` at 861 wide), 54px (`/en` at 1920) and
+  58 to 60px (`/fa`), which means viewports about 276, 392 and 392 to 420px tall. Below that the
+  numeral crosses the row's top hairline into the row above. Nothing scrolls and nothing is cut.
+
+### 44.3 — the hover
+
+> ~~The picture's source (the upload, else the banner) and its 5% inset~~ — REPLACED IN PROMPT 45: each column shows a closer crop of its theme's own backdrop, and the box is the whole column. The reveal, frame and sweep stand. See prompt 45, 45.2 and 45.3.
+
+- `ColumnShell` renders `.col__art` again before each title. It holds a `next/image` `.col__photo`,
+  chosen as main chose it (the upload, else `section.banner`), with `fill`, `alt=""`,
+  `loading="lazy"`, `fetchPriority="low"` and `sizes="(max-width: 991px) 76vw, 73vw"` (0.9 of the
+  content width, 81vw or 84vw). The section's empty `<span class="col__glass">` comes after it.
+  There is no drawing branch and no `data-art`/`data-seed`: `ensureArt` returns at
+  `!drawArt || host.firstElementChild`, because the host is never empty.
+- The reveal is restored from prompt 42:
+  - `opacity: 1` on `.is-hover`/`.is-focus`, faded by `shell.css`'s transition;
+  - the double frame on `.col__art::after`, moved from the card, not copied;
+  - the sweep on `.col__glass::after`. This is a new host, because `.col__card` carried the
+    backdrop's slice and `.col__art::after` is the frame. It keeps prompt 42's band, skew,
+    `:dir(rtl)` sign and hovered-state-only transition.
+
+  The picture is `object-fit: cover`, centred (it was `contain` before; see the decisions). It
+  rests at `route.css`'s `scale(1.06)` and relaxes on `:hover`. There is no colour-dodge lift.
+
+- **One addition**: `.stage.is-open .col__art { visibility: hidden }`. A CDP screencast of an
+  opening row showed its half-faded picture blown up across the whole stage for about 400ms. The
+  light goes out at the click, and the swap 140ms later expands the active row. Hidden at the swap,
+  the picture fades for 140ms and is gone. No geometry changed.
+- **Measured** at 1440 × 900, row 1 and row 5, `/en` and `/fa`:
+  - `.col__art` opacity rises 0 → 0.45 → 0.69 → 0.88 → 0.97 → 1.00 over about 480ms
+    (`--d-md`, `--e-out`);
+  - the picture's scale goes 1.06 → 1.000;
+  - the frame is `1px rgba(255,255,255,0.4)` plus a `0.12` outline at `-4px`;
+  - the box is 1050px wide and the sweep's band travels −375 → +1075px once, starting after 180ms
+    and settling at about 1.3s. On `/fa` it travels +375 → −1075;
+  - leaving the row fades it 1 → 0 in about 560ms, and the band is back off-box at once;
+  - keyboard: Tab to a link gives `is-focus is-hover`, opacity 1 and the 1px `#f9f8f6` ring.
+    ArrowDown/ArrowRight go to the next row and ArrowUp/ArrowLeft to the previous one, in both
+    locales.
+- **Requests** (CDP, `/en` and `/fa`):
+  - 1440 × 900 fetches the five pictures, each URL once, at **Low** priority, at 166 to 271ms,
+    which is _before_ the load event (297 to 349ms). As in prompt 43, Chromium starts a lazy image
+    that is in the viewport at once, and an `opacity: 0` box is in the viewport.
+  - 390 × 844 (`isMobile`) and 1024 × 768 (`hasTouch`, `hover: none`) fetch none: `route.css`
+    hides `.col__art` there again.
+- **Title contrast while its row is lit** (the picture is the same in both themes), mean / brightest
+  5%:
+  - `/en`: 3.7/2.4, 15.4/14.1, 10.5/8.2, 14.2/9.3, 9.8/4.2;
+  - `/fa`: 6.7/2.9, 14.7/12.3, 11.2/8.9, 17.1/15.9, 13.3/7.7.
+
+  Projects' upload is a bright white interior, so its title reads poorly while lit. This is
+  reported, not fixed: the prompt asked for the full-opacity reveal. A darker or a landscape upload
+  in the dashboard fixes it, or a scrim or prompt 13's 0.62 opacity would, which is the owner's call.
+
+### 44.4 — the motion (`shell.ts`)
+
+> ~~The rows' block-axis drift, the row-centre rail and the unswapped arrows~~ — REVERSED IN PROMPT 45 (inline drift, the title line, visual arrows). See prompt 45, 45.4.
+
+- Deleted: the card's pointer handling and click, the hairline retract and draw steps
+  (`linesFrom`), and the RTL swap of the arrow keys. `light(null)` at the click is kept. It is the
+  pre-43 "the active column's own artwork gets out of the way", not the card's step, and it is
+  needed for the picture to leave.
+- `driftRows`: the siblings drift `ROW_DRIFT` (6px) along the block axis toward the active row,
+  composited onto their own transform. `rowLineY` is the row's centre at every width.
+- `resetColumnState` clears the titles' drift, the rail and the photograph. The new
+  `shell.test.ts` case hovers a row, opens it and destroys the shell, and leaves no inline style on
+  `.col__art`, the titles, the rail or `.home-backdrop`.
+- **Measured** with `requestAnimationFrame` sampling against both production builds (1440 × 900,
+  rows 1 and 5, `/en` and `/fa`):
+  - the rail stands up at y 205.7 / 767.3, where the row centres are 205.2 / 766.8;
+  - the glyph moves 0.0px in the `is-open` frame (no jump), and the largest per-frame moves are
+    the FLIP's expo start (11 to 175px on a loaded 4-core machine; prompt 43's build measured 35 to
+    111px);
+  - the route push lands at 1134 to 1259ms, against 1131 to 1247ms on prompt 43's build;
+  - Escape back to the index: `is-open` gone, the photograph's clip-path `none`, opacity 1, no
+    inline style anywhere, no `inert`.
+
+  Reduced motion: no rail and no fold, `is-open` at about 40ms and the push at 85 to 138ms.
+  Screencast crops are in the session's scratch, not committed.
+
+### 44.5 — WebP in public/
+
+`node scripts/convert-public-webp.mjs` (no new dependency; `sharp` is Next's):
+
+- A photograph: q80, effort 6, `smartSubsample`.
+- An image with alpha: lossless, or near-lossless when that is smaller and decodes within 1 level
+  of lossless.
+- Dimensions kept, `.rotate()` applied, and a larger result re-tried losslessly.
+- `EXTRA` maps the root's `landing_night.jpg` to `public/home/landing-night.webp`.
+
+| File                               | Size      | Old bytes | New bytes | Saving | Encoding         |
+| ---------------------------------- | --------- | --------- | --------- | ------ | ---------------- |
+| `about/mansoureh-moslehi.jpg`      | 1023×1537 | 689,425   | 37,566    | 94.6%  | q80              |
+| `assets/Moslehi LOGO-1.png`        | 1477×690  | 15,098    | 3,294     | 78.2%  | near-lossless Δ0 |
+| `assets/Moslehi LOGO-2.png`        | 454×495   | 5,158     | 386       | 92.5%  | lossless         |
+| `assets/Moslehi LOGO-3.png`        | 457×468   | 5,035     | 390       | 92.3%  | lossless         |
+| `assets/Moslehi LOGO.png`          | 1393×993  | 15,827    | 4,190     | 73.5%  | lossless         |
+| `assets/Person.jpg`                | 1023×1537 | 689,425   | 37,566    | 94.6%  | q80              |
+| `assets/mansoure FINAL-01.png`     | 1004×650  | 6,686     | 1,488     | 77.7%  | lossless         |
+| `assets/mansoure FINAL-02.png`     | 1004×650  | 9,463     | 2,552     | 73.0%  | near-lossless Δ0 |
+| `brand/moslehi-mark.png`           | 256×256   | 5,105     | 2,396     | 53.1%  | near-lossless Δ1 |
+| `home/landing.jpg`                 | 1364×768  | 124,420   | 63,990    | 48.6%  | q80              |
+| `landing_night.jpg` (root, source) | 1280×720  | 88,334    | 70,324    | 20.4%  | q80              |
+
+Every file is smaller. The five banner WebPs are untouched (about 137,110, contact 95,892, design
+83,170, media 105,648, projects 95,676): `optimize-banners.mjs` already fitted them to its budget.
+Their PNG sources moved with `git mv` to `design/banners/`, and the script reads them there.
+`public/` (tracked, excluding `pdfjs`) went from **3,869,989 to 1,101,141 bytes**, fonts included.
+
+- **The logo** (`LOGO-2`, an image and a CSS mask): lossless, pixel for pixel against the PNG
+  (RGB Δ 0 on every visible pixel, alpha Δ 0). The rendered tile on `/en/about` and the index, both
+  themes, at DPR 1 and DPR 2, is **Δ 0** against prompt 43's build.
+- **The portrait**: decoded file against file, mean Δ 1.35, max 25. On `/en/about` and `/fa/about`
+  the page is max Δ 33 inside the portrait's box, from the q80 encoding and the conversion of its
+  compact ICC profile to untagged sRGB. Every other section page is **0 pixels different** in both
+  themes and both locales, apart from the Google Maps iframes on `/contact` and a 1px edge row of
+  the portrait on `/fa/about` (max Δ 5).
+- **FINDING, not changed: `AboutScreen`'s `PORTRAIT_SIZE` is `{1537 × 1023}`, but the file is
+  1023 × 1537** (EXIF orientation 1). From 768px the 2:3 frame sets the box (262 × 392 at 1440,
+  before and after load). Below 768px the image is in flow at `height: auto`. The box is reserved
+  at 328 × 218 before the portrait loads and grows to 328 × 492 after, a 274px layout shift on
+  phones. Swapping the two numbers fixes it.
+
+### The decisions
+
+- **The owner's words**:
+  - "When the page is dark mode, landing_night is shown; when it is light mode, the landing image
+    is shown as the background."
+  - The index cards span the full content width and show their image on hover, with the same hover
+    as earlier versions, but with horizontal lines.
+  - Convert `public/`'s images to WebP and compress them.
+- **Interpretations, held**:
+  - "The landing image" is `landing.jpg` ungraded, so the dusk grade is retired.
+  - "Full width, horizontal lines" means the phone's stacked rows at every width.
+  - "The same hover" means `shell.css`'s fade to full opacity, the 1.06 → 1 relaxation, and
+    prompt 42's frame and single sweep, showing the section's dashboard picture.
+  - WebP keeps every pixel dimension.
+- **Open: portrait pictures in a band.** Cover, centred, as recommended. Each row shows a horizontal
+  strip through its picture's middle. The hover screenshots show it: Projects is a white interior
+  with lamps, Design concrete stairs and planting, Media a brick wall with doors, About us the
+  A-frame roof at dusk, Contact a timber facade. The owner may want landscape uploads; no focal
+  point was added.
+- **Open: the sweep's duration** on a band about 8× wider than tall. It keeps `--d-xl` (1150ms
+  after `--d-xs`): the band covers 1450px in about 1.15s at 1440. It reads as one quick pass. No
+  longer token was added; `--d-xl` is the longest there is, and a new one would be the change.
+- **Also decided here**:
+  - the picture is hidden in the open state;
+  - the title is offset `--sp-5` inside the frame;
+  - the title placement is desktop-only;
+  - `light(null)` is kept;
+  - the sweep's host is a new span, `.col__glass` (44.3 says why);
+  - visual-compare runs with `--workers 1` (below).
+
+### visual-compare
+
+Scores are against prompt 43's build ("before") and this one ("after"), both production builds on
+scratch copies of the data, run with `--workers 1`. Parallel workers share one browser profile's
+`localStorage`, so a light job's `init` raced the dark night job. Measured: 54.0% in parallel,
+100.0% alone.
+
+| Job                          | Before (43)                          | After (44)      | Note                                                |
+| ---------------------------- | ------------------------------------ | --------------- | --------------------------------------------------- |
+| `home-1280-background`       | 98.9% (vs mock) / 64.7% (vs new ref) | **99.4% PASS**  | light theme vs prompt 41's ungraded cover-fit       |
+| `home-1280-background-night` | 62.3%                                | **100.0% PASS** | new; dark theme vs the night photograph             |
+| `home-wordmark`              | 43.4%                                | 43.5%           | expected: Futura by decision (prompt 43)            |
+| `home-switches`              | 88.3% (dark, graded)                 | 26.0%           | prompt 41's own 26.5%: the ungraded sky behind them |
+| `home-footer-set`            | 70.6%                                | 71.4%           | glyph rendering on 6px caps (prompt 41: 71.3%)      |
+| `home-footer-copy`           | 19.1%                                | 38.4%           | "2026" vs the mock's "2024" (prompt 41: 38.3%)      |
+| `home-1280-mock`             | 92.6%                                | retired         | the mock is no longer the index's layout reference  |
+| `home-1280-mock-hover`       | 90.9%                                | retired         |                                                     |
+| `home-row`                   | 76.9%                                | retired         |                                                     |
+| `home-card-frame`            | 35.2%                                | retired         |                                                     |
+| `home-title`                 | 93.6%                                | retired         |                                                     |
+
+No reference was edited, no threshold loosened, no mask added. `design/home/landing-night-1280x720.png`
+is `landing_night.jpg` written to PNG by sharp, unchanged.
+
+### Verified, and what could not be
+
+- `npm run typecheck && npm run lint && npm run build && npm run test`: all pass (108 files, 1298
+  tests). Changed tests:
+  - `home-photo.test.tsx`: the two backdrop images; each row's box, glass, upload or banner, lazy
+    and low priority; no card;
+  - `shell.test.ts`: rows instead of hairlines, the hover → open → destroy case, one lit row, and
+    Down/Up/Right/Left in both locales;
+  - `AboutScreen.test.tsx`: the WebP path.
+- In Chromium 1243 (playwright-core in scratch) against `next start` on 5624, with prompt 43's
+  build on 5625 from a worktree at `b28233f`. Both used a scratch copy of `data/kavan.db` and a
+  `docker cp` of the uploads; the originals were not touched. The database copy holds no static
+  `/about`, `/assets` or `/banners` path. Everything above was measured there.
+- **Not verified**: Safari and Firefox (WebP as a CSS mask, `:dir()`, `tan()` in `calc`); a real
+  pointer, a real phone, DPR 3; a GPU-composited browser for the motion timings; the live site.
+  Nothing was deployed.
+
+## The mock's title row over five columns, each with its own tall picture from the backdrop (prompt 45)
+
+The owner's mock (`design/home/landing-idea.jpg`) sets the five section titles on ONE line joined by
+hairlines. This prompt brings that line back, but each title now owns a full-height column. Hovering a
+column shows a picture behind it that fills the whole column. There is no picture card, and the
+picture is a closer crop of the theme's own backdrop. Above 860px, at rest, these replace prompt 44's
+full-width rows. The phone's stacked rows, every section route, the open state, the backdrops, the
+masthead and the footer are unchanged. No migration and no new dependency.
+
+| File                                             | What                                                                   |
+| ------------------------------------------------ | ---------------------------------------------------------------------- |
+| `scripts/make-home-hover.mjs`                    | new: the ten crops, their table and the overlap check                  |
+| `public/home/hover/<id>-night.webp`, `-day.webp` | its output, one per section per theme                                  |
+| `src/common/components/layout/ColumnShell.tsx`   | `.col__line` after each link; two theme pictures; `COLUMN_IMAGE_SIZES` |
+| `src/common/styles/home.css`                     | prompt 44's rows deleted; the title row, hairlines, `inset: 0`, themes |
+| `src/app/globals.css`                            | `--row-art-inset`/`--row-title-pad` out; `--home-line-*` restored      |
+| `src/common/styles/route.css`                    | comments only (pointers to prompt 45)                                  |
+| `src/common/lib/motion/shell.ts`                 | the title-line rail, inline drift, visual arrows, line clean-up        |
+| `shell.test.ts`, `home-photo.test.tsx`           | the new contracts                                                      |
+| `visual-compare.jobs.json`                       | a `_comment` line only                                                 |
+
+### 45.1 — the row
+
+- **The columns are `shell.css`'s own desktop geometry, untouched.** That is five equal fifths of the
+  content width, from gutter to gutter and from the head row to the foot row, which is also what the
+  open FLIP was written against. `home.css` deletes prompt 44's rows block and its row-start title
+  rules. It hides `.col__rule` and `.cols::after` at rest. It also sets `.cols { flex-direction:
+row }` at rest, which outranks `i18n.css`'s `[dir="rtl"] row-reverse` (that rule cancels the
+  document's own RTL flow), so `/fa` runs right to left with Projects at the right. The open state
+  keeps `i18n.css`'s rule, and at the swap the siblings have already collapsed.
+- **The title** is still the absolutely positioned box the FLIP measures, still centred vertically, so
+  all five sit on one line. It is `inset-inline: var(--home-line-gap) 0`: from the gap inside the
+  column's inline start to the column's inline end, as a flex row of [link, `.col__line`]. The open
+  state keeps `shell.css`'s corner.
+- **`.col__line`** is prompt 43's hairline (`aria-hidden`):
+  - `flex: 1`, `min-inline-size: --home-line-min`, `margin-inline-start: --home-line-gap`, 1px,
+    `--photo-rule`;
+  - translated by `--home-line-y-en` (0em) or `--home-line-y-fa` (0.1em);
+  - the last column draws none;
+  - `display: none` in the open state and below 861px.
+- **The hit area is the whole column.** `.col` stays a size container, and `.col__hit::after` walks
+  back `--home-line-gap` from the title's start.
+- **Measured** with a production build at 861×600, 1024×768, 1280×720, 1440×900, 1920×1080 and
+  2560×1440, on `/en` and `/fa`, in both themes:
+  - the five columns are equal (144.6 → 414.7px), contiguous (0px seams), from `--stage-x` to
+    `--stage-x`, and from the head row's bottom to the foot row's top;
+  - the titles share one line (Δy 0);
+  - there are four hairlines, each 1px, and the gap before each title equals the gap after it
+    (13.4 / 16 / 20 / 22.5 / 24 / 24px);
+  - each line ends exactly on its column's edge (0px);
+  - each line sits on the caps' middle: −0.01px on `/en`, +1.49px on `/fa` (the 0.1em offset);
+  - no rule is shown, there is no horizontal scroll, and `/fa` runs contact … projects from left to
+    right;
+  - points 3px inside every column's four corners all hit that column's link.
+- **The titles' x at 1280 × 720 (`/en`, link box):** 141.5, 348.9, 556.3, 763.6, 971. The mock's
+  title starts plus prompt 43's gutter offset are 160.6, 367.6, 537.6, 686.6, 817.6. They differ by
+  decision (equal columns; see the decisions below).
+- **Narrowest fit:** the shortest hairline anywhere is 46.3px (`/en` ABOUT US at 861 × 600), against
+  a 24px minimum. So every title fits with room to spare down to 861px, the row's own breakpoint, in
+  both locales. Below that the stacked rows apply.
+
+### 45.2 — the full-column picture
+
+- At rest above 860px, `.col__art { inset: 0 }` in `home.css` overrides `route.css`'s 5% inset (the
+  owner's "remove the padding"). `route.css` is unchanged.
+- Measured on every column, in both locales and both themes: the box equals the column (0px on each
+  side). It is 207.4 × 561.6 at 1280 × 720, 233.3 × 702 at 1440 × 900, and 311 × 842.4 at
+  1920 × 1080.
+- The reveal is prompt 44's, unchanged:
+  - opacity rises from 0 to 1 in about 440–460ms on `--d-md`;
+  - the picture relaxes from `scale(1.06)` to 1 under the pointer;
+  - the frame is `1px rgba(255,255,255,.4)` with a `.12` outline at −4px, on the column's edges;
+  - one sweep crosses the box. At 1440 it moves from −206 to +361px (from +206 to −361 on `/fa`), so
+    the band starts and ends just off the box and has no cut at the top or bottom. The overhang
+    term is `50cqh · tan 20°` of the column's height.
+- Sweeping the pointer across all five columns in 6px steps never lit more than one column.
+- Keyboard, `/en` and `/fa`:
+  - Tab gives each link `is-focus is-hover`, opacity 1 and the solid 1px ring;
+  - ArrowRight goes to the next section on `/en`, and ArrowLeft does on `/fa`;
+  - Down goes to the next section and Up to the previous, in both locales.
+- **Requests**, from CDP:
+  - a desktop (1440 × 900) fetches exactly the active theme's five pictures, each once, at Low
+    priority (about 20.8KB night, 22.1KB day);
+  - toggling the theme fetches the other five once (22.1KB);
+  - 390 × 844 (`isMobile`) and 1024 × 768 (`hasTouch`, `hover: none`) fetch none.
+- **Title contrast while lit** (prompt 44's method, with the halo, at 1440 × 900), mean / brightest
+  5%:
+  - `/en` dark 17.1/14.2, 18.8/17.5, 18.9/16.9, 17.8/15.3, 17.5/16.8;
+  - `/en` light 17.4/14.4, 17.1/11.6, 18.5/13.9, 16.1/9.7, 14.3/12.8;
+  - `/fa` dark 12.4/10.4, 17.7/16.8, 15.7/14.2, 16.4/15.3, 18.3/16.6;
+  - `/fa` light 13.7/11.7, 10.1/8.0, 10.5/7.5, 11.8/10.0, 16.9/13.2.
+
+  Every title clears 4.5:1 at its mean and at its brightest 5%. Prompt 44's worst case (Projects on
+  the white upload, 3.7/2.4) is gone, so no crop was changed and no scrim was added.
+
+### 45.3 — the generated pictures
+
+`node scripts/make-home-hover.mjs` uses sharp, which Next already installs. Its sources are
+`public/home/landing-night.webp` (1280 × 720) and `public/home/landing.webp` (1364 × 768). They are
+the same 16:9 frame at two sizes: the roof's tip, the lantern and the lone pine sit at the same
+fractions in both. So each crop is one rectangle in scene fractions, the same subject in both themes.
+The settings are `convert-public-webp.mjs`'s: q80, effort 6, `smartSubsample`. The aspect is 1 : 2.71,
+the median of the three measured boxes. Every file is written at the crop's own pixel size and never
+upscaled.
+
+| Section  | Subject                                           | Crop (x, y, h of the scene) | Zoom |
+| -------- | ------------------------------------------------- | --------------------------- | ---- |
+| projects | the lit living room: downlights, amber wall, sofa | 0, 0.26, 0.60               | 1.30 |
+| design   | the cantilevered roof's edge into the pines       | 0.39, 0, 0.60               | 1.30 |
+| media    | the terrace lantern and the lit trees beside it   | 0.336, 0.42, 0.52           | 1.50 |
+| about    | the lone pine, the mountains, the valley lights   | 0.703, 0.36, 0.60           | 1.30 |
+| contact  | the pool's edge and reflection, the horizon       | 0.8755, 0.40, 0.60          | 1.30 |
+
+The zoom is relative to the backdrop behind the column at 1280 × 720, where the night photograph is
+shown 1 : 1 and the column is 561.6px tall.
+
+| File                  | Crop (px)        | Out     | Bytes |
+| --------------------- | ---------------- | ------- | ----- |
+| `projects-night.webp` | 0,187 159×432    | 159×432 | 4598  |
+| `design-night.webp`   | 499,0 159×432    | 159×432 | 7526  |
+| `media-night.webp`    | 430,302 138×374  | 138×374 | 4762  |
+| `about-night.webp`    | 900,259 159×432  | 159×432 | 9082  |
+| `contact-night.webp`  | 1121,288 159×432 | 159×432 | 4948  |
+| `projects-day.webp`   | 0,200 170×461    | 170×461 | 4304  |
+| `design-day.webp`     | 532,0 170×461    | 170×461 | 6334  |
+| `media-day.webp`      | 458,323 147×399  | 147×399 | 5740  |
+| `about-day.webp`      | 959,276 170×461  | 170×461 | 9604  |
+| `contact-day.webp`    | 1194,307 170×461 | 170×461 | 6794  |
+
+**The overlap check.** This is the share of each crop that lies inside the backdrop strip directly
+behind its OWN column, computed in both locales because on `/fa` Projects' column is the rightmost:
+
+| Section  | en 1280 | fa 1280 | en 1440 | fa 1440 |
+| -------- | ------- | ------- | ------- | ------- |
+| projects | 24%     | 0%      | 0%      | 0%      |
+| design   | 17%     | 0%      | 22%     | 0%      |
+| media    | 23%     | 23%     | 15%     | 15%     |
+| about    | 31%     | 0%      | 12%     | 0%      |
+| contact  | 21%     | 0%      | 0%      | 0%      |
+
+At most 31% of a crop overlaps its own strip, and that 31% is also shown 1.3× closer, so every hover
+visibly changes its column.
+
+- **Effective resolution.** The files are 138–170px wide and 374–461px tall. A column is 562px tall
+  at 1280 × 720, 702px at 1440 × 900 and 842px at 1920 × 1080. So the browser magnifies a night
+  crop about 1.3×, 1.6× and 1.9× at DPR 1, and twice that at DPR 2 (about 2.6×, 3.2× and 3.9×).
+  The day crops are magnified about 7% less. The pictures read soft on a 2x screen, as the backdrop
+  itself does, since it is only 720 or 768px tall.
+- **The lift:** `LIFT = 1.06`, a straight multiply of every channel, with no curve and no hue shift.
+  Measured on the decoded files against the same unlifted rectangles, it raises mean luma by 4.1–5.0%
+  (night) and 4.0–5.4% (day). Highlights clip, which is why it falls short of 6%. Contrast stayed far
+  above 4.5:1 with it (45.2), so it was kept. `LIFT = 1` turns it off.
+
+### 45.4 — the motion (`shell.ts`)
+
+- **`rowLineY` returns the title line's y:** the centre of the first drawn `.col__line`, which is the
+  same for every column. If no line is drawn (below 861px), it falls back to the active title's
+  centre. The rail stands up there and the photograph folds onto it.
+- **`driftTitles`** (was `driftRows`) moves the siblings `ROW_DRIFT` along the INLINE axis toward
+  the active column (`composite: 'add'`), within `ROW_FOLD_MS`. It is measured on physical x, so
+  it points the right way in both directions.
+- **The hairlines fade with their titles.** Each line is inside its title, so the existing stagger
+  fades it. The active title's line disappears at the swap with the open state's `display: none`,
+  under the rail standing on that same line. Screencast frames show nothing left behind, so no
+  retract or draw step came back. `resetColumnState` also clears any inline value on each `.col__line`.
+- **Arrows:** ArrowRight and ArrowLeft move by visual direction (swapped when `isRTL()`). Down is the
+  next section and Up the previous one, in both locales.
+- **Measured** at 1440 × 900 with rAF sampling and a CDP screencast of every compositor frame, opening
+  Projects and Contact on `/en` and `/fa`:
+  - the rail starts at y 486 (`/en`) and 487.5 (`/fa`), exactly the title line (prompt 44: 205.2 and
+    766.8, the row centres);
+  - just before the swap the siblings had drifted −5.1 to −5.6px for Projects on `/en`, +5.6 for
+    Contact on `/en`, +5.85 for Projects on `/fa` and −5.6 for Contact on `/fa`, each toward the
+    active column;
+  - four hairlines were visible before the swap and none at it;
+  - the first glyph moves 0px in the `is-open` frame;
+  - the route push came at 1308, 1282, 1209 and 1241ms, against prompt 44's build at 1282, 1291,
+    1153 and 1205ms on the same machine (noise).
+- **Back** to the index: `is-open` is gone, the photograph has `clip-path: none` and opacity 1, there
+  is no `inert`, and there is no inline style on the rail, the photograph, any title, line, art box
+  or column.
+- **Reduced motion:** there is no rail and no drift, `is-open` comes at 52–69ms, the push at
+  104–150ms, and nothing is left behind.
+- **FOUND, NOT FIXED (pre-existing, out of scope):** `flip()` passes `fill: 'none'` with a
+  `GLYPH_STEP` delay per glyph. A glyph still waiting for its delay is drawn at its DESTINATION, so
+  for up to about 126ms the end of the active title shows in the head-row corner while its first
+  letters are still flying ("ROJECTS" there while "P" leaves the line). The screencast shows the same
+  on prompt 44's build ("ONTACT" in the corner) and so on every build since the FLIP was ported.
+  The fix is `fill: 'backwards'` in `flip()`, which is out of this prompt's scope.
+
+### The decisions
+
+- **The owner's words:**
+  - "I want the showing cards will be the same as landing_Idea.jpg. The 5 cards will show in a single
+    line with a horizontal line. But I don't want the hovering image to be a single section where
+    hovering a card changes that single image. While the user hovers a single card, the hover image
+    shows in a vertical way, as the background of the card. I want the exact hovering of the old
+    version, but the cards' look outside hovering changes. Also remove the padding for showing the
+    hovering image."
+  - "Change the index card hovering image, and generate 5 images that relate to the background, not
+    so different from the background."
+- **Interpretations, made without the owner:**
+  - the line is prompt 43's title row and hairlines, with no end card;
+  - "vertical, as the background of the card" means a full-height column per title;
+  - the columns are EQUAL fifths, not the mock's slots (an uneven slot would make Contact's picture
+    102px wide), so the titles leave the mock's x (45.1);
+  - the hairline after CONTACT is dropped, because it led into the card. Restoring it is one rule:
+    delete `.col:last-of-type .col__line { display: none }`;
+  - "the exact hovering of the old version" is prompt 44's reveal, on the whole column, with no
+    colour-dodge lift on the box;
+  - "remove the padding" is `inset: 0`;
+  - "5 images" means five per theme, cropped by sharp from the owner's photographs.
+- **The owner should know:** the dashboard's index-card picture field
+  (`/dashboard/index-cards/<section>`) no longer affects the front page. The editor still saves it, it
+  still stores it, and nothing was deleted. The card's TITLE still drives the column. The banners in
+  `public/banners/` stay on disk.
+- **Open, resolved here:**
+  - the five crop rectangles are the table in 45.3. Hovered screenshots of all five, in both themes,
+    at 1440 × 900, are in the report for the owner to choose other subjects;
+  - the lift is applied at ×1.06, measured at 4.0–5.4% mean luma.
+- **Also decided here:**
+  - `rowLineY` reads a drawn hairline;
+  - `COLUMN_IMAGE_SIZES` is `(max-width: 991px) 25vw, 18vw`, derived in its comment. Every file is
+    narrower than any candidate it asks for, so it only picks the smallest copy.
+
+### visual-compare
+
+Run with `--workers 1` on prompt 44's build (from a worktree at `d05fb8c`, port 5625) and on this one
+(5624).
+
+| Job                          | Before (44) | After (45)  | Note                                     |
+| ---------------------------- | ----------- | ----------- | ---------------------------------------- |
+| `home-1280-background`       | 99.4% PASS  | 99.4% PASS  | the chrome and `.cols` are hidden        |
+| `home-1280-background-night` | 100.0% PASS | 100.0% PASS | the same                                 |
+| `home-wordmark`              | 43.5%       | 43.5%       | Futura by decision (prompt 43)           |
+| `home-switches`              | 26.0%       | 26.0%       | the ungraded sky behind them (prompt 44) |
+| `home-footer-set`            | 71.4%       | 71.4%       | glyph rendering on 6px caps              |
+| `home-footer-copy`           | 38.4%       | 38.4%       | "2026" against the mock's "2024"         |
+
+No title or hairline enters a chrome job's crop, so nothing moved. `home-row` and `home-title` are not
+restored: equal columns leave the mock's slot positions on purpose, and the jobs file's `_comment`
+says so. No reference was edited, no threshold loosened and no mask added.
+
+### Verified, and what could not be
+
+- `npm run typecheck && npm run lint && npm run build && npm run test`: all pass (108 files, 1299
+  tests). Changed tests:
+  - `shell.test.ts`: columns side by side; the inline drift's direction and size per sibling; the rail
+    on the title line read from a hairline, including for Contact, which draws none; the hover → open
+    → destroy case extended to every `.col__line`; the visual arrows on `/en` and `/fa`;
+  - `home-photo.test.tsx`: a hairline after each link; two theme pictures per column with the right
+    files; no upload or banner on the index; decorative, lazy, low priority.
+- In Chromium 1243 (playwright-core in scratch) against `next start` on 5624, with prompt 44's build
+  on 5625. Both used a scratch copy of `data/kavan.db` and a `docker cp` of the uploads; the originals
+  were not touched. Everything above was measured there.
+- **Section pages:** `/en` and `/fa` projects, design, media, about and contact, in both themes, at
+  1440 × 900, with the clock hidden: 0 differing pixels against prompt 44's build. The only
+  differences are inside `/contact`'s Google Maps iframes (4,567–20,233 px).
+- **Harness note:** playwright intermittently reported "Target page, context or browser has been
+  closed" on a page's first `evaluate` under load, on both builds. A standalone loop of 8 open → click
+  runs on this build had no crash, so each case retries.
+- **Not verified:**
+  - Safari and Firefox (`:dir()`, `tan()` in `calc()`, and the `translate` property on the hairline);
+  - a real pointer and a real phone;
+  - DPR 3, and how soft the magnified crops look on a real 2x screen;
+  - a GPU-composited browser for the timings;
+  - the live site. Nothing was deployed.
+
+## The front page background, uploadable (prompt 46)
+
+The owner asked for "creating a section in dashboard to upload the main page background image in
+index card section in dashboard … put those to uploaded images and then fill out the image in the
+input". The front page's photograph — one per theme since prompt 44 — is now ONE record the owner
+uploads from a "Front page background" section at the top of `/dashboard/index-cards`, with the
+shipped WebP files behind each theme as the fallback. The owner's two new photographs were then
+uploaded through that section into the DEV store and saved in the DEV database.
+
+```
+  src/common/services/schema.ts                         `home_backdrop` — singleton, CHECK id = 1
+  drizzle/0014_home_backdrop.sql                        one CREATE TABLE, no INSERT
+  src/common/schemas/home-backdrop.ts                   row (tolerant) · toHomeBackdropImages · strict write
+  src/common/services/home-backdrop-{repository,service}.ts  get · UPSERT · getHomeBackdrop (cached, tag `home-backdrop`)
+  src/common/services/cache-tags.ts                     homeBackdrop: 'home-backdrop'
+  src/common/components/layout/HomeBackdrop.tsx         takes { nightSrc, daySrc }; SHIPPED_*_SRC; backdropSources()
+  src/app/[locale]/(site)/page.tsx                      reads getHomeBackdrop beside listIndexCards
+  src/modules/dashboard/schemas/home-backdrop-form.ts   two imagePathFields; '' -> NULL
+  src/modules/dashboard/actions/home-backdrop-actions.ts updateHomeBackdropAction — one-tag purge
+  src/modules/dashboard/components/HomeBackdropForm.tsx RecordForm + two ImageUploadFields
+  src/modules/dashboard/components/IndexCardListScreen.tsx  the section, above the five cards
+  src/app/(dashboard)/dashboard/(shell)/index-cards/page.tsx reads getHomeBackdropRow beside the cards
+```
+
+### The table and migration 0014
+
+- **`home_backdrop`**: `id` (CHECK `id = 1`), `night_image`, `day_image` (nullable upload paths, the
+  column type of `about.portrait_image`), `created_at`, `updated_at`. Its OWN table, as recommended:
+  `index_cards` is keyed by section and has no row for "the whole page" (`about`'s precedent).
+- **`drizzle/0014_home_backdrop.sql`** (`npm run db:generate -- --name home_backdrop`) is exactly one
+  `CREATE TABLE`, no `INSERT`. **No row is seeded.** The dev `kavan.db` was backed up to
+  `kavan.db.bak-before-prompt-46` and migrated (`__drizzle_migrations` 14 → 15 rows).
+- **No alt columns.** The backdrop is decorative (`alt=""` in an `aria-hidden` wrapper), so neither
+  the write schema nor the form has `requireAltWithImage`; the schema file's header says why.
+- **Read tolerant:** both paths read through `imagePath` — NULL, an absent key, a non-upload path
+  (`/home/landing.webp`, `../../etc/passwd`) and a non-string all read as `null`, each column on its
+  own (`common/schemas/__tests__/home-backdrop.test.ts`). **Write exact:** a `strictObject` of
+  `imagePathWrite`.
+- **The repository UPSERTS** on `id`, `about-repository`'s pattern; the action has no 404 branch.
+
+### The fallback rule
+
+**Per theme, independently:** a stored night path shows `/api/media/<path>` in the dark theme, else
+`/home/landing-night.webp`; a stored day path shows `/api/media/<path>` in the light theme, else
+`/home/landing.webp`. `backdropSources()` (a pure helper beside `HomeBackdrop`, unit-tested in
+`home-photo.test.tsx`) makes the choice; `(site)/page.tsx` only passes the result. Everything else
+`HomeBackdrop` did stays: two `next/image`s, `fill`, `sizes="100vw"`, `preload` on both, `alt=""`,
+the same classes, a sibling of `ColumnShell`. **With no row the markup is byte-identical to prompt
+45's** (checked by rendering prompt 45's component and this one with `renderToStaticMarkup`).
+`home.css` is unchanged. `public/home/landing.webp` and `landing-night.webp` are unchanged.
+
+### The cache tag
+
+**`home-backdrop`**, set by `getHomeBackdrop` (`'use cache'`, `cacheLife('max')`), purged by
+`updateHomeBackdropAction` and by nothing else. Its own tag rather than `index-cards`: the two are
+saved by different forms.
+
+### The dashboard section
+
+On `/dashboard/index-cards`, between the screen's header and the five-card list (as recommended — it
+is the largest thing on the front page): `<section aria-labelledby="home-backdrop-heading">`, an
+`<h2>` "Front page background" at `text-fs-sm` (the header's `text-fs-xl` scale one step down, the
+size of a card title), the line "The photograph behind the front page. One for each theme; an empty
+field shows the built-in photograph.", then `HomeBackdropForm`: "Night picture (dark theme)" first
+(dark is the default theme), then "Day picture (light theme)", each with `fallbackPreview` showing
+the shipped file ("Built-in photograph — shown until you upload one"), a Save button and
+`RecordForm`'s result region. `allowPristine` while no row exists. Clearing a field (Remove) and
+saving writes NULL — that theme's shipped file again. The area summary in `lib/areas.ts` now mentions
+the background. The schema-agreement check for this pair lives in
+`schemas/__tests__/home-backdrop-form.test.ts` (`schema-agreement.test.ts` only covers the project
+pair; it enumerates nothing).
+
+### The owner's photographs, in the DEV environment
+
+Uploaded through the form in headless Chromium 1243 (playwright-core) against `next dev` on :5630:
+the file inputs were set, both `/api/uploads` POSTs answered 200, Save showed "Saved. The front page
+is already showing it."
+
+| Theme | Source file                            | Size             | Stored path                                    |
+| ----- | -------------------------------------- | ---------------- | ---------------------------------------------- |
+| night | `design/home/owner-backdrop-night.png` | 1184 × 864 PNG   | `2026/11/a898a861013363fc59892d3c60670f4d.png` |
+| day   | `design/home/owner-backdrop-day.jpg`   | 2660 × 2000 JPEG | `2026/11/755ada0b3e89aba96f187bce063cd5dd.jpg` |
+
+`SELECT * FROM home_backdrop` shows row 1 with both paths; both files are in `./uploads/2026/11/`,
+byte-identical to the sources; the five `index_cards` rows are unchanged against the backup.
+**Production was NOT migrated or filled.**
+
+**The owner, for production** — back up first; the build migrates a copy, then `migrate` applies 0014
+to the real file (as in prompts 30 and 35):
+
+```bash
+cp -p data/kavan.db data/kavan.db.bak-before-prompt-46
+/root/srv/nginx/edge app build client-moslehifard-site
+/root/srv/nginx/edge app up client-moslehifard-site
+```
+
+Then sign in on the live site, open `/dashboard/index-cards`, upload the two photographs under "Front
+page background" (night: `owner-backdrop-night.png`, day: `owner-backdrop-day.jpg`) and Save.
+
+### The owner should know
+
+- **The hover pictures no longer match.** The ten files in `public/home/hover/` are crops of the
+  SHIPPED photographs (prompt 45, 45.3), so on hover a column shows the old house over the pool on
+  top of the new lake scene. They were left as they are, as recommended. Re-cutting them from the
+  new photographs is a separate request: `scripts/make-home-hover.mjs` would need the new files as
+  its sources and new crop rectangles for the new scene.
+- **The night photograph is small.** 1184 × 864, so it is upscaled at 1920 × 1080 and on any 2x
+  screen (the optimizer serves the 1184-wide original there). A larger export can be uploaded in its
+  place at any time.
+- **Both pictures are preloaded** (two `<link rel="preload" as="image">` in the head, now pointing at
+  `/_next/image?url=/api/media/…`), so the hidden theme's picture is still downloaded, as in 44.1.
+
+### New strings — authored Persian, owed a native reader
+
+| English                                                                                                 | Persian                                                                              |
+| ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Front page background                                                                                   | پس‌زمینهٔ صفحهٔ اصلی                                                                 |
+| The photograph behind the front page. One for each theme; an empty field shows the built-in photograph. | عکسی که پشت صفحهٔ اصلی است. یکی برای هر پوسته؛ فیلد خالی عکس پیش‌فرض را نشان می‌دهد. |
+| Night picture (dark theme) / Day picture (light theme)                                                  | عکس شب (پوستهٔ تیره) / عکس روز (پوستهٔ روشن)                                         |
+| night picture / day picture                                                                             | عکس شب / عکس روز                                                                     |
+| Built-in photograph — shown until you upload one                                                        | عکس پیش‌فرض — تا وقتی عکسی بارگذاری نکنید نمایش داده می‌شود                          |
+| Saved. The front page is already showing it.                                                            | ذخیره شد. صفحهٔ اصلی هم‌اکنون آن را نشان می‌دهد.                                     |
+
+Plus the index-cards area summary, rewritten in `i18n/fa.ts`.
+
+### The decisions
+
+- **Assumptions held:** the cloudy daylight JPEG is the light-theme (day) picture and the dusk PNG
+  with lit windows the dark-theme (night) one; "in index card section" is a section on the
+  `/dashboard/index-cards` screen, not a sixth card or a new area; no resizing before upload (3.76 MB
+  and 2.12 MB < 8 MB); DEV only.
+- **Open decisions, resolved as recommended:** the hover pictures are left alone (above); a separate
+  singleton table; the section above the list.
+- **Also decided here:** no alt columns (decorative); the tag is its own; the shipped paths are
+  exported from `HomeBackdrop.tsx` as `SHIPPED_NIGHT_SRC` / `SHIPPED_DAY_SRC` and the form imports
+  them from that file (not the layout barrel, which would pull the shell into a client bundle).
+- **Implemented directly in a Telegram session (18)**, not through prompt-runner: session 17's
+  tmux launch was blocked, so this session followed `prompts/prompt-46.md` itself.
+
+### Verified, and what could not be
+
+- `npm run typecheck && npm run lint && npm run build && npm run test`: all pass (111 files, 1328
+  tests; 1299 after prompt 45). New: `common/schemas/__tests__/home-backdrop.test.ts`,
+  `schemas/__tests__/home-backdrop-form.test.ts`, `__tests__/home-backdrop-actions.test.ts` (401
+  before parsing, `''` saved as NULL and the `home-backdrop` purge only, 422 for a traversal path and
+  for a shipped public path, an unknown key refused, no purge on a failed write); two new cases in
+  `home-photo.test.tsx`. `fa-coverage` passes.
+- **In a browser** (Chromium 1243, `next dev` :5630, the dev database): `/en` and `/fa`, dark and light,
+  at 1280 × 720, 1440 × 900, 1920 × 1080 and 390 × 844 — exactly one backdrop image shown, the
+  uploaded one for that theme, loaded, `object-fit: cover`, its box equal to the viewport (16/16).
+  `/dashboard/index-cards` in English (LTR) and Persian (RTL) at 360 and 1440: both fields filled
+  with the uploads after a reload, the list below the section, no horizontal scroll.
+- **Not verified:** Safari and Firefox; a real phone; production (nothing was deployed or migrated).
+
+## The index-card picture drives the hover again (2026-11-02, branch `feat/index-card-hover-uploads`)
+
+The owner: keep prompt 45's hover style, but make its pictures changeable from the index cards in
+the dashboard. Chained from prompt 46 (`7d9b1df`). No migration, no CSS change.
+
+- **`ColumnShell`**: a card with an uploaded picture (`card.image`, `/dashboard/index-cards/<id>`)
+  renders ONE `.col__photo.col__photo--upload` (`/api/media/<path>` through the optimizer) instead
+  of the two theme crops; no theme modifier, so it shows in both themes. Same `fill`, `alt=""`,
+  lazy, low priority, `COLUMN_IMAGE_SIZES`; the box, `cover`, fade, frame, sweep and `scale(1.06)`
+  rest all come from `.col__photo` / `.col__art`, unchanged. No upload → prompt 45's crops.
+  `hoverPicture` is exported.
+- **The editor** previews the night crop as the built-in picture (`builtInPicture`, was the unused
+  banner) and its copy says what the picture does now and that a tall portrait (~1 : 2.7, at least
+  1200 × 3000) crops best. Three strings re-authored in `i18n/fa.ts` (owed a native reader).
+  `NAV[].banner` is now unused; files and field kept.
+- **The owner should know:** the LIVE `data/kavan.db` already has pictures on projects, design,
+  media, about and contact (uploaded in October, alt "."), so after the next deploy those show on
+  hover instead of the crops until each is removed in its editor. The dev `kavan.db` has none.
+- **Verified:** the full gate (111 files, 1329 tests). `next dev` on a migrated copy of `data/kavan.db`
+  with a `docker cp` of the live uploads, Chromium 1243 at 1440 × 900: hovering projects and design
+  in both themes showed the upload, loaded, `cover`, 233 × 702 = the whole column, opacity 1.
+  Not deployed.
+
+## The front page readable in the light theme (2026-11-03, branch `fix/home-light-theme-contrast`)
+
+The owner: in the light theme the front page's buttons and text could not be read. Cause: the index
+kept its white `--photo-*` chrome in both themes, and the day photograph (the owner's upload since
+prompt 46, an overcast sky over dark pines and a lake) is near-white at the top and dark below.
+Chained from `feat/index-card-hover-uploads`.
+
+- **`globals.css`, light block:** `--photo-t-hi` #111, `--photo-t-md` #222, `--photo-rule`
+  `rgba(10,10,10,.32)`, `--photo-text-shadow` a white glow, `--photo-veil` `rgba(247,247,247,.55)`,
+  `--photo-lit-text-shadow` (denser white glow). Dark `:root` adds `--photo-veil: transparent` only,
+  so the dark theme is unchanged (screenshot checked).
+- **`home.css`:** `.home-backdrop::after` paints the veil above both images (folds/hides with the
+  backdrop); a lit column's title in the light theme takes `--photo-lit-text-shadow` (its picture is
+  unveiled); the light theme keeps its own black logo tile on the index (the cream one vanished).
+- **Why 55%:** a paper veil at 0.55 over pure black is sRGB 136 (L ≈ 0.25), so #111 clears ~5.3:1
+  and #222 ~4.5:1 on ANY pixel of ANY day upload, before the halo.
+- **Verified:** gate 111 files / 1329 tests; Chromium 1243, `next dev` on a copy of the live data,
+  `/en` + `/fa` at 1440 × 900 and 390 × 844 light, `/en` dark, `/en/projects` light, hover on an
+  upload in light.
 
 ## Deviations from the architecture playbook
 

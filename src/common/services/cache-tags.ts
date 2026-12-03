@@ -85,6 +85,12 @@ export const CACHE_TAGS = {
    * instance tag: there is one record, so the collection tag already identifies it.
    */
   about: 'about',
+  /**
+   * The `home_backdrop` singleton (prompt 46) — the front page's photograph per theme. ONE
+   * tag, its own rather than `index-cards`': the backdrop is saved by its own form, and a
+   * card save has no reason to re-read it (nor a backdrop save the five cards).
+   */
+  homeBackdrop: 'home-backdrop',
 } as const;
 
 export type CacheTag = (typeof CACHE_TAGS)[keyof typeof CACHE_TAGS];

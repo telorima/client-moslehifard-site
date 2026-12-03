@@ -422,7 +422,16 @@ details > .fgroup__body { grid-template-rows: 1fr; }
    THE CAPTION HALF OF THIS RULE IS GONE WITH THE CAPTION (prompt 20). `.col__caption` was
    hidden here alongside `.col__art` and wrapped by a rule just below it; the description
    line no longer renders at all — see `ColumnShell` — so neither rule has anything left to
-   address. */
+   address.
+
+   ~~PROMPT 42: the picture is now the column's own slice of the photograph (`home.css`), a
+   CSS background on `.col__card`.~~ ~~PROMPT 43: there is no `.col__art` any more; the picture
+   is the ONE card at the end of the title row, and this rule hides THAT.~~ PROMPT 44: the
+   picture is back in each row's `.col__art` ~~(the section's upload, else its banner)~~ (since
+   prompt 45: a closer crop of the theme's backdrop, one per theme, in each column), and this
+   rule hides it again. `display: none`, not `visibility` or `opacity`, is what keeps a phone
+   or a touch tablet from fetching any hover picture at all: a `display: none` lazy image is
+   never requested. */
 @media (max-width: 860px), (hover: none) {
   .col__art {
     display: none;
@@ -479,7 +488,13 @@ details > .fgroup__body { grid-template-rows: 1fr; }
    property, although the value is symmetric: the art sits 5% in from BOTH column rules
    in either direction, and `/fa`'s reversed columns need no rule of their own. The
    rules themselves (`.col__rule`, `.cols::after`) are siblings of the art, positioned on
-   the column's edges, and do not move. `contain` is the `.col__photo` rule further down. */
+   the column's edges, and do not move. `contain` is the `.col__photo` rule further down.
+   ~~Prompt 42 drew its slice in this box.~~ ~~PROMPT 43 removed `.col__art` from the markup;
+   this rule and the next match nothing.~~ PROMPT 44 brought `.col__art` back on full-width
+   rows: the box is the row's height and 90% of its width, and `home.css` draws the frame on
+   its `::after` (overriding the next rule). PROMPT 45: on the resting index above 860px
+   `home.css` sets the box to `inset: 0`, the whole column, edge to edge (the owner's "remove
+   the padding"); this rule is left as it is for everything else. */
 .col__art { inset-inline: 5%; }
 
 /* THE VIGNETTE IS REMOVED (prompt 20). `shell.css:158-167` darkens the edges of `.col__art`
@@ -548,12 +563,15 @@ details > .fgroup__body { grid-template-rows: 1fr; }
    positioned, so the masthead's layout does not move. */
 .stage.is-open .mark { opacity: 0; }
 
-/* A front-page column under the pointer or the focus is RAISED (prompt 36): `--s-2`, the
+/* ~~A front-page column under the pointer or the focus is RAISED (prompt 36): `--s-2`, the
    "raised / hovered" step (~~a sage tint … a green-black~~ neutral grey since prompt 38). No
    transition — only transform, opacity and clip-path animate on this site — and nothing on an
-   OPEN stage, whose expanding column must stay on the page ground during the FLIP. */
-.stage:not(.is-open) .col.is-hover,
-.stage:not(.is-open) .col.is-focus { background: var(--s-2); }
+   OPEN stage, whose expanding column must stay on the page ground during the FLIP.~~
+   RETIRED IN PROMPT 41: the index sits on a photograph now (`home.css`), and a grey slab over
+   a hovered column would cover it. The rule was
+   `.stage:not(.is-open) .col.is-hover, .stage:not(.is-open) .col.is-focus { background:
+   var(--s-2) }`. ~~Prompt 42 brings the hover back as the column's own slice of the
+   photograph.~~ Prompt 43: the hover is the picture card at the end of the title row. */
 
 
 /* --------------------------------------------------------------------------
@@ -902,7 +920,15 @@ a.detail__back { text-decoration: none; }
    slice"`.~~ `contain` SINCE PROMPT 18: pargar's `background-size: contain`, so a
    column's photograph is shown whole, at its own shape, inside the inset box above,
    rather than cropped to a tall strip of itself. No size is needed for it — `contain`
-   reads the photograph's natural ratio as it loads. */
+   reads the photograph's natural ratio as it loads.
+
+   ~~These two rules style the uploaded picture or the banner on the front page.~~ NOTHING
+   RENDERS `.col__photo` SINCE PROMPT 42: a column shows its own slice of the backdrop's
+   photograph, which must not scale (`home.css`) — ~~and since prompt 43 no column picture at
+   all: the picture is the one card at the end of the title row~~. PROMPT 44 brought the
+   row's picture back, and with it both rules: the photo rests at `scale(1.06)` and relaxes
+   under the pointer. `home.css` overrides `contain` with `cover` (~~a portrait in a band~~ since prompt 45 a
+   crop cut at the column's own shape). */
 .col__art > .col__photo {
   object-fit: contain;
   transform: scale(1.06);
@@ -1235,11 +1261,12 @@ a.detail__back { text-decoration: none; }
 }
 
 /* ─── The brand logo in the masthead ──────────────────────────────────────────
-   ~~`public/assets/Moslehi LOGO-3.png`, shown as the file is (the dark theme's; the
+   ~~`public/assets/Moslehi LOGO-3.webp`, shown as the file is (the dark theme's; the
    light theme's `-2` is cropped in its own block below). The file is 457 × 468 and its
    black tile is the 313 × 313 square at (39, 65).~~ SINCE PROMPT 38 BOTH INKS ARE DRAWN
-   FROM `public/assets/Moslehi LOGO-2.png`: the black tile with the "M" knocked out to
-   transparent. The file is 454 × 495 and its tile is the 313 × 313 square at (72, 80); the
+   FROM `public/assets/Moslehi LOGO-2.webp`: the black tile with the "M" knocked out to
+   transparent (both were PNGs until prompt 44; the WebP is lossless, pixel for pixel).
+   The file is 454 × 495 and its tile is the 313 × 313 square at (72, 80); the
    rest is transparent margin. The box is that square, and the image (and, in the dark
    theme, the sage fill below) is scaled and shifted so the tile fills it exactly (the box
    is square, so every percentage is over 313px of file). `left` is physical on purpose:
@@ -1276,7 +1303,7 @@ a.detail__back { text-decoration: none; }
   content: '';
   height: calc(495 / 313 * 100%);
   background: var(--sage);
-  mask: url('/assets/Moslehi%20LOGO-2.png') 0 0 / 100% 100% no-repeat;
+  mask: url('/assets/Moslehi%20LOGO-2.webp') 0 0 / 100% 100% no-repeat;
 }
 
 /* ─── ~~About: the portrait beside the profile~~ REMOVED IN PROMPT 38 ─────────────

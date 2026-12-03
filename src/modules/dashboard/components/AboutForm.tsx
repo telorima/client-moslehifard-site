@@ -30,7 +30,7 @@ import { RepeatableGroupField } from './RepeatableGroupField';
 import { useDashboardIntl } from '../i18n/DashboardIntlProvider';
 
 /** The shipped portrait `/about` shows until one is uploaded (`AboutScreen`'s `PORTRAIT_PATH`). */
-const BUILT_IN_PORTRAIT = '/about/mansoureh-moslehi.jpg';
+const BUILT_IN_PORTRAIT = '/about/mansoureh-moslehi.webp';
 
 /** `studio.founders`' columns without `born`; `imageAlt` is on both sides, the photo is not.
  *  Since prompt 37 the biography spans the row and is eight rows tall: a real paragraph box. */

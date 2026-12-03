@@ -34,8 +34,17 @@ const root = (): HTMLElement => document.documentElement;
  * original feel is one edit to this block and nothing else.
  */
 const T = {
-  /** cap on waiting for stylesheets + load before finishing the bar (was 1600) */
-  readyDeadline: 600,
+  /** cap on waiting for stylesheets + load before finishing the bar (was 1600; 600 until
+   *  2026-11-04) */
+  readyDeadline: 3600,
+  /**
+   * THE FLOOR on the counting phase (2026-11-04, the owner's request: "3 times" the loading,
+   * "3 seconds more" on first load). The bar now takes at least this long to reach 100, even
+   * when the page is ready sooner: 600ms + 3000ms. With the lift that is ~4.4s, three times
+   * the ~1.4s it was. The preloader only runs on a full document load (`SiteMotion` lives in
+   * the site layout), so client navigations are unaffected.
+   */
+  minLoad: 3600,
   /** beat at 100% before the lift begins (was 140) */
   settle: 90,
   /** the wordmark and meter fading out (was 380 / 240) */
@@ -110,8 +119,14 @@ export async function runPreload(): Promise<void> {
   };
   set(8);
 
-  const creep = setInterval(() => set(pct + (94 - pct) * 0.2), 60);
-  await Promise.race([ready(), wait(T.readyDeadline)]);
+  // Time-driven since the floor (2026-11-04): an ease-out from 8 to 94 over `minLoad`, so the
+  // bar keeps moving for the whole phase instead of parking at 94.
+  const start = performance.now();
+  const creep = setInterval(() => {
+    const t = Math.min(1, (performance.now() - start) / T.minLoad);
+    set(8 + 86 * (1 - (1 - t) ** 2));
+  }, 60);
+  await Promise.all([Promise.race([ready(), wait(T.readyDeadline)]), wait(T.minLoad)]);
   clearInterval(creep);
   set(100);
 

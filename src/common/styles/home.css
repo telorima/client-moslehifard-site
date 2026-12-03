@@ -1,0 +1,508 @@
+/* ==========================================================================
+   THE FRONT PAGE ON THE PHOTOGRAPH (prompt 41) — NOT A PORT.
+
+   Written for this site, like `route.css`, and imported right after it
+   (`src/app/[locale]/layout.tsx`), before `i18n.css`. Every rule is the INDEX's: it
+   keys on `.stage:not(.is-open)`, which `Stage` settles on the server from the pathname
+   (`/en` and `/fa` are the index; anything deeper is a section), so the server HTML is
+   right before hydration and the section routes never match. The shell adds `is-open`
+   inside the column transition's FLIP (`motion/shell.ts`), so every rule here stands down
+   at that moment and the transition runs on the page's own ground, exactly as before.
+
+   The look is the owner's mock, `design/home/landing-idea.jpg`: white chrome on the
+   evening photograph, 01–05 above the titles, a display serif for the titles ~~and the brand
+   name~~ (the name is Futura again since prompt 43), frameless switches, a hairline in the
+   footer. Every colour is a `--photo-*` token in `globals.css`, SAMPLED from the mock, and
+   the same in both themes, because the photographs are dark wherever the chrome sits. ~~The
+   five-column layout is not touched.~~ ~~SINCE PROMPT 43 the index is the mock's own
+   arrangement above 860px: one row of titles and one picture card.~~ ~~SINCE PROMPT 44 it
+   is FIVE FULL-WIDTH ROWS at every width~~ (retired in prompt 45). SINCE PROMPT 45 it is the
+   mock's title row laid over five equal full-height columns above 860px, each column
+   revealing its own closer crop of the backdrop on hover; the photograph behind it follows
+   the theme (prompt 44). The gutter and the
+   head and foot rows are still `shell.css` / `route.css` and the same on every page.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   The photograph (`HomeBackdrop`)
+   --------------------------------------------------------------------------
+   Fixed to the viewport, cover-fitted and centred. `--z-backdrop` puts it under every
+   layer the stage paints, inside the stage's own stacking context (`.stage` is
+   `position: fixed`), so it is above the page's ground and below the column art. The
+   image is `fill` (`next/image` writes the absolute box inline); this file only fits it.
+
+   ~~It FADES when a section opens, on `--d-md`.~~ SINCE PROMPT 43 it FOLDS: `motion/shell.ts`
+   animates its `clip-path` shut onto the rail's line and carries `opacity: 1` in the same
+   animation, so the CSS open state below (`opacity: 0`) takes over only when the fold has
+   finished — no transition here, or it would cut the fold short at the swap. Reduced
+   motion skips the fold and the open state hides it at once. The section route does not
+   render it at all: it belongs to the index page, so a deep link to a section never had one. */
+.home-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-backdrop);
+  pointer-events: none;
+}
+.home-backdrop__img {
+  object-fit: cover;
+  object-position: center;
+}
+/* ONE PHOTOGRAPH PER THEME (prompt 44), shown as `Wordmark` shows its tiles: the night one by
+   default (dark is the `:root` default), the day one under the light theme. `data-theme` is
+   set before first paint, so the first frame is already the right picture. `display: none`
+   and no transition: the switch swaps the picture in the frame it is pressed. */
+.home-backdrop__img--day {
+  display: none;
+}
+html[data-theme='light'] .home-backdrop__img--day {
+  display: block;
+}
+html[data-theme='light'] .home-backdrop__img--night {
+  display: none;
+}
+/* ~~THE VEIL (2026-11-03)~~ — REMOVED 2026-11-04 at the owner's request: no white sheet over
+   the photograph in either theme, so the day picture shows as uploaded. The light theme's
+   dark inks keep their white glow (`globals.css`) to read on it. */
+.stage.is-open .home-backdrop {
+  opacity: 0;
+}
+
+/* --------------------------------------------------------------------------
+   The tokens, re-pointed on the photograph
+   --------------------------------------------------------------------------
+   Everything the index chrome reads — the wordmark (`--t-md`/`--t-hi`), the titles
+   (`--t-md`/`--t-hi`), the footer (`--t-xlo`), the switches (Tailwind's `--color-t-lo`),
+   the column rules (`--rule`) and every focus ring (`--a-1` / `--color-a-1`) — resolves to
+   the photograph's colours here, in both themes. Both names of each token, because the
+   ported CSS reads the bare one and Tailwind utilities the `--color-*` one. The light
+   theme's `--a-1` is a dark ink that would vanish on the photograph; re-pointed, the focus
+   ring is the photograph's white. Swapped back the moment `is-open` is added. */
+.stage:not(.is-open) {
+  --t-hi: var(--photo-t-hi);
+  --t-md: var(--photo-t-hi);
+  --t-lo: var(--photo-t-md);
+  --t-xlo: var(--photo-t-md);
+  --a-1: var(--photo-t-hi);
+  --rule: var(--photo-rule);
+  /* PROMPT 42: `shell.ts` paints the two rules beside a hovered column `--rule-md` (inline,
+     `setRule`). Not re-pointed, that was the dark theme's 0.16 white — DIMMER than the
+     resting line — and the light theme's 0.16 dark ink: the one place the index differed
+     between themes (measured: exactly those two 702px lines at 1440 × 900). ~~Since prompt 44
+     the rules are the rows' horizontal hairlines~~ — since prompt 45 they are hidden at rest
+     above 860px; on the phone's stacked rows a lit row's two simply stay the photograph's
+     line. */
+  --rule-md: var(--photo-rule);
+  --color-t-hi: var(--photo-t-hi);
+  --color-t-md: var(--photo-t-hi);
+  --color-t-lo: var(--photo-t-md);
+  --color-t-xlo: var(--photo-t-md);
+  --color-a-1: var(--photo-t-hi);
+  --color-rule: var(--photo-rule);
+  --color-rule-md: var(--photo-rule);
+}
+
+/* Every line of index text gets the soft halo (`--photo-text-shadow`): it is inherited, so
+   one rule per region covers the name, the switches' codes, the titles, the numerals and
+   the footer. Measured need, not decoration — see the token. */
+.stage:not(.is-open) :is(.masthead, .cols, .footbar) {
+  text-shadow: var(--photo-text-shadow);
+}
+
+/* The light theme's lit column (2026-11-03): its title sits on the picture, which can
+   be dark, so it takes the denser paper glow. The dark theme has no such token and keeps the
+   halo above. */
+html[data-theme='light'] .stage:not(.is-open) .col:is(.is-hover, .is-focus) .col__title {
+  text-shadow: var(--photo-lit-text-shadow);
+}
+
+/* --------------------------------------------------------------------------
+   The logo tile: cream, in both themes
+   --------------------------------------------------------------------------
+   The mock's tile is cream with the "M" knocked out. That is the dark theme's tile
+   (`route.css`, prompt 38: a fill drawn through `Moslehi LOGO-2.webp` as a CSS mask) with
+   `--photo-tile` in place of `--sage`, so the same mask and crop serve it. The light theme
+   shows the black `-2` tile instead (`route.css`), on the index too since 2026-11-03. Section routes keep their black / sage tiles. */
+.stage:not(.is-open) .wordmark__logo--on-dark::after {
+  background: var(--photo-tile);
+}
+/* ~~The light theme shows the cream tile on the index too~~ — since 2026-11-03 it keeps its
+   own black tile (`route.css`), which reads on the bright day sky where the cream one did
+   not, matching the dark inks the light block now gives the index chrome. */
+
+/* --------------------------------------------------------------------------
+   The switches: no box, white glyphs, "EN / FA"
+   --------------------------------------------------------------------------
+   The masthead's chips (`variants/masthead-switch.ts`) are utilities, in `@layer
+   utilities`; these unlayered rules beat them whatever the specificity, which is why the
+   frame is removed here and not by a variant. The mock reads "EN / FA" with the current
+   code dimmed: both texts are in the HTML (`LanguageSwitch`) and this shows the pair. The
+   viewer rail's copies are outside `.stage` and keep their single code. */
+.stage:not(.is-open) .masthead :is(.theme-switch, .lang-switch) {
+  border-color: transparent;
+  background: none;
+  color: var(--photo-t-hi);
+}
+/* The mock's sun is 18px of ink; the icon's 16px box draws 12.7. */
+.stage:not(.is-open) .masthead .theme-switch__icon {
+  inline-size: var(--photo-icon);
+  block-size: var(--photo-icon);
+}
+/* The mock leaves 31px between the sun and "EN"; the chip box already holds some of it. */
+.stage:not(.is-open) .masthead .lang-switch {
+  margin-inline-start: var(--photo-switch-gap);
+}
+.lang-switch__pair {
+  display: none;
+}
+.stage:not(.is-open) .masthead .lang-switch__single {
+  display: none;
+}
+.stage:not(.is-open) .masthead .lang-switch__pair {
+  display: inline;
+}
+.lang-switch__code[data-current] {
+  color: var(--photo-t-md);
+}
+
+/* --------------------------------------------------------------------------
+   The column numerals, 01–05 (`ColumnShell`, `.col__num`)
+   --------------------------------------------------------------------------
+   Above the title's inline-start edge, as in the mock. Positioned from `.col__title`,
+   which is the absolutely positioned box the per-glyph FLIP measures; the numeral is
+   out of its flow, so the title's box and the glyphs are where they always were. Hidden
+   the moment a section opens: the title flies to the corner without it. */
+.col__num {
+  position: absolute;
+  inset-block-end: 100%;
+  inset-inline-start: 0;
+  margin-block-end: var(--sp-1);
+  font-size: var(--fs-xs);
+  line-height: 1;
+  color: var(--photo-t-md);
+  font-variant-numeric: tabular-nums;
+}
+/* The mock's size, tracking and gap, fitted to the English serif titles. Persian digits at
+   8.5px are unreadable and Vazirmatn's titles carry a different half-leading, so `/fa`
+   keeps the rule above: the bar's own `--fs-xs`, `--sp-1` clear of the title's box. */
+:root:not(.is-fa) .col__num {
+  margin-block-end: var(--photo-num-gap);
+  font-size: var(--photo-fs-num);
+  letter-spacing: var(--photo-tr-num);
+}
+.stage.is-open .col__num {
+  opacity: 0;
+}
+
+/* --------------------------------------------------------------------------
+   The display serif, on the English index only
+   --------------------------------------------------------------------------
+   `--f-display` (`globals.css`, `fonts.ts`), on the titles. The Persian index keeps its
+   Persian faces:
+   `/fa`'s titles, numerals and name are Persian script, which the Latin-only face has no
+   glyph for, and scoping the rule out of `is-fa` keeps the face from being fetched there
+   for a space character. The section pages keep Futura. */
+/* ~~The brand name in the serif~~ — REMOVED IN PROMPT 43: "MOSLEHI FARD" is set exactly as on
+   every section page (`shell.css`'s `.wordmark`: Futura, `--fs-sm`, `--tr-mid`); on the index
+   only its colour and halo differ. */
+/* THE ACTIVE TITLE KEEPS THE SERIF THROUGH THE TRANSITION. The shell adds `is-open` and
+   `is-active` in the FLIP's one layout mutation and then flies the title's glyphs to the
+   column's corner (`motion/shell.ts`). Without the second selector the glyphs changed face
+   and size in that same frame — recorded at 1440 × 900: Marcellus at the centre in one
+   frame, Futura glyphs in flight in the next. Held here, the title flies in the face it had
+   and the change happens with the route commit, when the whole view is replaced anyway.
+   The other titles have already faded out by then. The tracking still collapses to
+   `--tr-tight` (`shell.css`), which is the transition's own animation. */
+:root:not(.is-fa) .stage:not(.is-open) .col__title,
+:root:not(.is-fa) .stage.is-open .col.is-active .col__title {
+  font-family: var(--f-display);
+  font-size: var(--photo-fs-title);
+}
+/* The title's tracking is the glyph boxes' end padding (`shell.css`: `.ch`), which the
+   FLIP collapses to `--tr-tight` when a section opens. Physical `padding-right`, as the port
+   writes it: this rule is English only. */
+:root:not(.is-fa) .stage:not(.is-open) .col__title .ch {
+  padding-right: var(--photo-tr-title);
+}
+
+/* --------------------------------------------------------------------------
+   The raised hover is retired on the photograph
+   --------------------------------------------------------------------------
+   `route.css` painted `--s-2` behind a hovered column (prompt 36); over the photograph
+   that is a grey slab. Removed there, struck through; the hover is the column's own picture
+   (below, prompt 45). */
+
+/* ~~ONE ROW OF TITLES, its hairlines and THE PICTURE CARD (prompt 43)~~ — RETIRED IN PROMPT 44.
+   The mock's single title row, the hairlines joining its titles and the tall picture card at
+   its end are gone, with their rules and tokens; AGENTS.md, prompt 43, records them. */
+
+/* ~~FIVE FULL-WIDTH ROWS (prompt 44)~~ — RETIRED IN PROMPT 45. Prompt 44 restated the
+   phone's stacked layout above 860px (`.cols` a column, the rules horizontal hairlines) and
+   set each title at its row's inline start inside the picture's frame (`--row-art-inset`,
+   `--row-title-pad`). Both blocks and both tokens are gone; AGENTS.md, prompt 44, records
+   them. The index is the next block. */
+
+/* --------------------------------------------------------------------------
+   THE MOCK'S TITLE ROW OVER FIVE COLUMNS (prompt 45)
+   --------------------------------------------------------------------------
+   The owner wants the index to read like the mock (`design/home/landing-idea.jpg`): the five
+   titles in ONE horizontal line joined by hairlines — but each title owning a full-height
+   column whose own picture appears behind it, with no single picture card. So the columns are
+   `shell.css`'s own desktop geometry, untouched: five EQUAL fifths of the content width,
+   gutter to gutter and head row to foot row, which is also what the open FLIP was written
+   against. Equal, not the mock's uneven slots (prompt 43's `--home-slot-1…5`): an uneven slot
+   would make Contact's picture a 102px sliver at 1280.
+
+   Above 860px, at rest only. Every rule is `:not(.is-open)`, so the moment the FLIP adds
+   `is-open` the ported open state (the active column taking the stage, its title in the
+   corner) describes the destination exactly as before.
+
+   NO VERTICAL RULE is drawn at rest, as on prompt 43's row: `.col__rule` and `.cols::after`
+   are hidden, and come back with `is-open` (whose own rules dim them).
+
+   DIRECTION. On `/fa` the row runs right to left, Projects at the right. `i18n.css`'s
+   `[dir="rtl"] .cols { flex-direction: row-reverse }` CANCELS the document's own right-to-left
+   flow (prompt 42 measured `/fa`'s columns sitting where `/en`'s do), so it is overridden
+   here with `row`, at rest only — as prompt 43 did. The open state keeps `i18n.css`'s rule;
+   at the swap the siblings have collapsed to nothing, so the order change is not seen. */
+@media (min-width: 861px) {
+  .stage:not(.is-open) .cols {
+    flex-direction: row;
+  }
+  .stage:not(.is-open) .col__rule,
+  .stage:not(.is-open) .cols::after {
+    display: none;
+  }
+
+  /* THE TITLE stays the absolutely positioned box the per-glyph FLIP measures (`shell.css`),
+     still centred VERTICALLY in its column — so all five sit on one line — but no longer
+     horizontally: it starts `--home-line-gap` inside the column's inline start and runs to its
+     inline end, a flex row of [link, hairline] (the numeral is absolute above it, `.col__num`).
+     `inset-inline` sets the physical side for either direction; `shell.css`'s `left: 50%` is
+     overridden through it. The open state keeps `shell.css`'s corner (`top: 0; left: 0`,
+     `right: 0` on `/fa`, `i18n.css`), so the active title flies from its place on the line to
+     the same corner as before. */
+  .stage:not(.is-open) .col__title {
+    inset-inline: var(--home-line-gap) 0;
+    align-items: center;
+    transform: translate3d(0, -50%, 0);
+  }
+
+  /* THE HIT AREA is the whole column. `.col` is a size container (`route.css`), so
+     `.col__hit::after` is `100cqw × 100cqh`; its block offset is `route.css`'s (the title is
+     still centred vertically), and its inline offset walks back from the title's start
+     (`--home-line-gap` in) to the column's. */
+  .stage:not(.is-open) .col__hit::after {
+    inset-inline-start: calc(-1 * var(--home-line-gap));
+  }
+}
+
+/* --------------------------------------------------------------------------
+   The hairlines between the titles (`.col__line`)
+   --------------------------------------------------------------------------
+   Prompt 43's hairline, in a new geometry: from `--home-line-gap` after its title to its own
+   column's inline end, so the next title starts `--home-line-gap` past that boundary and the
+   gap is equal on both sides of every title. In the photograph's white at the alpha prompt 41
+   sampled (`--photo-rule`), never narrower than `--home-line-min`.
+
+   It sits on the caps' OPTICAL middle, not the link box's: the box carries the line height's
+   half-leading and the face's descent. `--home-line-y` is that difference in `em` of the title,
+   measured per face (Marcellus on `/en`, Vazirmatn on `/fa`; AGENTS.md, prompt 43, 43.2).
+
+   THE LAST COLUMN DRAWS NONE. The mock's line after CONTACT led into its picture card; with no
+   card it would lead nowhere. Decorative (`aria-hidden`), at rest above 860px only: the open
+   state and the phone's stacked rows never show it. */
+.col__line {
+  display: none;
+}
+@media (min-width: 861px) {
+  .stage:not(.is-open) .col__line {
+    display: block;
+    flex: 1 1 0;
+    min-inline-size: var(--home-line-min);
+    block-size: 1px;
+    margin-inline-start: var(--home-line-gap);
+    background: var(--photo-rule);
+    translate: 0 var(--home-line-y);
+  }
+  .stage:not(.is-open) .col:last-of-type .col__line {
+    display: none;
+  }
+}
+/* The face's own optical offset, per locale (see above). */
+.col__title {
+  --home-line-y: var(--home-line-y-fa);
+}
+:root:not(.is-fa) .col__title {
+  --home-line-y: var(--home-line-y-en);
+}
+
+/* --------------------------------------------------------------------------
+   THE COLUMN'S PICTURE ON HOVER (prompt 45 — prompt 44's reveal, on the whole column)
+   --------------------------------------------------------------------------
+   `.col__art` holds two pictures, one per theme (`ColumnShell`): a closer crop of that theme's
+   own backdrop (`scripts/make-home-hover.mjs`). ~~The box is inset 5% at each side~~
+   (`route.css`, pargar's 90%-wide hover image): at rest above 860px it is the WHOLE column
+   instead, edge to edge — the owner's "remove the padding" — so the frame and the sweep draw on
+   the column's own edges. `inset: 0`, at rest only; the open state hides the box anyway (below).
+
+   FULL STRENGTH, not `shell.css`'s 0.62, as prompt 42 had it: the fade both ways is
+   `shell.css`'s own transition (`--d-md`, `--e-out`). Only on the resting index: `is-open`
+   hands the box back to `shell.css`, whose open state fades it out while the columns collapse.
+
+   COVER, not `route.css`'s `contain`: each picture is cut at the column box's own shape
+   (1 : 2.71), so `cover` crops almost nothing at the common sizes and never letterboxes.
+   The resting `scale(1.06)` and its relaxation under the pointer are `route.css`'s, kept. */
+@media (min-width: 861px) {
+  .stage:not(.is-open) .col__art {
+    inset: 0;
+  }
+}
+.stage:not(.is-open) .col.is-hover .col__art,
+.stage:not(.is-open) .col.is-focus .col__art {
+  opacity: 1;
+}
+.col__art > .col__photo {
+  object-fit: cover;
+  object-position: center;
+}
+/* ONE PICTURE PER THEME, switched exactly as the backdrop is (above): the night one by
+   default, the day one under the light theme, `display: none` on the other and no transition.
+   A `display: none` lazy image is never requested, so a desktop fetches the theme's five and
+   the other five only if the theme changes. */
+.col__art > .col__photo--day {
+  display: none;
+}
+html[data-theme='light'] .col__art > .col__photo--day {
+  display: block;
+}
+html[data-theme='light'] .col__art > .col__photo--night {
+  display: none;
+}
+/* GONE AT THE SWAP. `runOpen` puts the light out at the click, so the picture starts fading on
+   `shell.css`'s 560ms transition — but the FLIP adds `is-open` 140ms later, the active column
+   expands to the whole stage, and its still half-visible picture was blown up across the
+   stage for ~400ms (seen in a CDP screencast at 1440 × 900, both locales). Hidden outright in
+   the open state instead: the picture fades for the 140ms before the swap and is gone at it.
+   Not a layout rule; the open state's geometry is untouched. */
+.stage.is-open .col__art {
+  visibility: hidden;
+}
+
+/* THE FRAME: the mock's double hairline (prompt 42's sampled tokens), on the exact hover box,
+   moved back here from prompt 43's picture card. The outer line is the border; the inner one
+   an outline pulled inside by its offset — an outline drawn `o` px inside the border edge
+   occupies pixel `o − 1`, so `−(1px + inset)` puts it `--card-frame-inset` inside the outer
+   line. Painted after the picture and the glass, so it lies over both, and fading with the
+   box. `route.css` sets this pseudo-element to `content: none` (the vignette's removal,
+   prompt 20); `home.css` is imported after it, so the frame wins on order, with the
+   vignette's `background` removed again. */
+.col__art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: none;
+  border: 1px solid var(--card-frame-outer);
+  outline: 1px solid var(--card-frame-inner);
+  outline-offset: calc(-1px - var(--card-frame-inset));
+  pointer-events: none;
+}
+
+/* THE GLASS SWEEP (prompt 42's, on a new host). `.col__glass` is an empty span filling the
+   box: prompt 42 drew it on `.col__card`, which carried the backdrop's slice and is not back,
+   and `.col__art::after` is the frame. One soft band a `--card-sweep-band`th of the box wide,
+   transparent at both sides, SKEWED rather than given a diagonal gradient, so its slanted
+   sides are its transparent ends and its top and bottom lie on the box's own edges, where
+   `.col__art`'s `overflow: hidden` clips them — no visible cut.
+
+   It crosses the box along the inline direction, once per hover (~~the box's long axis~~ on
+   prompt 44's rows; the short one on a column, as prompt 42 had it): resting just off the
+   box at the inline START and, only while the column is hovered or focused, travelling to just
+   past the inline END. The transition is declared on the hovered state alone, so leaving
+   snaps it back off-box unseen and the next hover plays it again. Transform only. The skew's
+   overhang is half the box's height times `tan(skew)`, in `cqh` of `.col` (a size container,
+   `route.css`) — which is the column's height, and the box runs the column's full height.
+
+   Reduced motion: `--d-xs` and `--d-xl` collapse to 1ms, so the band lands at once at its end
+   position — off the box — and never parks over the picture. */
+.col__glass {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.col__glass::after {
+  --card-sweep-sign: 1;
+  --card-sweep-over: calc(50cqh * tan(var(--card-sweep-skew)));
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: calc(100% / var(--card-sweep-band));
+  background: linear-gradient(to right, transparent, var(--card-sweep), transparent);
+  transform:
+    translateX(calc(var(--card-sweep-sign) * (-100% - var(--card-sweep-over))))
+    skewX(calc(var(--card-sweep-sign) * -1 * var(--card-sweep-skew)));
+}
+/* A transform has no logical form, so its direction is the one place the sweep reads the
+   writing direction: on `/fa` the band starts at the right and travels left. */
+.col__glass:dir(rtl)::after {
+  --card-sweep-sign: -1;
+}
+.stage:not(.is-open) .col.is-hover .col__glass::after,
+.stage:not(.is-open) .col.is-focus .col__glass::after {
+  transform:
+    translateX(
+      calc(var(--card-sweep-sign) * (100% * var(--card-sweep-band) + var(--card-sweep-over)))
+    )
+    skewX(calc(var(--card-sweep-sign) * -1 * var(--card-sweep-skew)));
+  transition: transform var(--d-xl) var(--e-inout) var(--d-xs);
+}
+
+/* --------------------------------------------------------------------------
+   THE RAIL (prompt 43, `#wipe`)
+   --------------------------------------------------------------------------
+   ~~The wipe — a vertical hairline that stood up at a column's edge and swept across the
+   five columns~~ (`shell.css`): there are no columns to sweep any more. The same element is
+   restyled here as a HORIZONTAL rail on ~~the title row~~ ~~the active row's centre line
+   (prompt 44)~~ the title line again (prompt 45 — every title sits on it): 1px tall, spanning the stage between the
+   `--stage-x` gutters, transparent → `--t-hi` → transparent. Before `is-open` the re-pointed
+   token makes it the photograph's white; after, it falls back to the theme's ink, so it
+   reads on both grounds. Unscoped: `#wipe` is rendered by `ShellTransition`, which only the
+   index mounts. `motion/shell.ts` drives it with transform and opacity only (AGENTS.md,
+   prompt 43, 43.7) and clears every inline value when it is done. */
+.wipe {
+  inset-block: 0 auto;
+  inset-inline: var(--stage-x);
+  inline-size: auto;
+  block-size: 1px;
+  background: linear-gradient(to right, transparent, var(--t-hi) 18%, var(--t-hi) 82%, transparent);
+  transform: scaleX(0);
+  transform-origin: 50% 50%;
+}
+
+/* --------------------------------------------------------------------------
+   The footer: a hairline between the city and the clock
+   --------------------------------------------------------------------------
+   The mock draws one; no markup is added for it. The set puts `--photo-foot-gap` between
+   the city and the clock on the index, so the line takes `--sp-4` on its own inline-start
+   side: 16px, the line, 18px, as the mock measures. */
+/* The mock sets the footer smaller and wider-tracked than the section pages' bar; English
+   only, like the other sizes (`/fa`'s Persian keeps its own). */
+:root:not(.is-fa) .stage:not(.is-open) .footbar {
+  font-size: var(--photo-fs-foot);
+  letter-spacing: var(--photo-tr-foot);
+}
+:root:not(.is-fa) .stage:not(.is-open) .footbar__copy {
+  letter-spacing: var(--photo-tr-copy);
+}
+.stage:not(.is-open) .footbar__set {
+  gap: var(--photo-foot-gap);
+}
+.stage:not(.is-open) .footbar__set > :first-child::after {
+  content: '';
+  display: inline-block;
+  inline-size: var(--photo-foot-rule-w);
+  block-size: 1px;
+  margin-inline-start: var(--sp-4);
+  vertical-align: middle;
+  background: var(--photo-rule);
+}

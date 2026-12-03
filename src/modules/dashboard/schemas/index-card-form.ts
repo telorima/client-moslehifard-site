@@ -134,9 +134,10 @@ const storedOr = (stored: string, fallback: string) => (stored.trim() ? stored :
  * ─── DEFAULTS, NOT A WRITE ────────────────────────────────────────────────────────
  * Nothing here touches the database. An untouched card opens already filled in, and saving
  * it stores the wording the page was already showing, so the front page is identical
- * before and after. The picture is not defaulted at all: the shipped banner is a file
- * under `public/`, not an upload, and `imagePathField` accepts only the upload store's
- * path pattern, so `coverImage` stays `''` and the field shows the banner as a preview.
+ * before and after. The picture is not defaulted at all: the built-in hover picture
+ * (since 2026-11-02 the backdrop crop, was the shipped banner) is a file under `public/`,
+ * not an upload, and `imagePathField` accepts only the upload store's path pattern, so
+ * `coverImage` stays `''` and the field shows the built-in picture as a preview.
  *
  * The captions are filled in too although the form no longer renders them (prompt 20):
  * a save carries them through, and one that wrote `''` would clear a caption a later

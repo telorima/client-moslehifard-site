@@ -52,7 +52,8 @@ describe('Masthead', () => {
 
   it('keeps the chip on both switches', () => {
     const { container } = render(<Masthead locale="fa" />);
-    const boxes = [...container.querySelectorAll('header > span')];
+    // In one wrapper since prompt 41 (`.masthead__switches`).
+    const boxes = [...container.querySelectorAll('header > .masthead__switches > span')];
     expect(boxes).toHaveLength(2);
     for (const box of boxes) expect(box).toHaveClass(...CHIP);
   });

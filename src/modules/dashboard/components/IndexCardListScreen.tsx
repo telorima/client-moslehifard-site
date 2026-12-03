@@ -12,11 +12,17 @@
  * able to tell, at a glance, which columns are still showing the built-in copy and which
  * have been written. Without it an empty row and a row saved with the same words look
  * identical.
+ *
+ * Since prompt 46 the screen also carries the "Front page background" section ABOVE the
+ * list — the largest thing on the front page, edited by its own form (`HomeBackdropForm`)
+ * against its own table, `home_backdrop`.
  */
 import Link from 'next/link';
+import type { HomeBackdropRow } from '@/common/schemas/home-backdrop';
 import { areaHref } from '../lib/areas';
 import type { DashboardIntl } from '../i18n/translate';
 import { nodes } from '../i18n/interpolate';
+import { HomeBackdropForm } from './HomeBackdropForm';
 
 export interface IndexCardListRow {
   /** One of the five NAV ids. */
@@ -32,10 +38,12 @@ export interface IndexCardListRow {
 
 export interface IndexCardListScreenProps {
   rows: readonly IndexCardListRow[];
+  /** The `home_backdrop` row, `null` until the first save (prompt 46). */
+  backdrop: HomeBackdropRow | null;
   intl: DashboardIntl;
 }
 
-export function IndexCardListScreen({ rows, intl }: IndexCardListScreenProps) {
+export function IndexCardListScreen({ rows, backdrop, intl }: IndexCardListScreenProps) {
   const { tr } = intl;
   return (
     <div className="flex max-w-[64rem] flex-col gap-8">
@@ -64,6 +72,23 @@ export function IndexCardListScreen({ rows, intl }: IndexCardListScreenProps) {
           )}
         </p>
       </header>
+
+      <section aria-labelledby="home-backdrop-heading" className="flex flex-col gap-6">
+        <div className="flex flex-col gap-1">
+          <h2
+            id="home-backdrop-heading"
+            className="text-fs-sm tracking-tight-kavan text-t-hi uppercase"
+          >
+            {tr('Front page background')}
+          </h2>
+          <p className="text-fs-xs tracking-flat-kavan text-t-xlo">
+            {tr(
+              'The photograph behind the front page. One for each theme; an empty field shows the built-in photograph.',
+            )}
+          </p>
+        </div>
+        <HomeBackdropForm row={backdrop} />
+      </section>
 
       <ul className="flex flex-col border-t border-rule">
         {rows.map(row => {

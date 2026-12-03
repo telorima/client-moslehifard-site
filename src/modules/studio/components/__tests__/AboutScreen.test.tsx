@@ -186,7 +186,7 @@ describe('AboutScreen', () => {
     expect(plate).toHaveClass('team__plate--portrait');
     const portrait = within(plate as HTMLElement).getByRole('img');
     expect(portrait.getAttribute('src')).toContain(
-      encodeURIComponent('/about/mansoureh-moslehi.jpg'),
+      encodeURIComponent('/about/mansoureh-moslehi.webp'),
     );
     expect(portrait).toHaveAttribute('alt', t('about.photoAlt'));
   });

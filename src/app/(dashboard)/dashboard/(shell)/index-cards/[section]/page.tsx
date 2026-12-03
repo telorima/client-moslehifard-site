@@ -20,6 +20,7 @@ import { notFound } from 'next/navigation';
 import { NAV } from '@/common/constants/site';
 import { getIntl } from '@/common/i18n';
 import { getIndexCardRow } from '@/common/services/index-card-service';
+import { hoverPicture } from '@/common/components/layout/ColumnShell';
 import { getDashboardIntl, IndexCardForm, requireDashboardSession } from '@/modules/dashboard';
 
 type PageProps = { params: Promise<{ section: string }> };
@@ -55,7 +56,7 @@ export default async function EditIndexCardPage({ params }: PageProps) {
         captionEn: en(entry.captionKey),
         captionFa: fa(entry.captionKey),
       }}
-      banner={entry.banner}
+      builtInPicture={hoverPicture(entry.id, 'night')}
     />
   );
 }

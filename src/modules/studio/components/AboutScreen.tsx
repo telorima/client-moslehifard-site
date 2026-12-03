@@ -8,10 +8,11 @@
  * dictionary under `about.*`, so it is bilingual without a database row:
  *
  *  - the practice and its four disciplines, from the studio card (`public/assets/mansoure
- *    FINAL-02.png`);
+ *    FINAL-02.webp`);
  *  - Mansoureh Moslehi Fard's profile, drawn only from facts in the project archive (her
  *    lead-architect and supervision credits and the projects' locations);
- *  - her portrait, `public/about/mansoureh-moslehi.jpg` (from `public/assets/Person.jpg`);
+ *  - her portrait, `public/about/mansoureh-moslehi.webp` (from `public/assets/Person.webp`;
+ *    both JPEGs until prompt 44);
  *  - under it, the TEAM (prompt 23): a `<details>` accordion, closed by default, of the
  *    visible rows of `team_members`, which the ROUTE reads through `getTeamMembers` and
  *    hands in — this screen stays presentational.
@@ -61,7 +62,7 @@ import type { About, LocaleCofounder } from '@/common/schemas/about';
 import type { LocaleImage } from '@/common/schemas/image';
 import type { TeamMember } from '@/common/schemas/team-member';
 
-const PORTRAIT_PATH = '/about/mansoureh-moslehi.jpg';
+const PORTRAIT_PATH = '/about/mansoureh-moslehi.webp';
 /** The shipped portrait's pixel size — a file in the repository. Change the file, change this. */
 const PORTRAIT_SIZE = { width: 1537, height: 1023 } as const;
 

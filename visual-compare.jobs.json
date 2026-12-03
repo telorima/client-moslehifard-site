@@ -1,0 +1,90 @@
+{
+  "_comment": "The front page on its photograph. Prompt 41 built these jobs against the owner's mock, design/home/landing-idea.jpg (1280 × 720); refCrops cut each component out of the mock at the place its glyphs sit there, the size of the element on the page. PROMPT 44: the mock is no longer the index's LAYOUT reference — the index is five full-width rows, with a photograph per theme — so home-1280-mock, home-1280-mock-hover, home-row, home-card-frame and home-title are RETIRED (their last scores are in AGENTS.md, prompt 43 and 44). The four chrome jobs moved to the LIGHT theme, whose photograph (public/home/landing.webp) is the ungraded one they were first built on in prompt 41; the background jobs compare each theme's backdrop, chrome hidden, against that photograph cover-fitted to 1280 × 720 (design/home/landing-cover-1280x720.png, prompt 41's reference; design/home/landing-night-1280x720.png, the owner's night photograph written by sharp with no change). Masks: the live clock only. RUN WITH --workers 1: parallel workers share one browser profile's localStorage, so a light job's init (theme = light) raced the dark night job and it captured the day photograph (measured: 54.0% in parallel, 100.0% alone). PROMPT 45: the index is the mock's title row over five EQUAL columns, so the titles deliberately leave the mock's slot positions (prompt 43's --home-slot-1…5); home-row and home-title stay retired and are not restored — a comparison against the mock's x would only measure that decision. The six jobs below are unchanged.",
+  "defaults": {
+    "url": "/en",
+    "ref": "design/home/landing-idea.jpg",
+    "width": 1280,
+    "height": 720,
+    "colorScheme": "dark",
+    "init": "try { localStorage.setItem('theme', 'dark'); } catch {}",
+    "settleMs": 2500
+  },
+  "jobs": [
+    {
+      "name": "home-1280-background",
+      "colorScheme": "light",
+      "init": "try { localStorage.setItem('theme', 'light'); } catch {}",
+      "hide": [".masthead", ".footbar", ".cols"],
+      "ref": "design/home/landing-cover-1280x720.png",
+      "notes": "Prompt 44: the light theme's backdrop alone (the page's chrome hidden) against prompt 41's own reference — landing.jpg cover-fitted to 1280 × 720 by sharp, ungraded. The page serves it as public/home/landing.webp (q80) through the optimizer. Prompt 43 compared the graded backdrop against the mock itself, chrome masked."
+    },
+    {
+      "name": "home-1280-background-night",
+      "hide": [".masthead", ".footbar", ".cols"],
+      "ref": "design/home/landing-night-1280x720.png",
+      "notes": "Prompt 44: the dark theme's backdrop alone (the page's chrome hidden) against the owner's night photograph, landing_night.jpg (already 1280 × 720), written to PNG by sharp with no change. The page serves it as public/home/landing-night.webp (q80) through the optimizer."
+    },
+    {
+      "name": "home-wordmark",
+      "selector": ".masthead .wordmark",
+      "refCrop": {
+        "x": 50,
+        "y": 33,
+        "w": 232,
+        "h": 32
+      },
+      "hideFixed": false,
+      "notes": "Prompt 43: EXPECTED to differ from the mock — the name is set in Futura at --fs-sm / --tr-mid exactly as on every section page, by decision; the mock sets it in a display serif. Prompt 44: in the LIGHT theme, on the ungraded day photograph (public/home/landing.webp) — the one this job was first built on in prompt 41 — since the dark theme shows the night photograph.",
+      "colorScheme": "light",
+      "init": "try { localStorage.setItem('theme', 'light'); } catch {}"
+    },
+    {
+      "name": "home-switches",
+      "selector": ".masthead__switches",
+      "refCrop": {
+        "x": 1064,
+        "y": 33,
+        "w": 114,
+        "h": 28
+      },
+      "hideFixed": false,
+      "colorScheme": "light",
+      "init": "try { localStorage.setItem('theme', 'light'); } catch {}",
+      "notes": "Prompt 44: in the LIGHT theme, on the ungraded day photograph (public/home/landing.webp) — the one this job was first built on in prompt 41 — since the dark theme shows the night photograph."
+    },
+    {
+      "name": "home-footer-set",
+      "selector": ".footbar__set",
+      "refCrop": {
+        "x": 51,
+        "y": 667,
+        "w": 212,
+        "h": 12
+      },
+      "hideFixed": false,
+      "maskSelectors": [
+        {
+          "selector": ".footbar__clock",
+          "reason": "the live Tehran clock changes every minute"
+        }
+      ],
+      "colorScheme": "light",
+      "init": "try { localStorage.setItem('theme', 'light'); } catch {}",
+      "notes": "Prompt 44: in the LIGHT theme, on the ungraded day photograph (public/home/landing.webp) — the one this job was first built on in prompt 41 — since the dark theme shows the night photograph."
+    },
+    {
+      "name": "home-footer-copy",
+      "selector": ".footbar__copy",
+      "refCrop": {
+        "x": 1044,
+        "y": 667,
+        "w": 184,
+        "h": 12
+      },
+      "hideFixed": false,
+      "notes": "The mock reads © 2024; the page prints the current year in Tehran (Copyright.tsx), deliberately. Prompt 44: in the LIGHT theme, on the ungraded day photograph (public/home/landing.webp) — the one this job was first built on in prompt 41 — since the dark theme shows the night photograph.",
+      "colorScheme": "light",
+      "init": "try { localStorage.setItem('theme', 'light'); } catch {}"
+    }
+  ]
+}

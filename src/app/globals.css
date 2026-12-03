@@ -172,7 +172,7 @@
    ────────────────────────────────────────────────────────────────────────── */
 :root {
   /* ---- the brand colour (prompt 36) ----------------------------------- */
-  /* THE BUSINESS CARD'S SAGE, #d0d3c0 (`public/assets/mansoure FINAL-0*.png`). ~~It is the
+  /* THE BUSINESS CARD'S SAGE, #d0d3c0 (`public/assets/mansoure FINAL-0*.webp`). ~~It is the
      colour the whole palette is tinted from … the light block below uses it as its `--s-3`,
      the dark block as its `--a-1` and its rules.~~ SINCE PROMPT 38 the palette is black and
      white again in both themes, and this token has ONE use: the dark theme's logo tile,
@@ -214,7 +214,7 @@
   /* Black, white and one luxury grey. The champagne and burnt amber that were
      here before 2026-09-19 are gone. ~~The grey is platinum with a faint sage
      cast, taken from the studio's own business card
-     (`public/assets/mansoure FINAL-0*.png`, #d0d3c0 and #969b8f). Since
+     (`public/assets/mansoure FINAL-0*.webp`, #d0d3c0 and #969b8f). Since
      prompt 20 `--a-1` IS that card's grey exactly, #d0d3c0.~~ Since prompt 38
      it is a NEUTRAL grey at that card grey's lightness (below). It is lighter
      than `--t-md`, so an active state still reads by lightness without a
@@ -259,6 +259,96 @@
   --rule-on-image: rgba(245, 245, 245, 0.34);
   --rule-on-image-hi: rgba(245, 245, 245, 0.55);
 
+  /* ---- the front page on the photograph (prompt 41) --------------------- */
+  /* The index sits on a photograph in BOTH themes — since prompt 44 the night one
+     (`public/home/landing-night.webp`) on the dark theme and the day one (`landing.webp`) on
+     the light — ~~so its chrome is light on the photograph in both, and none of these is
+     redefined in the light block~~. Since 2026-11-03 the light block redefines the inks, the
+     rule and the halo: the day photograph's sky is too bright for white chrome. `home.css` re-points the text, accent and rule tokens to
+     them inside `.stage:not(.is-open)`.
+     SAMPLED from the owner's mock (`design/home/landing-idea.jpg`) with sharp, never by eye:
+     the brightest pixel of each stroke (thin strokes blend into the photograph, so the
+     brightest is the least blended), and the hairline as the white alpha that turns the
+     photograph under it into the line's colour. */
+  --photo-t-hi: #f9f8f6; /* titles, the name, the switches   "CONTACT" over the sky       */
+  --photo-t-md: #c3c3c1; /* 01–05, the footer, the dim code   the "05" numeral             */
+  --photo-rule: rgba(
+    255,
+    255,
+    255,
+    0.3
+  ); /* the title row's line 0.31–0.34, the footer's 0.27–0.29 */
+  --photo-tile: #ede4d5; /* the logo tile                     mean of its 819 cream pixels */
+  /* The footer's hairline between the city and the clock: the mock's is 85px at 1280. */
+  --photo-foot-rule-w: 5.25rem;
+  /* THE INDEX TYPE, fitted to the mock. The mock is a 1280px frame; each size is the one
+     whose cap height equals the mock's glyphs there (measured with canvas metrics against
+     the extents sharp read from the mock), carried across widths in `vw` between rem
+     floors and ceilings, like pargar's own vw-sized chrome. Tracking is in `em`, so it
+     follows. English only: the Persian index keeps its sizes (`home.css`). */
+  /* ~~--photo-fs-name / --photo-tr-name~~ (the brand name in the serif) — removed in prompt
+     43: the name is set as on every other page (`shell.css`'s `.wordmark`). */
+  --photo-fs-title: clamp(0.8125rem, 1.21vw, 1.25rem); /* 15.5px at 1280: caps 11px  */
+  --photo-tr-title: 0.081em; /*                       "PROJECTS" 75px            */
+  --photo-fs-num: clamp(0.5rem, 0.664vw, 0.75rem); /*  8.5px at 1280: digits 6px */
+  --photo-tr-num: 0.326em; /*                         "01" 11px                  */
+  /* Negative: the title's box already holds its half-leading above the caps, and the mock
+     puts 10px between the numeral's digits and the title's caps. */
+  --photo-num-gap: -0.0625rem;
+  --photo-fs-foot: clamp(0.5rem, 0.65vw, 0.6875rem); /* 8.3px at 1280: caps 6px       */
+  --photo-tr-foot: 0.18em; /* "TEHRAN" 39px (0.216em), "13:29 IRST" 50px (0.151em) */
+  --photo-tr-copy: 0.02em; /* "© 2024 MOSLEHI FARD. ALL RIGHTS RESERVED." 182px   */
+  --photo-foot-gap: 1.125rem; /* the mock's 18px from the hairline to the clock   */
+  --photo-icon: 1.375rem; /* the sun: its 19/24 ink is the mock's 18px          */
+  /* A soft halo, not a box and not a scrim: the photograph's sunset end is bright enough
+     that "ABOUT US" and "CONTACT" fell to 2.5–3.6:1 against the brightest 5% of the pixels
+     behind their strokes. With it every title, the dimmed language code and the footer
+     clear 4.5:1 there at 1280, 1440 and 1920 (AGENTS.md, prompt 41, has the numbers). */
+  --photo-text-shadow: 0 0 0.6em rgba(0, 0, 0, 0.6), 0 0 2px rgba(0, 0, 0, 0.75);
+  --photo-switch-gap: 1.25rem; /* the mock's 31px from the sun's ink to "EN"'s       */
+
+  /* ---- the column's picture: frame and glass sweep (prompt 42; on `.col__art` since 44) */
+  /* THE FRAME is SAMPLED from the mock's picture panel (`design/home/landing-idea.jpg`,
+     x 848–1009, y 158–598) with sharp, as the white alpha that turns the photograph beside
+     each line into the line's luminance: the outer line 0.33–0.43 (mean 0.39), the inner one
+     0.085–0.24 (median 0.10), 3px inside the outer on three sides. It was on prompt 43's
+     picture card; prompt 44 moved it back to the hover box, `.col__art::after` (`home.css`).
+
+     THE GLASS SWEEP, restored from prompt 42 with its values: one soft band crossing the box
+     once per hover. `--card-sweep` is its peak white; `--card-sweep-band` is how many band
+     widths fit across the box; the band leans `--card-sweep-skew` from vertical toward the
+     inline end, which reads as a 110° gradient. ~~`--card-wash`~~ — the colour-dodge lift —
+     does NOT come back: it existed only to set a slice of the backdrop apart from the
+     backdrop itself, and the picture in the box is now a different photograph. */
+  --card-frame-outer: rgba(255, 255, 255, 0.4);
+  --card-frame-inner: rgba(255, 255, 255, 0.12);
+  --card-frame-inset: 3px;
+  --card-sweep: rgba(255, 255, 255, 0.22);
+  --card-sweep-band: 3;
+  --card-sweep-skew: 20deg;
+  /* ~~`--row-art-inset` / `--row-title-pad`~~ (prompt 44's full-width rows: the box's 5% inset
+     and the title's place inside it) — RETIRED IN PROMPT 45: the picture fills the whole
+     column and the title sits on the mock's row (`home.css`). */
+
+  /* ---- the mock's title row over five columns (prompt 45) ---------------------- */
+  /* Restored from prompt 43 with their values. Each title starts `--home-line-gap` inside its
+     column's inline start, and its hairline starts `--home-line-gap` after the title and runs
+     to the column's inline end, so the gap is equal on both sides of every title — the mock
+     measures ~20px clear of the title before and the title after (19–25) at 1280. The minimum
+     keeps a line visible when a narrow window squeezes the column. */
+  --home-line-gap: clamp(0.5rem, 1.56vw, 1.5rem);
+  --home-line-min: 1.5rem;
+  /* The hairline's offset from the link box's middle to the caps' optical middle, in `em` of
+     the title, MEASURED in Chromium (AGENTS.md, prompt 43, 43.2): Marcellus's caps already sit
+     on the box's middle on `/en`; Vazirmatn's ink (dots and descenders) puts it 0.1em lower on
+     `/fa`. */
+  --home-line-y-en: 0em;
+  --home-line-y-fa: 0.1em;
+
+  /* ~~the index as the mock: one row and a picture card (prompt 43)~~ — RETIRED IN PROMPT 44
+     with the row and the card: the row's slot, hairline and card tokens are gone (AGENTS.md,
+     prompt 43 names them; prompt 44 says why). */
+
   /* ---- type ----------------------------------------------------------- */
   /* Futura Bk BT first — the face pargar.studio sets, self-hosted and preloaded
      through `next/font/local` (`common/styles/fonts.ts`). An English document
@@ -283,6 +373,11 @@
   --f-serif:
     var(--f-futura, 'Futura Bk BT'), 'Iowan Old Style', 'Palatino Linotype', Palatino,
     'Book Antiqua', Georgia, ui-serif, serif;
+  /* THE FRONT PAGE'S DISPLAY SERIF (prompt 41): the column titles, their numerals and the
+     brand name, on the English index only (`home.css`). Latin only — the face is fenced to
+     the Latin range in `fonts.ts` — so it sits in front of Futura, which takes anything it
+     has no glyph for. */
+  --f-display: var(--f-marcellus, 'Marcellus'), var(--f-futura, 'Futura Bk BT'), Georgia, serif;
   --f-mono: ui-monospace, 'SF Mono', 'Roboto Mono', Menlo, monospace;
 
   /* fluid scale — 360px -> 1600px viewport */
@@ -413,6 +508,10 @@
   --danger-quiet: #3a1f16;
 
   /* ---- layers ---------------------------------------------------------- */
+  /* Not from the port: the front page's photograph (prompt 41), under everything the stage
+     paints, the column art included. Inside `.stage`'s own stacking context (it is
+     `position: fixed`), so it never goes under the page's ground. */
+  --z-backdrop: -1;
   --z-art: 0;
   --z-rule: 5;
   --z-title: 10;
@@ -600,6 +699,25 @@ html[data-theme='light'] {
   --danger-quiet: #f6e4dc;
   --color-danger: #8c3a1f;
   --color-danger-quiet: #f6e4dc;
+
+  /* THE FRONT PAGE'S CHROME ON THE DAY PHOTOGRAPH (2026-11-03). Until now the index kept its
+     white chrome in both themes, but the day photograph (the owner's upload since prompt 46,
+     an overcast sky) is near-white across its top two-thirds, so the name, the switches, the
+     titles and the footer vanished into it. The light theme sets the index in this theme's
+     own inks instead, with the halo inverted to a white glow so a title over the dark pines
+     still reads. `home.css` re-points the page tokens to these, exactly as in the dark. */
+  --photo-t-hi: #111111;
+  --photo-t-md: #222222;
+  --photo-rule: rgba(10, 10, 10, 0.32);
+  /* Denser since 2026-11-04, when the veil came off: the glow alone now carries the ink over
+     the pines and the lake. */
+  --photo-text-shadow:
+    0 0 2px #fff, 0 0 0.35em rgba(255, 255, 255, 0.95), 0 0 0.9em rgba(255, 255, 255, 0.85);
+  /* ~~A paper veil over the day photograph~~ — removed 2026-11-04 (the owner wants the picture
+     shown as it is); the white glow above carries the dark ink over the pines and the lake. */
+  /* A lit column's picture can be dark, so the title over it gets a denser glow: a paper halo that a dark picture cannot swallow. */
+  --photo-lit-text-shadow:
+    0 0 2px #fff, 0 0 0.35em rgba(255, 255, 255, 0.95), 0 0 0.9em rgba(255, 255, 255, 0.85);
 }
 
 /* Load-bearing for accessibility, not decoration. Every duration collapses to

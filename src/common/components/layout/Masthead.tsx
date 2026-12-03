@@ -60,17 +60,22 @@ export function Masthead({ locale }: MastheadProps) {
         longer carries `.lang`.) The closer needed a mirrored `[dir="rtl"]` override
         precisely because it was absolutely positioned against `right: 0`; that rule is
         gone with it.
+
+        One wrapper since prompt 41, `.masthead__switches`, so the pair is one box: the
+        front page spaces it as the mock does (`home.css`), and the visual comparison
+        measures it as one component. It carries the `ms-auto` the theme switch had.
       */}
-      <ThemeSwitch
-        label={t('ui.theme')}
-        labels={{ toLight: t('ui.themeToLight'), toDark: t('ui.themeToDark') }}
-        className="ms-auto"
-      />
-      <LanguageSwitch
-        current={locale}
-        names={{ en: t('ui.langEn'), fa: t('ui.langFa') }}
-        className="ms-2"
-      />
+      <div className="masthead__switches ms-auto flex items-center">
+        <ThemeSwitch
+          label={t('ui.theme')}
+          labels={{ toLight: t('ui.themeToLight'), toDark: t('ui.themeToDark') }}
+        />
+        <LanguageSwitch
+          current={locale}
+          names={{ en: t('ui.langEn'), fa: t('ui.langFa') }}
+          className="ms-2"
+        />
+      </div>
     </header>
   );
 }

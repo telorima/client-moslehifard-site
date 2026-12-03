@@ -1,6 +1,7 @@
 // src/app/(dashboard)/dashboard/(shell)/index-cards/page.tsx
 /**
- * `/dashboard/index-cards` — the five columns of the front page.
+ * `/dashboard/index-cards` — the five columns of the front page, and since prompt 46 the
+ * photograph behind them (`home_backdrop`, read uncached beside the cards).
  *
  * No `new` route and no delete: the five rows are the schema's, and their identity is `NAV`.
  * The English fallback wording is resolved HERE rather than in the screen, for the same
@@ -12,6 +13,7 @@ import type { Metadata } from 'next';
 import { NAV } from '@/common/constants/site';
 import { getIntl } from '@/common/i18n';
 import { listIndexCardRows } from '@/common/services/index-card-service';
+import { getHomeBackdropRow } from '@/common/services/home-backdrop-service';
 import {
   getDashboardIntl,
   IndexCardListScreen,
@@ -27,7 +29,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function DashboardIndexCardsPage() {
   await requireDashboardSession();
 
-  const rows = await listIndexCardRows();
+  const [rows, backdrop] = await Promise.all([listIndexCardRows(), getHomeBackdropRow()]);
   const byId = new Map(rows.map(row => [row.sectionId, row]));
   const intl = await getDashboardIntl();
   const { t } = getIntl(intl.locale);
@@ -43,5 +45,5 @@ export default async function DashboardIndexCardsPage() {
     };
   });
 
-  return <IndexCardListScreen rows={cards} intl={intl} />;
+  return <IndexCardListScreen rows={cards} backdrop={backdrop} intl={intl} />;
 }
